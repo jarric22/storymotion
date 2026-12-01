@@ -1,0 +1,44 @@
+// Storymotion database schema.
+// Auth users live in Supabase's `auth.users` table (managed by Supabase Auth).
+// App data lives here in the `public` schema and is managed by Prisma.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("POSTGRES_PRISMA_URL") // pooled (Supavisor) — used by the app at runtime
+  directUrl = env("POSTGRES_URL_NON_POOLING") // direct — used by migrations
+}
+
+/// One row per signed-in user. `id` matches Supabase `auth.users.id`.
+/// Created automatically by a database trigger when someone signs up.
+model Profile {
+  id          String   @id @db.Uuid
+  email       String   @unique
+  displayName String?  @map("display_name")
+  avatarUrl   String?  @map("avatar_url")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  essays Essay[]
+
+  @@map("profiles")
+}
+
+/// An immersive essay.
+model Essay {
+  id        String   @id @default(uuid()) @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
+  title     String
+  content   Json?
+  published Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  author Profile @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([authorId])
+  @@map("essays")
+}

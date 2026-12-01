@@ -4,11 +4,23 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint src/",
+    "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,json,css,md}\"",
+    "db:generate": "prisma generate",
+    "db:diff": "dotenv -e .env.local -- sh -c 'prisma migrate diff --from-url \"$POSTGRES_URL_NON_POOLING\" --to-schema-datamodel prisma/schema.prisma --script'",
+    "db:migrate:dev": "dotenv -e .env.local -- prisma migrate deploy",
+    "db:migrate:prod": "dotenv -e .env.production.local -- prisma migrate deploy",
+    "db:studio:dev": "dotenv -e .env.local -- prisma studio --port 5555",
+    "env:pull": "vercel env pull .env.local --environment=development",
+    "env:pull:prod": "vercel env pull .env.production.local --environment=production",
+    "prepare": "husky"
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"
@@ -18,9 +30,20 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv-cli": "^11.1.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
+    "prettier": "^3.10.1",
+    "prisma": "^6.19.3",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
+  },
+  "lint-staged": {
+    "src/**/*.{ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ]
   }
 }

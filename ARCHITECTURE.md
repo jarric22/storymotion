@@ -1,0 +1,87 @@
+# Storymotion — Architecture & Project Reference
+
+Keep this file current. `/letsstory` reads it at the start of every session, and `/promote` checks it on every release.
+
+## What is Storymotion?
+
+An app for immersive essays — writing you move through, not just read.
+
+## Current State (December 1, 2026)
+
+### What's Working
+- Email + password sign-up / sign-in / sign-out (Supabase Auth)
+- Protected `/dashboard` (redirects to `/login` when signed out)
+- `profiles` row auto-created for every new auth user (database trigger)
+- `essays` table in place (no UI yet)
+- Public `media` storage bucket for essay images/video
+
+### Known Gaps / In Progress
+- No essay editor or reader yet
+- No design system yet. Fill in `DESIGN-SYSTEM.md` as the first screens get built
+- Auth emails use Supabase's built-in sender (rate-limited). Add custom SMTP before real users
+
+## Tech Stack
+
+| Layer | Choice |
+|-------|--------|
+| Framework | Next.js 16 (App Router, React 19, TypeScript strict) |
+| Styling | Tailwind CSS v4 |
+| Database | Supabase Postgres, accessed via Prisma 6 |
+| Auth | Supabase Auth via `@supabase/ssr` (cookie sessions) |
+| Storage | Supabase Storage (`media` bucket) |
+| Hosting | Vercel (`sfo1`) |
+
+## Environments
+
+| | Git branch | Vercel | Supabase project |
+|---|---|---|---|
+| Local | any | `vercel env pull` (Development) | `storymotion-dev` |
+| Preview | any non-`main` branch (incl. `develop`) | Preview deployment | `storymotion-dev` |
+| Production | `main` | Production deployment | `storymotion-prod` |
+
+Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`).
+
+## File Map
+
+### Pages
+| Route | File | Notes |
+|-------|------|-------|
+| `/` | `src/app/page.tsx` | Landing page |
+| `/login` | `src/app/login/page.tsx` | Sign in; `?mode=signup` for sign up |
+| `/dashboard` | `src/app/dashboard/page.tsx` | Protected. The user's essays (placeholder) |
+
+### Route Handlers / Actions
+| Path | File | Notes |
+|------|------|-------|
+| sign in / sign up | `src/app/login/actions.ts` | Server actions |
+| `GET /auth/callback` | `src/app/auth/callback/route.ts` | Exchanges the email-confirmation code for a session |
+| `POST /auth/signout` | `src/app/auth/signout/route.ts` | Signs out, redirects home |
+
+### Lib
+| File | Purpose |
+|------|---------|
+| `src/lib/auth.ts` | `getUser()`, `requireUser()` (pages), `requireAuth()` (API routes) |
+| `src/lib/prisma.ts` | Shared Prisma client |
+| `src/lib/supabase/server.ts` | Supabase client for server code |
+| `src/lib/supabase/client.ts` | Supabase client for client components |
+| `src/lib/supabase/proxy.ts` | Session refresh + protected-route redirects |
+| `src/proxy.ts` | Next.js proxy (middleware) entry point |
+
+### Components
+_None yet._
+
+## Database Schema (Key Models)
+
+- **Profile** (`profiles`): one per auth user. `id` = `auth.users.id`. Created by the `on_auth_user_created` trigger.
+- **Essay** (`essays`): `authorId → Profile`, `title`, `content` (JSON), `published`.
+
+RLS is enabled on all public tables with no policies. The browser can't read them through the Supabase API, and the app reads/writes through Prisma on the server. If you add client-side Supabase queries, add RLS policies first.
+
+## Authentication
+
+1. Sign up → Supabase sends a confirmation email → link hits `/auth/callback` → session cookie set → `/dashboard`
+2. `src/proxy.ts` refreshes the session on every request and redirects signed-out users away from protected prefixes (`PROTECTED_PREFIXES` in `src/lib/supabase/proxy.ts`)
+
+## Branch Strategy
+
+`feature/*` → PR → `develop` (preview) → `/promote` → `main` (production)

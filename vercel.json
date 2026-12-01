@@ -1,0 +1,9 @@
+{
+  "regions": ["sfo1"],
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "develop": true
+    }
+  }
+}
