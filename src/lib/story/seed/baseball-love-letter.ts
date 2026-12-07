@@ -161,7 +161,6 @@ const scenes: SceneSpec[] = [
       '"I love baseball," he said.',
       '"Me too, son."',
     ],
-    settings: { transition: "slow-dissolve" },
   },
   {
     file: "14.jpg",
@@ -174,7 +173,6 @@ const scenes: SceneSpec[] = [
       "But it's not just about winning. If it was only about winning, the game is sure to break your heart.",
       "It's about falling in love with the game.",
     ],
-    settings: { transition: "slow-dissolve" },
   },
   {
     file: "15.jpg",
@@ -183,7 +181,6 @@ const scenes: SceneSpec[] = [
     alt: "A collage of three generations of family baseball photos, old and new.",
     focal: { x: 0.5, y: 0.45 },
     beats: ["How can you not be romantic about baseball?"],
-    settings: { transition: "slow-dissolve" },
   },
 ];
 
@@ -229,6 +226,8 @@ export const baseballLoveLetter: Story = {
     beatFont: "plex-sans",
     // Song-scored to the Moneyball track once the song is picked; silent until then.
     scoring: { kind: "silent" },
+    textPosition: { phone: "bottom", desktop: "left" },
+    textAlign: "left",
   },
   scenes: storyScenes,
   media,

@@ -129,7 +129,8 @@ One editor serves both StoryModes. The writer edits a storyboard, and the StoryM
 | --- | --- | --- |
 | Scene | Image holds while its beats advance | Image pins while its beats scroll past |
 | Beat | One slide of text, at the story's pace | One block of scrolling text |
-| Scene settings | Pace override; hold on a beat | Phone: full screen or half with a fade. Desktop: column left, right or center |
+| Scene settings | Pace override; hold on a beat; text position override | Phone: full screen or half with a fade. Text position override |
+| Story settings (both modes) | Text position: phone bottom, center or top; desktop column left, center or right. Text alignment: left, center or right | Same |
 
 **Storyboard requirements**
 
@@ -166,7 +167,7 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 3. The new scene's first beat starts fading in when the dissolve is about 60% complete.
 4. The new image begins its own drift.
 
-**Transition choices per scene:** dissolve (default), slow dissolve for emotional turns, and dip to black for chapter breaks or jumps in time. The set stays deliberately small.
+**Transition choices per scene:** dissolve (default) and dip to black for chapter breaks or jumps in time. The set stays deliberately small. (A slow dissolve was tried in the scene engine sandbox and cut: it didn't read as different enough from a dissolve.)
 
 **Input:**
 
@@ -188,7 +189,7 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 ### Text over images
 
 - **Two layers.** A base dim over the whole image, plus a gradient concentrated behind the text that is darkest where the text sits and fades toward the open part of the image.
-- **Placement follows the text.** Bottom-aligned text gets a bottom gradient, center text gets a soft radial vignette, and column text gets a side gradient.
+- **Placement follows the text.** Text position is per screen shape: on a phone a full-width band at the bottom, center or top (never a half-width column); on desktop a column on the left, center or right. The story sets a default and a scene can override it (for a photo whose subject is where the text would sit). Alignment (left, center or right) is a separate, per-story choice. Bottom and top text get a gradient from that edge, center text a soft radial vignette, and column text a side gradient.
 - **Adaptive strength.** At import, Storymotion measures each image's brightness and busyness in the text area and sets the scrim so body text meets a 4.5:1 contrast ratio. Authors can make a scrim darker or lighter, but never below that floor.
 - **Steady through transitions.** When two scenes' scrims differ, the scrim interpolates between them. It never drops to zero mid-dissolve, so the text area never flashes bright.
 - **Type treatment.** Warm off-white text rather than pure white, with a soft shadow for edge definition. No outlined text.
@@ -201,12 +202,11 @@ These are starting values to tune by eye on real photos, then lock in the design
 | Token | Starting value |
 | --- | --- |
 | Scene dissolve | 1,400 ms, ease-in-out |
-| Slow dissolve | 2,400 ms |
 | Dip to black | 600 ms out, 400 ms hold, 600 ms in |
 | Beat text out | 350 ms, ease-in |
 | Beat text in | 500 ms, ease-out, 8 px rise |
 | First beat after a scene change | Starts at 60% of the dissolve |
-| Slide drift | Scale 1.00 to 1.08 across the whole scene, linear |
+| Slide drift | Scale 1.00 to 1.08 across the whole scene, linear, never faster than over 20 s (tuned) |
 | Scroll drift | Scale 1.00 to 1.05 across the scene's scroll distance |
 | Scroll transition zone | 60% of the viewport height |
 | Typer speed | 30 characters per second; 250 ms pause at commas, 600 ms at sentence ends |
@@ -298,7 +298,7 @@ The MVP builds in the existing repo `jarric22/storymotion`: Next.js 16 (App Rout
 | Table | Key fields |
 | --- | --- |
 | stories | id, author\_id, title, byline, slug, status (draft, published), mode (slide, scroll), pace (typer, fade), scoring (silent, song), soundtrack\_spotify\_url, soundtrack\_apple\_url, soundtrack\_title, soundtrack\_artist, soundtrack\_artwork\_url, story\_font, cover\_media\_id, source\_url, published\_at |
-| scenes | id, story\_id, position, media\_id, transition (dissolve, slow\_dissolve, dip\_to\_black), scrim\_adjust, settings (JSON: Scroll image position and column alignment, Slide pace override) |
+| scenes | id, story\_id, position, media\_id, transition (dissolve, dip\_to\_black), scrim\_adjust, settings (JSON: text position override, Scroll image position, Slide pace override) |
 | beats | id, scene\_id, position, text, settings (JSON: hold) |
 | media | id, story\_id, storage\_path, kind (image, video), width, height, caption, alt, focal\_x, focal\_y, luminance (measured at import), source\_url |
 
@@ -309,6 +309,7 @@ Settings are not a column each. Columns hold what is queried or filtered (owner,
 **Import pipeline**
 
 - One parser turns ordered HTML into scenes and beats: each image starts a scene, and the paragraphs and headings after it become its beats.
+  - Writers don't all put photos first. In the Baseball Love Letter draft most photos sit *after* the lines they illustrate, so "each image starts a scene" pairs photos with the wrong text. The parser must handle both layouts: detect which side the text belongs to (or ask the writer once, with a preview), and the writer can always move a scene break in the storyboard.
 - Every importer produces HTML for that parser:
   - Substack link: fetch the public post server-side and take the post body.
   - Word file: convert .docx to HTML (for example with mammoth).
@@ -318,18 +319,28 @@ Settings are not a column each. Columns hold what is queried or filtered (owner,
 
 **Build order**
 
-Build from the inside out: the reader first, then the soundtrack, then the editor, and bringing a story in last. Each step is usable on its own with Baseball Love Letter.
+Build from the inside out: the reader first, then the soundtrack, then a pilot with real readers, then the editor, and bringing a story in last. Each step is usable on its own with Baseball Love Letter. Every reader step includes a check on a real phone (iOS Safari and Android Chrome), not just a desktop window.
 
 1. Story types in TypeScript, and Baseball Love Letter hand-written as a seed file that follows them (no database yet)
 2. Design tokens and fonts from the design system in the Tailwind theme
 3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
-4. Slide reader: typer and fade, "tap to begin", phone and desktop. Refine it on Baseball Love Letter until it feels right
-5. Scroll reader: scroll-linked transitions, image positions, desktop columns
-6. Song scoring: soundtrack card, cross-service link resolution, fallbacks
-7. Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later
-8. Editor: edit in the reader, script view, desktop three-panel layout, Preview, beat font picker
-9. New story sheet: start blank and paste text first, then Word/Google Docs upload and Substack link import (with focal point and luminance per image), plus mode recommendation and fit check
-10. Publish: slugs, public reader route, Live status, share previews (Open Graph image), newsletter snippet, and custom SMTP for sign-in emails before the first outside writers
+4. Slide reader: typer and fade, "tap to begin", phone and desktop. Answer the open questions first (tap, swipe or auto-advance; what Slide looks like on desktop). Refine it on Baseball Love Letter until it feels right
+5. Song scoring: soundtrack card, cross-service link resolution, fallbacks. Start by testing the "Put it on" → music app → back → "Begin" handoff on real iPhones in the Gmail, Substack and Instagram in-app browsers; if it fails, rethink Pillar 2 before polishing
+6. Pilot release, so the pilot (see Validation) runs while the editor is built:
+   - Hand-built stories stored as data files in the `media` bucket (dev and prod), not in the public repo, with a small loader. Step 8 copies them into the database
+   - A script that measures each photo's luminance and focal-area brightness at upload, so pilot pieces meet the 4.5:1 floor (the importer reuses it)
+   - A public reader route with a share preview (Open Graph image)
+   - Privacy-light reading events: started, reached the last beat, tapped "Put it on". These answer the pilot's questions and the "Read to the end" and "Music lands" goals
+7. Scroll reader: scroll-linked transitions, image positions, desktop columns
+8. Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later. Reconcile with the existing `essays` table
+9. Editor, in three parts:
+   - 9a. Phone script view and story settings: reorder, split and merge beats, move scene breaks, swap photos, beat font picker, autosave
+   - 9b. Edit in the reader: tap a beat to edit it in place; Preview
+   - 9c. Desktop three-panel layout
+10. New story sheet: Word upload first (Baseball Love Letter's source is a .docx), then paste text and start blank, then Google Docs and Substack link import. Photos may sit before or after their text (see Import pipeline). Focal point and luminance per image, mode recommendation and fit check
+11. Publish: slugs, Live status, newsletter snippet, custom domain, and custom SMTP for sign-in emails before the first outside writers
+
+**Decide before the reader steps:** whether short video scenes are in the MVP (Scope lists camera-roll video; the scene engine handles photos only so far).
 
 **MVP is done when**
 

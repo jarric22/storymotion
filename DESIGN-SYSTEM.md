@@ -68,7 +68,7 @@ The product is dark only for now. Every colour is a token, so a light theme can 
 Text never sits on a raw photo.
 
 1. A base dim, `scrim-base`, over the whole image.
-2. A gradient behind the text, darkest (`scrim-text`) where the text sits and fading toward the open part of the photo: from the bottom on phone, from the column's side on desktop.
+2. A gradient behind the text, darkest (`scrim-text`) where the text sits and fading toward the open part of the photo. It follows the text position: from the bottom, top or a soft centre vignette on phone; from the column's side (or a centre vignette) on desktop.
 3. In product the darkening adapts to each photo so body text meets 4.5:1. Authors can darken it further, never lighten it below that floor.
 4. Story text is `ink` with a soft shadow for edge definition. No outlined text.
 
@@ -79,14 +79,17 @@ Images and text run on separate clocks. Nothing hard-cuts; images always drift s
 | Motion | Value |
 | --- | --- |
 | Scene dissolve | 1,400 ms, ease-in-out |
-| Slow dissolve | 2,400 ms |
 | Dip to black | 600 ms out, 400 ms hold, 600 ms in |
 | Beat text out | 350 ms, ease-in |
 | Beat text in | 500 ms, ease-out, 8px rise, starting at 60% of a scene dissolve |
-| Slide drift | scale 1.00 → 1.08 across a scene, linear |
+| Slide drift | scale 1.00 → 1.08 across a scene, linear, never faster than over 20 s |
+| Scroll drift | scale 1.00 → 1.05 across the scene's scroll distance |
+| Scroll transition zone | 60% of the viewport height |
 | Typer | 30 characters/s; 250 ms pause at commas, 600 ms at sentence ends |
 
 With reduced motion on, drift stops and dissolves shorten to 400 ms. Text and scrims do not change.
+
+In code these live in `MOTION` (`src/lib/story/motion.ts`); never hardcode a duration. Tune them by eye in the dev sandbox at `/dev/scene-engine` (local only).
 
 ## Shape and space
 
@@ -131,6 +134,7 @@ The author's photos are the only imagery. Marketing uses real Storymotion pieces
 | `attention` | `#f2d23c` | TV yellow. Needs attention: a scene with too many beats, a photo too bright for its text. Dot plus a short label. |
 | `live` | `#e5483d` | Live (published) stories only, as the red record dot labelled LIVE. Never an error colour or decoration. |
 | `draft` | `#5c5964` | The grey dot for a draft story. |
+| `scrim` | `#000000` | Scrim colour. Its layers set their own opacity (the `scrim-base` and `scrim-text` strengths). |
 | `scrim-base` | `rgba(0, 0, 0, 0.30)` | Base dim over the whole photo whenever text sits on it. |
 | `scrim-text` | `rgba(0, 0, 0, 0.78)` | Darkest point of the gradient behind text. Adaptive in product: never lighter than 4.5:1 for the text. |
 | `bar-white` | `#c9c6bf` | Color-bar strip only (first bar). |
@@ -210,6 +214,7 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | `shadow-float` | `0 8px 24px rgba(0, 0, 0, 0.35)` | Toolbars and sheets floating over a photo. |
 | `shadow-stage` | `0 20px 50px rgba(0, 0, 0, 0.5)` | The story preview frame on the desktop stage and device mockups. |
 | `ring-live` | `0 0 0 4px rgba(229, 72, 61, 0.2)` | Soft halo around the live dot. |
+| `text-beat` | `0 1px 12px rgba(0, 0, 0, 0.45)` | Soft text shadow on story text over a photo, for edge definition. Never an outline. |
 
 ### Using the tokens in code
 
@@ -221,7 +226,7 @@ The tokens live in the Tailwind theme in `src/app/globals.css`, so they are ordi
 | Type style | `type-display-title`, `type-ui-body`, `type-ui-button`, `type-label` … Each sets family, size, line height and weight (and uppercase for labels). Prefer these to `text-*` sizes |
 | Family only | `font-display`, `font-ui`, `font-beat`, `font-script`, `font-mono` |
 | Radius | `rounded-sm` (3px), `rounded-md` (4px), `rounded-device`, `rounded-full` (dots) |
-| Shadow | `shadow-float`, `shadow-stage`, `shadow-ring-live` |
+| Shadow | `shadow-float`, `shadow-stage`, `shadow-ring-live`; text: `text-shadow-beat` |
 | Spacing | Tailwind's 4px scale is the token scale: `space-3` = `p-3`/`gap-3` = 12px |
 
 Fonts load with `next/font`: the four core families in `src/lib/fonts.ts` (root layout), and the six beat alternates in `src/lib/story/beat-fonts.ts`, which also maps a story's `beatFont` to its classes (`BEAT_FONTS`). Alternates are not preloaded, so a reader only downloads the one its story uses. Gloock has no italic, so the wordmark's *motion* is a synthesized italic.
@@ -237,6 +242,15 @@ Tailwind's default palette (`neutral-*`, `red-*` …) is still available but is 
 ## Shared Component Catalog
 
 Reuse these before creating new components. Full guidelines also live in [`design-system/components/`](design-system/components/).
+
+### Scene engine
+
+Built: `src/components/scene/`. The layers under every story view; readers and the editor's preview compose these rather than animating photos themselves.
+
+- **`SceneStage`** — `story`, `index`, `textPosition` (optional override of `{ phone: bottom · center · top, desktop: left · center · right }`; defaults to each scene's own), optional `reducedMotion`, `transitionOverride`, `onFirstBeat(index)`, `onSettled(index)`, `ref` → `finishTransition()`, `isTransitioning()`. Changing `index` runs that scene's transition (going back reverses the cut you came through), waits for the photo to decode, keeps two scenes ahead loaded, and blends one scrim across the change. Children render above the scrim (story text, controls). Fills its positioned parent.
+- **`ScenePhoto`** — one full-bleed photo cropped by its focal point. `drift`: `time` (Slide: starts on mount, never restarts, creeps on after the estimate so it never freezes), `progress` (Scroll: driven by scroll, 0–1) or `none`.
+- **`Scrim`** — base dim plus a placement-shaped gradient; `strength` from `sceneScrim()` (`src/lib/story/scrim.ts`), which meets 4.5:1 for `ink` once a photo's luminance is measured. `transitionMs` blends strengths; 0 when scroll drives it.
+
 
 ### Button
 
@@ -257,7 +271,7 @@ _Not built yet. When it is, add its path here (e.g. `src/components/ui/Segmented
 A row of mutually exclusive options on a `surface` track with 3px padding.
 
 - **Mode toggle** (Edit / Preview): the selected segment is an `ink` fill with `on-ink` text, because it changes what the whole screen does. Preview always plays from the current beat.
-- **Setting picker** (Dissolve / Slow / Dip, Slide / Scroll): the selected segment is `control` with `ink` text; others `ink-muted`.
+- **Setting picker** (Dissolve / Dip, Slide / Scroll): the selected segment is `control` with `ink` text; others `ink-muted`.
 - Over a photo, the track is translucent `bg` (about 70%) so the image shows through.
 - Segments are at least 32px tall in panels and 36px on phone.
 
@@ -281,7 +295,9 @@ A beat of the story set over its photo, with the scrim that keeps it readable, i
 
 - **Layers**: the photo (cropped by its focal point), `scrim-base` over all of it, a gradient to `scrim-text` behind the text, then the text in the author's beat font (`beat` on phone, `beat-wide` on desktop; IBM Plex Sans by default) in `ink`.
 - **Editing**: the active beat gets a 1.5px `accent` outline at `radius-sm`, a faint `bg` fill and an `EDITING` tag in `label-small` on `accent`. The previous beat stays visible at 45% opacity so the writer keeps their place.
-- Phone: text anchored to the bottom, above the toolbar, growing upward. Desktop: text in a column on the left, right or centre, with the gradient on that side.
+- **Position** (story default, scene can override). Phone: a full-width band at the bottom (default, above the toolbar, growing upward), centre or top. Desktop: a column on the left (default), centre or right. Never a half-width column on a phone. The gradient follows the position on each screen.
+- **Alignment** (per story): left (default), centre or right, on phone and desktop.
+- Layout classes come from `textFrameClasses()` / `textBlockClasses()` in `src/lib/story/text-layout.ts`.
 - The consumer provides the photo and its focal point; the darkening level comes from the photo's measured brightness.
 
 ### SceneRow

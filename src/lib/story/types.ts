@@ -34,8 +34,23 @@ export type BeatFont =
   | "anton"
   | "caveat";
 
+/** Where story text sits on a phone (portrait): a band across the screen. */
+export type PhoneTextPosition = "bottom" | "center" | "top";
+
+/** Where story text sits on desktop (landscape): a column. */
+export type DesktopTextPosition = "left" | "center" | "right";
+
+/** Where the text block sits, per screen shape. The scrim follows it. */
+export interface TextPosition {
+  phone: PhoneTextPosition;
+  desktop: DesktopTextPosition;
+}
+
+/** How the lines of a beat line up inside the text block. */
+export type TextAlign = "left" | "center" | "right";
+
 /** How the scene's image arrives. Dissolve is the default. */
-export type SceneTransition = "dissolve" | "slow-dissolve" | "dip-to-black";
+export type SceneTransition = "dissolve" | "dip-to-black";
 
 /**
  * The soundtrack. Song-scored stories only link out to the reader's own music
@@ -85,6 +100,10 @@ export interface StorySettings {
   pace: Pace;
   beatFont: BeatFont;
   scoring: Scoring;
+  /** Default text position; a scene can override it. */
+  textPosition: TextPosition;
+  /** How lines align, for the whole story. */
+  textAlign: TextAlign;
 }
 
 /** Scene settings. Anything left out uses the story's or the default. */
@@ -95,12 +114,12 @@ export interface SceneSettings {
   scrimAdjust?: number;
   /** Slide only: overrides the story's pace for this scene. */
   pace?: Pace;
+  /** Overrides the story's text position, e.g. when the subject is at the bottom. */
+  textPosition?: Partial<TextPosition>;
   /** Scroll only. */
   scroll?: {
     /** Phone: image full screen, or the top half fading into the text. */
     phoneImage?: "full" | "half";
-    /** Desktop: which side the text column sits on. */
-    desktopColumn?: "left" | "center" | "right";
   };
 }
 
@@ -144,3 +163,13 @@ export interface Story {
 
 export const DEFAULT_TRANSITION: SceneTransition = "dissolve";
 export const DEFAULT_FOCAL: FocalPoint = { x: 0.5, y: 0.5 };
+
+export const DEFAULT_TEXT_POSITION: TextPosition = {
+  phone: "bottom",
+  desktop: "left",
+};
+
+/** A scene's text position: its own override, else the story's. */
+export function sceneTextPosition(story: Story, scene: Scene): TextPosition {
+  return { ...story.settings.textPosition, ...scene.settings.textPosition };
+}

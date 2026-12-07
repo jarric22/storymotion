@@ -16,7 +16,7 @@ An app that turns finished personal writing — from a few lines that read like 
 - Public `media` storage bucket for essay images/video
 
 ### Known Gaps / In Progress
-- No essay editor or reader yet
+- No reader or editor yet; the scene engine they build on is in place
 - Design tokens and fonts are in the Tailwind theme; no shared components built yet (see the catalog in `DESIGN-SYSTEM.md`)
 - `essays` table predates the PRD's stories / scenes / beats / media model; reconcile at build step 7
 - Auth emails use Supabase's built-in sender (rate-limited). Add custom SMTP before real users
@@ -49,6 +49,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 |-------|------|-------|
 | `/` | `src/app/page.tsx` | Landing page |
 | `/login` | `src/app/login/page.tsx` | Sign in; `?mode=signup` for sign up |
+| `/dev/scene-engine` | `src/app/dev/scene-engine/page.tsx` | Dev only (404 in production). Tune the scene engine on Baseball Love Letter |
 | `/dashboard` | `src/app/dashboard/page.tsx` | Protected. The user's essays (placeholder) |
 
 ### Route Handlers / Actions
@@ -71,10 +72,20 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/fonts.ts` | Core fonts (Gloock, Space Grotesk, IBM Plex Sans/Mono) loaded in the root layout |
 | `src/lib/story/beat-fonts.ts` | The author's beat font: the six alternates and `BEAT_FONTS` (classes per `BeatFont`) |
 | `src/lib/story/media.ts` | `mediaUrl()` for files in the `media` bucket, `getMedia()` |
+| `src/lib/story/motion.ts` | `MOTION` tokens, `transitionTiming()`, scene-length estimates for drift |
+| `src/lib/story/focal.ts` | Focal point → `object-position` / `transform-origin` |
+| `src/lib/story/scrim.ts` | Scrim strengths (`sceneScrim()`, 4.5:1 math) and gradient shapes |
+| `src/lib/story/text-layout.ts` | Classes that place story text: phone band (bottom/center/top), desktop column (left/center/right), alignment |
+| `src/lib/story/preload.ts` | `preloadPhoto()` and the shared scene-photo image props |
 | `src/lib/story/seed/` | Hand-written seed stories (`getSeedStory(slug)`). Baseball Love Letter's photos live in the dev `media` bucket under `seed/baseball-love-letter/`, not in git |
 
 ### Components
-_None yet._
+| File | Purpose |
+|------|---------|
+| `src/components/scene/SceneStage.tsx` | Scene engine: transitions (dissolve, dip to black), first-beat cue, finish-on-tap, preloading, one blended scrim |
+| `src/components/scene/ScenePhoto.tsx` | Full-bleed photo, focal-point crop, time or scroll drift |
+| `src/components/scene/Scrim.tsx` | Base dim + text gradient by placement |
+| `src/hooks/usePrefersReducedMotion.ts` | System reduced-motion setting |
 
 ## Database Schema (Key Models)
 

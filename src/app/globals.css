@@ -10,7 +10,7 @@
  *   fonts    font-display, font-ui, font-beat, font-script, font-mono
  *   type     type-display-title, type-ui-body, type-label … (family, size, line, weight)
  *   radius   rounded-sm (3px), rounded-md (4px), rounded-device, rounded-full
- *   shadow   shadow-float, shadow-stage, shadow-ring-live
+ *   shadow   shadow-float, shadow-stage, shadow-ring-live; text-shadow-beat
  *   spacing  Tailwind's 4px scale is the token scale: space-3 = p-3 = 12px
  */
 
@@ -32,6 +32,7 @@
   --color-attention: #f2d23c;
   --color-live: #e5483d;
   --color-draft: #5c5964;
+  --color-scrim: #000000;
   --color-scrim-base: rgba(0, 0, 0, 0.3);
   --color-scrim-text: rgba(0, 0, 0, 0.78);
 
@@ -53,6 +54,7 @@
   --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-stage: 0 20px 50px rgba(0, 0, 0, 0.5);
   --shadow-ring-live: 0 0 0 4px rgba(229, 72, 61, 0.2);
+  --text-shadow-beat: 0 1px 12px rgba(0, 0, 0, 0.45);
 }
 
 /* Font families. The variables come from next/font (src/lib/fonts.ts and

@@ -1,6 +1,6 @@
 # Storymotion — Master TODO
 
-Last updated: December 6, 2026
+Last updated: December 7, 2026
 
 Add items as they come up with `/todo`.
 
@@ -8,19 +8,26 @@ Add items as they come up with `/todo`.
 
 ## Immediate
 
-Build order from `PRD.md` (inside out: reader → soundtrack → editor → bringing a story in). Each step works on its own with Baseball Love Letter.
+Build order from `PRD.md` (inside out: reader → soundtrack → pilot → editor → bringing a story in). Each step works on its own with Baseball Love Letter, and every reader step gets a real-phone check.
 
 - [x] Define the design system — see `DESIGN-SYSTEM.md`
 - [x] 1. Story types in TypeScript + Baseball Love Letter hand-written as a seed file (no database yet)
 - [x] 2. Design tokens and fonts from `design-system/tokens.json` in the Tailwind v4 theme
-- [ ] 3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
-- [ ] 4. Slide reader: typer and fade, "tap to begin", phone and desktop. Refine on Baseball Love Letter
-- [ ] 5. Scroll reader: scroll-linked transitions, image positions, desktop columns
-- [ ] 6. Song scoring: soundtrack card, cross-service link resolution, fallbacks
-- [ ] 7. Database tables + migrations from the refined types, tied to Supabase Auth (owner, RLS, live stories public). Reconcile with the existing `essays` table
-- [ ] 8. Editor: edit in the reader, script view, desktop three-panel layout, Preview, beat font picker
-- [ ] 9. New story sheet: start blank + paste text first, then Word/Google Docs upload and Substack import, mode recommendation, fit check
-- [ ] 10. Publish: slugs, public reader route, Live status, Open Graph previews, newsletter snippet
+- [x] 3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
+- [ ] 4. Slide reader: typer and fade, "tap to begin", phone and desktop. Settle tap/swipe/auto-advance and the desktop look first
+- [ ] 5. Song scoring: in-app-browser handoff test on real iPhones first, then soundtrack card, link resolution, fallbacks
+- [ ] 6. Pilot release: stories as storage data (out of the public repo), luminance script, public reader route + share preview, reading events
+- [ ] 7. Scroll reader: scroll-linked transitions, image positions, desktop columns
+- [ ] 8. Database tables + migrations from the refined types, tied to Supabase Auth (owner, RLS, live stories public). Reconcile with the existing `essays` table
+- [ ] 9a. Editor: phone script view + story settings (reorder, split/merge, scene breaks, photo swap, font picker, autosave)
+- [ ] 9b. Editor: edit in the reader + Preview
+- [ ] 9c. Editor: desktop three-panel layout
+- [ ] 10. New story sheet: Word upload first, then paste/blank, then Google Docs and Substack; photos before or after text; mode recommendation, fit check
+- [ ] 11. Publish: slugs, Live status, newsletter snippet, custom domain
+
+## Decide
+
+- [ ] Are short video scenes in the MVP? (Scene engine is photos-only so far)
 
 ## Soon
 
