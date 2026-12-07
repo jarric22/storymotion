@@ -6,15 +6,18 @@ export default async function Home() {
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-24 text-center">
-      <h1 className="text-5xl font-semibold tracking-tight">Storymotion</h1>
-      <p className="max-w-md text-lg text-neutral-500">
-        Essays you don&apos;t just read — you move through.
+      <h1 className="type-display-hero">
+        Story<em>motion</em>
+      </h1>
+      <p className="max-w-md text-ink-muted">
+        Your story, in motion. Bring finished writing and its photos, and
+        readers move through it on their phone.
       </p>
       <Link
         href={user ? "/dashboard" : "/login"}
-        className="rounded-md bg-neutral-900 px-5 py-2.5 text-white hover:bg-neutral-700"
+        className="flex h-13 items-center px-6 rounded-md bg-ink text-on-ink type-ui-button hover:bg-ink-soft"
       >
-        {user ? "Go to your essays" : "Get started"}
+        {user ? "Your stories" : "Bring your story"}
       </Link>
     </main>
   );

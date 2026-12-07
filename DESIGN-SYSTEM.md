@@ -4,7 +4,7 @@ The single source of truth for Storymotion UI. `/new-feature` and `/review` chec
 
 - **Visual reference (Broadcast dark):** [Storymotion Design System](https://claude.ai/artifact/GACgHrEy4dffQE3YP55MM6) — tokens, type specimens and component previews
 - **Screen designs:** [Storyboard editor designs](https://claude.ai/artifact/ELpU6Rr3DJ23ZsEo3LXB8x) — use the **Broadcast** boards (reader, script view, new scene, desktop) plus Landing, Library, New story and Start blank
-- **Machine-readable tokens:** [`design-system/tokens.json`](design-system/tokens.json). Build step 2 turns these into the Tailwind v4 `@theme` in `src/app/globals.css`; after that, the CSS variables are what code uses.
+- **Machine-readable tokens:** [`design-system/tokens.json`](design-system/tokens.json). They are in the Tailwind v4 `@theme` in `src/app/globals.css`; see "Using the tokens in code" below.
 
 Storymotion turns a finished piece of personal writing into a scored, cinematic piece that readers move through on their phone. It is for writers and storytellers: a Slide of short, emotional lines reads like a poem; a Scroll of longer paragraphs reads like an essay. This system is the **Broadcast** direction: a dark, sharp-cornered editor that steps back so the writer's photos and words carry all the colour, with a thin strip of TV colour bars as its signature.
 
@@ -210,6 +210,23 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | `shadow-float` | `0 8px 24px rgba(0, 0, 0, 0.35)` | Toolbars and sheets floating over a photo. |
 | `shadow-stage` | `0 20px 50px rgba(0, 0, 0, 0.5)` | The story preview frame on the desktop stage and device mockups. |
 | `ring-live` | `0 0 0 4px rgba(229, 72, 61, 0.2)` | Soft halo around the live dot. |
+
+### Using the tokens in code
+
+The tokens live in the Tailwind theme in `src/app/globals.css`, so they are ordinary Tailwind classes:
+
+| Token kind | Classes |
+| --- | --- |
+| Colour | `bg-bg`, `bg-surface`, `text-ink`, `text-ink-muted`, `border-border`, `border-border-strong`, `text-accent`, `bg-live` … (every colour token above) |
+| Type style | `type-display-title`, `type-ui-body`, `type-ui-button`, `type-label` … Each sets family, size, line height and weight (and uppercase for labels). Prefer these to `text-*` sizes |
+| Family only | `font-display`, `font-ui`, `font-beat`, `font-script`, `font-mono` |
+| Radius | `rounded-sm` (3px), `rounded-md` (4px), `rounded-device`, `rounded-full` (dots) |
+| Shadow | `shadow-float`, `shadow-stage`, `shadow-ring-live` |
+| Spacing | Tailwind's 4px scale is the token scale: `space-3` = `p-3`/`gap-3` = 12px |
+
+Fonts load with `next/font`: the four core families in `src/lib/fonts.ts` (root layout), and the six beat alternates in `src/lib/story/beat-fonts.ts`, which also maps a story's `beatFont` to its classes (`BEAT_FONTS`). Alternates are not preloaded, so a reader only downloads the one its story uses. Gloock has no italic, so the wordmark's *motion* is a synthesized italic.
+
+Tailwind's default palette (`neutral-*`, `red-*` …) is still available but is off-limits: use tokens only.
 
 ### Rules
 

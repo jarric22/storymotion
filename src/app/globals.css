@@ -1,26 +1,199 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Storymotion design tokens: the Broadcast dark theme.
+ * Source of truth: design-system/tokens.json and DESIGN-SYSTEM.md.
+ * Add a token there first, then here. Never hardcode a value in a component.
+ *
+ * Classes these produce:
+ *   colour   bg-bg, bg-surface, text-ink, text-ink-muted, border-border, bg-accent …
+ *   fonts    font-display, font-ui, font-beat, font-script, font-mono
+ *   type     type-display-title, type-ui-body, type-label … (family, size, line, weight)
+ *   radius   rounded-sm (3px), rounded-md (4px), rounded-device, rounded-full
+ *   shadow   shadow-float, shadow-stage, shadow-ring-live
+ *   spacing  Tailwind's 4px scale is the token scale: space-3 = p-3 = 12px
+ */
+
+@theme {
+  /* Colour */
+  --color-bg: #111013;
+  --color-bg-sunken: #0a0a0c;
+  --color-surface: #1b1a1f;
+  --color-surface-alt: #151418;
+  --color-control: #2e2c34;
+  --color-border: #26242b;
+  --color-border-strong: #44414c;
+  --color-ink: #f4f1ea;
+  --color-ink-soft: #d8d4cc;
+  --color-ink-muted: #ada9b3;
+  --color-ink-faint: #85818c;
+  --color-on-ink: #111013;
+  --color-accent: #4cc9d8;
+  --color-attention: #f2d23c;
+  --color-live: #e5483d;
+  --color-draft: #5c5964;
+  --color-scrim-base: rgba(0, 0, 0, 0.3);
+  --color-scrim-text: rgba(0, 0, 0, 0.78);
+
+  /* Colour bars: the top-edge strip only (see ColorBars) */
+  --color-bar-white: #c9c6bf;
+  --color-bar-yellow: var(--color-attention);
+  --color-bar-cyan: var(--color-accent);
+  --color-bar-green: #5cc46b;
+  --color-bar-magenta: #e2539f;
+  --color-bar-red: var(--color-live);
+  --color-bar-blue: #3f63e0;
+
+  /* Radius */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-device: 36px;
+
+  /* Shadow */
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-stage: 0 20px 50px rgba(0, 0, 0, 0.5);
+  --shadow-ring-live: 0 0 0 4px rgba(229, 72, 61, 0.2);
 }
 
+/* Font families. The variables come from next/font (src/lib/fonts.ts and
+   src/lib/story/beat-fonts.ts); the names after them are fallbacks. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-display: var(--font-gloock), Georgia, serif;
+  --font-ui: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-beat: var(--font-plex-sans), system-ui, sans-serif;
+  --font-script: var(--font-plex-sans), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-beat-newsreader: var(--font-newsreader, Newsreader), Georgia, serif;
+  --font-beat-cormorant:
+    var(--font-cormorant, "Cormorant Garamond"), Garamond, serif;
+  --font-beat-fraunces: var(--font-fraunces, Fraunces), Georgia, serif;
+  --font-beat-courier:
+    var(--font-courier-prime, "Courier Prime"), "Courier New", monospace;
+  --font-beat-anton: var(--font-anton, Anton), Impact, sans-serif;
+  --font-beat-caveat: var(--font-caveat, Caveat), cursive;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Type styles (DESIGN-SYSTEM.md → Type styles) */
+
+@utility type-display-hero {
+  font-family: var(--font-display);
+  font-size: 76px;
+  line-height: 1.02;
+  font-weight: 400;
+}
+@utility type-display-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.15;
+  font-weight: 400;
+}
+
+@utility type-beat {
+  font-family: var(--font-beat);
+  font-size: 23px;
+  line-height: 1.35;
+  font-weight: 400;
+}
+@utility type-beat-wide {
+  font-family: var(--font-beat);
+  font-size: 28px;
+  line-height: 1.35;
+  font-weight: 400;
+}
+@utility type-option-newsreader {
+  font-family: var(--font-beat-newsreader);
+  font-size: 24px;
+  line-height: 1.35;
+  font-weight: 400;
+}
+@utility type-option-cormorant {
+  font-family: var(--font-beat-cormorant);
+  font-size: 27px;
+  line-height: 1.3;
+  font-weight: 500;
+}
+@utility type-option-fraunces {
+  font-family: var(--font-beat-fraunces);
+  font-size: 23px;
+  line-height: 1.35;
+  font-weight: 400;
+}
+@utility type-option-courier {
+  font-family: var(--font-beat-courier);
+  font-size: 21px;
+  line-height: 1.45;
+  font-weight: 400;
+}
+@utility type-option-anton {
+  font-family: var(--font-beat-anton);
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 400;
+}
+@utility type-option-caveat {
+  font-family: var(--font-beat-caveat);
+  font-size: 30px;
+  line-height: 1.25;
+  font-weight: 500;
+}
+
+@utility type-ui-heading {
+  font-family: var(--font-ui);
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+@utility type-ui-body {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+@utility type-ui-button {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+@utility type-ui-small {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+@utility type-script-beat {
+  font-family: var(--font-script);
+  font-size: 14.5px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+@utility type-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@utility type-label-small {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Dark only for now (DESIGN-SYSTEM.md → Rules). */
+:root {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
 }

@@ -6,15 +6,15 @@ export default async function DashboardPage() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-16">
       <div className="mb-8 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Your essays</h1>
+        <h1 className="type-display-title">Your stories</h1>
         <form action="/auth/signout" method="post">
-          <button className="text-sm text-neutral-500 underline">
+          <button className="type-ui-small text-ink-muted underline">
             Sign out
           </button>
         </form>
       </div>
-      <p className="text-neutral-600">
-        Signed in as {user.email}. Nothing here yet — time to build.
+      <p className="text-ink-muted">
+        Signed in as {user.email}. Nothing here yet.
       </p>
     </main>
   );

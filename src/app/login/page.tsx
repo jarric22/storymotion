@@ -12,37 +12,37 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-16">
       <div className="w-full max-w-sm">
-        <h1 className="mb-6 text-2xl font-semibold">
+        <h1 className="mb-6 type-display-title">
           {isSignup ? "Create your account" : "Welcome back"}
         </h1>
 
         {error && (
           <p
             role="alert"
-            className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700"
+            className="mb-4 rounded-md border border-border-strong bg-surface p-3 text-ink"
           >
             {error}
           </p>
         )}
         {message && (
-          <p className="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-700">
+          <p className="mb-4 rounded-md bg-surface p-3 text-ink-soft">
             {message}
           </p>
         )}
 
         <form className="flex flex-col gap-3">
           <input type="hidden" name="next" value={next} />
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-1 type-ui-small text-ink-muted">
             Email
             <input
               name="email"
               type="email"
               required
               autoComplete="email"
-              className="rounded-md border border-neutral-300 px-3 py-2"
+              className="h-11 rounded-md border border-border-strong bg-surface px-3 text-ink focus:border-accent focus:outline-none"
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-1 type-ui-small text-ink-muted">
             Password
             <input
               name="password"
@@ -50,21 +50,21 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               required
               minLength={8}
               autoComplete={isSignup ? "new-password" : "current-password"}
-              className="rounded-md border border-neutral-300 px-3 py-2"
+              className="h-11 rounded-md border border-border-strong bg-surface px-3 text-ink focus:border-accent focus:outline-none"
             />
           </label>
           <button
             formAction={isSignup ? signUp : signIn}
-            className="mt-2 rounded-md bg-neutral-900 px-4 py-2 text-white hover:bg-neutral-700"
+            className="mt-2 h-11 rounded-md bg-ink text-on-ink type-ui-button hover:bg-ink-soft"
           >
             {isSignup ? "Sign up" : "Sign in"}
           </button>
         </form>
 
-        <p className="mt-6 text-sm text-neutral-500">
+        <p className="mt-6 type-ui-small text-ink-muted">
           {isSignup ? "Already have an account? " : "New here? "}
           <Link
-            className="underline"
+            className="text-accent underline"
             href={isSignup ? "/login" : "/login?mode=signup"}
           >
             {isSignup ? "Sign in" : "Create an account"}

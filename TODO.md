@@ -11,8 +11,8 @@ Add items as they come up with `/todo`.
 Build order from `PRD.md` (inside out: reader → soundtrack → editor → bringing a story in). Each step works on its own with Baseball Love Letter.
 
 - [x] Define the design system — see `DESIGN-SYSTEM.md`
-- [ ] 1. Story types in TypeScript + Baseball Love Letter hand-written as a seed file (no database yet)
-- [ ] 2. Design tokens and fonts from `design-system/tokens.json` in the Tailwind v4 theme
+- [x] 1. Story types in TypeScript + Baseball Love Letter hand-written as a seed file (no database yet)
+- [x] 2. Design tokens and fonts from `design-system/tokens.json` in the Tailwind v4 theme
 - [ ] 3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
 - [ ] 4. Slide reader: typer and fade, "tap to begin", phone and desktop. Refine on Baseball Love Letter
 - [ ] 5. Scroll reader: scroll-linked transitions, image positions, desktop columns
