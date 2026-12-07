@@ -13,8 +13,8 @@
     "db:migrate:dev": "dotenv -e .env.local -- prisma migrate deploy",
     "db:migrate:prod": "dotenv -e .env.production.local -- prisma migrate deploy",
     "db:studio:dev": "dotenv -e .env.local -- prisma studio --port 5555",
-    "env:pull": "vercel env pull .env.local --environment=development",
-    "env:pull:prod": "vercel env pull .env.production.local --environment=production",
+    "env:pull": "npx vercel env pull .env.local --environment=development",
+    "env:pull:prod": "npx vercel env pull .env.production.local --environment=production",
     "prepare": "husky"
   },
   "dependencies": {
