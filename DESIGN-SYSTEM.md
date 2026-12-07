@@ -1,30 +1,302 @@
 # Storymotion — Design System
 
-This is a starter. Define the real system (palette, type, motion) as the first screens get designed, then keep this file as the single source of truth. `/new-feature` and `/review` check UI work against it.
+The single source of truth for Storymotion UI. `/new-feature` and `/review` check UI work against this file. Scope, StoryModes and the build order live in [`PRD.md`](PRD.md).
 
-## Design Philosophy
-_TBD — what should reading a Storymotion essay feel like?_
+- **Visual reference (Broadcast dark):** [Storymotion Design System](https://claude.ai/artifact/GACgHrEy4dffQE3YP55MM6) — tokens, type specimens and component previews
+- **Screen designs:** [Storyboard editor designs](https://claude.ai/artifact/ELpU6Rr3DJ23ZsEo3LXB8x) — use the **Broadcast** boards (reader, script view, new scene, desktop) plus Landing, Library, New story and Start blank
+- **Machine-readable tokens:** [`design-system/tokens.json`](design-system/tokens.json). Build step 2 turns these into the Tailwind v4 `@theme` in `src/app/globals.css`; after that, the CSS variables are what code uses.
 
-## Colors
-| Token | Value | Use |
-|-------|-------|-----|
-| `background` | `#ffffff` / dark `#0a0a0a` | Page background (`src/app/globals.css`) |
-| `foreground` | `#171717` / dark `#ededed` | Body text |
-| neutral-900 | Tailwind | Primary button background |
-| neutral-500 | Tailwind | Secondary text |
+Storymotion turns a finished piece of personal writing into a scored, cinematic piece that readers move through on their phone. It is for writers and storytellers: a Slide of short, emotional lines reads like a poem; a Scroll of longer paragraphs reads like an essay. This system is the **Broadcast** direction: a dark, sharp-cornered editor that steps back so the writer's photos and words carry all the colour, with a thin strip of TV colour bars as its signature.
 
-### Color Rules
-- Never hardcode a color that isn't listed here. Add it here first.
+Two rules come before everything else:
 
-## Typography
-- Sans: Geist (`--font-geist-sans`), Mono: Geist Mono
-- _Essay body typeface: TBD_
+1. **The story is the hero.** Photos and the author's words get the colour and the big type. The tool around them stays near-black, quiet and neutral.
+2. **Colour is a signal, not decoration.** Each accent has one job (see Colour). If a colour does not mean something, it is not there.
 
-## Spacing
-- Tailwind's 4px scale. Stay on the grid.
+The product is dark only for now. Every colour is a token, so a light theme can be added later without redesigning components.
+
+## Voice and copy
+
+- Plain, warm and short. Write like a friend who also edits: "Bring your story", "Where does this photo go?", "Every change saves itself."
+- Don't assume the form. Say "story" or "piece", not "essay", unless the writer called it that. Then use their words: scene, beat, photo, song. Avoid production jargon in UI copy (no "assets", "timeline", "render").
+- The broadcast idea lives in the visuals, not the words. Never write "On Air" in the UI. A published story is **Live**.
+- Status words and counts are mono and uppercase (`label`): `2 LIVE · 2 DRAFTS`, `SC 02 / BT 03 · 05`. Sentences are never uppercase.
+- No emoji. No exclamation marks in the tool.
+
+## Colour
+
+| Token | Meaning | Use it for | Never |
+| --- | --- | --- | --- |
+| `accent` (TV cyan) | Selected or being edited | Active beat outline and EDITING tag, selected scene, the cut line in the script, slider fills, links | Button fills, decoration |
+| `attention` (TV yellow) | Check this | A scene with too many beats, a photo too bright for its text. Always a dot plus a short label | Errors that block work |
+| `live` (TV red) | Live | The record dot labelled LIVE on a published story | Errors, deletes, decoration |
+| `draft` | Draft | The grey dot on an unpublished story | Disabled states |
+
+- **Buttons are ink.** The primary button is an `ink` fill with `on-ink` text. Secondary buttons are an outline in `border-strong`. Selected toggles use an `ink` fill when they choose a mode (Edit / Preview), `control` when they pick a setting.
+- **Surfaces step up in lightness:** `bg-sunken` < `bg` < `surface-alt` < `surface` < `control`. Divide with `border` hairlines, not shadows. Shadows (`shadow-float`, `shadow-stage`) are only for things that float over a photo or present a screen.
+- **The colour bars** (`bar-*`) appear in one place: a 3–4px strip across the top edge of a screen (and the bottom of the landing page). In order: white, yellow, cyan, green, magenta, red, blue, equal widths. Green, magenta and blue carry no UI meaning anywhere else.
+
+## Type
+
+| Role | Family | Styles |
+| --- | --- | --- |
+| Logo and titles | Gloock | `display-hero`, `display-title` |
+| Beats | IBM Plex Sans by default, or the author's pick | `beat`, `beat-wide` |
+| The tool | Space Grotesk | `ui-heading`, `ui-body`, `ui-button`, `ui-small` |
+| The script | IBM Plex Sans | `script-beat` |
+| Labels | IBM Plex Mono | `label`, `label-small` |
+
+- The wordmark is "Story*motion*": Gloock, with *motion* in italic. Story titles are always Gloock, whatever beat font the author picks.
+- **Beat fonts.** The author picks one in story settings. The default and six alternates (`option-*` styles) cover a range of voices:
+
+| Font | Style | Best for |
+| --- | --- | --- |
+| IBM Plex Sans (default) | Clean humanist sans | Any piece; most legible over busy photos |
+| Newsreader | Book serif | Traditional essays in Scroll |
+| Cormorant Garamond | Elegant old-style serif | Poems and quiet, lyrical pieces |
+| Fraunces | Warm, soft serif | Nostalgic, personal stories |
+| Courier Prime | Typewriter | Typer pace; letters, journals, raw drafts |
+| Anton | Bold condensed sans | Short, punchy lines in Slide only |
+| Caveat | Handwritten | Notes and letters, very short lines |
+
+- Each option has its own size so they read at the same visual weight. Anton and Caveat only suit short beats; warn the author when a beat runs long.
+- The beat font appears only where the story is shown: the reader, Preview and the published piece. The script view always uses `script-beat`, so structure work focuses on the words, not their styling.
+- Every family loads from Google Fonts.
+
+## Text over photos
+
+Text never sits on a raw photo.
+
+1. A base dim, `scrim-base`, over the whole image.
+2. A gradient behind the text, darkest (`scrim-text`) where the text sits and fading toward the open part of the photo: from the bottom on phone, from the column's side on desktop.
+3. In product the darkening adapts to each photo so body text meets 4.5:1. Authors can darken it further, never lighten it below that floor.
+4. Story text is `ink` with a soft shadow for edge definition. No outlined text.
 
 ## Motion
-_TBD — scroll-driven scenes, transitions, reduced-motion behavior (always respect `prefers-reduced-motion`)._
+
+Images and text run on separate clocks. Nothing hard-cuts; images always drift slowly; only opacity and transform animate.
+
+| Motion | Value |
+| --- | --- |
+| Scene dissolve | 1,400 ms, ease-in-out |
+| Slow dissolve | 2,400 ms |
+| Dip to black | 600 ms out, 400 ms hold, 600 ms in |
+| Beat text out | 350 ms, ease-in |
+| Beat text in | 500 ms, ease-out, 8px rise, starting at 60% of a scene dissolve |
+| Slide drift | scale 1.00 → 1.08 across a scene, linear |
+| Typer | 30 characters/s; 250 ms pause at commas, 600 ms at sentence ends |
+
+With reduced motion on, drift stops and dissolves shorten to 400 ms. Text and scrims do not change.
+
+## Shape and space
+
+- Corners are sharp: `radius-sm` (3px) for thumbnails, segments and outlines; `radius-md` (4px) for buttons, cards and panels. Round only status dots (`radius-round`) and marketing phone mockups (`radius-device`).
+- Phone screens use a `space-4` gutter; floating controls sit `space-3` from the edge. Touch targets are at least 44px.
+- The landing page uses a 1200px column with a `space-8` gutter and `space-24` section padding.
+
+## Iconography
+
+- Line icons on a 24px grid, 1.8px stroke, round caps, `currentColor`. Filled only for the play triangle and the overflow dots.
+- Toolbar icons always carry a `label-small` caption (SPLIT, MERGE, PHOTO, FOCAL, DISSOLVE).
+- No emoji, no illustrated icons.
+
+## Photos
+
+The author's photos are the only imagery. Marketing uses real Storymotion pieces, never stock.
+
+## Two StoryModes, two voices
+
+- **Slide reads like a poem.** Short, punchy, emotional lines arrive one at a time, often typed out slowly. Suits lines of a few words to a couple of sentences.
+- **Scroll reads like an essay.** Longer paragraphs unfold continuously as the reader scrolls, with photos dissolving underneath. Each photo has a focal point that sets its crop on phone and desktop and the direction of its drift.
+
+## Tokens
+
+### Colour (dark theme)
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `bg` | `#111013` | App background: editor, library, landing page. |
+| `bg-sunken` | `#0a0a0c` | Stage behind the story preview on desktop, so the photo frame reads as a screen. |
+| `surface` | `#1b1a1f` | Panels, cards, toolbars and segmented-control tracks. |
+| `surface-alt` | `#151418` | Alternate page band on the landing page. |
+| `control` | `#2e2c34` | Selected segment in a secondary toggle; control borders. |
+| `border` | `#26242b` | Hairline dividers between panels and sections. |
+| `border-strong` | `#44414c` | Outline buttons and dashed drop targets. |
+| `ink` | `#f4f1ea` | Primary text on bg and over darkened photos. Also the fill of primary buttons. |
+| `ink-soft` | `#d8d4cc` | Secondary text over darkened photos; labels on photo chips. |
+| `ink-muted` | `#ada9b3` | Secondary text and unselected tabs on bg and surface. |
+| `ink-faint` | `#85818c` | Mono labels and counts on bg (meets 4.5:1 on bg; use ink-muted on surface). |
+| `on-ink` | `#111013` | Text and icons on an ink-filled (primary) button. |
+| `accent` | `#4cc9d8` | TV cyan. Selected or being edited: active beat outline, selected scene, cut line, slider fill, links. Never a button fill. |
+| `attention` | `#f2d23c` | TV yellow. Needs attention: a scene with too many beats, a photo too bright for its text. Dot plus a short label. |
+| `live` | `#e5483d` | Live (published) stories only, as the red record dot labelled LIVE. Never an error colour or decoration. |
+| `draft` | `#5c5964` | The grey dot for a draft story. |
+| `scrim-base` | `rgba(0, 0, 0, 0.30)` | Base dim over the whole photo whenever text sits on it. |
+| `scrim-text` | `rgba(0, 0, 0, 0.78)` | Darkest point of the gradient behind text. Adaptive in product: never lighter than 4.5:1 for the text. |
+| `bar-white` | `#c9c6bf` | Color-bar strip only (first bar). |
+| `bar-yellow` | `{attention}` | Color-bar strip only. |
+| `bar-cyan` | `{accent}` | Color-bar strip only. |
+| `bar-green` | `#5cc46b` | Color-bar strip only. Not used for UI meaning. |
+| `bar-magenta` | `#e2539f` | Color-bar strip only. Not used for UI meaning. |
+| `bar-red` | `{live}` | Color-bar strip only. |
+| `bar-blue` | `#3f63e0` | Color-bar strip only. Not used for UI meaning. |
+
+### Type families
+
+Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex Sans, IBM Plex Mono, Space Grotesk; beat alternates Newsreader, Cormorant Garamond, Fraunces, Courier Prime, Anton, Caveat). Load the beat alternates only on pages that show a story using them.
+
+| Family token | Stack |
+| --- | --- |
+| `display` | `Gloock, Georgia, serif` |
+| `beat` | `"IBM Plex Sans", system-ui, sans-serif` |
+| `ui` | `"Space Grotesk", system-ui, sans-serif` |
+| `script` | `"IBM Plex Sans", system-ui, sans-serif` |
+| `mono` | `"IBM Plex Mono", ui-monospace, monospace` |
+| `beat-newsreader` | `Newsreader, Georgia, serif` |
+| `beat-cormorant` | `"Cormorant Garamond", Garamond, serif` |
+| `beat-fraunces` | `Fraunces, Georgia, serif` |
+| `beat-courier` | `"Courier Prime", "Courier New", monospace` |
+| `beat-anton` | `Anton, Impact, sans-serif` |
+| `beat-caveat` | `Caveat, cursive` |
+
+### Type styles
+
+| Style | Family | Size | Line height | Weight | Tracking | Use |
+| --- | --- | --- | --- | --- | --- | --- |
+| `display-hero` | display | 76px | 1.02 | 400 |  | Landing page hero only. |
+| `display-title` | display | 24px | 1.15 | 400 |  | Story titles in the editor, library and reader, and the Storymotion wordmark (motion in italic). |
+| `beat` | beat | 23px | 1.35 | 400 |  | Beat text over a photo on phone, in the default beat font. Authors can swap the family for one of the six alternates. |
+| `beat-wide` | beat | 28px | 1.35 | 400 |  | Beat text over a photo on desktop. |
+| `option-newsreader` | beat-newsreader | 24px | 1.35 | 400 |  | Book serif. Traditional essays in Scroll. |
+| `option-cormorant` | beat-cormorant | 27px | 1.3 | 500 |  | Elegant old-style serif. Poems and quiet, lyrical pieces. Set larger: it runs small. |
+| `option-fraunces` | beat-fraunces | 23px | 1.35 | 400 |  | Warm, soft serif. Nostalgic, personal stories. |
+| `option-courier` | beat-courier | 21px | 1.45 | 400 |  | Typewriter. Typer pace; letters, journals, raw drafts. |
+| `option-anton` | beat-anton | 30px | 1.15 | 400 |  | Bold condensed sans. Short, punchy lines in Slide only; warn on long beats. |
+| `option-caveat` | beat-caveat | 30px | 1.25 | 500 |  | Handwritten. Notes and letters, very short lines; warn on long beats. |
+| `ui-heading` | ui | 21px | 1.3 | 600 |  | Sheet and section headings in the tool. |
+| `ui-body` | ui | 15px | 1.5 | 400 |  | Body text in sheets, settings and the landing page. |
+| `ui-button` | ui | 15px | 1.2 | 600 |  | Button labels. |
+| `ui-small` | ui | 13px | 1.4 | 500 |  | Setting labels, toggles, links in cards. |
+| `script-beat` | script | 14.5px | 1.5 | 400 |  | Beat text in the script view and desktop script panel. Always this sans, whatever the story font. |
+| `label` | mono | 11px | 1.4 | 500 | 0.06em | Scene and beat labels, counts, status words. Always uppercase. |
+| `label-small` | mono | 10px | 1.4 | 500 | 0.04em | Toolbar labels under icons. |
+
+### Spacing
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `space-1` | `4px` | Gap between toolbar buttons; segmented-control padding. |
+| `space-2` | `8px` | Gap between a dot and its label; between stacked chips. |
+| `space-3` | `12px` | Phone screen edge inset for floating controls; card padding. |
+| `space-4` | `16px` | Phone screen side gutter; panel padding. |
+| `space-6` | `24px` | Gap between cards in a grid; desktop stage padding. |
+| `space-8` | `32px` | Landing page side gutter. |
+| `space-12` | `48px` | Space above a page section heading. |
+| `space-24` | `96px` | Vertical padding of a landing page section; gap between hero text and phone. |
+
+### Radius
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `radius-sm` | `3px` | Thumbnails, segments, beat outlines, labels on photos. |
+| `radius-md` | `4px` | Buttons, cards, panels, the toolbar. The largest radius in the tool: Broadcast is sharp. |
+| `radius-device` | `36px` | Phone mockups on marketing pages only. |
+| `radius-round` | `9999px` | Status dots and the account avatar. |
+
+### Shadows
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `shadow-float` | `0 8px 24px rgba(0, 0, 0, 0.35)` | Toolbars and sheets floating over a photo. |
+| `shadow-stage` | `0 20px 50px rgba(0, 0, 0, 0.5)` | The story preview frame on the desktop stage and device mockups. |
+| `ring-live` | `0 0 0 4px rgba(229, 72, 61, 0.2)` | Soft halo around the live dot. |
+
+### Rules
+
+- Never hardcode a colour, font, radius or shadow that isn't a token here. Add it here (and to `tokens.json`) first.
+- Dark only for now. Name things by role (`surface`, `ink`), never by value, so a light theme can slot in later.
+- Always respect `prefers-reduced-motion` (see Motion).
 
 ## Shared Component Catalog
-_None yet. When you build a reusable component (button, input, modal…), add it here with its path and props._
+
+Reuse these before creating new components. Full guidelines also live in [`design-system/components/`](design-system/components/).
+
+### Button
+
+_Not built yet. When it is, add its path here (e.g. `src/components/ui/Button.tsx`)._
+
+Ink-filled primary buttons, outline secondary buttons and square icon buttons, all with 4px corners.
+
+- **Primary**: `ink` fill, `on-ink` text, `ui-button`. One per screen area: "Bring your story", "Add photo", "Publish", "Done".
+- **Secondary**: transparent with a 1px `border-strong` outline and `ink` text ("Watch an example").
+- **Icon button**: 44×44 target, `ink` icon, `aria-label` always set. On photos, sits on a translucent `bg` chip.
+- Heights: 52px for page CTAs, 44–50px in the tool, 38–40px in toolbars.
+- Never fill a button with `accent`, `attention` or `live`; those colours are states, not actions.
+
+### Segmented
+
+_Not built yet. When it is, add its path here (e.g. `src/components/ui/Segmented.tsx`)._
+
+A row of mutually exclusive options on a `surface` track with 3px padding.
+
+- **Mode toggle** (Edit / Preview): the selected segment is an `ink` fill with `on-ink` text, because it changes what the whole screen does. Preview always plays from the current beat.
+- **Setting picker** (Dissolve / Slow / Dip, Slide / Scroll): the selected segment is `control` with `ink` text; others `ink-muted`.
+- Over a photo, the track is translucent `bg` (about 70%) so the image shows through.
+- Segments are at least 32px tall in panels and 36px on phone.
+
+### StatusDot
+
+_Not built yet. When it is, add its path here (e.g. `src/components/ui/StatusDot.tsx`)._
+
+A small round dot with a mono label that says what state a story or scene is in.
+
+- **Live**: `live` dot with the `ring-live` halo and the label `LIVE` in `ink`. The only use of red in the product.
+- **Draft**: `draft` dot, label `DRAFT · EDITED TODAY` in `ink-muted`.
+- **Attention**: `attention` dot with a short label in `attention`, such as `6 BT, CUT?`.
+- Dots are 7–10px; the gap to the label is `space-2`. Labels use `label`, uppercase.
+- Never a dot alone where the state matters: the label carries the meaning for people who cannot tell the colours apart.
+
+### BeatOverlay
+
+_Not built yet. When it is, add its path here (e.g. `src/components/ui/BeatOverlay.tsx`)._
+
+A beat of the story set over its photo, with the scrim that keeps it readable, in reading or editing state.
+
+- **Layers**: the photo (cropped by its focal point), `scrim-base` over all of it, a gradient to `scrim-text` behind the text, then the text in the author's beat font (`beat` on phone, `beat-wide` on desktop; IBM Plex Sans by default) in `ink`.
+- **Editing**: the active beat gets a 1.5px `accent` outline at `radius-sm`, a faint `bg` fill and an `EDITING` tag in `label-small` on `accent`. The previous beat stays visible at 45% opacity so the writer keeps their place.
+- Phone: text anchored to the bottom, above the toolbar, growing upward. Desktop: text in a column on the left, right or centre, with the gradient on that side.
+- The consumer provides the photo and its focal point; the darkening level comes from the photo's measured brightness.
+
+### SceneRow
+
+_Not built yet. When it is, add its path here (e.g. `src/components/ui/SceneRow.tsx`)._
+
+One scene in the script view: a header with its photo thumbnail and mono label, and its beats indented beneath on a hairline.
+
+- **Header**: `surface` bar, `radius-sm`, 56×40 thumbnail, `label` text like `SC 02 · little league`. The selected scene gets an inset 1px `accent` ring.
+- **Beats**: `script-beat` in `ink-soft`, indented with a 1px `border` rule on the left. The active beat gets a 2px `accent` rule and `ink` text.
+- **Cut line**: where a new scene will start, a 2px `accent` line with a square end and the label `CUT · NEW SCENE`.
+- A scene with no beats is a breather; its label says so (`breather 3s`).
+- A scene that needs attention adds an `attention` StatusDot to its header.
+
+### Toolbar
+
+_Not built yet. When it is, add its path here (e.g. `src/components/ui/Toolbar.tsx`)._
+
+The floating bar of beat tools at the bottom of the phone editor, and its text-only desktop version under the preview.
+
+- Phone: `surface` at about 94% opacity over the photo, 1px `control` border, `radius-md`, `shadow-float`. Five 48px-tall buttons, each an icon over a `label-small` caption: SPLIT, MERGE, PHOTO, FOCAL, DISSOLVE.
+- Desktop: the same bar with captions only (SPLIT, MERGE, NEW SCENE HERE, SWAP PHOTO), 36px tall.
+- Sits `space-3` from the screen edges and above the home indicator.
+- Actions act on the active beat; scene settings live in the settings sheet, not here.
+
+### ColorBars
+
+_Not built yet. When it is, add its path here (e.g. `src/components/ui/ColorBars.tsx`)._
+
+The signature strip of seven TV colour bars, in equal widths, across the top edge of a screen.
+
+- Order: `bar-white`, `bar-yellow`, `bar-cyan`, `bar-green`, `bar-magenta`, `bar-red`, `bar-blue`.
+- 3px tall on phone screens, 3–4px on desktop and the landing page (top and bottom).
+- Full-bleed, edge to edge, above everything including the status area.
+- Decorative: `aria-hidden`. It is the one place green, magenta and blue appear.
