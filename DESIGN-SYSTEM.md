@@ -79,11 +79,11 @@ Images and text run on separate clocks. Nothing hard-cuts; images always drift s
 | Motion | Value |
 | --- | --- |
 | Scene dissolve | 1,400 ms, ease-in-out |
-| Slow dissolve | 2,400 ms |
+| Slow dissolve | 3,200 ms |
 | Dip to black | 600 ms out, 400 ms hold, 600 ms in |
 | Beat text out | 350 ms, ease-in |
 | Beat text in | 500 ms, ease-out, 8px rise, starting at 60% of a scene dissolve |
-| Slide drift | scale 1.00 → 1.08 across a scene, linear |
+| Slide drift | scale 1.00 → 1.08 across a scene, linear, never faster than over 20 s |
 | Scroll drift | scale 1.00 → 1.05 across the scene's scroll distance |
 | Scroll transition zone | 60% of the viewport height |
 | Typer | 30 characters/s; 250 ms pause at commas, 600 ms at sentence ends |

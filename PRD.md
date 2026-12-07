@@ -201,12 +201,12 @@ These are starting values to tune by eye on real photos, then lock in the design
 | Token | Starting value |
 | --- | --- |
 | Scene dissolve | 1,400 ms, ease-in-out |
-| Slow dissolve | 2,400 ms |
+| Slow dissolve | 3,200 ms (tuned from 2,400) |
 | Dip to black | 600 ms out, 400 ms hold, 600 ms in |
 | Beat text out | 350 ms, ease-in |
 | Beat text in | 500 ms, ease-out, 8 px rise |
 | First beat after a scene change | Starts at 60% of the dissolve |
-| Slide drift | Scale 1.00 to 1.08 across the whole scene, linear |
+| Slide drift | Scale 1.00 to 1.08 across the whole scene, linear, never faster than over 20 s (tuned) |
 | Scroll drift | Scale 1.00 to 1.05 across the scene's scroll distance |
 | Scroll transition zone | 60% of the viewport height |
 | Typer speed | 30 characters per second; 250 ms pause at commas, 600 ms at sentence ends |

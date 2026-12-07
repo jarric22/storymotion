@@ -8,7 +8,7 @@ import { DEFAULT_TRANSITION } from "./types";
  */
 export const MOTION = {
   dissolveMs: 1400,
-  slowDissolveMs: 2400,
+  slowDissolveMs: 3200,
   dip: { outMs: 600, holdMs: 400, inMs: 600 },
   beatOutMs: 350,
   beatInMs: 500,
@@ -16,6 +16,8 @@ export const MOTION = {
   /** The new scene's first beat starts this far into the dissolve. */
   firstBeatAt: 0.6,
   slideDriftScale: 1.08,
+  /** The drift is never faster than its full scale over this long. */
+  slideDriftMinMs: 20_000,
   scrollDriftScale: 1.05,
   /** Scroll: a scene change dissolves across this share of the viewport height. */
   scrollTransitionZone: 0.6,
@@ -119,4 +121,13 @@ export function estimateSceneMs(scene: Scene, storyPace: Pace): number {
     0
   );
   return Math.max(4000, beats);
+}
+
+/**
+ * How long a Slide photo takes to drift to `slideDriftScale`: across the
+ * whole scene's read, but never faster than `slideDriftMinMs`, so short
+ * one-line scenes still drift slowly.
+ */
+export function slideDriftMs(scene: Scene, storyPace: Pace): number {
+  return Math.max(MOTION.slideDriftMinMs, estimateSceneMs(scene, storyPace));
 }

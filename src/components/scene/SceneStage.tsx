@@ -16,7 +16,7 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { getMedia } from "@/lib/story/media";
 import {
   MOTION,
-  estimateSceneMs,
+  slideDriftMs,
   transitionTiming,
   type TransitionTiming,
 } from "@/lib/story/motion";
@@ -248,7 +248,7 @@ export function SceneStage({
                   ? { kind: "none" }
                   : {
                       kind: "time",
-                      durationMs: estimateSceneMs(scene, story.settings.pace),
+                      durationMs: slideDriftMs(scene, story.settings.pace),
                       scale: MOTION.slideDriftScale,
                     }
               }
