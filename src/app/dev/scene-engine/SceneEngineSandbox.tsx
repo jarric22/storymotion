@@ -12,11 +12,14 @@ import {
   type SceneStageHandle,
 } from "@/components/scene/SceneStage";
 import { MOTION } from "@/lib/story/motion";
-import type { ScrimPlacement } from "@/lib/story/scrim";
+import { textBlockClasses, textFrameClasses } from "@/lib/story/text-layout";
 import {
   DEFAULT_TRANSITION,
+  type DesktopTextPosition,
+  type PhoneTextPosition,
   type SceneTransition,
   type Story,
+  type TextAlign,
 } from "@/lib/story/types";
 
 type TransitionChoice = "scene" | SceneTransition;
@@ -27,19 +30,23 @@ const TRANSITIONS: { value: TransitionChoice; label: string }[] = [
   { value: "dip-to-black", label: "Dip" },
 ];
 
-const PLACEMENTS: { value: ScrimPlacement; label: string }[] = [
+const PHONE_POSITIONS: { value: PhoneTextPosition; label: string }[] = [
+  { value: "top", label: "Top" },
+  { value: "center", label: "Center" },
   { value: "bottom", label: "Bottom" },
+];
+
+const DESKTOP_POSITIONS: { value: DesktopTextPosition; label: string }[] = [
   { value: "left", label: "Left" },
   { value: "center", label: "Center" },
   { value: "right", label: "Right" },
 ];
 
-const TEXT_POSITION: Record<ScrimPlacement, string> = {
-  bottom: "inset-x-4 bottom-12 md:inset-x-16",
-  left: "inset-y-0 left-4 flex w-[min(42%,560px)] items-center md:left-16",
-  right: "inset-y-0 right-4 flex w-[min(42%,560px)] items-center md:right-16",
-  center: "inset-0 flex items-center justify-center px-8 text-center",
-};
+const ALIGNS: { value: TextAlign; label: string }[] = [
+  { value: "left", label: "Left" },
+  { value: "center", label: "Center" },
+  { value: "right", label: "Right" },
+];
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -48,7 +55,14 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
   const stage = useRef<SceneStageHandle>(null);
   const [index, setIndex] = useState(0);
   const [transition, setTransition] = useState<TransitionChoice>("scene");
-  const [placement, setPlacement] = useState<ScrimPlacement>("bottom");
+  const [phonePosition, setPhonePosition] = useState<PhoneTextPosition>(
+    story.settings.textPosition.phone
+  );
+  const [desktopPosition, setDesktopPosition] = useState<DesktopTextPosition>(
+    story.settings.textPosition.desktop
+  );
+  const [align, setAlign] = useState<TextAlign>(story.settings.textAlign);
+  const textPosition = { phone: phonePosition, desktop: desktopPosition };
   const [reduced, setReduced] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
   /** The beat on screen: which scene and beat, and whether it's faded in. */
@@ -121,18 +135,18 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
         ref={stage}
         story={story}
         index={index}
-        placement={placement}
+        textPosition={textPosition}
         reducedMotion={reduced}
         transitionOverride={transition === "scene" ? undefined : transition}
         onFirstBeat={(i) =>
           setText({ scene: i, beat: incomingBeat.current, visible: true })
         }
       >
-        <div className={`absolute ${TEXT_POSITION[placement]}`}>
+        <div className={textFrameClasses(textPosition)}>
           {/* Each beat mounts fresh and rises in; a leaving beat only fades. */}
           <p
             key={`${text.scene}-${text.beat}`}
-            className="max-w-[640px] type-beat text-ink text-shadow-beat md:type-beat-wide"
+            className={`${textBlockClasses(textPosition, align)} type-beat text-ink text-shadow-beat md:type-beat-wide`}
             ref={(el) => {
               // Once per beat: each beat is a fresh element (keyed above).
               if (!el || !text.visible || el === risen.current) return;
@@ -187,14 +201,36 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
                   </Chip>
                 ))}
               </Row>
-              <Row label="Text">
-                {PLACEMENTS.map((p) => (
+              <Row label="Phone">
+                {PHONE_POSITIONS.map((p) => (
                   <Chip
                     key={p.value}
-                    selected={placement === p.value}
-                    onClick={() => setPlacement(p.value)}
+                    selected={phonePosition === p.value}
+                    onClick={() => setPhonePosition(p.value)}
                   >
                     {p.label}
+                  </Chip>
+                ))}
+              </Row>
+              <Row label="Desktop">
+                {DESKTOP_POSITIONS.map((p) => (
+                  <Chip
+                    key={p.value}
+                    selected={desktopPosition === p.value}
+                    onClick={() => setDesktopPosition(p.value)}
+                  >
+                    {p.label}
+                  </Chip>
+                ))}
+              </Row>
+              <Row label="Align">
+                {ALIGNS.map((a) => (
+                  <Chip
+                    key={a.value}
+                    selected={align === a.value}
+                    onClick={() => setAlign(a.value)}
+                  >
+                    {a.label}
                   </Chip>
                 ))}
               </Row>

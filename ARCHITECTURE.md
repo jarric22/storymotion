@@ -75,6 +75,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/story/motion.ts` | `MOTION` tokens, `transitionTiming()`, scene-length estimates for drift |
 | `src/lib/story/focal.ts` | Focal point → `object-position` / `transform-origin` |
 | `src/lib/story/scrim.ts` | Scrim strengths (`sceneScrim()`, 4.5:1 math) and gradient shapes |
+| `src/lib/story/text-layout.ts` | Classes that place story text: phone band (bottom/center/top), desktop column (left/center/right), alignment |
 | `src/lib/story/preload.ts` | `preloadPhoto()` and the shared scene-photo image props |
 | `src/lib/story/seed/` | Hand-written seed stories (`getSeedStory(slug)`). Baseball Love Letter's photos live in the dev `media` bucket under `seed/baseball-love-letter/`, not in git |
 

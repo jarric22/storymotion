@@ -226,6 +226,8 @@ export const baseballLoveLetter: Story = {
     beatFont: "plex-sans",
     // Song-scored to the Moneyball track once the song is picked; silent until then.
     scoring: { kind: "silent" },
+    textPosition: { phone: "bottom", desktop: "left" },
+    textAlign: "left",
   },
   scenes: storyScenes,
   media,

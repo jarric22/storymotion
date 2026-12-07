@@ -68,7 +68,7 @@ The product is dark only for now. Every colour is a token, so a light theme can 
 Text never sits on a raw photo.
 
 1. A base dim, `scrim-base`, over the whole image.
-2. A gradient behind the text, darkest (`scrim-text`) where the text sits and fading toward the open part of the photo: from the bottom on phone, from the column's side on desktop.
+2. A gradient behind the text, darkest (`scrim-text`) where the text sits and fading toward the open part of the photo. It follows the text position: from the bottom, top or a soft centre vignette on phone; from the column's side (or a centre vignette) on desktop.
 3. In product the darkening adapts to each photo so body text meets 4.5:1. Authors can darken it further, never lighten it below that floor.
 4. Story text is `ink` with a soft shadow for edge definition. No outlined text.
 
@@ -246,7 +246,7 @@ Reuse these before creating new components. Full guidelines also live in [`desig
 
 Built: `src/components/scene/`. The layers under every story view; readers and the editor's preview compose these rather than animating photos themselves.
 
-- **`SceneStage`** — `story`, `index`, `placement` (`bottom` · `left` · `center` · `right`), optional `reducedMotion`, `transitionOverride`, `onFirstBeat(index)`, `onSettled(index)`, `ref` → `finishTransition()`, `isTransitioning()`. Changing `index` runs that scene's transition (going back reverses the cut you came through), waits for the photo to decode, keeps two scenes ahead loaded, and blends one scrim across the change. Children render above the scrim (story text, controls). Fills its positioned parent.
+- **`SceneStage`** — `story`, `index`, `textPosition` (optional override of `{ phone: bottom · center · top, desktop: left · center · right }`; defaults to each scene's own), optional `reducedMotion`, `transitionOverride`, `onFirstBeat(index)`, `onSettled(index)`, `ref` → `finishTransition()`, `isTransitioning()`. Changing `index` runs that scene's transition (going back reverses the cut you came through), waits for the photo to decode, keeps two scenes ahead loaded, and blends one scrim across the change. Children render above the scrim (story text, controls). Fills its positioned parent.
 - **`ScenePhoto`** — one full-bleed photo cropped by its focal point. `drift`: `time` (Slide: starts on mount, never restarts, creeps on after the estimate so it never freezes), `progress` (Scroll: driven by scroll, 0–1) or `none`.
 - **`Scrim`** — base dim plus a placement-shaped gradient; `strength` from `sceneScrim()` (`src/lib/story/scrim.ts`), which meets 4.5:1 for `ink` once a photo's luminance is measured. `transitionMs` blends strengths; 0 when scroll drives it.
 
@@ -294,7 +294,9 @@ A beat of the story set over its photo, with the scrim that keeps it readable, i
 
 - **Layers**: the photo (cropped by its focal point), `scrim-base` over all of it, a gradient to `scrim-text` behind the text, then the text in the author's beat font (`beat` on phone, `beat-wide` on desktop; IBM Plex Sans by default) in `ink`.
 - **Editing**: the active beat gets a 1.5px `accent` outline at `radius-sm`, a faint `bg` fill and an `EDITING` tag in `label-small` on `accent`. The previous beat stays visible at 45% opacity so the writer keeps their place.
-- Phone: text anchored to the bottom, above the toolbar, growing upward. Desktop: text in a column on the left, right or centre, with the gradient on that side.
+- **Position** (story default, scene can override). Phone: a full-width band at the bottom (default, above the toolbar, growing upward), centre or top. Desktop: a column on the left (default), centre or right. Never a half-width column on a phone. The gradient follows the position on each screen.
+- **Alignment** (per story): left (default), centre or right, on phone and desktop.
+- Layout classes come from `textFrameClasses()` / `textBlockClasses()` in `src/lib/story/text-layout.ts`.
 - The consumer provides the photo and its focal point; the darkening level comes from the photo's measured brightness.
 
 ### SceneRow

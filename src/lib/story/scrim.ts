@@ -10,8 +10,11 @@ import type { Media, Scene } from "./types";
  * never drops to zero.
  */
 
-/** Where the text sits, which decides the gradient's shape. */
-export type ScrimPlacement = "bottom" | "center" | "left" | "right";
+/**
+ * The gradient's shape, from where the text sits: bottom, center or top on a
+ * phone; left, center or right column on desktop.
+ */
+export type ScrimPlacement = "bottom" | "top" | "center" | "left" | "right";
 
 export interface ScrimStrength {
   /** Opacity of the whole-photo dim. */
@@ -77,6 +80,7 @@ const black = (percent: number) =>
  */
 export const SCRIM_GRADIENT: Record<ScrimPlacement, string> = {
   bottom: `linear-gradient(to top, ${black(100)} 0%, ${black(92)} 22%, ${black(55)} 45%, transparent 75%)`,
+  top: `linear-gradient(to bottom, ${black(100)} 0%, ${black(92)} 22%, ${black(55)} 45%, transparent 75%)`,
   left: `linear-gradient(to right, ${black(100)} 0%, ${black(92)} 25%, ${black(55)} 45%, transparent 70%)`,
   right: `linear-gradient(to left, ${black(100)} 0%, ${black(92)} 25%, ${black(55)} 45%, transparent 70%)`,
   center: `radial-gradient(ellipse 75% 60% at 50% 50%, ${black(100)} 0%, ${black(80)} 40%, transparent 100%)`,

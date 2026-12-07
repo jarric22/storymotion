@@ -21,11 +21,13 @@ import {
   type TransitionTiming,
 } from "@/lib/story/motion";
 import { preloadPhoto } from "@/lib/story/preload";
-import { sceneScrim, type ScrimPlacement } from "@/lib/story/scrim";
+import { sceneScrim } from "@/lib/story/scrim";
 import {
   DEFAULT_TRANSITION,
+  sceneTextPosition,
   type SceneTransition,
   type Story,
+  type TextPosition,
 } from "@/lib/story/types";
 
 /** How many scenes ahead (and one behind) to have loaded and decoded. */
@@ -41,8 +43,11 @@ interface SceneStageProps {
   story: Story;
   /** The scene to show. Changing it runs that scene's transition. */
   index: number;
-  /** Where the text sits, which shapes the scrim. */
-  placement?: ScrimPlacement;
+  /**
+   * Where the text sits, which shapes the scrim. Defaults to each scene's
+   * own position (its override, else the story's).
+   */
+  textPosition?: TextPosition;
   /** Force reduced motion on (it is also on when the system asks for it). */
   reducedMotion?: boolean;
   /** Use this transition for every change instead of each scene's own. */
@@ -72,7 +77,7 @@ interface ActiveTransition {
 export function SceneStage({
   story,
   index,
-  placement = "bottom",
+  textPosition,
   reducedMotion: forceReduced = false,
   transitionOverride,
   onFirstBeat,
@@ -258,7 +263,7 @@ export function SceneStage({
       })}
       <Scrim
         strength={scrim}
-        placement={placement}
+        position={textPosition ?? sceneTextPosition(story, scrimScene)}
         transitionMs={active?.timing.totalMs ?? 0}
       />
       {children}

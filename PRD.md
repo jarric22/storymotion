@@ -129,7 +129,8 @@ One editor serves both StoryModes. The writer edits a storyboard, and the StoryM
 | --- | --- | --- |
 | Scene | Image holds while its beats advance | Image pins while its beats scroll past |
 | Beat | One slide of text, at the story's pace | One block of scrolling text |
-| Scene settings | Pace override; hold on a beat | Phone: full screen or half with a fade. Desktop: column left, right or center |
+| Scene settings | Pace override; hold on a beat; text position override | Phone: full screen or half with a fade. Text position override |
+| Story settings (both modes) | Text position: phone bottom, center or top; desktop column left, center or right. Text alignment: left, center or right | Same |
 
 **Storyboard requirements**
 
@@ -188,7 +189,7 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 ### Text over images
 
 - **Two layers.** A base dim over the whole image, plus a gradient concentrated behind the text that is darkest where the text sits and fades toward the open part of the image.
-- **Placement follows the text.** Bottom-aligned text gets a bottom gradient, center text gets a soft radial vignette, and column text gets a side gradient.
+- **Placement follows the text.** Text position is per screen shape: on a phone a full-width band at the bottom, center or top (never a half-width column); on desktop a column on the left, center or right. The story sets a default and a scene can override it (for a photo whose subject is where the text would sit). Alignment (left, center or right) is a separate, per-story choice. Bottom and top text get a gradient from that edge, center text a soft radial vignette, and column text a side gradient.
 - **Adaptive strength.** At import, Storymotion measures each image's brightness and busyness in the text area and sets the scrim so body text meets a 4.5:1 contrast ratio. Authors can make a scrim darker or lighter, but never below that floor.
 - **Steady through transitions.** When two scenes' scrims differ, the scrim interpolates between them. It never drops to zero mid-dissolve, so the text area never flashes bright.
 - **Type treatment.** Warm off-white text rather than pure white, with a soft shadow for edge definition. No outlined text.
@@ -297,7 +298,7 @@ The MVP builds in the existing repo `jarric22/storymotion`: Next.js 16 (App Rout
 | Table | Key fields |
 | --- | --- |
 | stories | id, author\_id, title, byline, slug, status (draft, published), mode (slide, scroll), pace (typer, fade), scoring (silent, song), soundtrack\_spotify\_url, soundtrack\_apple\_url, soundtrack\_title, soundtrack\_artist, soundtrack\_artwork\_url, story\_font, cover\_media\_id, source\_url, published\_at |
-| scenes | id, story\_id, position, media\_id, transition (dissolve, dip\_to\_black), scrim\_adjust, settings (JSON: Scroll image position and column alignment, Slide pace override) |
+| scenes | id, story\_id, position, media\_id, transition (dissolve, dip\_to\_black), scrim\_adjust, settings (JSON: text position override, Scroll image position, Slide pace override) |
 | beats | id, scene\_id, position, text, settings (JSON: hold) |
 | media | id, story\_id, storage\_path, kind (image, video), width, height, caption, alt, focal\_x, focal\_y, luminance (measured at import), source\_url |
 

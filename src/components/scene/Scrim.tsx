@@ -1,13 +1,11 @@
-import {
-  SCRIM_GRADIENT,
-  type ScrimPlacement,
-  type ScrimStrength,
-} from "@/lib/story/scrim";
+import { SCRIM_GRADIENT, type ScrimStrength } from "@/lib/story/scrim";
 import { MOTION } from "@/lib/story/motion";
+import type { TextPosition } from "@/lib/story/types";
 
 interface ScrimProps {
   strength: ScrimStrength;
-  placement: ScrimPlacement;
+  /** Where the text sits; the gradient follows it on phone and on desktop. */
+  position: TextPosition;
   /**
    * How long a change of strength takes. Match the scene transition so the
    * scrim blends across a dissolve; 0 when something else (scroll) drives it.
@@ -20,23 +18,28 @@ interface ScrimProps {
  * a gradient behind the text. One scrim sits above both photos during a
  * dissolve, so it blends between strengths and never drops to zero.
  */
-export function Scrim({ strength, placement, transitionMs = 0 }: ScrimProps) {
+export function Scrim({ strength, position, transitionMs = 0 }: ScrimProps) {
   const transition =
     transitionMs > 0
       ? `opacity ${transitionMs}ms ${MOTION.ease.inOut}`
       : undefined;
+  const gradient = { opacity: strength.text, transition };
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
       <div
         className="absolute inset-0 bg-black"
         style={{ opacity: strength.base, transition }}
       />
+      {/* Phone (portrait) and desktop (landscape) gradients; one shows. */}
       <div
-        className="absolute inset-0"
+        className="absolute inset-0 md:hidden"
+        style={{ ...gradient, backgroundImage: SCRIM_GRADIENT[position.phone] }}
+      />
+      <div
+        className="absolute inset-0 hidden md:block"
         style={{
-          backgroundImage: SCRIM_GRADIENT[placement],
-          opacity: strength.text,
-          transition,
+          ...gradient,
+          backgroundImage: SCRIM_GRADIENT[position.desktop],
         }}
       />
     </div>
