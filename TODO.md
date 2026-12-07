@@ -15,7 +15,7 @@ Build order from `PRD.md` (inside out: reader → soundtrack → pilot → edito
 - [x] 2. Design tokens and fonts from `design-system/tokens.json` in the Tailwind v4 theme
 - [x] 3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
 - [x] 4. Slide reader: typer and fade, "tap to begin", phone and desktop. Settle tap/swipe/auto-advance and the desktop look first
-- [ ] 5. Song scoring: in-app-browser handoff test on real iPhones first, then soundtrack card, link resolution, fallbacks
+- [ ] 🔨 @jarric — 5. Song scoring: in-app-browser handoff test on real iPhones first, then soundtrack card, link resolution, fallbacks
 - [ ] 6. Pilot release: stories as storage data (out of the public repo), luminance script, public reader route + share preview, reading events
 - [ ] 7. Scroll reader: scroll-linked transitions, image positions, desktop columns
 - [ ] 8. Database tables + migrations from the refined types, tied to Supabase Auth (owner, RLS, live stories public). Reconcile with the existing `essays` table
