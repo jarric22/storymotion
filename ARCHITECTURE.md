@@ -67,6 +67,9 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/supabase/client.ts` | Supabase client for client components |
 | `src/lib/supabase/proxy.ts` | Session refresh + protected-route redirects |
 | `src/proxy.ts` | Next.js proxy (middleware) entry point |
+| `src/lib/story/types.ts` | Story, Scene, Beat, Media types and their `settings`. Shared by readers, editor and (step 7) the database |
+| `src/lib/story/media.ts` | `mediaUrl()` for files in the `media` bucket, `getMedia()` |
+| `src/lib/story/seed/` | Hand-written seed stories (`getSeedStory(slug)`). Baseball Love Letter's photos live in the dev `media` bucket under `seed/baseball-love-letter/`, not in git |
 
 ### Components
 _None yet._
