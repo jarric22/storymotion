@@ -309,6 +309,7 @@ Settings are not a column each. Columns hold what is queried or filtered (owner,
 **Import pipeline**
 
 - One parser turns ordered HTML into scenes and beats: each image starts a scene, and the paragraphs and headings after it become its beats.
+  - Writers don't all put photos first. In the Baseball Love Letter draft most photos sit *after* the lines they illustrate, so "each image starts a scene" pairs photos with the wrong text. The parser must handle both layouts: detect which side the text belongs to (or ask the writer once, with a preview), and the writer can always move a scene break in the storyboard.
 - Every importer produces HTML for that parser:
   - Substack link: fetch the public post server-side and take the post body.
   - Word file: convert .docx to HTML (for example with mammoth).
