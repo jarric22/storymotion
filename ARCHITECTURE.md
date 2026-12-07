@@ -17,7 +17,7 @@ An app that turns finished personal writing — from a few lines that read like 
 
 ### Known Gaps / In Progress
 - No essay editor or reader yet
-- Design system defined in `DESIGN-SYSTEM.md` (Broadcast dark) but not yet wired into Tailwind — still on the starter Geist fonts
+- Design tokens and fonts are in the Tailwind theme; no shared components built yet (see the catalog in `DESIGN-SYSTEM.md`)
 - `essays` table predates the PRD's stories / scenes / beats / media model; reconcile at build step 7
 - Auth emails use Supabase's built-in sender (rate-limited). Add custom SMTP before real users
 
@@ -68,6 +68,8 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/supabase/proxy.ts` | Session refresh + protected-route redirects |
 | `src/proxy.ts` | Next.js proxy (middleware) entry point |
 | `src/lib/story/types.ts` | Story, Scene, Beat, Media types and their `settings`. Shared by readers, editor and (step 7) the database |
+| `src/lib/fonts.ts` | Core fonts (Gloock, Space Grotesk, IBM Plex Sans/Mono) loaded in the root layout |
+| `src/lib/story/beat-fonts.ts` | The author's beat font: the six alternates and `BEAT_FONTS` (classes per `BeatFont`) |
 | `src/lib/story/media.ts` | `mediaUrl()` for files in the `media` bucket, `getMedia()` |
 | `src/lib/story/seed/` | Hand-written seed stories (`getSeedStory(slug)`). Baseball Love Letter's photos live in the dev `media` bucket under `seed/baseball-love-letter/`, not in git |
 
