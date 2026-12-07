@@ -30,9 +30,6 @@ interface Shown extends Place {
   revisit: boolean;
 }
 
-/** How long the arrows stay after the mouse stops (desktop). */
-const ARROWS_IDLE_MS = 2000;
-
 /**
  * The Slide reader: a story as a sequence of beats over scene photos, moved
  * through Instagram-Stories style. Tap the right side to go forward (a tap
@@ -51,12 +48,10 @@ export function SlideReader({ story }: { story: Story }) {
     visible: false,
     revisit: false,
   });
-  const [arrows, setArrows] = useState(false);
 
   /** The beat to show when the incoming scene's first-beat cue fires. */
   const incoming = useRef<{ beat: number; revisit: boolean } | null>(null);
   const swapTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const arrowsTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const lastScene = story.scenes.length - 1;
   const scene = story.scenes[shown.scene];
@@ -71,7 +66,6 @@ export function SlideReader({ story }: { story: Story }) {
   useEffect(
     () => () => {
       clearTimeout(swapTimer.current);
-      clearTimeout(arrowsTimer.current);
     },
     []
   );
@@ -189,10 +183,12 @@ export function SlideReader({ story }: { story: Story }) {
     setPhase("cover");
   }, []);
 
-  // Keyboard: → Space Enter forward, ← back. Buttons handle their own keys.
+  // Keyboard (desktop): → Space Enter forward, ← back, through beats and
+  // scenes. Buttons handle their own keys.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const onButton = (e.target as HTMLElement | null)?.closest("button");
+      const onButton =
+        e.target instanceof Element && e.target.closest("button") !== null;
       if (
         e.key === "ArrowRight" ||
         ((e.key === " " || e.key === "Enter") && !onButton)
@@ -208,12 +204,6 @@ export function SlideReader({ story }: { story: Story }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [forward, back]);
 
-  const showArrows = useCallback(() => {
-    setArrows(true);
-    clearTimeout(arrowsTimer.current);
-    arrowsTimer.current = setTimeout(() => setArrows(false), ARROWS_IDLE_MS);
-  }, []);
-
   const font = story.settings.beatFont;
 
   return (
@@ -221,7 +211,6 @@ export function SlideReader({ story }: { story: Story }) {
       className={`${BEAT_FONTS[font].variable} fixed inset-0 touch-manipulation overflow-hidden bg-bg-sunken select-none`}
       aria-roledescription="story"
       aria-label={story.title}
-      onMouseMove={showArrows}
     >
       <SceneStage
         ref={stage}
@@ -278,46 +267,11 @@ export function SlideReader({ story }: { story: Story }) {
         className="absolute inset-y-0 right-0 w-[70%] cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
       />
 
-      {/* Desktop hint arrows: mouse only, while it moves. */}
-      {phase === "reading" && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 hidden items-center justify-between px-6 transition-opacity duration-300 pointer-fine:flex"
-          style={{ opacity: arrows ? 1 : 0 }}
-        >
-          <ArrowChip direction="left" />
-          <ArrowChip direction="right" />
-        </div>
-      )}
-
       <StoryEnd
         story={story}
         visible={phase === "end"}
         onReadAgain={readAgain}
       />
     </main>
-  );
-}
-
-function ArrowChip({ direction }: { direction: "left" | "right" }) {
-  return (
-    <span className="flex size-11 items-center justify-center rounded-md bg-bg/60 text-ink">
-      <svg
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {direction === "left" ? (
-          <path d="M15 5l-7 7 7 7" />
-        ) : (
-          <path d="M9 5l7 7-7 7" />
-        )}
-      </svg>
-    </span>
   );
 }

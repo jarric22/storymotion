@@ -249,7 +249,7 @@ Reuse these before creating new components. Full guidelines also live in [`desig
 
 Built: `src/components/story/`. Compose these for any Slide view (the reader, and later Preview).
 
-- **`SlideReader`** — `story`. Cover → beats → end card over a `SceneStage`. Instagram-Stories input: tap the right ~70% to go forward (finishes typing first, completes a dissolve), the left ~30% to go back (revisited beats show whole). Keys: → Space Enter, ←. Mouse-only hint arrows (icon-button chips) appear while the pointer moves.
+- **`SlideReader`** — `story`. Cover → beats → end card over a `SceneStage`. Instagram-Stories input: tap the right ~70% to go forward (finishes typing first, completes a dissolve), the left ~30% to go back (revisited beats show whole). Desktop: click either side, or keys → Space Enter forward and ← back. No on-screen arrows.
 - **`StoryCover`** — cover photo (or the first scene's, continuing seamlessly), title in `display-cover` / `display-cover-wide`, byline in `ui-body` `ink-soft`, "Tap to begin" in `label`.
 - **`StoryProgress`** — one 2px bar per scene, `ink` fill on `ink`/30 track, `space-1` gaps; the current bar fills a step per beat (transform only).
 - **`StoryEnd`** — "The end" label, title, byline and a primary `Button` ("Read again") over the darkened last photo. Sharing joins it in the pilot release.
