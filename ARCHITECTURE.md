@@ -4,7 +4,7 @@ Keep this file current. `/letsstory` reads it at the start of every session, and
 
 ## What is Storymotion?
 
-An app for immersive essays — writing you move through, not just read.
+An app that turns finished personal writing — from a few lines that read like a poem to a full essay — into a scored, cinematic story readers move through on their phone. Product spec, StoryModes (Slide and Scroll) and the build order: [`PRD.md`](PRD.md).
 
 ## Current State (December 1, 2026)
 
@@ -17,7 +17,8 @@ An app for immersive essays — writing you move through, not just read.
 
 ### Known Gaps / In Progress
 - No essay editor or reader yet
-- No design system yet. Fill in `DESIGN-SYSTEM.md` as the first screens get built
+- Design system defined in `DESIGN-SYSTEM.md` (Broadcast dark) but not yet wired into Tailwind — still on the starter Geist fonts
+- `essays` table predates the PRD's stories / scenes / beats / media model; reconcile at build step 7
 - Auth emails use Supabase's built-in sender (rate-limited). Add custom SMTP before real users
 
 ## Tech Stack

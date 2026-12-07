@@ -1,0 +1,367 @@
+# Storymotion PRD v2: Mobile-First
+
+> Source of truth is the Claude Doc version of this PRD; this copy is for building. Design system: [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
+
+Dec 6, 2026 · @Jarric
+
+## Summary
+
+Storymotion turns a finished piece of personal writing into a scored, cinematic reading experience on the phone, shared by a single link. It is for writers and storytellers, and fits anything from a few short, emotional lines that read like a poem to a full personal essay. This PRD replaces the Replit POC and adds three things the POC never had:
+
+1. **Mobile-first.** Readers and writers both work on a phone first. Desktop gets its own full design too, never just a phone-width column.
+2. **The soundtrack flow.** Music comes from licensed in-app audio (mood-scored) or from the reader's own Spotify or Apple Music app (song-scored). The POC's hidden YouTube playback is retired.
+3. **Essay-to-motion.** A writer pastes a finished essay and gets to a published motion piece in one sitting, guided by a recommended StoryMode.
+
+Two StoryModes, Slide and Scroll, replace the POC's six. Each essay uses one.
+
+## Problem, audience and goals
+
+Personal writing, from essays to poems, is often built around a place, a season or a song, but it reaches readers as flat text in an inbox. Immersive versions have historically taken a newsroom team to make.
+
+**Writer (primary user).** A writer or storyteller: essayists, poets and anyone publishing personal writing on Substack or a similar platform. They use Storymotion for special-edition pieces, such as the flagship essay or the one they are proudest of, not every weekly post. The first writers are Jarric and his write club.
+
+**Reader.** Taps a link on their phone from a newsletter, a text or a social post. No account and no app install stand between the link and the first screen.
+
+| Goal | How it's measured | Target |
+| --- | --- | --- |
+| Fast to make | Time from pasting an essay to a published piece | Under 20 minutes |
+| Read to the end | Share of readers who reach the last beat | To set after the pilot |
+| Music lands | Share of song-scored readers who start the soundtrack | To set after the pilot |
+| Writers come back | Writers who publish a second piece | To set after the pilot |
+
+## Pillar 1: Mobile-first
+
+Storymotion ships as a phone-first web app on the existing stack (Next.js, Supabase, Vercel), designed at 390 px wide first. Readers arrive from links, and the soundtrack flow works from a mobile browser, so an app install would only add friction for readers.
+
+**Native app later, when one of these is needed:** push notifications, offline reading, or authoring polish the web can't match (camera roll handling, haptics). Expo with the same Supabase backend is the expected path.
+
+**Reader requirements**
+
+- One-thumb vertical scrolling. Every StoryMode reads top to bottom on a phone.
+- A full-screen "tap to begin" moment opens every piece. It unlocks in-app audio and sets the tone.
+- Works in iOS Safari, Android Chrome, and the in-app browsers that newsletter and social links open in (Gmail, Substack, Instagram).
+- Respects safe areas, dark surroundings and the system's reduced-motion setting.
+- Desktop gets its own designed layout for every StoryMode that uses the wide screen: full-bleed photos, larger type, text columns aligned left, right or center. Phone is designed first and desktop second, but both have to look great.
+
+**Writer requirements**
+
+- The whole essay-to-motion flow works on a phone, including adding photos from the camera roll.
+- Preview always shows the piece exactly as a phone reader will see it.
+
+## Pillar 2: Music
+
+Every essay is either mood-scored, song-scored or silent. The difference is who owns the audio, which decides what Storymotion is allowed to control.
+
+**MVP ships silent and song-scored essays.** Mood scores and music timing cues come after the MVP.
+
+|  | Mood-scored | Song-scored |
+| --- | --- | --- |
+| Best for | Essays where music sets mood and pacing | Essays tied to a specific, recognizable song |
+| Audio source | Licensed library, author upload, or generated in-app | The reader's own Spotify or Apple Music app |
+| Who presses play | Storymotion, after "tap to begin" | The reader, in their music app |
+| Storymotion controls | Start, stop, fades and cues per beat | Nothing about playback |
+| Rights | Storymotion holds or verifies a license | Reader streams under their own subscription |
+
+**Why song-scored works this way.** Spotify's developer policy prohibits synchronizing sound recordings with visual media, including slideshows. Apple's MusicKit terms bar synchronizing its content with other content, and Amazon Music has the same rule. A scored essay is that kind of pairing, so Storymotion never plays, embeds or controls a commercial recording. It only links to one.
+
+### The soundtrack card (song-scored)
+
+- The author pastes a Spotify or Apple Music link. Storymotion resolves the matching link on the other service (a link-matching service such as Odesli; terms to verify).
+- Before the first beat, the reader sees the card: song title, artist, cover art, "Put it on", and "Begin".
+- "Put it on" opens the track in the reader's music app through a plain link. No Spotify or Apple developer SDK is used.
+- The reader presses play and returns using the iOS "◀" back link or Android back. Storymotion shows the full-screen "Begin" moment.
+- Song-scored pieces make no sound of their own. Video plays muted and inline, because any page audio would stop the reader's song.
+- Fallbacks: "Open in YouTube" as a link that leaves Storymotion, or "Read in silence".
+- Storymotion never reads what is playing to time content. In a future native app, the system's "other audio is playing" signal may be used only to nudge a reader who skipped the card.
+
+**Handoff:** soundtrack card → "Put it on" opens Spotify or Apple Music → reader presses play → back to Storymotion → "Begin". Fallback: "Read in silence" (or "Open in YouTube") goes straight to "Begin".
+
+Every path ends at the same "Begin" moment, with or without the reader's song playing underneath.
+
+### Mood scores
+
+Mood scores ship after the MVP, together with music timing cues.
+
+- Sources, in order of priority: author uploads (with a rights confirmation and a takedown process), a licensed production-music library (partner to choose), and generated ambient audio (for example Tone.js).
+- Audio starts on "tap to begin", crossfades between beats and can change at a beat the author marks.
+- Readers get a visible mute control on every screen.
+
+## Pillar 3: Essay-to-motion
+
+The writer starts from a finished essay with its photos already in place, not a blank mode picker. Photos are the heart of a motion piece, so import keeps each one exactly where the writer put it. Storymotion does the structuring and suggests a StoryMode; the writer adjusts and publishes, all on a phone, in under 20 minutes.
+
+1. **Bring the essay, photos included.** Paste the link to a published post (Substack first), upload a Word or Google Docs file, or paste rich text. Storymotion keeps every photo exactly where it sits in the essay, with its caption, and copies it into Storymotion's own storage so the piece never depends on the original host. Pasting plain text is the fallback, with photos added by hand. A writer can also **start blank**: an empty script with one scene, where each line typed is a beat and each photo added starts a scene. Writing from scratch stays plain (beats and photos, no rich formatting), so Storymotion never becomes a full writing app.
+2. **Build the storyboard.** Storymotion turns the essay into a storyboard of scenes and beats (see Editor). Each photo starts a scene, and the paragraphs after it become that scene's beats. The writer merges or splits beats with a tap.
+3. **Adjust media.** Imported photos are already placed. The writer can swap, reorder or remove them, and add more photos or short video from the camera roll.
+4. **Get a recommended StoryMode.** Storymotion reads length, tone and image count, then recommends Slide or Scroll with a starting pace or layout and a one-line reason, such as "Short, lyrical, lots of photos: Slide at typer pace." If the essay has too few photos to carry the visuals, Storymotion says so before going further. It previews the piece in that mode using the writer's own words and photos. The other modes are one tap away, and the recommendation never locks.
+5. **Score it.** Choose silent or song-scored (Pillar 2). Mood scores come after the MVP. A song-scored piece gets its soundtrack card.
+6. **Preview as a reader.** The editor is the reader with a quiet edit layer. Tapping a beat edits it in place. Preview switches between phone and desktop.
+7. **Publish and share.** A public link with a share preview (title, cover image, author), plus a short snippet to paste into a newsletter: "Read this one in Storymotion."
+
+The recommendation starts rule-based on length, tone and image count. AI-suggested beat breaks and placements are an option to test, not an MVP dependency.
+
+## StoryModes
+
+Storymotion launches with two StoryModes, both built for the phone first and given their own desktop design. The POC's six modes are retired, and anything worth keeping returns as a setting inside one of these two.
+
+**When a piece fits Storymotion.** It has enough photos to carry the visuals, and the author feels that visuals and music make the story better. Not every essay should be a motion piece.
+
+| StoryMode | Feels like | How it reads | Author settings | Phone | Desktop |
+| --- | --- | --- | --- | --- | --- |
+| Slide | A poem: short, punchy, emotional lines | The reader moves through the piece one line or passage at a time, with text over images, often at typer pace | Pace: typer (slow, animated) or fade | Full-screen image per beat, text over it | Full-bleed image per beat, text over it |
+| Scroll | An essay: longer paragraphs that unfold continuously | Text scrolls over images that dissolve into the next scene as the reader moves down | Image position per scene; column alignment on desktop | Image full screen, or half screen with a fade into the text | Text scrolls in columns aligned left, right or center over the images |
+
+The recommendation leans on this: many short lines point to Slide, long paragraphs point to Scroll.
+
+**Example: Baseball Love Letter.** A Slide at typer pace, song-scored to the Moneyball track, over a large set of photos of Jarric playing baseball with his dad and now with his son.
+
+## Editor: scenes and beats
+
+One editor serves both StoryModes. The writer edits a storyboard, and the StoryMode only changes how that storyboard is rendered, so switching modes never loses work.
+
+**The model**
+
+- A **story** has one StoryMode, one scoring choice and an ordered list of scenes.
+- A **scene** is one photo or short video, with an ordered list of beats.
+- A **beat** is a chunk of text shown over its scene's image.
+
+|  | Slide | Scroll |
+| --- | --- | --- |
+| Scene | Image holds while its beats advance | Image pins while its beats scroll past |
+| Beat | One slide of text, at the story's pace | One block of scrolling text |
+| Scene settings | Pace override; hold on a beat | Phone: full screen or half with a fade. Desktop: column left, right or center |
+
+**Storyboard requirements**
+
+- A vertical stack of scene cards, each showing the image thumbnail with its beats listed underneath.
+- Drag a beat between scenes, split a beat at the cursor, merge two beats, and drag scenes to reorder.
+- Tap an image to swap it from the camera roll; add or delete scenes.
+- Tapping a scene opens a settings sheet that shows only the current mode's controls.
+- "Play from here" on every scene.
+- Phone: toggle between storyboard and preview. Desktop: storyboard and preview side by side, with a phone/desktop toggle on the preview.
+- Every change autosaves. Drafts are private until published; changes to a published story go live as they save.
+
+A new StoryMode must fit this model with a new renderer and a few settings. If it needs its own editor, it doesn't fit.
+
+## Scene motion and text overlays
+
+A Storymotion piece should feel like a film unfolding, not slides changing. Both StoryModes share one scene engine built on four rules:
+
+1. **Something is always on screen.** No hard cuts and no flashes to black, unless the author chooses a dip to black for a chapter break.
+2. **Images and text run on separate clocks.** Text changes many times while its image holds. Image changes are slower and overlap their neighbors.
+3. **Images are always alive.** Every image drifts slowly, so a still photo never reads as a frozen slide.
+4. **Text never sits on a raw photo.** Every text overlay has a scrim, and the scrim holds steady through transitions.
+
+### Slide: an evolving story
+
+**Within a scene**, the image stays and keeps drifting while beats change over it:
+
+- The outgoing beat fades out. The incoming beat fades in with a slight upward rise, or types in at typer pace.
+- The image's drift (slow scale and pan toward its focal point) runs continuously across all of the scene's beats and never restarts between them.
+
+**Between scenes**, a scene change is a dissolve:
+
+1. The last beat's text fades out.
+2. The new image dissolves in over the old one. The old image keeps drifting during the dissolve instead of freezing.
+3. The new scene's first beat starts fading in when the dissolve is about 60% complete.
+4. The new image begins its own drift.
+
+**Transition choices per scene:** dissolve (default), slow dissolve for emotional turns, and dip to black for chapter breaks or jumps in time. The set stays deliberately small.
+
+**Input:**
+
+- Tap or swipe advances one beat; back returns one beat.
+- A tap during a transition completes that transition instead of queueing another.
+- At typer pace, the first tap finishes the typing and the next tap advances.
+- The next two scenes' images preload and decode before they're needed. A dissolve never starts on an image that isn't ready.
+
+### Scroll: scroll-linked scenes
+
+- Each scene's image pins in place while its beats scroll over it.
+- Scene transitions are tied to scroll position, not a timer. The next image dissolves in across a transition zone as the reader scrolls, and the dissolve reverses when they scroll back up.
+- Within a scene, the image drifts slightly with scroll progress.
+- Beats fade in as they enter the readable band and fade out as they leave it, so text only appears where the scrim is strongest.
+- Native scroll speed and momentum are never hijacked.
+- **Phone, half screen:** the image fills the top half and fades into the page background where the text sits. At a scene change, only the image band dissolves; the text column keeps scrolling.
+- **Desktop columns:** the image is full-bleed behind the text, and the scrim's gradient sits on the column's side: left, right or center.
+
+### Text over images
+
+- **Two layers.** A base dim over the whole image, plus a gradient concentrated behind the text that is darkest where the text sits and fades toward the open part of the image.
+- **Placement follows the text.** Bottom-aligned text gets a bottom gradient, center text gets a soft radial vignette, and column text gets a side gradient.
+- **Adaptive strength.** At import, Storymotion measures each image's brightness and busyness in the text area and sets the scrim so body text meets a 4.5:1 contrast ratio. Authors can make a scrim darker or lighter, but never below that floor.
+- **Steady through transitions.** When two scenes' scrims differ, the scrim interpolates between them. It never drops to zero mid-dissolve, so the text area never flashes bright.
+- **Type treatment.** Warm off-white text rather than pure white, with a soft shadow for edge definition. No outlined text.
+- **Focal point.** Each image stores a focal point (author-adjustable, center by default). It drives cropping across phone portrait and desktop landscape, and the direction of the drift.
+
+### Motion tokens
+
+These are starting values to tune by eye on real photos, then lock in the design system.
+
+| Token | Starting value |
+| --- | --- |
+| Scene dissolve | 1,400 ms, ease-in-out |
+| Slow dissolve | 2,400 ms |
+| Dip to black | 600 ms out, 400 ms hold, 600 ms in |
+| Beat text out | 350 ms, ease-in |
+| Beat text in | 500 ms, ease-out, 8 px rise |
+| First beat after a scene change | Starts at 60% of the dissolve |
+| Slide drift | Scale 1.00 to 1.08 across the whole scene, linear |
+| Scroll drift | Scale 1.00 to 1.05 across the scene's scroll distance |
+| Scroll transition zone | 60% of the viewport height |
+| Typer speed | 30 characters per second; 250 ms pause at commas, 600 ms at sentence ends |
+| Scrim base dim | 30% black |
+| Scrim text gradient | Up to 75% black behind the text |
+
+### Quality bar
+
+- Only opacity and transforms animate, at 60 fps on a mid-range phone.
+- Images are served at the size of the screen they're shown on.
+- Video scenes play muted and inline, and dissolve the same way as photos.
+- With the system's reduced-motion setting on, drift and parallax stop and dissolves shorten. Text and scrims stay the same.
+
+## Visual design
+
+The editor ships dark-only, in the Broadcast direction from the [storyboard editor designs](https://claude.ai/artifact/ELpU6Rr3DJ23ZsEo3LXB8x). The most-used screen, edit in the reader, is a full-bleed photo with darkened text over it, so a dark editor matches what the writer is making and keeps Edit and Preview from switching between paper and cinema.
+
+Build against the [Storymotion Design System](https://claude.ai/artifact/GACgHrEy4dffQE3YP55MM6): its tokens, type styles, motion values and component guidelines are the source of truth for every screen.
+
+**Theme**
+
+- Dark only for the MVP. All colors are defined as named design tokens so a light theme can follow the system setting later without a redesign.
+- Near-black base, sharp 3–4px corners, and a thin strip of TV color bars along the top edge.
+- Off-white buttons with dark text.
+- TV cyan marks what is selected or being edited. TV yellow marks what needs attention. Red is reserved for live (published) stories, shown as a red record dot with the label "Live".
+
+**Type**
+
+| Role | Font | Where |
+| --- | --- | --- |
+| Logo and titles | Gloock | The Storymotion wordmark, story titles, display headings |
+| Beats | The author's choice; default IBM Plex Sans | Beat text in the reader, Preview and the published piece |
+| Editor UI | Space Grotesk | Buttons, settings, sheets |
+| Script view | IBM Plex Sans | Beat text in the script view and the desktop script panel |
+| Labels | IBM Plex Mono | Scene and beat labels, counts, status |
+
+**Story font picker**
+
+- The author picks the beat font in story settings, next to StoryMode and soundtrack. Titles stay in Gloock.
+- The default plus six alternates, each tested over busy photos, with the text-darkening scrim and at typer speed.
+- The font applies only where the story is shown. The script view always uses IBM Plex Sans, so structure work focuses on the words, not their styling.
+
+| Font | Style | Best for |
+| --- | --- | --- |
+| IBM Plex Sans (default) | Clean humanist sans | Any piece; the most legible over busy photos |
+| Newsreader | Book serif | Traditional essays in Scroll |
+| Cormorant Garamond | Elegant old-style serif | Poems and quiet, lyrical pieces |
+| Fraunces | Warm, soft serif | Nostalgic, personal stories |
+| Courier Prime | Typewriter | Typer pace; letters, journals, raw drafts |
+| Anton | Bold condensed sans | Short, punchy lines in Slide only |
+| Caveat | Handwritten | Notes and letters, very short lines |
+
+Anton and Caveat only work for short beats; Storymotion warns when a beat is too long for the chosen font.
+
+## Scope
+
+**MVP**
+
+- Reader with "tap to begin", public share links and share previews, designed for both phone and desktop
+- A "New story" sheet with four starts: paste a published Substack link, upload a Word or Google Docs file, paste text, or start blank. Imports keep photos in place
+- Storyboard editor (scenes and beats) on phone and desktop, with recommended mode, fit check, preview and publish
+- Two StoryModes: Slide and Scroll
+- Silent and song-scored essays, with the soundtrack card, Spotify and Apple Music links, and fallbacks
+- Writer accounts with Supabase Auth; readers need no account
+- Dark-only editor and reader, with the story font picker
+
+**Later**
+
+- Mood scores: author uploads first, then a licensed production-music library and generated audio
+- Music timing cues: beats or scenes timed to the song or score
+- More StoryModes, only ones that work well on a phone
+- Import from other platforms (Medium, Ghost, personal blogs)
+- A native app (Expo) for writers, then readers
+- Export from Riff into Storymotion
+
+**Non-goals**
+
+- Hosting, streaming, embedding or remote-controlling commercial recordings
+- Spotify or Apple Music developer SDK integrations
+- Comments, feeds or a social layer inside Storymotion
+- Paid plans and monetization
+
+## Build plan for Claude Code
+
+The MVP builds in the existing repo `jarric22/storymotion`: Next.js 16 (App Router), Tailwind v4, Prisma 6, Supabase Auth and Storage (`media` bucket), deployed on Vercel. Follow the repo's workflow (`/letsstory` → `/new-feature` → `/test` → `/finish-feature`) and its migration rules: edit the schema, run `npm run db:diff`, save the SQL migration, and never run `prisma migrate dev`, `migrate reset` or `db push`.
+
+**Data model (starting point)**
+
+| Table | Key fields |
+| --- | --- |
+| stories | id, author\_id, title, byline, slug, status (draft, published), mode (slide, scroll), pace (typer, fade), scoring (silent, song), soundtrack\_spotify\_url, soundtrack\_apple\_url, soundtrack\_title, soundtrack\_artist, soundtrack\_artwork\_url, story\_font, cover\_media\_id, source\_url, published\_at |
+| scenes | id, story\_id, position, media\_id, transition (dissolve, slow\_dissolve, dip\_to\_black), scrim\_adjust, settings (JSON: Scroll image position and column alignment, Slide pace override) |
+| beats | id, scene\_id, position, text, settings (JSON: hold) |
+| media | id, story\_id, storage\_path, kind (image, video), width, height, caption, alt, focal\_x, focal\_y, luminance (measured at import), source\_url |
+
+Reconcile this with the existing `essays` table (rename or migrate) rather than keeping both.
+
+Settings are not a column each. Columns hold what is queried or filtered (owner, status, slug, mode, position); everything that only the reader uses (pace, transitions, scrim adjustment, image position, hold) lives in a typed JSON `settings` field per story, scene and beat, defined by the same TypeScript types the reader uses. New settings then need no migration.
+
+**Import pipeline**
+
+- One parser turns ordered HTML into scenes and beats: each image starts a scene, and the paragraphs and headings after it become its beats.
+- Every importer produces HTML for that parser:
+  - Substack link: fetch the public post server-side and take the post body.
+  - Word file: convert .docx to HTML (for example with mammoth).
+  - Google Docs: upload a .docx or HTML export through the same path.
+  - Rich paste: read the clipboard's HTML, falling back to plain text.
+- Each image is downloaded into the `media` bucket with its caption and dimensions. Nothing hotlinks the original host.
+
+**Build order**
+
+Build from the inside out: the reader first, then the soundtrack, then the editor, and bringing a story in last. Each step is usable on its own with Baseball Love Letter.
+
+1. Story types in TypeScript, and Baseball Love Letter hand-written as a seed file that follows them (no database yet)
+2. Design tokens and fonts from the design system in the Tailwind theme
+3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
+4. Slide reader: typer and fade, "tap to begin", phone and desktop. Refine it on Baseball Love Letter until it feels right
+5. Scroll reader: scroll-linked transitions, image positions, desktop columns
+6. Song scoring: soundtrack card, cross-service link resolution, fallbacks
+7. Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later
+8. Editor: edit in the reader, script view, desktop three-panel layout, Preview, beat font picker
+9. New story sheet: start blank and paste text first, then Word/Google Docs upload and Substack link import (with focal point and luminance per image), plus mode recommendation and fit check
+10. Publish: slugs, public reader route, Live status, share previews (Open Graph image), newsletter snippet, and custom SMTP for sign-in emails before the first outside writers
+
+**MVP is done when**
+
+- [ ] Baseball Love Letter is imported with every photo in place and published as a Slide at typer pace with its soundtrack card
+- [ ] A second essay is published as a Scroll and looks right on phone and desktop
+- [ ] Scene changes in both modes have no hard cuts, no frozen images and no bright flashes behind text
+- [ ] Every text overlay in both pieces meets the 4.5:1 contrast floor
+- [ ] A song-scored piece opened from a newsletter link on an iPhone keeps the song playing for the whole read
+- [ ] A writer gets from a pasted link to a published piece in under 20 minutes on a phone
+
+## Validation, risks and open questions
+
+**Pilot.** Before building the full editor, hand-build one motion piece for each of three Substack essayists from an essay they have already published. It's free and semi-hard-coded if needed. The signals are whether they share it, whether their readers finish it, and whether any of them ask for a second piece.
+
+| Risk | Mitigation |
+| --- | --- |
+| Authoring takes too long for solo writers | Pilot measures real build time; beats and mode recommendation do the structuring |
+| Writers use it rarely (special editions only) | Accept it as the use case; design for a great first piece, not daily habit |
+| Readers skip the soundtrack card | Make the handoff feel like a ritual; measure the start rate; test the copy |
+| In-app browsers break the music handoff | Test Gmail, Substack and Instagram in-app browsers before launch |
+| Music rights for uploaded audio | Rights confirmation at upload and a takedown process |
+
+**Open questions**
+
+- [ ] Confirm phone-first web for the MVP, with native later
+- [ ] What do Slide and Scroll look like on desktop?
+- [ ] How does a reader move through a Slide: tap, swipe, or auto-advance at typer pace?
+- [ ] How many photos are "enough" for the fit check?
+- [ ] How should import handle paywalled posts, galleries and embedded video?
+- [ ] Which production-music library to partner with, and on what terms?
+- [ ] Verify the link-matching service's API terms for resolving Spotify and Apple Music links
+- [ ] How do Spotify and Apple Music links behave when opened from in-app browsers?
+- [ ] What is Storymotion's relationship to Riff and Riff in Motion?
+- [ ] Which three essayists to approach for the pilot?
+- [ ] Test the six alternate beat fonts over real photos at typer speed
