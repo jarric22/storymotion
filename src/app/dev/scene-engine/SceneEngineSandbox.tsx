@@ -52,10 +52,18 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
   const [placement, setPlacement] = useState<ScrimPlacement>("bottom");
   const [reduced, setReduced] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
-  const [text, setText] = useState({ index: 0, visible: true });
+  /** The beat on screen: which scene and beat, and whether it's faded in. */
+  const [text, setText] = useState({ scene: 0, beat: 0, visible: true });
+  /** The beat to show when the incoming scene's first-beat cue fires. */
+  const incomingBeat = useRef(0);
+  const beatSwap = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const last = story.scenes.length - 1;
 
+  useEffect(() => () => clearTimeout(beatSwap.current), []);
+
+  // A tap steps through every beat of a scene; after its last beat the next
+  // scene's photo comes in. Back does the same in reverse.
   const go = useCallback(
     (delta: number) => {
       if (stage.current?.isTransitioning()) {
@@ -63,12 +71,27 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
         stage.current.finishTransition();
         return;
       }
+      const beats = story.scenes[index].beats.length;
+      const beat = text.beat + delta;
+      if (text.scene === index && beat >= 0 && beat < beats) {
+        // Same photo, next beat: the old beat fades out, the new one rises in.
+        clearTimeout(beatSwap.current);
+        setText((t) => ({ ...t, visible: false }));
+        beatSwap.current = setTimeout(
+          () => setText({ scene: index, beat, visible: true }),
+          MOTION.beatOutMs
+        );
+        return;
+      }
       const next = Math.min(last, Math.max(0, index + delta));
       if (next === index) return;
+      clearTimeout(beatSwap.current);
+      incomingBeat.current =
+        delta > 0 ? 0 : story.scenes[next].beats.length - 1;
       setText((t) => ({ ...t, visible: false }));
       setIndex(next);
     },
-    [index, last]
+    [index, last, story, text.beat, text.scene]
   );
 
   useEffect(() => {
@@ -85,7 +108,8 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
 
   const scene = story.scenes[index];
   const ownTransition = scene.settings.transition ?? DEFAULT_TRANSITION;
-  const beat = story.scenes[text.index].beats[0]?.text ?? "";
+  const shownScene = story.scenes[text.scene];
+  const beat = shownScene.beats[text.beat]?.text ?? "";
 
   return (
     <main
@@ -99,7 +123,9 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
         placement={placement}
         reducedMotion={reduced}
         transitionOverride={transition === "scene" ? undefined : transition}
-        onFirstBeat={(i) => setText({ index: i, visible: true })}
+        onFirstBeat={(i) =>
+          setText({ scene: i, beat: incomingBeat.current, visible: true })
+        }
       >
         <div className={`absolute ${TEXT_POSITION[placement]}`}>
           <p
@@ -126,7 +152,9 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
             <div className="flex flex-col gap-3 rounded-md border border-control bg-surface/95 p-3 shadow-float">
               <div className="flex items-center justify-between gap-6">
                 <span className="type-label text-ink">
-                  SC {pad(index + 1)} / {pad(last + 1)} ·{" "}
+                  SC {pad(index + 1)} / {pad(last + 1)} · BT{" "}
+                  {pad(text.scene === index ? text.beat + 1 : 1)} /{" "}
+                  {pad(scene.beats.length)} ·{" "}
                   {ownTransition.replaceAll("-", " ")}
                 </span>
                 <Chip onClick={() => setPanelOpen(false)}>Hide</Chip>
