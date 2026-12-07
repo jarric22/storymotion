@@ -12,7 +12,7 @@ import {
   type SceneStageHandle,
 } from "@/components/scene/SceneStage";
 import { MOTION } from "@/lib/story/motion";
-import { textBlockClasses, textFrameClasses } from "@/lib/story/text-layout";
+import { BeatOverlay } from "@/components/story/BeatOverlay";
 import {
   DEFAULT_TRANSITION,
   type DesktopTextPosition,
@@ -70,8 +70,6 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
   /** The beat to show when the incoming scene's first-beat cue fires. */
   const incomingBeat = useRef(0);
   const beatSwap = useRef<ReturnType<typeof setTimeout>>(undefined);
-  /** The beat element that has already played its rise-in. */
-  const risen = useRef<HTMLParagraphElement | null>(null);
 
   const last = story.scenes.length - 1;
 
@@ -124,7 +122,7 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
   const scene = story.scenes[index];
   const ownTransition = scene.settings.transition ?? DEFAULT_TRANSITION;
   const shownScene = story.scenes[text.scene];
-  const beat = shownScene.beats[text.beat]?.text ?? "";
+  const shownBeat = shownScene.beats[text.beat];
 
   return (
     <main
@@ -142,38 +140,15 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
           setText({ scene: i, beat: incomingBeat.current, visible: true })
         }
       >
-        <div className={textFrameClasses(textPosition)}>
-          {/* Each beat mounts fresh and rises in; a leaving beat only fades. */}
-          <p
-            key={`${text.scene}-${text.beat}`}
-            className={`${textBlockClasses(textPosition, align)} type-beat text-ink text-shadow-beat md:type-beat-wide`}
-            ref={(el) => {
-              // Once per beat: each beat is a fresh element (keyed above).
-              if (!el || !text.visible || el === risen.current) return;
-              risen.current = el;
-              el.animate(
-                [
-                  {
-                    opacity: 0,
-                    transform: `translateY(${MOTION.beatRisePx}px)`,
-                  },
-                  { opacity: 1, transform: "translateY(0)" },
-                ],
-                { duration: MOTION.beatInMs, easing: MOTION.ease.out }
-              );
-            }}
-            style={
-              text.visible
-                ? undefined
-                : {
-                    opacity: 0,
-                    transition: `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.in}`,
-                  }
-            }
-          >
-            {beat}
-          </p>
-        </div>
+        <BeatOverlay
+          beatId={shownBeat.id}
+          text={shownBeat.text}
+          visible={text.visible}
+          rise
+          font={story.settings.beatFont}
+          position={textPosition}
+          align={align}
+        />
 
         <div
           className="absolute top-3 left-3 cursor-default"

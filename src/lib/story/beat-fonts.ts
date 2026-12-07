@@ -67,7 +67,7 @@ interface BeatFontStyle {
   variable: string;
   /** Type style utility for phone (from globals.css). */
   className: string;
-  /** Type style utility for desktop. */
+  /** Desktop (`md:`) type style, if it differs from the phone one. */
   wideClassName: string;
   /** Anton and Caveat only suit short beats; warn the author on long ones. */
   shortBeatsOnly: boolean;
@@ -78,49 +78,49 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     label: "IBM Plex Sans",
     variable: "",
     className: "type-beat",
-    wideClassName: "type-beat-wide",
+    wideClassName: "md:type-beat-wide",
     shortBeatsOnly: false,
   },
   newsreader: {
     label: "Newsreader",
     variable: newsreader.variable,
     className: "type-option-newsreader",
-    wideClassName: "type-option-newsreader",
+    wideClassName: "",
     shortBeatsOnly: false,
   },
   cormorant: {
     label: "Cormorant Garamond",
     variable: cormorant.variable,
     className: "type-option-cormorant",
-    wideClassName: "type-option-cormorant",
+    wideClassName: "",
     shortBeatsOnly: false,
   },
   fraunces: {
     label: "Fraunces",
     variable: fraunces.variable,
     className: "type-option-fraunces",
-    wideClassName: "type-option-fraunces",
+    wideClassName: "",
     shortBeatsOnly: false,
   },
   courier: {
     label: "Courier Prime",
     variable: courier.variable,
     className: "type-option-courier",
-    wideClassName: "type-option-courier",
+    wideClassName: "",
     shortBeatsOnly: false,
   },
   anton: {
     label: "Anton",
     variable: anton.variable,
     className: "type-option-anton",
-    wideClassName: "type-option-anton",
+    wideClassName: "",
     shortBeatsOnly: true,
   },
   caveat: {
     label: "Caveat",
     variable: caveat.variable,
     className: "type-option-caveat",
-    wideClassName: "type-option-caveat",
+    wideClassName: "",
     shortBeatsOnly: true,
   },
 };

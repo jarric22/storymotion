@@ -42,7 +42,9 @@ const ALIGN: Record<TextAlign, string> = {
  */
 export function textFrameClasses(position: TextPosition): string {
   return [
-    "absolute inset-0 flex justify-center px-4 pt-16 pb-12",
+    "absolute inset-0 flex justify-center px-4",
+    // Clear the progress bars and status bar above, the home indicator below.
+    "pt-[calc(env(safe-area-inset-top)+4rem)] pb-[calc(env(safe-area-inset-bottom)+3rem)]",
     "md:items-center md:px-16 md:py-16",
     PHONE_FRAME[position.phone],
     DESKTOP_FRAME[position.desktop],
