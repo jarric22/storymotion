@@ -66,7 +66,8 @@ Every essay is either mood-scored, song-scored or silent. The difference is who 
 
 ### The soundtrack card (song-scored)
 
-- The author pastes a Spotify or Apple Music link. Storymotion resolves the matching link on the other service (a link-matching service such as Odesli; terms to verify).
+- The author pastes a Spotify or Apple Music link. Storymotion fills in the title, artist and cover art and finds the matching link on the other service, using public, keyless sources: the Spotify track page's link-preview metadata and Apple's iTunes Search and Lookup API. (Odesli, the link-matching service first planned, shut down its public API.) From an Apple link the Spotify side is a search link, since there's no keyless exact match. Cover art is copied into the `media` bucket.
+- On the reader's cover, the soundtrack card sits under the title: art, song, artist, "Put it on" with Spotify and Apple Music buttons (the reader's last choice first, remembered on their device), "Read in silence" and "Open in YouTube". After "Put it on" the cover shows Begin, which survives a reload on the way back. A song-scored cover doesn't begin on a stray tap.
 - Before the first beat, the reader sees the card: song title, artist, cover art, "Put it on", and "Begin".
 - "Put it on" opens the track in the reader's music app through a plain link. No Spotify or Apple developer SDK is used.
 - The reader presses play and returns using the iOS "◀" back link or Android back. Storymotion shows the full-screen "Begin" moment.
@@ -325,8 +326,9 @@ Build from the inside out: the reader first, then the soundtrack, then a pilot w
 2. Design tokens and fonts from the design system in the Tailwind theme
 3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
 4. Slide reader: typer and fade, "tap to begin", phone and desktop. Answer the open questions first (tap, swipe or auto-advance; what Slide looks like on desktop). Refine it on Baseball Love Letter until it feels right
-5. Song scoring: soundtrack card, cross-service link resolution, fallbacks. Start by testing the "Put it on" → music app → back → "Begin" handoff on real iPhones in the Gmail, Substack and Instagram in-app browsers; if it fails, rethink Pillar 2 before polishing
+5. Song scoring: soundtrack card on the cover, link resolution, fallbacks. Tested in iPhone Safari; the in-app browser test moved to step 6
 6. Pilot release, so the pilot (see Validation) runs while the editor is built:
+   - First, test the "Put it on" → music app → back → "Begin" handoff on real iPhones in the Gmail, Substack and Instagram in-app browsers (public pilot links make this possible). If it fails, adjust Pillar 2 (for example an "open in Safari" hint) before inviting writers
    - Hand-built stories stored as data files in the `media` bucket (dev and prod), not in the public repo, with a small loader. Step 8 copies them into the database
    - A script that measures each photo's luminance and focal-area brightness at upload, so pilot pieces meet the 4.5:1 floor (the importer reuses it)
    - A public reader route with a share preview (Open Graph image)
@@ -371,7 +373,7 @@ Build from the inside out: the reader first, then the soundtrack, then a pilot w
 - [ ] How many photos are "enough" for the fit check?
 - [ ] How should import handle paywalled posts, galleries and embedded video?
 - [ ] Which production-music library to partner with, and on what terms?
-- [ ] Verify the link-matching service's API terms for resolving Spotify and Apple Music links
+- [ ] Verify the terms for reading Spotify's public track-page metadata and Apple's iTunes Search API at scale (both used keyless for song lookup)
 - [ ] How do Spotify and Apple Music links behave when opened from in-app browsers?
 - [ ] What is Storymotion's relationship to Riff and Riff in Motion?
 - [ ] Which three essayists to approach for the pilot?

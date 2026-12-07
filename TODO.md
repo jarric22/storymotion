@@ -15,8 +15,8 @@ Build order from `PRD.md` (inside out: reader → soundtrack → pilot → edito
 - [x] 2. Design tokens and fonts from `design-system/tokens.json` in the Tailwind v4 theme
 - [x] 3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
 - [x] 4. Slide reader: typer and fade, "tap to begin", phone and desktop. Settle tap/swipe/auto-advance and the desktop look first
-- [ ] 🔨 @jarric — 5. Song scoring: in-app-browser handoff test on real iPhones first, then soundtrack card, link resolution, fallbacks
-- [ ] 6. Pilot release: stories as storage data (out of the public repo), luminance script, public reader route + share preview, reading events
+- [x] 5. Song scoring: soundtrack card on the cover, link resolution (`npm run song:resolve`), fallbacks. Tested in iPhone Safari
+- [ ] 6. Pilot release: in-app browser music handoff test first (Gmail, Substack, Instagram), stories as storage data (out of the public repo), luminance script, public reader route + share preview, reading events
 - [ ] 7. Scroll reader: scroll-linked transitions, image positions, desktop columns
 - [ ] 8. Database tables + migrations from the refined types, tied to Supabase Auth (owner, RLS, live stories public). Reconcile with the existing `essays` table
 - [ ] 9a. Editor: phone script view + story settings (reorder, split/merge, scene breaks, photo swap, font picker, autosave)
@@ -38,3 +38,6 @@ Build order from `PRD.md` (inside out: reader → soundtrack → pilot → edito
 ## Backlog
 
 ## Tech Debt
+
+- [ ] Dev server sometimes serves stale Tailwind CSS (new or changed classes missing) until `.next/dev` is cleared and the server restarted. Likely the custom `@tailwindcss/turbopack` loader in `next.config.ts`; try the standard `@tailwindcss/postcss` setup
+- [ ] Typing click sound for typer pace (parked: page audio vs the reader's own song)

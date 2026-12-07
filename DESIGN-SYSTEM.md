@@ -252,7 +252,8 @@ Built: `src/components/story/`. Compose these for any Slide view (the reader, an
 - **`SlideReader`** — `story`. Cover → beats → end card over a `SceneStage`. Instagram-Stories input: tap the right ~70% to go forward (finishes typing first, completes a dissolve), the left ~30% to go back (revisited beats show whole). Desktop: click either side, or keys → Space Enter forward and ← back. No on-screen arrows.
 - **`StoryCover`** — cover photo (or the first scene's, continuing seamlessly), title in `display-cover` / `display-cover-wide`, byline in `ui-body` `ink-soft`, "Tap to begin" in `label`.
 - **`StoryProgress`** — one 2px bar per scene, `ink` fill on `ink`/30 track, `space-1` gaps; the current bar fills a step per beat (transform only).
-- **`StoryEnd`** — "The end" label, title, byline and a primary `Button` ("Read again") over the darkened last photo. Sharing joins it in the pilot release.
+- **`StoryEnd`** — "The end" label, title, byline, the soundtrack credit for song-scored stories, and a primary `Button` ("Read again") over the darkened last photo. Sharing joins it in the pilot release.
+- **`SoundtrackCard`** — on a song-scored cover: 56px art (`rounded-sm`), `SOUNDTRACK` label, title (`ui-body` `ink`), artist (`ui-small` `ink-soft`), "Put it on" with Spotify / Apple Music buttons (last-used first and filled), then "Read in silence" and "Open in YouTube" as quiet links. Once the reader has put the song on, it shows a page-size Begin and "Open … again". `SoundtrackCredit` is its one-line form for the end card.
 - Typing: `useTyper()` (`src/hooks/useTyper.ts`) with `typerSchedule()` (`src/lib/story/typer.ts`) from `MOTION.typer`.
 
 ### Scene engine
@@ -266,7 +267,7 @@ Built: `src/components/scene/`. The layers under every story view; readers and t
 
 ### Button
 
-Built: `src/components/ui/Button.tsx` — `variant` (`primary` · `secondary`), `size` (`page` 52px · `tool` 44px), plus any button attributes.
+Built: `src/components/ui/Button.tsx` — `variant` (`primary` · `secondary`), `size` (`page` 52px · `tool` 44px), plus any button attributes. For a link that should look like a button, use `buttonClasses(variant, size)` on the `<a>`.
 
 Ink-filled primary buttons, outline secondary buttons and square icon buttons, all with 4px corners.
 
