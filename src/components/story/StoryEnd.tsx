@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/Button";
 import { MOTION } from "@/lib/story/motion";
 import type { Story } from "@/lib/story/types";
+import { SoundtrackCredit } from "./SoundtrackCard";
 
 interface StoryEndProps {
   story: Story;
@@ -32,6 +33,11 @@ export function StoryEnd({ story, visible, onReadAgain }: StoryEndProps) {
           {story.title}
         </h2>
         <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
+        {story.settings.scoring.kind === "song" && (
+          <div className="mt-6">
+            <SoundtrackCredit song={story.settings.scoring} />
+          </div>
+        )}
         <Button
           size="page"
           className={`mt-10 ${visible ? "pointer-events-auto" : ""}`}

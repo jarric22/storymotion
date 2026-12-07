@@ -20,6 +20,14 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: Size;
 }
 
+/** Button styles, for links that should look like buttons. */
+export function buttonClasses(
+  variant: Variant = "primary",
+  size: Size = "tool"
+): string {
+  return `inline-flex items-center justify-center rounded-md type-ui-button transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 ${VARIANT[variant]} ${SIZE[size]}`;
+}
+
 /**
  * Ink-filled primary or outlined secondary button, 4px corners
  * (DESIGN-SYSTEM.md → Button). Never filled with accent, attention or live.
@@ -34,7 +42,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center rounded-md type-ui-button transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 ${VARIANT[variant]} ${SIZE[size]} ${className}`}
+      className={`${buttonClasses(variant, size)} ${className}`}
       {...props}
     />
   );
