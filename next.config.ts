@@ -5,6 +5,9 @@ import type { NextConfig } from "next";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 const nextConfig: NextConfig = {
+  // Dev only: lets a phone on the same Wi-Fi open the dev server
+  // (http://<your-mac's-ip>:3001) to test the reader on a real device.
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "*.local"],
   images: {
     remotePatterns: supabaseUrl
       ? [new URL(`${supabaseUrl}/storage/v1/object/public/media/**`)]
