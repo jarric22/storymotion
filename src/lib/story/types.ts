@@ -35,7 +35,7 @@ export type BeatFont =
   | "caveat";
 
 /** How the scene's image arrives. Dissolve is the default. */
-export type SceneTransition = "dissolve" | "slow-dissolve" | "dip-to-black";
+export type SceneTransition = "dissolve" | "dip-to-black";
 
 /**
  * The soundtrack. Song-scored stories only link out to the reader's own music

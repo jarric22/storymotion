@@ -8,7 +8,6 @@ import { DEFAULT_TRANSITION } from "./types";
  */
 export const MOTION = {
   dissolveMs: 1400,
-  slowDissolveMs: 3200,
   dip: { outMs: 600, holdMs: 400, inMs: 600 },
   beatOutMs: 350,
   beatInMs: 500,
@@ -76,8 +75,7 @@ export function transitionTiming(
       firstBeatMs: outMs + holdMs + inMs * MOTION.firstBeatAt,
     };
   }
-  const inMs =
-    transition === "slow-dissolve" ? MOTION.slowDissolveMs : MOTION.dissolveMs;
+  const inMs = MOTION.dissolveMs;
   return {
     kind: transition,
     outMs: 0,

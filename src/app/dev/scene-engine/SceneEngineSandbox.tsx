@@ -22,9 +22,8 @@ import {
 type TransitionChoice = "scene" | SceneTransition;
 
 const TRANSITIONS: { value: TransitionChoice; label: string }[] = [
-  { value: "scene", label: "Scene" },
+  { value: "scene", label: "Story's own" },
   { value: "dissolve", label: "Dissolve" },
-  { value: "slow-dissolve", label: "Slow" },
   { value: "dip-to-black", label: "Dip" },
 ];
 

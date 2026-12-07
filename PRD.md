@@ -166,7 +166,7 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 3. The new scene's first beat starts fading in when the dissolve is about 60% complete.
 4. The new image begins its own drift.
 
-**Transition choices per scene:** dissolve (default), slow dissolve for emotional turns, and dip to black for chapter breaks or jumps in time. The set stays deliberately small.
+**Transition choices per scene:** dissolve (default) and dip to black for chapter breaks or jumps in time. The set stays deliberately small. (A slow dissolve was tried in the scene engine sandbox and cut: it didn't read as different enough from a dissolve.)
 
 **Input:**
 
@@ -201,7 +201,6 @@ These are starting values to tune by eye on real photos, then lock in the design
 | Token | Starting value |
 | --- | --- |
 | Scene dissolve | 1,400 ms, ease-in-out |
-| Slow dissolve | 3,200 ms (tuned from 2,400) |
 | Dip to black | 600 ms out, 400 ms hold, 600 ms in |
 | Beat text out | 350 ms, ease-in |
 | Beat text in | 500 ms, ease-out, 8 px rise |
@@ -298,7 +297,7 @@ The MVP builds in the existing repo `jarric22/storymotion`: Next.js 16 (App Rout
 | Table | Key fields |
 | --- | --- |
 | stories | id, author\_id, title, byline, slug, status (draft, published), mode (slide, scroll), pace (typer, fade), scoring (silent, song), soundtrack\_spotify\_url, soundtrack\_apple\_url, soundtrack\_title, soundtrack\_artist, soundtrack\_artwork\_url, story\_font, cover\_media\_id, source\_url, published\_at |
-| scenes | id, story\_id, position, media\_id, transition (dissolve, slow\_dissolve, dip\_to\_black), scrim\_adjust, settings (JSON: Scroll image position and column alignment, Slide pace override) |
+| scenes | id, story\_id, position, media\_id, transition (dissolve, dip\_to\_black), scrim\_adjust, settings (JSON: Scroll image position and column alignment, Slide pace override) |
 | beats | id, scene\_id, position, text, settings (JSON: hold) |
 | media | id, story\_id, storage\_path, kind (image, video), width, height, caption, alt, focal\_x, focal\_y, luminance (measured at import), source\_url |
 

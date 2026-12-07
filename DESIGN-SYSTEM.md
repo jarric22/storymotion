@@ -79,7 +79,6 @@ Images and text run on separate clocks. Nothing hard-cuts; images always drift s
 | Motion | Value |
 | --- | --- |
 | Scene dissolve | 1,400 ms, ease-in-out |
-| Slow dissolve | 3,200 ms |
 | Dip to black | 600 ms out, 400 ms hold, 600 ms in |
 | Beat text out | 350 ms, ease-in |
 | Beat text in | 500 ms, ease-out, 8px rise, starting at 60% of a scene dissolve |
@@ -271,7 +270,7 @@ _Not built yet. When it is, add its path here (e.g. `src/components/ui/Segmented
 A row of mutually exclusive options on a `surface` track with 3px padding.
 
 - **Mode toggle** (Edit / Preview): the selected segment is an `ink` fill with `on-ink` text, because it changes what the whole screen does. Preview always plays from the current beat.
-- **Setting picker** (Dissolve / Slow / Dip, Slide / Scroll): the selected segment is `control` with `ink` text; others `ink-muted`.
+- **Setting picker** (Dissolve / Dip, Slide / Scroll): the selected segment is `control` with `ink` text; others `ink-muted`.
 - Over a photo, the track is translucent `bg` (about 70%) so the image shows through.
 - Segments are at least 32px tall in panels and 36px on phone.
 
