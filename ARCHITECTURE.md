@@ -16,7 +16,7 @@ An app that turns finished personal writing — from a few lines that read like 
 - Public `media` storage bucket for essay images/video
 
 ### Known Gaps / In Progress
-- No reader or editor yet; the scene engine they build on is in place
+- Slide reader works for seed stories (dev and previews); no Scroll reader or editor yet
 - Design tokens and fonts are in the Tailwind theme; no shared components built yet (see the catalog in `DESIGN-SYSTEM.md`)
 - `essays` table predates the PRD's stories / scenes / beats / media model; reconcile at build step 7
 - Auth emails use Supabase's built-in sender (rate-limited). Add custom SMTP before real users
@@ -49,6 +49,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 |-------|------|-------|
 | `/` | `src/app/page.tsx` | Landing page |
 | `/login` | `src/app/login/page.tsx` | Sign in; `?mode=signup` for sign up |
+| `/read/[slug]` | `src/app/read/[slug]/page.tsx` | The Slide reader for a seed story. 404 on Vercel production (`VERCEL_ENV`) until the pilot release; works in dev and previews |
 | `/dev/scene-engine` | `src/app/dev/scene-engine/page.tsx` | Dev only (404 in production). Tune the scene engine on Baseball Love Letter |
 | `/dashboard` | `src/app/dashboard/page.tsx` | Protected. The user's essays (placeholder) |
 
@@ -76,12 +77,18 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/story/focal.ts` | Focal point → `object-position` / `transform-origin` |
 | `src/lib/story/scrim.ts` | Scrim strengths (`sceneScrim()`, 4.5:1 math) and gradient shapes |
 | `src/lib/story/text-layout.ts` | Classes that place story text: phone band (bottom/center/top), desktop column (left/center/right), alignment |
+| `src/lib/story/typer.ts` | Typer timing: 30 chars/s with comma and sentence pauses |
 | `src/lib/story/preload.ts` | `preloadPhoto()` and the shared scene-photo image props |
 | `src/lib/story/seed/` | Hand-written seed stories (`getSeedStory(slug)`). Baseball Love Letter's photos live in the dev `media` bucket under `seed/baseball-love-letter/`, not in git |
 
 ### Components
 | File | Purpose |
 |------|---------|
+| `src/components/story/SlideReader.tsx` | The Slide reader: cover, beats, tap zones, keys, progress, end card |
+| `src/components/story/BeatOverlay.tsx` | A beat over its photo: position, font, typer or fade |
+| `src/components/story/StoryCover.tsx` · `StoryProgress.tsx` · `StoryEnd.tsx` | Cover page, per-scene progress bars, closing card |
+| `src/components/ui/Button.tsx` | Primary / secondary button |
+| `src/hooks/useTyper.ts` | Types a beat out at typer pace; can finish instantly |
 | `src/components/scene/SceneStage.tsx` | Scene engine: transitions (dissolve, dip to black), first-beat cue, finish-on-tap, preloading, one blended scrim |
 | `src/components/scene/ScenePhoto.tsx` | Full-bleed photo, focal-point crop, time or scroll drift |
 | `src/components/scene/Scrim.tsx` | Base dim + text gradient by placement |

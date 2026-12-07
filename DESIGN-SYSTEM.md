@@ -40,7 +40,7 @@ The product is dark only for now. Every colour is a token, so a light theme can 
 
 | Role | Family | Styles |
 | --- | --- | --- |
-| Logo and titles | Gloock | `display-hero`, `display-title` |
+| Logo and titles | Gloock | `display-hero`, `display-title`, `display-cover`, `display-cover-wide` |
 | Beats | IBM Plex Sans by default, or the author's pick | `beat`, `beat-wide` |
 | The tool | Space Grotesk | `ui-heading`, `ui-body`, `ui-button`, `ui-small` |
 | The script | IBM Plex Sans | `script-beat` |
@@ -169,6 +169,8 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | --- | --- | --- | --- | --- | --- | --- |
 | `display-hero` | display | 76px | 1.02 | 400 |  | Landing page hero only. |
 | `display-title` | display | 24px | 1.15 | 400 |  | Story titles in the editor, library and reader, and the Storymotion wordmark (motion in italic). |
+| `display-cover` | display | 44px | 1.05 | 400 |  | Story title on the reader cover and end card, phone. |
+| `display-cover-wide` | display | 64px | 1.02 | 400 |  | Story title on the reader cover and end card, desktop. |
 | `beat` | beat | 23px | 1.35 | 400 |  | Beat text over a photo on phone, in the default beat font. Authors can swap the family for one of the six alternates. |
 | `beat-wide` | beat | 28px | 1.35 | 400 |  | Beat text over a photo on desktop. |
 | `option-newsreader` | beat-newsreader | 24px | 1.35 | 400 |  | Book serif. Traditional essays in Scroll. |
@@ -243,6 +245,16 @@ Tailwind's default palette (`neutral-*`, `red-*` …) is still available but is 
 
 Reuse these before creating new components. Full guidelines also live in [`design-system/components/`](design-system/components/).
 
+### Story reader (Slide)
+
+Built: `src/components/story/`. Compose these for any Slide view (the reader, and later Preview).
+
+- **`SlideReader`** — `story`. Cover → beats → end card over a `SceneStage`. Instagram-Stories input: tap the right ~70% to go forward (finishes typing first, completes a dissolve), the left ~30% to go back (revisited beats show whole). Keys: → Space Enter, ←. Mouse-only hint arrows (icon-button chips) appear while the pointer moves.
+- **`StoryCover`** — cover photo (or the first scene's, continuing seamlessly), title in `display-cover` / `display-cover-wide`, byline in `ui-body` `ink-soft`, "Tap to begin" in `label`.
+- **`StoryProgress`** — one 2px bar per scene, `ink` fill on `ink`/30 track, `space-1` gaps; the current bar fills a step per beat (transform only).
+- **`StoryEnd`** — "The end" label, title, byline and a primary `Button` ("Read again") over the darkened last photo. Sharing joins it in the pilot release.
+- Typing: `useTyper()` (`src/hooks/useTyper.ts`) with `typerSchedule()` (`src/lib/story/typer.ts`) from `MOTION.typer`.
+
 ### Scene engine
 
 Built: `src/components/scene/`. The layers under every story view; readers and the editor's preview compose these rather than animating photos themselves.
@@ -254,7 +266,7 @@ Built: `src/components/scene/`. The layers under every story view; readers and t
 
 ### Button
 
-_Not built yet. When it is, add its path here (e.g. `src/components/ui/Button.tsx`)._
+Built: `src/components/ui/Button.tsx` — `variant` (`primary` · `secondary`), `size` (`page` 52px · `tool` 44px), plus any button attributes.
 
 Ink-filled primary buttons, outline secondary buttons and square icon buttons, all with 4px corners.
 
@@ -289,7 +301,7 @@ A small round dot with a mono label that says what state a story or scene is in.
 
 ### BeatOverlay
 
-_Not built yet. When it is, add its path here (e.g. `src/components/ui/BeatOverlay.tsx`)._
+Built (reading state): `src/components/story/BeatOverlay.tsx` — `beatId`, `text`, `revealed` (characters typed so far; omit for the whole beat), `visible`, `rise`, `font`, `position`, `align`. A leaving beat only fades; an arriving beat rises in or types in, with the untyped rest laid out invisibly so lines never reflow. Announces each whole beat to screen readers. The editing state comes with the editor (step 9b).
 
 A beat of the story set over its photo, with the scrim that keeps it readable, in reading or editing state.
 

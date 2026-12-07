@@ -366,8 +366,8 @@ Build from the inside out: the reader first, then the soundtrack, then a pilot w
 **Open questions**
 
 - [ ] Confirm phone-first web for the MVP, with native later
-- [ ] What do Slide and Scroll look like on desktop?
-- [ ] How does a reader move through a Slide: tap, swipe, or auto-advance at typer pace?
+- [ ] What do Slide and Scroll look like on desktop? (Slide answered: full-bleed, text in the story's column, click halves, arrow keys and hover arrows. Scroll still open.)
+- [x] How does a reader move through a Slide? Tap, Instagram-Stories style: right side forward (finishing typing first), left side back. No auto-advance or swipe for the MVP.
 - [ ] How many photos are "enough" for the fit check?
 - [ ] How should import handle paywalled posts, galleries and embedded video?
 - [ ] Which production-music library to partner with, and on what terms?
