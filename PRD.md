@@ -318,18 +318,28 @@ Settings are not a column each. Columns hold what is queried or filtered (owner,
 
 **Build order**
 
-Build from the inside out: the reader first, then the soundtrack, then the editor, and bringing a story in last. Each step is usable on its own with Baseball Love Letter.
+Build from the inside out: the reader first, then the soundtrack, then a pilot with real readers, then the editor, and bringing a story in last. Each step is usable on its own with Baseball Love Letter. Every reader step includes a check on a real phone (iOS Safari and Android Chrome), not just a desktop window.
 
 1. Story types in TypeScript, and Baseball Love Letter hand-written as a seed file that follows them (no database yet)
 2. Design tokens and fonts from the design system in the Tailwind theme
 3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
-4. Slide reader: typer and fade, "tap to begin", phone and desktop. Refine it on Baseball Love Letter until it feels right
-5. Scroll reader: scroll-linked transitions, image positions, desktop columns
-6. Song scoring: soundtrack card, cross-service link resolution, fallbacks
-7. Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later
-8. Editor: edit in the reader, script view, desktop three-panel layout, Preview, beat font picker
-9. New story sheet: start blank and paste text first, then Word/Google Docs upload and Substack link import (with focal point and luminance per image), plus mode recommendation and fit check
-10. Publish: slugs, public reader route, Live status, share previews (Open Graph image), newsletter snippet, and custom SMTP for sign-in emails before the first outside writers
+4. Slide reader: typer and fade, "tap to begin", phone and desktop. Answer the open questions first (tap, swipe or auto-advance; what Slide looks like on desktop). Refine it on Baseball Love Letter until it feels right
+5. Song scoring: soundtrack card, cross-service link resolution, fallbacks. Start by testing the "Put it on" → music app → back → "Begin" handoff on real iPhones in the Gmail, Substack and Instagram in-app browsers; if it fails, rethink Pillar 2 before polishing
+6. Pilot release, so the pilot (see Validation) runs while the editor is built:
+   - Hand-built stories stored as data files in the `media` bucket (dev and prod), not in the public repo, with a small loader. Step 8 copies them into the database
+   - A script that measures each photo's luminance and focal-area brightness at upload, so pilot pieces meet the 4.5:1 floor (the importer reuses it)
+   - A public reader route with a share preview (Open Graph image)
+   - Privacy-light reading events: started, reached the last beat, tapped "Put it on". These answer the pilot's questions and the "Read to the end" and "Music lands" goals
+7. Scroll reader: scroll-linked transitions, image positions, desktop columns
+8. Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later. Reconcile with the existing `essays` table
+9. Editor, in three parts:
+   - 9a. Phone script view and story settings: reorder, split and merge beats, move scene breaks, swap photos, beat font picker, autosave
+   - 9b. Edit in the reader: tap a beat to edit it in place; Preview
+   - 9c. Desktop three-panel layout
+10. New story sheet: Word upload first (Baseball Love Letter's source is a .docx), then paste text and start blank, then Google Docs and Substack link import. Photos may sit before or after their text (see Import pipeline). Focal point and luminance per image, mode recommendation and fit check
+11. Publish: slugs, Live status, newsletter snippet, custom domain, and custom SMTP for sign-in emails before the first outside writers
+
+**Decide before the reader steps:** whether short video scenes are in the MVP (Scope lists camera-roll video; the scene engine handles photos only so far).
 
 **MVP is done when**
 
