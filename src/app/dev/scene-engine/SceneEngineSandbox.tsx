@@ -57,6 +57,8 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
   /** The beat to show when the incoming scene's first-beat cue fires. */
   const incomingBeat = useRef(0);
   const beatSwap = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** The beat element that has already played its rise-in. */
+  const risen = useRef<HTMLParagraphElement | null>(null);
 
   const last = story.scenes.length - 1;
 
@@ -128,17 +130,33 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
         }
       >
         <div className={`absolute ${TEXT_POSITION[placement]}`}>
+          {/* Each beat mounts fresh and rises in; a leaving beat only fades. */}
           <p
+            key={`${text.scene}-${text.beat}`}
             className="max-w-[640px] type-beat text-ink text-shadow-beat md:type-beat-wide"
-            style={{
-              opacity: text.visible ? 1 : 0,
-              transform: text.visible
-                ? "translateY(0)"
-                : `translateY(${MOTION.beatRisePx}px)`,
-              transition: text.visible
-                ? `opacity ${MOTION.beatInMs}ms ${MOTION.ease.out}, transform ${MOTION.beatInMs}ms ${MOTION.ease.out}`
-                : `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.in}`,
+            ref={(el) => {
+              // Once per beat: each beat is a fresh element (keyed above).
+              if (!el || !text.visible || el === risen.current) return;
+              risen.current = el;
+              el.animate(
+                [
+                  {
+                    opacity: 0,
+                    transform: `translateY(${MOTION.beatRisePx}px)`,
+                  },
+                  { opacity: 1, transform: "translateY(0)" },
+                ],
+                { duration: MOTION.beatInMs, easing: MOTION.ease.out }
+              );
             }}
+            style={
+              text.visible
+                ? undefined
+                : {
+                    opacity: 0,
+                    transition: `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.in}`,
+                  }
+            }
           >
             {beat}
           </p>
