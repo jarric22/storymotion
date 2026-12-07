@@ -70,9 +70,9 @@ export function sceneScrim(media: Media, scene: Scene): ScrimStrength {
   return { base, text: clamp(floor + adjust, floor, MAX_TEXT) };
 }
 
-/** Black at a percentage, from the theme's black. */
+/** The `scrim` colour token at a percentage. */
 const black = (percent: number) =>
-  `color-mix(in srgb, var(--color-black) ${percent}%, transparent)`;
+  `color-mix(in srgb, var(--color-scrim) ${percent}%, transparent)`;
 
 /**
  * The gradient's shape for each placement, at full strength. The layer's

@@ -27,7 +27,7 @@ export function Scrim({ strength, position, transitionMs = 0 }: ScrimProps) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
       <div
-        className="absolute inset-0 bg-black"
+        className="absolute inset-0 bg-scrim"
         style={{ opacity: strength.base, transition }}
       />
       {/* Phone (portrait) and desktop (landscape) gradients; one shows. */}

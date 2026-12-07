@@ -134,6 +134,7 @@ The author's photos are the only imagery. Marketing uses real Storymotion pieces
 | `attention` | `#f2d23c` | TV yellow. Needs attention: a scene with too many beats, a photo too bright for its text. Dot plus a short label. |
 | `live` | `#e5483d` | Live (published) stories only, as the red record dot labelled LIVE. Never an error colour or decoration. |
 | `draft` | `#5c5964` | The grey dot for a draft story. |
+| `scrim` | `#000000` | Scrim colour. Its layers set their own opacity (the `scrim-base` and `scrim-text` strengths). |
 | `scrim-base` | `rgba(0, 0, 0, 0.30)` | Base dim over the whole photo whenever text sits on it. |
 | `scrim-text` | `rgba(0, 0, 0, 0.78)` | Darkest point of the gradient behind text. Adaptive in product: never lighter than 4.5:1 for the text. |
 | `bar-white` | `#c9c6bf` | Color-bar strip only (first bar). |
