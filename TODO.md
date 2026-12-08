@@ -16,7 +16,7 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [x] 3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
 - [x] 4. Slide reader: cover, typer and fade, Instagram-Stories taps, progress bars, end card, phone and desktop
 - [x] 5. Song scoring: soundtrack page between cover and story, link resolution (`npm run song:resolve`), Skip soundtrack. Tested on desktop
-- [ ] 6. Scroll reader: scroll-linked transitions, image positions, desktop columns (needs a second essay)
+- [ ] 🔨 @jarric — 6. Scroll reader: scroll-linked transitions, image positions, desktop columns (needs a second essay)
 - [ ] 7. Database tables + migrations from the refined types, tied to Supabase Auth (owner, RLS, live stories public). Reconcile with `essays`; move Baseball Love Letter out of the repo into the database
 - [ ] 8a. Editor: phone script view + story settings (reorder, split/merge, scene breaks, photo swap, focal point, font picker, autosave)
 - [ ] 8b. Editor: edit in the reader + Preview
