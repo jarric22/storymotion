@@ -62,14 +62,17 @@ export function StoryCover({
             {story.title}
           </h1>
           <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
-          <p className="mt-8 type-label text-ink-soft">
-            <span className="pointer-fine:hidden">Tap to begin</span>
-            <span className="hidden pointer-fine:inline">
-              Click or press space to begin
-            </span>
-          </p>
+          {/* Room for the begin prompt below, so it never crowds the byline. */}
+          <div aria-hidden className="h-10 md:h-0" />
         </div>
       </div>
+      {/* The begin prompt sits apart from the title, at the bottom centre. */}
+      <p className="absolute inset-x-0 bottom-0 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] text-center type-label text-ink text-shadow-beat md:pb-10">
+        <span className="pointer-fine:hidden">Tap to begin</span>
+        <span className="hidden pointer-fine:inline">
+          Click or press space to begin
+        </span>
+      </p>
     </div>
   );
 }

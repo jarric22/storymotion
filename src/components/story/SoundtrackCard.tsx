@@ -33,6 +33,8 @@ interface SoundtrackCardProps {
   ready: boolean;
   preferred: MusicService | null;
   onPutItOn: (service: MusicService) => void;
+  /** Back to the Spotify / Apple Music choice. */
+  onChangeApp: () => void;
   onBegin: () => void;
 }
 
@@ -48,6 +50,7 @@ export function SoundtrackCard({
   ready,
   preferred,
   onPutItOn,
+  onChangeApp,
   onBegin,
 }: SoundtrackCardProps) {
   const services = servicesFor(song, preferred);
@@ -90,18 +93,28 @@ export function SoundtrackCard({
             >
               Begin
             </Button>
-            {chosen && (
-              <a
-                href={chosen.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`mt-4 ${LINK}`}
+            <div className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2">
+              {chosen && (
+                <a
+                  href={chosen.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={LINK}
+                  tabIndex={visible ? 0 : -1}
+                  onClick={() => onPutItOn(chosen.service)}
+                >
+                  Open {SERVICE_NAME[chosen.service]} again
+                </a>
+              )}
+              <button
+                type="button"
+                className={LINK}
                 tabIndex={visible ? 0 : -1}
-                onClick={() => onPutItOn(chosen.service)}
+                onClick={onChangeApp}
               >
-                Open {SERVICE_NAME[chosen.service]} again
-              </a>
-            )}
+                Choose a different app
+              </button>
+            </div>
           </>
         ) : (
           <>

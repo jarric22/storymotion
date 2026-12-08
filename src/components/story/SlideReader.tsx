@@ -313,6 +313,7 @@ export function SlideReader({ story }: { story: Story }) {
             setService(chosen);
             setReadyFlag("1");
           }}
+          onChangeApp={() => setReadyFlag("0")}
           onBegin={begin}
         />
       )}
