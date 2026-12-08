@@ -298,7 +298,7 @@ export function ScrollReader({ story }: { story: Story }) {
                       ref={beatRef(scene)}
                       className={`text-ink text-shadow-beat ${
                         beat.settings.style === "heading"
-                          ? "mt-4 mb-6 type-display-section md:mt-[80svh] md:mb-8 md:type-display-section-wide"
+                          ? "mt-4 mb-6 type-display-section md:mt-[30svh] md:mb-8 md:type-display-section-wide"
                           : `mb-6 ${font.family} type-essay md:type-essay-wide`
                       }`}
                       style={{ opacity: 0 }}
