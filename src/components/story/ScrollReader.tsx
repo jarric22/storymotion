@@ -252,7 +252,7 @@ export function ScrollReader({ story }: { story: Story }) {
         aria-hidden={phase !== "reading"}
         style={{ visibility: phase === "reading" ? "visible" : "hidden" }}
       >
-        <div className="flex h-svh items-end justify-center pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
+        <div className="flex h-[85svh] items-end justify-center pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
           <p
             ref={(el) => {
               els.current.hint = el;
@@ -283,7 +283,7 @@ export function ScrollReader({ story }: { story: Story }) {
               // Phones break between scenes; desktop reads as one continuous essay.
               className={
                 i === 0
-                  ? "pt-[20svh]"
+                  ? "pt-[10svh]"
                   : gapBefore(i)
                     ? "pt-[60svh] md:pt-0"
                     : "pt-[50svh] md:pt-0"
@@ -297,7 +297,7 @@ export function ScrollReader({ story }: { story: Story }) {
                       ref={beatRef(scene)}
                       className={`text-ink text-shadow-beat ${
                         beat.settings.style === "heading"
-                          ? "mt-4 mb-6 type-display-section md:mt-20 md:mb-8 md:type-display-section-wide"
+                          ? "mt-4 mb-6 type-display-section md:mt-44 md:mb-8 md:type-display-section-wide"
                           : `mb-6 ${font.family} type-essay md:type-essay-wide`
                       }`}
                       style={{ opacity: 0 }}
