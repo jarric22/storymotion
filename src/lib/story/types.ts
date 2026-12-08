@@ -125,6 +125,8 @@ export interface SceneSettings {
 }
 
 export interface BeatSettings {
+  /** Scroll: a section title, set in the display face instead of body text. */
+  style?: "heading";
   /** Slide only: keep this beat on screen at least this long, in ms. */
   holdMs?: number;
 }
