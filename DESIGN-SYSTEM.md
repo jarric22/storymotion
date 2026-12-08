@@ -85,7 +85,7 @@ Images and text run on separate clocks. Nothing hard-cuts; images always drift s
 | Slide drift | scale 1.00 → 1.08 across a scene, linear, never faster than over 20 s |
 | Scroll drift | scale 1.00 → 1.05 across the scene's scroll distance |
 | Scroll transition zone | 60% of the viewport height |
-| Scroll parallax | During a dissolve the outgoing photo eases up 15% of the viewport height while the incoming one rises 15% into place (`MOTION.scrollParallax`; none with reduced motion) |
+| Scroll parallax | During a dissolve the outgoing photo eases up 15% of the viewport height while the incoming one rises 15% into place (`MOTION.scrollParallax`; none with reduced motion). On phones, changes to or from a half or fit scene plainly dissolve, without the slide |
 | Typer | 30 characters/s; 250 ms pause at commas, 600 ms at sentence ends |
 
 With reduced motion on, drift stops and dissolves shorten to 400 ms. Text and scrims do not change.

@@ -137,6 +137,13 @@ export function ScrollReader({ story }: { story: Story }) {
   const topScene = story.scenes[current];
   const topMedia = getMedia(story, topScene.mediaId);
   const topPhotoAtTop = phoneImage(topScene) !== "full";
+  /** Phone changes to or from a top photo (half or fit) only dissolve. */
+  const stillBefore = (i: number) =>
+    !isDesktop &&
+    i > 0 &&
+    (phoneImage(story.scenes[i]) !== "full" ||
+      phoneImage(story.scenes[i - 1]) !== "full");
+
   /** Phone transitions to or from a fit scene happen in a longer gap. */
   const gapBefore = (i: number) =>
     !isDesktop &&
@@ -261,6 +268,8 @@ export function ScrollReader({ story }: { story: Story }) {
               // Fit scenes change photo in a longer gap between scenes, on phones.
 
               data-gap={gapBefore(i) ? "1" : undefined}
+              // A photo at the top of a phone screen doesn't slide.
+              data-still={stillBefore(i) ? "1" : undefined}
 
               className={
                 i === 0

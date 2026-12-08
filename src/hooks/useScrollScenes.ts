@@ -133,7 +133,13 @@ export function useScrollScenes(
           ? 0
           : MOTION.scrollParallax * vh;
         const leaving = blends[i + 1] ?? 0;
-        const y = (1 - blend) * shift - leaving * shift;
+        // Sections marked data-still (changes to or from a photo that sits
+        // at the top of a phone screen) plainly dissolve: no slide.
+        const arrivesStill = els.sections.get(i)?.dataset.still === "1";
+        const leavesStill = els.sections.get(i + 1)?.dataset.still === "1";
+        const y =
+          (arrivesStill ? 0 : (1 - blend) * shift) -
+          (leavesStill ? 0 : leaving * shift);
         photo.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
         photo.style.visibility = covered || blend === 0 ? "hidden" : "visible";
         if (blend >= 1) covered = true;
