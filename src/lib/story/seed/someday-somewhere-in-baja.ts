@@ -139,17 +139,6 @@ const scenes: SceneSpec[] = [
       {
         text: "At Los Tamarindos we did a farm tour and cooking class. We enjoyed mango margaritas from mango trees on the farm. We chopped veggies and cooked Mexican rice in the kitchen. Then we enjoyed a farm to table dinner, the entire property all to ourselves. There is something about walking the land, seeing where the food grows, and participating in the preparation process that takes the culinary experience to the next level.",
       },
-    ],
-  },
-  {
-    file: "08.jpg",
-    // Landscape that crops badly on a phone: show it fitted.
-    settings: { scroll: { phoneImage: "fit" } },
-    width: 2400,
-    height: 1675,
-    alt: "Side by side: walking the palm-lined path at Acre, years apart.",
-    focal: { x: 0.5, y: 0.5 },
-    beats: [
       {
         text: "We found Acre at the end of questionable dirt roads that didn’t exist on Google Maps. When we arrived, we walked through a palm grove and agave garden that revealed a stunning restaurant nestled in an oasis. The contrast of concrete and cactus wasn’t just for show, the cocktails and farm-to-table concoctions lived up to the vibe. It’s crazy to see the development and success of Acre over the many years, evolving into a full eco resort with treehouse bungalows, an animal farm, and a Michelin Green Star.",
       },
