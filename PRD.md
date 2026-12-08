@@ -320,27 +320,26 @@ Settings are not a column each. Columns hold what is queried or filtered (owner,
 
 **Build order**
 
-Build from the inside out: the reader first, then the soundtrack, then a pilot with real readers, then the editor, and bringing a story in last. Each step is usable on its own with Baseball Love Letter. Every reader step includes a check on a real phone (iOS Safari and Android Chrome), not just a desktop window.
+Build the product first and launch once, at the end: the readers, then the database and the editor, then bringing a story in, and finally publishing with a pilot of outside writers. Each step is usable on its own with Baseball Love Letter. Along the way, share pieces informally with the write club on preview links for early feedback. Every reader step includes a check on a real phone (iOS Safari and Android Chrome), not just a desktop window.
 
-1. Story types in TypeScript, and Baseball Love Letter hand-written as a seed file that follows them (no database yet)
-2. Design tokens and fonts from the design system in the Tailwind theme
-3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
-4. Slide reader: typer and fade, "tap to begin", phone and desktop. Answer the open questions first (tap, swipe or auto-advance; what Slide looks like on desktop). Refine it on Baseball Love Letter until it feels right
-5. Song scoring: soundtrack page between the cover and the story, link resolution, fallbacks. Tested on desktop; the real-phone Safari and in-app browser checks move to step 6 as polish
-6. Pilot release, so the pilot (see Validation) runs while the editor is built:
-   - First, test the "Put it on" → music app → back → "Begin" handoff on real iPhones in the Gmail, Substack and Instagram in-app browsers (public pilot links make this possible). If it fails, adjust Pillar 2 (for example an "open in Safari" hint) before inviting writers
-   - Hand-built stories stored as data files in the `media` bucket (dev and prod), not in the public repo, with a small loader. Step 8 copies them into the database
-   - A script that measures each photo's luminance and focal-area brightness at upload, so pilot pieces meet the 4.5:1 floor (the importer reuses it)
-   - A public reader route with a share preview (Open Graph image)
-   - Privacy-light reading events: started, reached the last beat, tapped "Put it on". These answer the pilot's questions and the "Read to the end" and "Music lands" goals
-7. Scroll reader: scroll-linked transitions, image positions, desktop columns
-8. Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later. Reconcile with the existing `essays` table
-9. Editor, in three parts:
-   - 9a. Phone script view and story settings: reorder, split and merge beats, move scene breaks, swap photos, beat font picker, autosave
-   - 9b. Edit in the reader: tap a beat to edit it in place; Preview
-   - 9c. Desktop three-panel layout
-10. New story sheet: Word upload first (Baseball Love Letter's source is a .docx), then paste text and start blank, then Google Docs and Substack link import. Photos may sit before or after their text (see Import pipeline). Focal point and luminance per image, mode recommendation and fit check
-11. Publish: slugs, Live status, newsletter snippet, custom domain, and custom SMTP for sign-in emails before the first outside writers
+1. ✅ Story types in TypeScript, and Baseball Love Letter hand-written as a seed file that follows them (no database yet)
+2. ✅ Design tokens and fonts from the design system in the Tailwind theme
+3. ✅ Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
+4. ✅ Slide reader: typer and fade, cover with "tap to begin", Instagram-Stories taps, progress bars, end card, phone and desktop
+5. ✅ Song scoring: soundtrack page between the cover and the story, link resolution, Skip soundtrack. Tested on desktop; real-phone checks happen in step 10
+6. Scroll reader: scroll-linked transitions, image positions, desktop columns. Needs a second essay to build on (see "MVP is done when")
+7. Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later. Reconcile with the existing `essays` table. Move Baseball Love Letter from the seed file into the database, so story text no longer lives in the public repo
+8. Editor, in three parts:
+   - 8a. Phone script view and story settings: reorder, split and merge beats, move scene breaks, swap photos, focal point, beat font picker, autosave
+   - 8b. Edit in the reader: tap a beat to edit it in place; Preview
+   - 8c. Desktop three-panel layout
+9. New story sheet: Word upload first (Baseball Love Letter's source is a .docx), then paste text and start blank, then Google Docs and Substack link import. Photos may sit before or after their text (see Import pipeline). Measure each photo's luminance and focal-area brightness at import so text meets the 4.5:1 floor. Mode recommendation and fit check
+10. Publish and pilot:
+   - First, test the soundtrack handoff on real phones: iPhone Safari, then the Gmail, Substack and Instagram in-app browsers ("Put it on" → music app → back → Begin, song still playing). If the in-app browsers break it, adjust Pillar 2 (for example an "open in Safari" hint)
+   - Slugs, Live status, the public reader route on production, share previews (Open Graph image), newsletter snippet
+   - Privacy-light reading events: started, reached the last beat, tapped "Put it on". They answer the "Read to the end" and "Music lands" goals
+   - Custom domain, and custom SMTP for sign-in emails
+   - Then the pilot (see Validation): invite the first outside writers
 
 **Decide before the reader steps:** whether short video scenes are in the MVP (Scope lists camera-roll video; the scene engine handles photos only so far).
 
@@ -355,7 +354,7 @@ Build from the inside out: the reader first, then the soundtrack, then a pilot w
 
 ## Validation, risks and open questions
 
-**Pilot.** Before building the full editor, hand-build one motion piece for each of three Substack essayists from an essay they have already published. It's free and semi-hard-coded if needed. The signals are whether they share it, whether their readers finish it, and whether any of them ask for a second piece.
+**Pilot.** Once publishing works (build step 10), invite three Substack essayists to make one motion piece each from an essay they have already published, helped by us as needed. It's free. The signals are whether they share it, whether their readers finish it, and whether any of them ask for a second piece. Before then, the write club sees pieces informally on preview links as each step lands. (Earlier drafts ran the pilot before the editor; the plan now builds the product first and launches once.)
 
 | Risk | Mitigation |
 | --- | --- |

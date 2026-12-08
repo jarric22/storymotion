@@ -49,7 +49,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 |-------|------|-------|
 | `/` | `src/app/page.tsx` | Landing page |
 | `/login` | `src/app/login/page.tsx` | Sign in; `?mode=signup` for sign up |
-| `/read/[slug]` | `src/app/read/[slug]/page.tsx` | The Slide reader for a seed story. 404 on Vercel production (`VERCEL_ENV`) until the pilot release; works in dev and previews |
+| `/read/[slug]` | `src/app/read/[slug]/page.tsx` | The Slide reader for a seed story. 404 on Vercel production (`VERCEL_ENV`) until publishing (build step 10); works in dev and previews |
 | `/dev/scene-engine` | `src/app/dev/scene-engine/page.tsx` | Dev only (404 in production). Tune the scene engine on Baseball Love Letter |
 | `/dashboard` | `src/app/dashboard/page.tsx` | Protected. The user's essays (placeholder) |
 
