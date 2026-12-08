@@ -271,12 +271,13 @@ export function ScrollReader({ story }: { story: Story }) {
               // A photo at the top of a phone screen doesn't slide.
               data-still={stillBefore(i) ? "1" : undefined}
 
+              // Phones break between scenes; desktop reads as one continuous essay.
               className={
                 i === 0
                   ? "pt-[20svh]"
                   : gapBefore(i)
-                    ? "pt-[60svh]"
-                    : "pt-[50svh]"
+                    ? "pt-[60svh] md:pt-0"
+                    : "pt-[50svh] md:pt-0"
               }
             >
               <div className={scrollColumnClasses(scenePosition)}>
@@ -287,7 +288,7 @@ export function ScrollReader({ story }: { story: Story }) {
                       ref={beatRef(scene)}
                       className={`text-ink text-shadow-beat ${
                         beat.settings.style === "heading"
-                          ? "mt-4 mb-6 type-display-section first:mt-0 md:type-display-section-wide"
+                          ? "mt-4 mb-6 type-display-section md:mt-20 md:mb-8 md:type-display-section-wide"
                           : `mb-6 ${font.family} type-essay md:type-essay-wide`
                       }`}
                       style={{ opacity: 0 }}
