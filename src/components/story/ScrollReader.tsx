@@ -24,6 +24,7 @@ import { useSoundtrack } from "@/hooks/useSoundtrack";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
 import { getMedia } from "@/lib/story/media";
+import { MOTION } from "@/lib/story/motion";
 import { preloadPhoto } from "@/lib/story/preload";
 import { sceneScrim } from "@/lib/story/scrim";
 import { scrollColumnClasses, textBlockClasses } from "@/lib/story/text-layout";
@@ -122,6 +123,8 @@ export function ScrollReader({ story }: { story: Story }) {
 
   const font = BEAT_FONTS[story.settings.beatFont];
   const align = story.settings.textAlign;
+  const topScene = story.scenes[current];
+  const topMedia = getMedia(story, topScene.mediaId);
   const first = Math.max(0, current - BEHIND);
   const last = current + AHEAD;
 
@@ -176,16 +179,6 @@ export function ScrollReader({ story }: { story: Story }) {
               >
                 <ScenePhoto media={media} drift={{ kind: "none" }} />
               </div>
-              {/* The scrim matches the screen, not the oversized layer, so its
-                  darkest part stays behind the text. */}
-              <div
-                className={`absolute inset-x-0 ${half ? "inset-y-0 md:inset-y-[15svh]" : "inset-y-[15svh]"}`}
-              >
-                <Scrim
-                  strength={sceneScrim(media, scene)}
-                  position={sceneTextPosition(story, scene)}
-                />
-              </div>
               {half && (
                 // Half screen: the photo band fades into the page below.
                 <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-bg-sunken md:hidden" />
@@ -193,6 +186,14 @@ export function ScrollReader({ story }: { story: Story }) {
             </div>
           );
         })}
+        {/* One scrim for every scene, fixed to the screen: the photos slide
+            and dissolve underneath while the darkening behind the text
+            holds perfectly steady (PRD → Text over images). */}
+        <Scrim
+          strength={sceneScrim(topMedia, topScene)}
+          position={sceneTextPosition(story, topScene)}
+          transitionMs={MOTION.dissolveMs}
+        />
         {/* Darkens the last photo as the closing card arrives. */}
         <div
           ref={(el) => {

@@ -258,6 +258,7 @@ Built: `src/components/story/ScrollReader.tsx` with `useScrollScenes()` (`src/ho
 - **Half screen** (`scene.settings.scroll.phoneImage: "half"`, phone only): the photo fills the top ~55% and fades into `bg-sunken`; text reads on plain background below. Desktop is always full-bleed.
 - **Text** flows in `scrollColumnClasses()` (full width on phone, the story's column on desktop) with `textBlockClasses()`. Paragraphs use the story's beat font family at `essay` / `essay-wide`, with a normal paragraph gap (`space-6`); section headings (`beat.settings.style: "heading"`) use `display-section` / `display-section-wide`; captions aren't shown. Each fades within its readable band (phone full: 30–94% of the viewport; half: 52–94%; desktop: 12–90%).
 - **Opening and end:** the same `StoryCover` and `SoundtrackCard` as Slide; `StoryEndContent` closes the essay with "Back to top" while the last photo darkens.
+- **One scrim**, fixed to the screen above every photo, so the darkening behind the text holds steady while photos slide and dissolve underneath. It follows the top scene's strength and text position.
 - The engine writes opacity and transform straight to elements once per frame; React only re-renders when the top scene changes.
 
 ### Story reader (Slide)
