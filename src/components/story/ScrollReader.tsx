@@ -142,7 +142,9 @@ export function ScrollReader({ story }: { story: Story }) {
       aria-roledescription="story"
       aria-label={story.title}
     >
-      {/* The photos: pinned behind the text, dissolving with the scroll. */}
+      {/* The photos: pinned behind the text, dissolving with the scroll.
+          Full-screen layers reach 15svh past each edge so the parallax
+          (MOTION.scrollParallax) never reveals an edge. */}
       <div aria-hidden className="fixed inset-0 overflow-hidden bg-bg-sunken">
         {story.scenes.map((scene, i) => {
           if (i < first || i > last) return null;
@@ -158,7 +160,7 @@ export function ScrollReader({ story }: { story: Story }) {
                   els.current.photos.delete(i);
                 };
               }}
-              className={`absolute overflow-hidden ${half ? "inset-x-0 top-0 h-[55svh] md:inset-0 md:h-auto" : "inset-0"}`}
+              className={`absolute overflow-hidden ${half ? "inset-x-0 top-0 h-[55svh] md:-inset-y-[15svh] md:h-auto" : "inset-x-0 -inset-y-[15svh]"}`}
               style={{ opacity: i === 0 ? 1 : 0 }}
             >
               <div
@@ -174,10 +176,16 @@ export function ScrollReader({ story }: { story: Story }) {
               >
                 <ScenePhoto media={media} drift={{ kind: "none" }} />
               </div>
-              <Scrim
-                strength={sceneScrim(media, scene)}
-                position={sceneTextPosition(story, scene)}
-              />
+              {/* The scrim matches the screen, not the oversized layer, so its
+                  darkest part stays behind the text. */}
+              <div
+                className={`absolute inset-x-0 ${half ? "inset-y-0 md:inset-y-[15svh]" : "inset-y-[15svh]"}`}
+              >
+                <Scrim
+                  strength={sceneScrim(media, scene)}
+                  position={sceneTextPosition(story, scene)}
+                />
+              </div>
               {half && (
                 // Half screen: the photo band fades into the page below.
                 <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-bg-sunken md:hidden" />

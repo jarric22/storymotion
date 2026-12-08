@@ -20,6 +20,12 @@ export const MOTION = {
   scrollDriftScale: 1.05,
   /** Scroll: a scene change dissolves across this share of the viewport height. */
   scrollTransitionZone: 0.6,
+  /**
+   * Scroll: during a dissolve the outgoing photo eases up by this share of
+   * the viewport height while the incoming one rises the same distance into
+   * place. 0 turns the parallax off.
+   */
+  scrollParallax: 0.15,
   typer: { charsPerSecond: 30, commaPauseMs: 250, sentencePauseMs: 600 },
   /** With reduced motion on, drift stops and dissolves shorten to this. */
   reducedDissolveMs: 400,

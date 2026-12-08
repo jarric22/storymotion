@@ -50,6 +50,8 @@ interface Options {
  * - each photo's opacity: scene i dissolves in as its text section rises
  *   across `MOTION.scrollTransitionZone` of the viewport, and reverses on
  *   the way back up;
+ * - each photo's position: during a dissolve the outgoing photo eases up
+ *   and the incoming one rises into place (`MOTION.scrollParallax`);
  * - each photo's zoom, 1.00 → `MOTION.scrollDriftScale` across its scene;
  * - each beat's opacity: whole inside its readable band, fading at the edges.
  *
@@ -101,6 +103,13 @@ export function useScrollScenes(
         if (!photo) continue;
         const blend = blends[i] ?? 0;
         photo.style.opacity = String(blend);
+        // Parallax: rise into place while arriving, ease up while leaving.
+        const shift = opts.current.reducedMotion
+          ? 0
+          : MOTION.scrollParallax * vh;
+        const leaving = blends[i + 1] ?? 0;
+        const y = (1 - blend) * shift - leaving * shift;
+        photo.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
         photo.style.visibility = covered || blend === 0 ? "hidden" : "visible";
         if (blend >= 1) covered = true;
       }
