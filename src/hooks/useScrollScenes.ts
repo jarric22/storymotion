@@ -13,21 +13,8 @@ export interface ReadableBand {
 export const PHONE_BAND: ReadableBand = { top: 0.3, bottom: 0.94 };
 /** Phone, half-screen photo: below the photo band, on plain background. */
 export const HALF_BAND: ReadableBand = { top: 0.52, bottom: 0.94 };
-/** Phone, fit photo: below the photo, over its dark blur. */
-export const FIT_BAND: ReadableBand = { top: 0.5, bottom: 0.94 };
 /** Desktop: the side column, darkened its full height. */
 export const DESKTOP_BAND: ReadableBand = { top: 0.12, bottom: 0.9 };
-
-/**
- * Gap timing (fit scenes), as where the section's top edge is in the
- * viewport. The previous scene's last paragraph ends at that edge, and the
- * section's own text starts 60svh below it (its gap). The dissolve starts
- * once the old paragraph has left the band (edge above ~0.33) and ends
- * quickly, with the new text already rising (edge at 0.02, text at ~0.62),
- * below the photo as it appears at the top.
- */
-const GAP_START = 0.33;
-const GAP_END = 0.02;
 
 /**
  * Desktop timing (one continuous essay, no breaks): a scene's photo starts
@@ -56,6 +43,8 @@ export interface ScrollSceneEls {
   photos: Map<number, HTMLElement>;
   /** Each mounted scene's zooming photo wrapper, by scene index. */
   drifts: Map<number, HTMLElement>;
+  /** Phone pans: the full-height photo that slides sideways, by scene index. */
+  pans: Map<number, { el: HTMLElement; reverse: boolean; focalX: number }>;
   /** Every beat element, with the band it belongs to. */
   beats: Map<HTMLElement, () => ReadableBand>;
   /** The end section, which darkens the last photo as it arrives. */
@@ -86,7 +75,8 @@ interface Options {
  *   the way back up;
  * - each photo's position: during a dissolve the outgoing photo eases up
  *   and the incoming one rises into place (`MOTION.scrollParallax`);
- * - each photo's zoom, 1.00 → `MOTION.scrollDriftScale` across its scene;
+ * - each photo's zoom, 1.00 → `MOTION.scrollDriftScale` across its scene,
+ *   or for phone pan scenes its sideways pan across the full-height photo;
  * - each beat's opacity: whole inside its readable band, fading at the edges.
  *
  * Only opacity and transform change.
@@ -118,11 +108,6 @@ export function useScrollScenes(
       const blends: number[] = [];
       for (const [i, section] of els.sections) {
         const rect = section.getBoundingClientRect();
-        // Normally the photo dissolves as its section rises across the
-        // zone. Sections marked data-gap (transitions to or from a fit
-        // scene) dissolve later, in the empty gap: after the previous
-        // scene's text has left and before this scene's text arrives.
-        const gap = section.dataset.gap === "1";
         const blend =
           i === 0
             ? 1
@@ -131,15 +116,25 @@ export function useScrollScenes(
                   (DESKTOP_START * vh - firstLineTop(section)) /
                     ((DESKTOP_START - DESKTOP_END) * vh)
                 )
-              : gap
-                ? clamp01(
-                    (GAP_START * vh - rect.top) / ((GAP_START - GAP_END) * vh)
-                  )
-                : // Phone, full screen: from the moment the scene's first line
-                  // appears at the bottom of the screen.
-                  clamp01((vh - firstLineTop(section)) / zone);
+              : // Phone, full screen: from the moment the scene's first line
+                // appears at the bottom of the screen.
+                clamp01((vh - firstLineTop(section)) / zone);
         blends[i] = blend;
         if (blend > 0) top = Math.max(top, i);
+        // Pan: across the photo from when it starts to appear (its first
+        // line at the bottom) to when the next scene's does (this section's
+        // end half a screen up).
+        const pan = els.pans.get(i);
+        if (pan) {
+          const range = Math.max(0, pan.el.offsetWidth - window.innerWidth);
+          const first = firstLineTop(section);
+          const travel = 0.5 * vh + (rect.bottom - first);
+          const p = opts.current.reducedMotion
+            ? pan.focalX
+            : clamp01((vh - first) / travel);
+          const x = -range * (pan.reverse ? 1 - p : p);
+          pan.el.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+        }
         const drift = els.drifts.get(i);
         if (drift) {
           const progress = clamp01((vh - rect.top) / (rect.height + vh));

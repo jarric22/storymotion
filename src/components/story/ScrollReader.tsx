@@ -17,7 +17,6 @@ import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import {
   DESKTOP_BAND,
-  FIT_BAND,
   HALF_BAND,
   PHONE_BAND,
   useScrollScenes,
@@ -69,6 +68,7 @@ export function ScrollReader({ story }: { story: Story }) {
     sections: new Map(),
     photos: new Map(),
     drifts: new Map(),
+    pans: new Map(),
     beats: new Map(),
     end: null,
     endShade: null,
@@ -140,19 +140,13 @@ export function ScrollReader({ story }: { story: Story }) {
   const topScene = story.scenes[current];
   const topMedia = getMedia(story, topScene.mediaId);
   const topPhotoAtTop = phoneImage(topScene) !== "full";
-  /** Phone changes to or from a top photo (half or fit) only dissolve. */
+  /** Phone changes to or from a top photo (half screen) only dissolve. */
   const stillBefore = (i: number) =>
     !isDesktop &&
     i > 0 &&
     (phoneImage(story.scenes[i]) !== "full" ||
       phoneImage(story.scenes[i - 1]) !== "full");
 
-  /** Phone transitions to or from a fit scene happen in a longer gap. */
-  const gapBefore = (i: number) =>
-    !isDesktop &&
-    i > 0 &&
-    (phoneImage(story.scenes[i]) === "fit" ||
-      phoneImage(story.scenes[i - 1]) === "fit");
   const first = Math.max(0, current - BEHIND);
   const last = current + AHEAD;
 
@@ -162,11 +156,9 @@ export function ScrollReader({ story }: { story: Story }) {
     els.current.beats.set(el, () =>
       desktop()
         ? DESKTOP_BAND
-        : phoneImage(scene) === "fit"
-          ? fitBand(getMedia(story, scene.mediaId))
-          : phoneImage(scene) === "half"
-            ? HALF_BAND
-            : PHONE_BAND
+        : phoneImage(scene) === "half"
+          ? HALF_BAND
+          : PHONE_BAND
     );
     return () => {
       els.current.beats.delete(el);
@@ -187,6 +179,7 @@ export function ScrollReader({ story }: { story: Story }) {
           if (i < first || i > last) return null;
           const media = getMedia(story, scene.mediaId);
           const half = isHalf(scene);
+          const pan = scene.settings.scroll?.phonePan;
           return (
             <div
               key={scene.id}
@@ -200,23 +193,36 @@ export function ScrollReader({ story }: { story: Story }) {
               className={`absolute overflow-hidden ${half ? "inset-x-0 top-0 h-[55svh] md:-inset-y-[15svh] md:h-auto" : "inset-x-0 -inset-y-[15svh]"}`}
               style={{ opacity: i === 0 ? 1 : 0 }}
             >
-              <div
-                ref={(el) => {
-                  if (!el) return;
-                  els.current.drifts.set(i, el);
-                  return () => {
-                    els.current.drifts.delete(i);
-                  };
-                }}
-                className="absolute inset-0"
-                style={{ transformOrigin: focalPosition(media.focal) }}
-              >
-                {phoneImage(scene) === "fit" ? (
-                  <FitPhoto media={media} />
-                ) : (
+              {pan && !isDesktop ? (
+                <PanPhoto
+                  media={media}
+                  panRef={(el) => {
+                    if (!el) return;
+                    els.current.pans.set(i, {
+                      el,
+                      reverse: pan === "right-to-left",
+                      focalX: media.focal.x,
+                    });
+                    return () => {
+                      els.current.pans.delete(i);
+                    };
+                  }}
+                />
+              ) : (
+                <div
+                  ref={(el) => {
+                    if (!el) return;
+                    els.current.drifts.set(i, el);
+                    return () => {
+                      els.current.drifts.delete(i);
+                    };
+                  }}
+                  className="absolute inset-0"
+                  style={{ transformOrigin: focalPosition(media.focal) }}
+                >
                   <ScenePhoto media={media} drift={{ kind: "none" }} />
-                )}
-              </div>
+                </div>
+              )}
               {half && (
                 // Half screen: the photo band fades into the page below.
                 <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-bg-sunken md:hidden" />
@@ -275,20 +281,11 @@ export function ScrollReader({ story }: { story: Story }) {
                   els.current.sections.delete(i);
                 };
               }}
-              // Fit scenes change photo in a longer gap between scenes, on phones.
-
-              data-gap={gapBefore(i) ? "1" : undefined}
               // A photo at the top of a phone screen doesn't slide.
               data-still={stillBefore(i) ? "1" : undefined}
 
               // Phones break between scenes; desktop reads as one continuous essay.
-              className={
-                i === 0
-                  ? "pt-[10svh]"
-                  : gapBefore(i)
-                    ? "pt-[60svh] md:pt-0"
-                    : "pt-[50svh] md:pt-0"
-              }
+              className={i === 0 ? "pt-[10svh]" : "pt-[50svh] md:pt-0"}
             >
               <div className={scrollColumnClasses(scenePosition)}>
                 <div className={textBlockClasses(scenePosition, align)}>
@@ -361,96 +358,43 @@ export function ScrollReader({ story }: { story: Story }) {
   );
 }
 
-/** How much of a fit photo's width shows on a phone (the rest crops). */
-const FIT_WIDTH = 0.8;
 /**
- * Half and fit scenes put the photo at the top and the text in the lower
- * half, over the photo's blur or the page. So no dim over the photo, and the
- * text darkening only in the lower half.
+ * Half-screen scenes put the photo at the top and the text in the lower half,
+ * over the page. So no dim over the photo, and the text darkening only in the
+ * lower half.
  */
 const TOP_PHOTO_SCRIM = { base: 0, text: 0.55 };
 
-/** The share of a fit photo, from the bottom, softened into its reflection. */
-const FIT_FADE = 0.2;
-
-/** Text on a fit scene starts just below its photo, whatever its shape. */
-function fitBand(media: Media) {
-  // The photo starts at the top edge; text may begin where its fade does.
-  const photoHeight =
-    (window.innerWidth / FIT_WIDTH) * (media.height / media.width);
-  return {
-    top: Math.min(
-      0.75,
-      (photoHeight * (1 - FIT_FADE / 2)) / window.innerHeight
-    ),
-    bottom: FIT_BAND.bottom,
-  };
-}
-
 /**
- * Phone "fit" treatment for landscape photos that crop badly full screen:
- * the photo at the top showing most of its width (cropped around its focal
- * point), over a dark, blurred fill of itself. Desktop stays full-bleed.
+ * Phone pan for wide photos: the photo at full screen height (wider than the
+ * screen), which the scroll engine slides sideways across the scene so the
+ * whole photo is seen. Desktop shows these full-bleed as usual.
  */
-function FitPhoto({ media }: { media: Media }) {
-  const scale = 1 / FIT_WIDTH;
-  // Shift so the focal point stays as central as the edges allow.
-  const left = Math.min(0, Math.max(1 - scale, 0.5 - media.focal.x * scale));
-  /** The photo's height, in vw (it's `scale` screens wide). */
-  const photoHeightVw = scale * 100 * (media.height / media.width);
-  const frame = {
-    left: `${(left * 100).toFixed(2)}%`,
-    width: `${(scale * 100).toFixed(2)}%`,
-    aspectRatio: `${media.width} / ${media.height}`,
-  };
+function PanPhoto({
+  media,
+  panRef,
+}: {
+  media: Media;
+  panRef: (el: HTMLDivElement | null) => (() => void) | undefined;
+}) {
+  const aspect = media.width / media.height;
   return (
-    <>
-      <div className="absolute inset-0 hidden md:block">
-        <ScenePhoto media={media} drift={{ kind: "none" }} />
-      </div>
-      <div className="absolute inset-0 overflow-hidden md:hidden">
-        {/* Base: a tiny copy, blurred and softened, so the screen is never
-            empty below the reflection. */}
-        <Image
-          src={mediaUrl(media.storagePath)}
-          alt=""
-          fill
-          sizes="64px"
-          quality={75}
-          className="scale-125 object-cover blur-2xl brightness-[0.4] saturate-[1.2]"
-        />
-        {/* The reflection: the photo mirrored below itself like still water,
-            softly blurred and darkened, strongest at the waterline and
-            fading as it goes down. The mask is drawn before the flip, so
-            it's strongest at the element's bottom. */}
-        <div
-          className="absolute blur-sm brightness-[0.45]"
-          style={{
-            ...frame,
-            top: `calc(15svh + ${photoHeightVw.toFixed(2)}vw)`,
-            transform: "scaleY(-1)",
-            maskImage:
-              "linear-gradient(to top, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.25) 40%, transparent 80%)",
-            WebkitMaskImage:
-              "linear-gradient(to top, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.25) 40%, transparent 80%)",
-          }}
-        >
-          <ScenePhoto media={media} drift={{ kind: "none" }} />
-        </div>
-        {/* The photo itself at the top edge of the screen (the layer starts
-            15svh above it for the parallax), its bottom edge softened into
-            the waterline. */}
-        <div
-          className="absolute top-[15svh]"
-          style={{
-            ...frame,
-            maskImage: `linear-gradient(to bottom, #000 ${100 - FIT_FADE * 100}%, transparent)`,
-            WebkitMaskImage: `linear-gradient(to bottom, #000 ${100 - FIT_FADE * 100}%, transparent)`,
-          }}
-        >
-          <ScenePhoto media={media} drift={{ kind: "none" }} />
-        </div>
-      </div>
-    </>
+    <div
+      ref={panRef}
+      className="absolute inset-y-0 left-0"
+      style={{ aspectRatio: `${media.width} / ${media.height}` }}
+    >
+      <Image
+        src={mediaUrl(media.storagePath)}
+        alt={media.alt}
+        fill
+        // The layer is 130svh tall (parallax room), so the photo is that
+        // tall and as wide as its shape makes it.
+        sizes={`${Math.ceil(130 * aspect)}vh`}
+        quality={75}
+        loading="eager"
+        className="object-cover"
+      />
+    </div>
   );
 }
