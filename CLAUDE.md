@@ -51,7 +51,7 @@ If the user asks you to "regain context" or "catch up", run `/letsstory`.
 - If you need to change `prisma/schema.prisma`, coordinate with Jarric first (the schema hook asks for approval)
 - Only one person should create migrations at a time
 - Two Supabase projects: **`storymotion-dev`** (local dev + Vercel previews) and **`storymotion-prod`** (production). Env vars come from Vercel — `npm run env:pull` writes `.env.local` (dev).
-- Migration flow: edit the schema → `npm run db:diff` prints the SQL needed to bring the dev DB in line → review it (it must NOT drop `profiles_id_fkey`, the trigger, or RLS) → save it as `prisma/migrations/<YYYYMMDDHHMMSS>_<name>/migration.sql` → `npm run db:migrate:dev` → verify → `npm run env:pull:prod && npm run db:migrate:prod` right before promoting to `main`.
+- Migration flow: edit the schema → `npm run db:diff` prints the SQL from develop's schema to yours (what the dev DB needs) → review it (it must NOT drop `profiles_id_fkey`, the trigger, or RLS) → save it as `prisma/migrations/<YYYYMMDDHHMMSS>_<name>/migration.sql` → `npm run db:migrate:dev` → verify → `npm run env:pull:prod && npm run db:migrate:prod` right before promoting to `main`.
 - `profiles` rows are created by a database trigger on `auth.users` — don't create them in app code.
 - **Never run `prisma migrate dev`, `prisma migrate reset`, or `db push`.** They can wipe a live database. The prisma hook blocks them.
 
