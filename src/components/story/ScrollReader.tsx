@@ -136,6 +136,7 @@ export function ScrollReader({ story }: { story: Story }) {
   const align = story.settings.textAlign;
   const topScene = story.scenes[current];
   const topMedia = getMedia(story, topScene.mediaId);
+  const topPhotoAtTop = phoneImage(topScene) !== "full";
   /** Phone transitions to or from a fit scene happen in a longer gap. */
   const gapBefore = (i: number) =>
     !isDesktop &&
@@ -218,11 +219,12 @@ export function ScrollReader({ story }: { story: Story }) {
             holds perfectly steady (PRD → Text over images). */}
         <Scrim
           strength={
-            phoneImage(topScene) === "fit" && !isDesktop
-              ? FIT_SCRIM
+            topPhotoAtTop && !isDesktop
+              ? TOP_PHOTO_SCRIM
               : sceneScrim(topMedia, topScene)
           }
           position={sceneTextPosition(story, topScene)}
+          phoneShape={topPhotoAtTop ? "lower" : undefined}
           transitionMs={MOTION.dissolveMs}
         />
         {/* Darkens the last photo as the closing card arrives. */}
@@ -342,10 +344,11 @@ export function ScrollReader({ story }: { story: Story }) {
 /** How much of a fit photo's width shows on a phone (the rest crops). */
 const FIT_WIDTH = 0.8;
 /**
- * A fit scene's text reads over the photo's soft blur, which needs far less
- * darkening than a busy full-screen photo, and too much buries the blend.
+ * Half and fit scenes put the photo at the top and the text in the lower
+ * half, over the photo's blur or the page. So no dim over the photo, and the
+ * text darkening only in the lower half.
  */
-const FIT_SCRIM = { base: 0.15, text: 0.55 };
+const TOP_PHOTO_SCRIM = { base: 0, text: 0.55 };
 
 /** The share of a fit photo, from the bottom, softened into its reflection. */
 const FIT_FADE = 0.2;
