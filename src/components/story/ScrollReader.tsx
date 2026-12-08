@@ -90,6 +90,7 @@ export function ScrollReader({ story }: { story: Story }) {
     enabled: phase === "reading",
     reducedMotion: reduced,
     parallax: !isDesktop,
+    desktop: isDesktop,
     onScene,
   });
 

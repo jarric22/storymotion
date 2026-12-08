@@ -29,10 +29,25 @@ export const DESKTOP_BAND: ReadableBand = { top: 0.12, bottom: 0.9 };
 const GAP_START = 0.33;
 const GAP_END = 0.02;
 
+/**
+ * Desktop timing (one continuous essay, no breaks): a scene's photo starts
+ * dissolving once its first line has risen 30% up the screen (its top at
+ * 0.7 of the viewport) and is fully in at 60% up (top at 0.4).
+ */
+const DESKTOP_START = 0.7;
+const DESKTOP_END = 0.4;
+
 /** How far (fraction of viewport height) a beat takes to fade at a band edge. */
 const EDGE = 0.1;
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+/**
+ * Where a section's first line of text is (its heading or first paragraph),
+ * ignoring the space above a heading, which belongs to the chapter break.
+ */
+const firstLineTop = (section: HTMLElement) =>
+  (section.querySelector("p") ?? section).getBoundingClientRect().top;
 
 export interface ScrollSceneEls {
   /** Each scene's text section, by scene index. */
@@ -55,6 +70,8 @@ interface Options {
   reducedMotion: boolean;
   /** Slide photos during dissolves (phones); desktop only dissolves. */
   parallax: boolean;
+  /** Desktop: dissolve later, once the new section's text is established. */
+  desktop: boolean;
   /** Called when the scene on top changes (for preloading and the scrim). */
   onScene: (index: number) => void;
 }
@@ -109,11 +126,16 @@ export function useScrollScenes(
         const blend =
           i === 0
             ? 1
-            : gap
+            : opts.current.desktop
               ? clamp01(
-                  (GAP_START * vh - rect.top) / ((GAP_START - GAP_END) * vh)
+                  (DESKTOP_START * vh - firstLineTop(section)) /
+                    ((DESKTOP_START - DESKTOP_END) * vh)
                 )
-              : clamp01((vh - rect.top) / zone);
+              : gap
+                ? clamp01(
+                    (GAP_START * vh - rect.top) / ((GAP_START - GAP_END) * vh)
+                  )
+                : clamp01((vh - rect.top) / zone);
         blends[i] = blend;
         if (blend > 0) top = Math.max(top, i);
         const drift = els.drifts.get(i);
