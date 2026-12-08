@@ -135,7 +135,9 @@ export function useScrollScenes(
                 ? clamp01(
                     (GAP_START * vh - rect.top) / ((GAP_START - GAP_END) * vh)
                   )
-                : clamp01((vh - rect.top) / zone);
+                : // Phone, full screen: from the moment the scene's first line
+                  // appears at the bottom of the screen.
+                  clamp01((vh - firstLineTop(section)) / zone);
         blends[i] = blend;
         if (blend > 0) top = Math.max(top, i);
         const drift = els.drifts.get(i);
