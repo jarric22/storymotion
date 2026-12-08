@@ -143,6 +143,8 @@ const scenes: SceneSpec[] = [
   },
   {
     file: "08.jpg",
+    // Landscape that crops badly on a phone: show it fitted.
+    settings: { scroll: { phoneImage: "fit" } },
     width: 2400,
     height: 1675,
     alt: "Side by side: walking the palm-lined path at Acre, years apart.",
@@ -155,6 +157,8 @@ const scenes: SceneSpec[] = [
   },
   {
     file: "09.jpg",
+    // Landscape that crops badly on a phone: show it fitted.
+    settings: { scroll: { phoneImage: "fit" } },
     width: 2400,
     height: 1875,
     alt: "A big group of friends and kids gathered under lanterns at Flora Farms.",
@@ -206,6 +210,8 @@ const scenes: SceneSpec[] = [
   },
   {
     file: "12.jpg",
+    // Landscape that crops badly on a phone: show it fitted.
+    settings: { scroll: { phoneImage: "fit" } },
     width: 2400,
     height: 1599,
     alt: "Casey walks up the rocky shore holding the corvina he just caught.",

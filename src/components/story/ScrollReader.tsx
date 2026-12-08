@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import Image from "next/image";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { Scrim } from "@/components/scene/Scrim";
 import { SoundtrackCard } from "./SoundtrackCard";
@@ -15,6 +16,7 @@ import { StoryEndContent } from "./StoryEnd";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import {
   DESKTOP_BAND,
+  FIT_BAND,
   HALF_BAND,
   PHONE_BAND,
   useScrollScenes,
@@ -23,12 +25,17 @@ import {
 import { useSoundtrack } from "@/hooks/useSoundtrack";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
-import { getMedia } from "@/lib/story/media";
+import { getMedia, mediaUrl } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
 import { preloadPhoto } from "@/lib/story/preload";
 import { sceneScrim } from "@/lib/story/scrim";
 import { scrollColumnClasses, textBlockClasses } from "@/lib/story/text-layout";
-import { sceneTextPosition, type Scene, type Story } from "@/lib/story/types";
+import {
+  sceneTextPosition,
+  type Media,
+  type Scene,
+  type Story,
+} from "@/lib/story/types";
 
 type Phase = "cover" | "soundtrack" | "reading";
 
@@ -36,7 +43,9 @@ type Phase = "cover" | "soundtrack" | "reading";
 const BEHIND = 1;
 const AHEAD = 2;
 
-const isHalf = (scene: Scene) => scene.settings.scroll?.phoneImage === "half";
+const phoneImage = (scene: Scene) =>
+  scene.settings.scroll?.phoneImage ?? "full";
+const isHalf = (scene: Scene) => phoneImage(scene) === "half";
 
 const desktop = () =>
   typeof window !== "undefined" &&
@@ -132,7 +141,13 @@ export function ScrollReader({ story }: { story: Story }) {
   const beatRef = (scene: Scene) => (el: HTMLElement | null) => {
     if (!el) return;
     els.current.beats.set(el, () =>
-      desktop() ? DESKTOP_BAND : isHalf(scene) ? HALF_BAND : PHONE_BAND
+      desktop()
+        ? DESKTOP_BAND
+        : phoneImage(scene) === "fit"
+          ? fitBand(getMedia(story, scene.mediaId))
+          : phoneImage(scene) === "half"
+            ? HALF_BAND
+            : PHONE_BAND
     );
     return () => {
       els.current.beats.delete(el);
@@ -177,7 +192,11 @@ export function ScrollReader({ story }: { story: Story }) {
                 className="absolute inset-0"
                 style={{ transformOrigin: focalPosition(media.focal) }}
               >
-                <ScenePhoto media={media} drift={{ kind: "none" }} />
+                {phoneImage(scene) === "fit" ? (
+                  <FitPhoto media={media} />
+                ) : (
+                  <ScenePhoto media={media} drift={{ kind: "none" }} />
+                )}
               </div>
               {half && (
                 // Half screen: the photo band fades into the page below.
@@ -295,5 +314,61 @@ export function ScrollReader({ story }: { story: Story }) {
         </div>
       }
     </main>
+  );
+}
+
+/** How much of a fit photo's width shows on a phone (the rest crops). */
+const FIT_WIDTH = 0.8;
+/** The fit photo's top edge: below the status bar (matches the class below). */
+const FIT_TOP_PX = 48;
+
+/** Text on a fit scene starts just below its photo, whatever its shape. */
+function fitBand(media: Media) {
+  const photoBottom =
+    FIT_TOP_PX + (window.innerWidth / FIT_WIDTH) * (media.height / media.width);
+  return {
+    top: Math.min(0.75, photoBottom / window.innerHeight + 0.04),
+    bottom: FIT_BAND.bottom,
+  };
+}
+
+/**
+ * Phone "fit" treatment for landscape photos that crop badly full screen:
+ * the photo at the top showing most of its width (cropped around its focal
+ * point), over a dark, blurred fill of itself. Desktop stays full-bleed.
+ */
+function FitPhoto({ media }: { media: Media }) {
+  const scale = 1 / FIT_WIDTH;
+  // Shift so the focal point stays as central as the edges allow.
+  const left = Math.min(0, Math.max(1 - scale, 0.5 - media.focal.x * scale));
+  return (
+    <>
+      <div className="absolute inset-0 hidden md:block">
+        <ScenePhoto media={media} drift={{ kind: "none" }} />
+      </div>
+      <div className="absolute inset-0 overflow-hidden md:hidden">
+        {/* A tiny copy, blurred and darkened, fills the screen. */}
+        <Image
+          src={mediaUrl(media.storagePath)}
+          alt=""
+          fill
+          sizes="64px"
+          quality={75}
+          className="scale-125 object-cover blur-2xl brightness-[0.45]"
+        />
+        {/* The photo itself, below the status bar (the layer starts 15svh
+            above the screen for the parallax). */}
+        <div
+          className="absolute top-[calc(15svh+env(safe-area-inset-top)+3rem)]"
+          style={{
+            left: `${(left * 100).toFixed(2)}%`,
+            width: `${(scale * 100).toFixed(2)}%`,
+            aspectRatio: `${media.width} / ${media.height}`,
+          }}
+        >
+          <ScenePhoto media={media} drift={{ kind: "none" }} />
+        </div>
+      </div>
+    </>
   );
 }

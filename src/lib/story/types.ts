@@ -119,8 +119,12 @@ export interface SceneSettings {
   textPosition?: Partial<TextPosition>;
   /** Scroll only. */
   scroll?: {
-    /** Phone: image full screen, or the top half fading into the text. */
-    phoneImage?: "full" | "half";
+    /**
+     * Phone: full screen (default); the top half fading into the text; or
+     * "fit" for landscape photos that crop badly: the photo at the top
+     * showing most of its width, over a dark blur of itself.
+     */
+    phoneImage?: "full" | "half" | "fit";
   };
 }
 

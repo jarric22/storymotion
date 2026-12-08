@@ -13,6 +13,8 @@ export interface ReadableBand {
 export const PHONE_BAND: ReadableBand = { top: 0.3, bottom: 0.94 };
 /** Phone, half-screen photo: below the photo band, on plain background. */
 export const HALF_BAND: ReadableBand = { top: 0.52, bottom: 0.94 };
+/** Phone, fit photo: below the photo, over its dark blur. */
+export const FIT_BAND: ReadableBand = { top: 0.5, bottom: 0.94 };
 /** Desktop: the side column, darkened its full height. */
 export const DESKTOP_BAND: ReadableBand = { top: 0.12, bottom: 0.9 };
 
