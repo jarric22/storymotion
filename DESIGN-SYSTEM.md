@@ -252,7 +252,7 @@ Built: `src/components/story/`. Compose these for any Slide view (the reader, an
 - **`SlideReader`** — `story`. Cover → beats → end card over a `SceneStage`. Instagram-Stories input: tap the right ~70% to go forward (finishes typing first, completes a dissolve), the left ~30% to go back (revisited beats show whole). Desktop: click either side, or keys → Space Enter forward and ← back. No on-screen arrows.
 - **`StoryCover`** — cover photo (or the first scene's, continuing seamlessly), title in `display-cover` / `display-cover-wide`, byline in `ui-body` `ink-soft`. "Tap to begin" (`label`, `ink`) sits apart at the bottom centre of the screen, never right under the byline.
 - **`StoryProgress`** — one 2px bar per scene, `ink` fill on `ink`/30 track, `space-1` gaps; the current bar fills a step per beat (transform only).
-- **`StoryEnd`** — "The end" label, title, byline, the soundtrack credit for song-scored stories, and a primary `Button` ("Read again") over the darkened last photo. Sharing joins it in the pilot release.
+- **`StoryEnd`** — "The end" label, title, byline, the soundtrack credit for song-scored stories, and a primary `Button` ("Read again") over the darkened last photo. Sharing joins it when publishing lands (build step 10).
 - **`SoundtrackCard`** — the soundtrack page between cover and story (song-scored only), over the cover photo with an extra 50% `scrim`: 160px art (`rounded-sm`, `shadow-float`), `SOUNDTRACK` label, title (`ui-heading` `ink`), artist (`ui-body` `ink-soft`), "Put it on, then come back to begin.", Spotify and Apple Music as equal secondary `page` buttons (never one favoured), then "Skip soundtrack" as a quiet link. Once the song is on: a full-width primary Begin, "Open … again" and "Choose a different app" (back to the two buttons). `SoundtrackCredit` is its one-line form for the end card.
 - Typing: `useTyper()` (`src/hooks/useTyper.ts`) with `typerSchedule()` (`src/lib/story/typer.ts`) from `MOTION.typer`.
 
@@ -302,7 +302,7 @@ A small round dot with a mono label that says what state a story or scene is in.
 
 ### BeatOverlay
 
-Built (reading state): `src/components/story/BeatOverlay.tsx` — `beatId`, `text`, `revealed` (characters typed so far; omit for the whole beat), `visible`, `rise`, `font`, `position`, `align`. A leaving beat only fades; an arriving beat rises in or types in, with the untyped rest laid out invisibly so lines never reflow. Announces each whole beat to screen readers. The editing state comes with the editor (step 9b).
+Built (reading state): `src/components/story/BeatOverlay.tsx` — `beatId`, `text`, `revealed` (characters typed so far; omit for the whole beat), `visible`, `rise`, `font`, `position`, `align`. A leaving beat only fades; an arriving beat rises in or types in, with the untyped rest laid out invisibly so lines never reflow. Announces each whole beat to screen readers. The editing state comes with the editor (step 8b).
 
 A beat of the story set over its photo, with the scrim that keeps it readable, in reading or editing state.
 

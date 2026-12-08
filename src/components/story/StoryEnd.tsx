@@ -11,7 +11,7 @@ interface StoryEndProps {
 
 /**
  * The closing card over the darkened last photo: title, author and
- * "Read again". Sharing is added here in the pilot release (build step 6).
+ * "Read again". Sharing is added here when publishing lands (build step 10).
  */
 export function StoryEnd({ story, visible, onReadAgain }: StoryEndProps) {
   return (

@@ -4,7 +4,7 @@
  *   npm run song:resolve -- <link>
  *
  * Prints the title, artist, cover art and the matching link on the other
- * service, as the editor's song picker will (build step 9).
+ * service, as the editor's song picker will (build step 8).
  */
 import { resolveSong } from "../src/lib/music/resolve.ts";
 

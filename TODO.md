@@ -8,22 +8,21 @@ Add items as they come up with `/todo`.
 
 ## Immediate
 
-Build order from `PRD.md` (inside out: reader → soundtrack → pilot → editor → bringing a story in). Each step works on its own with Baseball Love Letter, and every reader step gets a real-phone check.
+Build order from `PRD.md`: build the product first (readers → database → editor → bringing a story in), then publish and pilot once at the end. Each step works on its own with Baseball Love Letter, and every reader step gets a real-phone check.
 
 - [x] Define the design system — see `DESIGN-SYSTEM.md`
 - [x] 1. Story types in TypeScript + Baseball Love Letter hand-written as a seed file (no database yet)
 - [x] 2. Design tokens and fonts from `design-system/tokens.json` in the Tailwind v4 theme
 - [x] 3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
-- [x] 4. Slide reader: typer and fade, "tap to begin", phone and desktop. Settle tap/swipe/auto-advance and the desktop look first
-- [x] 5. Song scoring: soundtrack page between cover and story, link resolution (`npm run song:resolve`), Skip soundtrack. Tested on desktop; real-phone Safari check still to do (with step 6's in-app browser test)
-- [ ] 6. Pilot release: in-app browser music handoff test first (Gmail, Substack, Instagram), stories as storage data (out of the public repo), luminance script, public reader route + share preview, reading events
-- [ ] 7. Scroll reader: scroll-linked transitions, image positions, desktop columns
-- [ ] 8. Database tables + migrations from the refined types, tied to Supabase Auth (owner, RLS, live stories public). Reconcile with the existing `essays` table
-- [ ] 9a. Editor: phone script view + story settings (reorder, split/merge, scene breaks, photo swap, font picker, autosave)
-- [ ] 9b. Editor: edit in the reader + Preview
-- [ ] 9c. Editor: desktop three-panel layout
-- [ ] 10. New story sheet: Word upload first, then paste/blank, then Google Docs and Substack; photos before or after text; mode recommendation, fit check
-- [ ] 11. Publish: slugs, Live status, newsletter snippet, custom domain
+- [x] 4. Slide reader: cover, typer and fade, Instagram-Stories taps, progress bars, end card, phone and desktop
+- [x] 5. Song scoring: soundtrack page between cover and story, link resolution (`npm run song:resolve`), Skip soundtrack. Tested on desktop
+- [ ] 6. Scroll reader: scroll-linked transitions, image positions, desktop columns (needs a second essay)
+- [ ] 7. Database tables + migrations from the refined types, tied to Supabase Auth (owner, RLS, live stories public). Reconcile with `essays`; move Baseball Love Letter out of the repo into the database
+- [ ] 8a. Editor: phone script view + story settings (reorder, split/merge, scene breaks, photo swap, focal point, font picker, autosave)
+- [ ] 8b. Editor: edit in the reader + Preview
+- [ ] 8c. Editor: desktop three-panel layout
+- [ ] 9. New story sheet: Word upload first, then paste/blank, then Google Docs and Substack; photos before or after text; luminance at import; mode recommendation, fit check
+- [ ] 10. Publish and pilot: real-phone + in-app browser soundtrack tests first; slugs, Live status, public route, share previews, newsletter snippet, reading events, custom domain + SMTP; then invite outside writers
 
 ## Decide
 
@@ -31,9 +30,8 @@ Build order from `PRD.md` (inside out: reader → soundtrack → pilot → edito
 
 ## Soon
 
-- [ ] Custom SMTP for auth emails (Supabase → Authentication → Emails) — before the first outside writers
 - [ ] Google sign-in (email + password is enough to start)
-- [ ] Custom domain on Vercel + update Supabase auth redirect URLs
+- [ ] Update Supabase auth redirect URLs when the custom domain lands (step 10)
 
 ## Backlog
 

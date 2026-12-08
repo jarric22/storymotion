@@ -4,7 +4,7 @@ import { SlideReader } from "@/components/story/SlideReader";
 import { getSeedStory } from "@/lib/story/seed";
 
 /**
- * Hidden on production until the pilot release (build step 6): seed photos
+ * Hidden on production until publishing (build step 10): seed photos
  * live only in the dev media bucket, and stories aren't public yet.
  */
 const isProduction = process.env.VERCEL_ENV === "production";
@@ -29,7 +29,7 @@ export async function generateMetadata({
 export default async function ReadPage({ params }: PageProps<"/read/[slug]">) {
   if (isProduction) notFound();
   const story = getSeedStory((await params).slug);
-  // Scroll stories get their reader in build step 7.
+  // Scroll stories get their reader in build step 6.
   if (!story || story.mode !== "slide") notFound();
   return <SlideReader story={story} />;
 }
