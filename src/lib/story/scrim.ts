@@ -14,7 +14,8 @@ import type { Media, Scene } from "./types";
  * The gradient's shape, from where the text sits: bottom, center or top on a
  * phone; left, center or right column on desktop.
  */
-export type ScrimPlacement = "bottom" | "top" | "center" | "left" | "right";
+export type ScrimPlacement =
+  "bottom" | "lower" | "top" | "center" | "left" | "right";
 
 export interface ScrimStrength {
   /** Opacity of the whole-photo dim. */
@@ -80,6 +81,9 @@ const black = (percent: number) =>
  */
 export const SCRIM_GRADIENT: Record<ScrimPlacement, string> = {
   bottom: `linear-gradient(to top, ${black(100)} 0%, ${black(92)} 22%, ${black(55)} 45%, transparent 75%)`,
+  // Lower half only: for photos that sit at the top (half and fit scenes),
+  // so the darkening never reaches the photo.
+  lower: `linear-gradient(to top, ${black(100)} 0%, ${black(85)} 25%, transparent 55%)`,
   top: `linear-gradient(to bottom, ${black(100)} 0%, ${black(92)} 22%, ${black(55)} 45%, transparent 75%)`,
   left: `linear-gradient(to right, ${black(100)} 0%, ${black(92)} 25%, ${black(55)} 45%, transparent 70%)`,
   right: `linear-gradient(to left, ${black(100)} 0%, ${black(92)} 25%, ${black(55)} 45%, transparent 70%)`,

@@ -65,6 +65,8 @@ interface BeatFontStyle {
   label: string;
   /** Loads the font's CSS variable. Put it on the story's root element. */
   variable: string;
+  /** The family only (Tailwind `font-*`), for Scroll's essay sizes. */
+  family: string;
   /** Type style utility for phone (from globals.css). */
   className: string;
   /** Desktop (`md:`) type style, if it differs from the phone one. */
@@ -75,6 +77,7 @@ interface BeatFontStyle {
 
 export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
   "plex-sans": {
+    family: "font-beat",
     label: "IBM Plex Sans",
     variable: "",
     className: "type-beat",
@@ -82,6 +85,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     shortBeatsOnly: false,
   },
   newsreader: {
+    family: "font-beat-newsreader",
     label: "Newsreader",
     variable: newsreader.variable,
     className: "type-option-newsreader",
@@ -89,6 +93,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     shortBeatsOnly: false,
   },
   cormorant: {
+    family: "font-beat-cormorant",
     label: "Cormorant Garamond",
     variable: cormorant.variable,
     className: "type-option-cormorant",
@@ -96,6 +101,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     shortBeatsOnly: false,
   },
   fraunces: {
+    family: "font-beat-fraunces",
     label: "Fraunces",
     variable: fraunces.variable,
     className: "type-option-fraunces",
@@ -103,6 +109,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     shortBeatsOnly: false,
   },
   courier: {
+    family: "font-beat-courier",
     label: "Courier Prime",
     variable: courier.variable,
     className: "type-option-courier",
@@ -110,6 +117,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     shortBeatsOnly: false,
   },
   anton: {
+    family: "font-beat-anton",
     label: "Anton",
     variable: anton.variable,
     className: "type-option-anton",
@@ -117,6 +125,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     shortBeatsOnly: true,
   },
   caveat: {
+    family: "font-beat-caveat",
     label: "Caveat",
     variable: caveat.variable,
     className: "type-option-caveat",

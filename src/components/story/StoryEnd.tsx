@@ -3,20 +3,62 @@ import { MOTION } from "@/lib/story/motion";
 import type { Story } from "@/lib/story/types";
 import { SoundtrackCredit } from "./SoundtrackCard";
 
+interface StoryEndContentProps {
+  story: Story;
+  /** "Read again" in Slide, "Back to top" in Scroll. */
+  actionLabel: string;
+  onAction: () => void;
+  /** False while hidden, so the button isn't reachable by keyboard. */
+  interactive?: boolean;
+}
+
+/**
+ * The closing card's content: "The end", title, author, the soundtrack
+ * credit and one action. Sharing is added here when publishing lands (build
+ * step 10). Slide shows it as an overlay; Scroll places it after the last
+ * scene.
+ */
+export function StoryEndContent({
+  story,
+  actionLabel,
+  onAction,
+  interactive = true,
+}: StoryEndContentProps) {
+  return (
+    <div className="relative flex flex-col items-center text-center text-shadow-beat">
+      <p className="type-label text-ink-soft">The end</p>
+      <h2 className="mt-4 type-display-cover text-ink md:type-display-cover-wide">
+        {story.title}
+      </h2>
+      <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
+      {story.settings.scoring.kind === "song" && (
+        <div className="mt-6">
+          <SoundtrackCredit song={story.settings.scoring} />
+        </div>
+      )}
+      <Button
+        size="page"
+        className={`mt-10 ${interactive ? "pointer-events-auto" : ""}`}
+        onClick={onAction}
+        tabIndex={interactive ? 0 : -1}
+      >
+        {actionLabel}
+      </Button>
+    </div>
+  );
+}
+
 interface StoryEndProps {
   story: Story;
   visible: boolean;
   onReadAgain: () => void;
 }
 
-/**
- * The closing card over the darkened last photo: title, author and
- * "Read again". Sharing is added here when publishing lands (build step 10).
- */
+/** Slide's closing card, over the darkened last photo. */
 export function StoryEnd({ story, visible, onReadAgain }: StoryEndProps) {
   return (
     <div
-      className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center"
+      className="absolute inset-0 flex flex-col items-center justify-center px-6"
       style={{
         opacity: visible ? 1 : 0,
         // Taps pass through to the reader's zones (left goes back to the
@@ -27,26 +69,12 @@ export function StoryEnd({ story, visible, onReadAgain }: StoryEndProps) {
       aria-hidden={!visible}
     >
       <div aria-hidden className="absolute inset-0 bg-scrim opacity-60" />
-      <div className="relative flex flex-col items-center text-shadow-beat">
-        <p className="type-label text-ink-soft">The end</p>
-        <h2 className="mt-4 type-display-cover text-ink md:type-display-cover-wide">
-          {story.title}
-        </h2>
-        <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
-        {story.settings.scoring.kind === "song" && (
-          <div className="mt-6">
-            <SoundtrackCredit song={story.settings.scoring} />
-          </div>
-        )}
-        <Button
-          size="page"
-          className={`mt-10 ${visible ? "pointer-events-auto" : ""}`}
-          onClick={onReadAgain}
-          tabIndex={visible ? 0 : -1}
-        >
-          Read again
-        </Button>
-      </div>
+      <StoryEndContent
+        story={story}
+        actionLabel="Read again"
+        onAction={onReadAgain}
+        interactive={visible}
+      />
     </div>
   );
 }

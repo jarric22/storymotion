@@ -119,12 +119,14 @@ export interface SceneSettings {
   textPosition?: Partial<TextPosition>;
   /** Scroll only. */
   scroll?: {
-    /** Phone: image full screen, or the top half fading into the text. */
+    /** Phone: image full screen (default), or the top half fading into the text. */
     phoneImage?: "full" | "half";
   };
 }
 
 export interface BeatSettings {
+  /** Scroll: a section title, set in the display face instead of body text. */
+  style?: "heading";
   /** Slide only: keep this beat on screen at least this long, in ms. */
   holdMs?: number;
 }

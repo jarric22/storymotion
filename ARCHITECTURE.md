@@ -16,7 +16,7 @@ An app that turns finished personal writing — from a few lines that read like 
 - Public `media` storage bucket for essay images/video
 
 ### Known Gaps / In Progress
-- Slide reader works for seed stories (dev and previews); no Scroll reader or editor yet
+- Slide and Scroll readers work for seed stories (dev and previews); no editor yet
 - Design tokens and fonts are in the Tailwind theme; no shared components built yet (see the catalog in `DESIGN-SYSTEM.md`)
 - `essays` table predates the PRD's stories / scenes / beats / media model; reconcile at build step 7
 - Auth emails use Supabase's built-in sender (rate-limited). Add custom SMTP before real users
@@ -49,7 +49,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 |-------|------|-------|
 | `/` | `src/app/page.tsx` | Landing page |
 | `/login` | `src/app/login/page.tsx` | Sign in; `?mode=signup` for sign up |
-| `/read/[slug]` | `src/app/read/[slug]/page.tsx` | The Slide reader for a seed story. 404 on Vercel production (`VERCEL_ENV`) until publishing (build step 10); works in dev and previews |
+| `/read/[slug]` | `src/app/read/[slug]/page.tsx` | A seed story in its StoryMode's reader (Slide or Scroll). 404 on Vercel production (`VERCEL_ENV`) until publishing (build step 10); works in dev and previews |
 | `/dev/scene-engine` | `src/app/dev/scene-engine/page.tsx` | Dev only (404 in production). Tune the scene engine on Baseball Love Letter |
 | `/dashboard` | `src/app/dashboard/page.tsx` | Protected. The user's essays (placeholder) |
 
@@ -81,11 +81,14 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/music/resolve.ts` | Server-side song lookup from a link (Spotify page metadata + iTunes Search); `npm run song:resolve -- <link>` |
 | `src/lib/story/typer.ts` | Typer timing: 30 chars/s with comma and sentence pauses |
 | `src/lib/story/preload.ts` | `preloadPhoto()` and the shared scene-photo image props |
-| `src/lib/story/seed/` | Hand-written seed stories (`getSeedStory(slug)`). Baseball Love Letter's photos live in the dev `media` bucket under `seed/baseball-love-letter/`, not in git |
+| `src/lib/story/seed/` | Seed stories: Baseball Love Letter (Slide) and Someday, Somewhere in Baja (Scroll); hand-written / generated from docx (`getSeedStory(slug)`). Baseball Love Letter's photos live in the dev `media` bucket under `seed/baseball-love-letter/`, not in git |
 
 ### Components
 | File | Purpose |
 |------|---------|
+| `src/components/story/ScrollReader.tsx` | The Scroll reader: pinned photos, scroll-linked dissolves, the essay column, end section |
+| `src/hooks/useScrollScenes.ts` | Scroll engine: per-frame photo blends, drift and beat fades from the scroll position |
+| `src/hooks/useSoundtrack.ts` | Soundtrack state shared by both readers (ready, preferred service) |
 | `src/components/story/SlideReader.tsx` | The Slide reader: cover, beats, tap zones, keys, progress, end card |
 | `src/components/story/BeatOverlay.tsx` | A beat over its photo: position, font, typer or fade |
 | `src/components/story/StoryCover.tsx` · `StoryProgress.tsx` · `StoryEnd.tsx` | Cover page, per-scene progress bars, closing card |

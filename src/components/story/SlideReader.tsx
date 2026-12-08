@@ -11,9 +11,8 @@ import { StoryEnd } from "./StoryEnd";
 import { StoryProgress } from "./StoryProgress";
 import { SoundtrackCard } from "./SoundtrackCard";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { useStoredValue } from "@/hooks/useStoredValue";
+import { useSoundtrack } from "@/hooks/useSoundtrack";
 import { useTyper } from "@/hooks/useTyper";
-import type { MusicService } from "@/lib/music/links";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { getMedia } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
@@ -66,20 +65,10 @@ export function SlideReader({ story }: { story: Story }) {
   const coverMedia = getMedia(story, story.coverMediaId);
   const coverIsFirstPhoto = story.scenes[0].mediaId === story.coverMediaId;
 
-  // Song-scored: cover → soundtrack page → story. The reader puts the song
-  // on in their own app, comes back, and begins. "Ready" lasts for this
-  // visit; the service choice is kept across visits.
-  const song =
-    story.settings.scoring.kind === "song" ? story.settings.scoring : null;
-  const [readyFlag, setReadyFlag] = useStoredValue(
-    "session",
-    `storymotion:song-ready:${story.slug}`
-  );
-  const [service, setService] = useStoredValue(
-    "local",
-    "storymotion:music-service"
-  );
-  const songReady = readyFlag === "1";
+  // Song-scored: cover → soundtrack page → story.
+  const soundtrack = useSoundtrack(story);
+  const { song } = soundtrack;
+  const songReady = soundtrack.ready;
 
   useEffect(
     () => () => {
@@ -306,14 +295,9 @@ export function SlideReader({ story }: { story: Story }) {
           song={song}
           visible={phase === "soundtrack"}
           ready={songReady}
-          preferred={
-            service === "apple" || service === "spotify" ? service : null
-          }
-          onPutItOn={(chosen: MusicService) => {
-            setService(chosen);
-            setReadyFlag("1");
-          }}
-          onChangeApp={() => setReadyFlag("0")}
+          preferred={soundtrack.preferred}
+          onPutItOn={soundtrack.putItOn}
+          onChangeApp={soundtrack.changeApp}
           onBegin={begin}
         />
       )}

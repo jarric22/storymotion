@@ -40,8 +40,8 @@ The product is dark only for now. Every colour is a token, so a light theme can 
 
 | Role | Family | Styles |
 | --- | --- | --- |
-| Logo and titles | Gloock | `display-hero`, `display-title`, `display-cover`, `display-cover-wide` |
-| Beats | IBM Plex Sans by default, or the author's pick | `beat`, `beat-wide` |
+| Logo and titles | Gloock | `display-hero`, `display-title`, `display-cover`, `display-cover-wide`, `display-section`, `display-section-wide` |
+| Beats | IBM Plex Sans by default, or the author's pick | `beat`, `beat-wide` (Slide); `essay`, `essay-wide` (Scroll paragraphs) |
 | The tool | Space Grotesk | `ui-heading`, `ui-body`, `ui-button`, `ui-small` |
 | The script | IBM Plex Sans | `script-beat` |
 | Labels | IBM Plex Mono | `label`, `label-small` |
@@ -84,7 +84,8 @@ Images and text run on separate clocks. Nothing hard-cuts; images always drift s
 | Beat text in | 500 ms, ease-out, 8px rise, starting at 60% of a scene dissolve |
 | Slide drift | scale 1.00 → 1.08 across a scene, linear, never faster than over 20 s |
 | Scroll drift | scale 1.00 → 1.05 across the scene's scroll distance |
-| Scroll transition zone | 60% of the viewport height |
+| Scroll transition zone | 35% of the viewport height (tuned from 60%) |
+| Scroll parallax | During a dissolve the outgoing photo eases up 15% of the viewport height while the incoming one rises 15% into place (`MOTION.scrollParallax`; none with reduced motion). Phones only: desktop always plainly dissolves. On phones, changes to or from a half-screen scene also plainly dissolve |
 | Typer | 30 characters/s; 250 ms pause at commas, 600 ms at sentence ends |
 
 With reduced motion on, drift stops and dissolves shorten to 400 ms. Text and scrims do not change.
@@ -171,8 +172,12 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | `display-title` | display | 24px | 1.15 | 400 |  | Story titles in the editor, library and reader, and the Storymotion wordmark (motion in italic). |
 | `display-cover` | display | 44px | 1.05 | 400 |  | Story title on the reader cover and end card, phone. |
 | `display-cover-wide` | display | 64px | 1.02 | 400 |  | Story title on the reader cover and end card, desktop. |
+| `display-section` | display | 30px | 1.15 | 400 |  | Section headings inside a Scroll story, phone. |
+| `display-section-wide` | display | 40px | 1.1 | 400 |  | Section headings inside a Scroll story, desktop. |
 | `beat` | beat | 23px | 1.35 | 400 |  | Beat text over a photo on phone, in the default beat font. Authors can swap the family for one of the six alternates. |
 | `beat-wide` | beat | 28px | 1.35 | 400 |  | Beat text over a photo on desktop. |
+| `essay` | beat | 18px | 1.6 | 400 |  | Paragraphs in a Scroll story, phone. Size and leading only: the family is the author's beat font. |
+| `essay-wide` | beat | 20px | 1.6 | 400 |  | Paragraphs in a Scroll story, desktop. |
 | `option-newsreader` | beat-newsreader | 24px | 1.35 | 400 |  | Book serif. Traditional essays in Scroll. |
 | `option-cormorant` | beat-cormorant | 27px | 1.3 | 500 |  | Elegant old-style serif. Poems and quiet, lyrical pieces. Set larger: it runs small. |
 | `option-fraunces` | beat-fraunces | 23px | 1.35 | 400 |  | Warm, soft serif. Nostalgic, personal stories. |
@@ -245,6 +250,18 @@ Tailwind's default palette (`neutral-*`, `red-*` …) is still available but is 
 
 Reuse these before creating new components. Full guidelines also live in [`design-system/components/`](design-system/components/).
 
+### Story reader (Scroll)
+
+Built: `src/components/story/ScrollReader.tsx` with `useScrollScenes()` (`src/hooks/useScrollScenes.ts`). Native scrolling only, never hijacked.
+
+- **Photos** stay pinned behind the text (`position: fixed`). Scene *i* dissolves in as its text section rises across `MOTION.scrollTransitionZone` (35%) of the viewport, and reverses on the way up. Drift follows scroll progress (1.00 → `scrollDriftScale` 1.05; none with reduced motion). One scene behind and two ahead are mounted; the next ones preload.
+- **Half screen** (`scene.settings.scroll.phoneImage: "half"`, phone only): the photo fills the top ~55% and fades into `bg-sunken`; text reads on plain background below. Desktop is always full-bleed.
+- **Wide photos on phones** use the focal-point crop like every other scene: the writer picks the best crop (FOCAL in the editor). A "fit" treatment and a scroll-linked pan were both tried and dropped as clunky or distracting; paired photos (see TODO) are the planned answer for photos that need more room.
+- **Text** flows in `scrollColumnClasses()` (full width on phone, the story's column on desktop) with `textBlockClasses()`. Paragraphs use the story's beat font family at `essay` / `essay-wide`, with a normal paragraph gap (`space-6`); section headings (`beat.settings.style: "heading"`) use `display-section` / `display-section-wide`; captions aren't shown. On phones a full-screen scene's photo starts dissolving as its first line appears at the bottom of the screen and is fully in 35% of a screen later. On desktop a scene's photo starts dissolving once its first line is 30% up the screen and is fully in at 60% up, so the new section's text is established first. On phones each scene starts after a break (50svh) so its photo gets a moment; on desktop the essay reads as one continuous text with no breaks, and section headings get a chapter break of 70svh above them (the new heading enters at the bottom as the previous section's last line reaches 30% from the top) and `space-8` below, so chapters, not scenes, set the rhythm. Each fades within its readable band (phone full: 30–94% of the viewport; half: 52–94%; desktop: 12–90%).
+- **Opening and end:** the same `StoryCover` and `SoundtrackCard` as Slide; `StoryEndContent` closes the essay with "Back to top" while the last photo darkens.
+- **One scrim**, fixed to the screen above every photo, so the darkening behind the text holds steady while photos slide and dissolve underneath. When the next scene's darkening differs (shape, side or strength), the new one fades in with its photo over the old one, which holds at full until covered: never lighter mid-change, never a jump. It respects the writer's `scrimAdjust` on every scene type.
+- The engine writes opacity and transform straight to elements once per frame; React only re-renders when the top scene changes.
+
 ### Story reader (Slide)
 
 Built: `src/components/story/`. Compose these for any Slide view (the reader, and later Preview).
@@ -253,7 +270,7 @@ Built: `src/components/story/`. Compose these for any Slide view (the reader, an
 - **`StoryCover`** — cover photo (or the first scene's, continuing seamlessly), title in `display-cover` / `display-cover-wide`, byline in `ui-body` `ink-soft`. "Tap to begin" (`label`, `ink`) sits apart at the bottom centre of the screen, never right under the byline.
 - **`StoryProgress`** — one 2px bar per scene, `ink` fill on `ink`/30 track, `space-1` gaps; the current bar fills a step per beat (transform only).
 - **`StoryEnd`** — "The end" label, title, byline, the soundtrack credit for song-scored stories, and a primary `Button` ("Read again") over the darkened last photo. Sharing joins it when publishing lands (build step 10).
-- **`SoundtrackCard`** — the soundtrack page between cover and story (song-scored only), over the cover photo with an extra 50% `scrim`: 160px art (`rounded-sm`, `shadow-float`), `SOUNDTRACK` label, title (`ui-heading` `ink`), artist (`ui-body` `ink-soft`), "Put it on, then come back to begin.", Spotify and Apple Music as equal secondary `page` buttons (never one favoured), then "Skip soundtrack" as a quiet link. Once the song is on: a full-width primary Begin, "Open … again" and "Choose a different app" (back to the two buttons). `SoundtrackCredit` is its one-line form for the end card.
+- **`SoundtrackCard`** — the soundtrack page between cover and story (song-scored only), over the cover photo with an extra 50% `scrim`: 160px art (`rounded-sm`, `shadow-float`), `SOUNDTRACK` label, title (`ui-heading` `ink`), artist (`ui-body` `ink-soft`), "Put it on, then come back to begin.", Spotify and Apple Music as equal secondary `page` buttons (never one favoured), then "Skip soundtrack" as a quiet link set well apart below them (`space-12`), so it reads as an opt-out, not a third choice. Once the song is on: a full-width primary Begin, "Open … again" and "Choose a different app" (back to the two buttons). `SoundtrackCredit` is its one-line form for the end card.
 - Typing: `useTyper()` (`src/hooks/useTyper.ts`) with `typerSchedule()` (`src/lib/story/typer.ts`) from `MOTION.typer`.
 
 ### Scene engine

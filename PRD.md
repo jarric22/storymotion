@@ -180,11 +180,12 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 ### Scroll: scroll-linked scenes
 
 - Each scene's image pins in place while its beats scroll over it.
-- Scene transitions are tied to scroll position, not a timer. The next image dissolves in across a transition zone as the reader scrolls, and the dissolve reverses when they scroll back up.
+- Scene transitions are tied to scroll position, not a timer. The next image dissolves in across a transition zone (35% of the viewport) as the reader scrolls, and the dissolve reverses when they scroll back up.
 - Within a scene, the image drifts slightly with scroll progress.
 - Beats fade in as they enter the readable band and fade out as they leave it, so text only appears where the scrim is strongest.
 - Native scroll speed and momentum are never hijacked.
 - **Phone, half screen:** the image fills the top half and fades into the page background where the text sits. At a scene change, only the image band dissolves; the text column keeps scrolling.
+- **Wide photos on phones:** full screen with the writer's focal-point crop, like every scene. (A "fit" treatment and a scroll-linked pan were tried and dropped. Paired photos are the planned answer for photos that need more room.)
 - **Desktop columns:** the image is full-bleed behind the text, and the scrim's gradient sits on the column's side: left, right or center.
 
 ### Text over images
@@ -209,7 +210,7 @@ These are starting values to tune by eye on real photos, then lock in the design
 | First beat after a scene change | Starts at 60% of the dissolve |
 | Slide drift | Scale 1.00 to 1.08 across the whole scene, linear, never faster than over 20 s (tuned) |
 | Scroll drift | Scale 1.00 to 1.05 across the scene's scroll distance |
-| Scroll transition zone | 60% of the viewport height |
+| Scroll transition zone | 35% of the viewport height (tuned from 60%) |
 | Typer speed | 30 characters per second; 250 ms pause at commas, 600 ms at sentence ends |
 | Scrim base dim | 30% black |
 | Scrim text gradient | Up to 75% black behind the text |
@@ -218,7 +219,7 @@ These are starting values to tune by eye on real photos, then lock in the design
 
 - Only opacity and transforms animate, at 60 fps on a mid-range phone.
 - Images are served at the size of the screen they're shown on.
-- Video scenes play muted and inline, and dissolve the same way as photos.
+- Video scenes (after the MVP) play muted and inline, and dissolve the same way as photos.
 - With the system's reduced-motion setting on, drift and parallax stop and dissolves shorten. Text and scrims stay the same.
 
 ## Visual design
@@ -327,7 +328,7 @@ Build the product first and launch once, at the end: the readers, then the datab
 3. ✅ Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
 4. ✅ Slide reader: typer and fade, cover with "tap to begin", Instagram-Stories taps, progress bars, end card, phone and desktop
 5. ✅ Song scoring: soundtrack page between the cover and the story, link resolution, Skip soundtrack. Tested on desktop; real-phone checks happen in step 10
-6. Scroll reader: scroll-linked transitions, image positions, desktop columns. Needs a second essay to build on (see "MVP is done when")
+6. ✅ Scroll reader: scroll-linked dissolves that reverse on the way up, pinned full- or half-screen photos, scroll-linked drift, beats that fade within a readable band, section headings, desktop columns. Photo captions are stored with each photo but not shown in the reader. Built on "Someday, Somewhere in Baja"
 7. Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later. Reconcile with the existing `essays` table. Move Baseball Love Letter from the seed file into the database, so story text no longer lives in the public repo
 8. Editor, in three parts:
    - 8a. Phone script view and story settings: reorder, split and merge beats, move scene breaks, swap photos, focal point, beat font picker, autosave
@@ -341,7 +342,7 @@ Build the product first and launch once, at the end: the readers, then the datab
    - Custom domain, and custom SMTP for sign-in emails
    - Then the pilot (see Validation): invite the first outside writers
 
-**Decide before the reader steps:** whether short video scenes are in the MVP (Scope lists camera-roll video; the scene engine handles photos only so far).
+**Video:** decided: photos only for the MVP. Short muted video scenes come after launch.
 
 **MVP is done when**
 
@@ -367,7 +368,7 @@ Build the product first and launch once, at the end: the readers, then the datab
 **Open questions**
 
 - [ ] Confirm phone-first web for the MVP, with native later
-- [ ] What do Slide and Scroll look like on desktop? (Slide answered: full-bleed, text in the story's column, click either side or use the arrow keys; no on-screen arrows. Scroll still open.)
+- [x] What do Slide and Scroll look like on desktop? Slide: full-bleed, text in the story's column, click either side or use the arrow keys. Scroll: full-bleed pinned photos, the essay scrolling in the story's left, centre or right column, with the darkening on that side.
 - [x] How does a reader move through a Slide? Tap, Instagram-Stories style: right side forward (finishing typing first), left side back. No auto-advance or swipe for the MVP.
 - [ ] How many photos are "enough" for the fit check?
 - [ ] How should import handle paywalled posts, galleries and embedded video?

@@ -3,9 +3,7 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { SERVICE_NAME, type MusicService } from "@/lib/music/links";
 import { mediaUrl } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
-import type { Scoring } from "@/lib/story/types";
-
-export type Song = Extract<Scoring, { kind: "song" }>;
+import type { Song } from "@/hooks/useSoundtrack";
 
 const LINK =
   "type-ui-small text-ink-muted underline underline-offset-4 hover:text-ink";
@@ -138,7 +136,7 @@ export function SoundtrackCard({
             </div>
             <button
               type="button"
-              className={`mt-5 ${LINK}`}
+              className={`mt-12 ${LINK}`}
               tabIndex={visible ? 0 : -1}
               onClick={onBegin}
             >

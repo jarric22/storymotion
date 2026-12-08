@@ -16,7 +16,7 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [x] 3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
 - [x] 4. Slide reader: cover, typer and fade, Instagram-Stories taps, progress bars, end card, phone and desktop
 - [x] 5. Song scoring: soundtrack page between cover and story, link resolution (`npm run song:resolve`), Skip soundtrack. Tested on desktop
-- [ ] 6. Scroll reader: scroll-linked transitions, image positions, desktop columns (needs a second essay)
+- [x] 6. Scroll reader: pinned photos (full or half screen), scroll-linked dissolves and drift, beats fading within a readable band, headings, captions, desktop columns. Built on "Someday, Somewhere in Baja"
 - [ ] 7. Database tables + migrations from the refined types, tied to Supabase Auth (owner, RLS, live stories public). Reconcile with `essays`; move Baseball Love Letter out of the repo into the database
 - [ ] 8a. Editor: phone script view + story settings (reorder, split/merge, scene breaks, photo swap, focal point, font picker, autosave)
 - [ ] 8b. Editor: edit in the reader + Preview
@@ -24,16 +24,16 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [ ] 9. New story sheet: Word upload first, then paste/blank, then Google Docs and Substack; photos before or after text; luminance at import; mode recommendation, fit check
 - [ ] 10. Publish and pilot: real-phone + in-app browser soundtrack tests first; slugs, Live status, public route, share previews, newsletter snippet, reading events, custom domain + SMTP; then invite outside writers
 
-## Decide
-
-- [ ] Are short video scenes in the MVP? (Scene engine is photos-only so far)
-
 ## Soon
 
 - [ ] Google sign-in (email + password is enough to start)
 - [ ] Update Supabase auth redirect URLs when the custom domain lands (step 10)
 
 ## Backlog
+
+- [ ] Paired photos (after the database step, with the editor): a scene can hold 2 photos, split along the screen's long side — side by side on desktop (best for 2 portraits), stacked on phones (best for 2 landscapes). Each keeps its own focal point and drifts on its own; the pair dissolves as one; thin dark seam; text and scrim unchanged. Data: a scene's `mediaId` becomes 1–2 photos. Editor: "Add a second photo" + swap; import can suggest a pair for back-to-back photos
+- [ ] Short muted video scenes in both readers, the editor and import (decided: after the MVP)
+- [ ] Phone check of the Scroll reader on a real device (with step 10's phone tests)
 
 ## Tech Debt
 
