@@ -180,7 +180,7 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 ### Scroll: scroll-linked scenes
 
 - Each scene's image pins in place while its beats scroll over it.
-- Scene transitions are tied to scroll position, not a timer. The next image dissolves in across a transition zone as the reader scrolls, and the dissolve reverses when they scroll back up.
+- Scene transitions are tied to scroll position, not a timer. The next image dissolves in across a transition zone (35% of the viewport) as the reader scrolls, and the dissolve reverses when they scroll back up.
 - Within a scene, the image drifts slightly with scroll progress.
 - Beats fade in as they enter the readable band and fade out as they leave it, so text only appears where the scrim is strongest.
 - Native scroll speed and momentum are never hijacked.
@@ -210,7 +210,7 @@ These are starting values to tune by eye on real photos, then lock in the design
 | First beat after a scene change | Starts at 60% of the dissolve |
 | Slide drift | Scale 1.00 to 1.08 across the whole scene, linear, never faster than over 20 s (tuned) |
 | Scroll drift | Scale 1.00 to 1.05 across the scene's scroll distance |
-| Scroll transition zone | 60% of the viewport height |
+| Scroll transition zone | 35% of the viewport height (tuned from 60%) |
 | Typer speed | 30 characters per second; 250 ms pause at commas, 600 ms at sentence ends |
 | Scrim base dim | 30% black |
 | Scrim text gradient | Up to 75% black behind the text |

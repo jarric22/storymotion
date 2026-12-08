@@ -22,12 +22,12 @@ export const DESKTOP_BAND: ReadableBand = { top: 0.12, bottom: 0.9 };
  * Gap timing (fit scenes), as where the section's top edge is in the
  * viewport. The previous scene's last paragraph ends at that edge, and the
  * section's own text starts 60svh below it (its gap). The dissolve starts
- * once the old paragraph has left the band (edge above ~0.33) and ends with
- * the new text already halfway up the screen (edge at -0.1, text at 0.5),
- * rising below the photo as it appears at the top.
+ * once the old paragraph has left the band (edge above ~0.33) and ends
+ * quickly, with the new text already rising (edge at 0.02, text at ~0.62),
+ * below the photo as it appears at the top.
  */
 const GAP_START = 0.33;
-const GAP_END = -0.1;
+const GAP_END = 0.02;
 
 /** How far (fraction of viewport height) a beat takes to fade at a band edge. */
 const EDGE = 0.1;
@@ -65,7 +65,7 @@ interface Options {
  * on the elements (no React renders):
  *
  * - each photo's opacity: scene i dissolves in as its text section rises
- *   across `MOTION.scrollTransitionZone` of the viewport, and reverses on
+ *   across `MOTION.scrollTransitionZone` of the viewport (35%), and reverses on
  *   the way back up;
  * - each photo's position: during a dissolve the outgoing photo eases up
  *   and the incoming one rises into place (`MOTION.scrollParallax`);

@@ -19,7 +19,7 @@ export const MOTION = {
   slideDriftMinMs: 20_000,
   scrollDriftScale: 1.05,
   /** Scroll: a scene change dissolves across this share of the viewport height. */
-  scrollTransitionZone: 0.6,
+  scrollTransitionZone: 0.35,
   /**
    * Scroll: during a dissolve the outgoing photo eases up by this share of
    * the viewport height while the incoming one rises the same distance into
