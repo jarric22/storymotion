@@ -13,6 +13,7 @@ import { Scrim } from "@/components/scene/Scrim";
 import { SoundtrackCard } from "./SoundtrackCard";
 import { StoryCover } from "./StoryCover";
 import { StoryEndContent } from "./StoryEnd";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import {
   DESKTOP_BAND,
@@ -58,6 +59,7 @@ const desktop = () =>
  */
 export function ScrollReader({ story }: { story: Story }) {
   const reduced = usePrefersReducedMotion();
+  const isDesktop = useIsDesktop();
   const soundtrack = useSoundtrack(story);
   const [phase, setPhase] = useState<Phase>("cover");
   const [current, setCurrent] = useState(0);
@@ -209,7 +211,11 @@ export function ScrollReader({ story }: { story: Story }) {
             and dissolve underneath while the darkening behind the text
             holds perfectly steady (PRD → Text over images). */}
         <Scrim
-          strength={sceneScrim(topMedia, topScene)}
+          strength={
+            phoneImage(topScene) === "fit" && !isDesktop
+              ? FIT_SCRIM
+              : sceneScrim(topMedia, topScene)
+          }
           position={sceneTextPosition(story, topScene)}
           transitionMs={MOTION.dissolveMs}
         />
@@ -319,15 +325,25 @@ export function ScrollReader({ story }: { story: Story }) {
 
 /** How much of a fit photo's width shows on a phone (the rest crops). */
 const FIT_WIDTH = 0.8;
-/** The fit photo's top edge: below the status bar (matches the class below). */
-const FIT_TOP_PX = 48;
+/**
+ * A fit scene's text reads over the photo's soft blur, which needs far less
+ * darkening than a busy full-screen photo, and too much buries the blend.
+ */
+const FIT_SCRIM = { base: 0.15, text: 0.55 };
+
+/** The share of a fit photo, from the bottom, that fades into its blur. */
+const FIT_FADE = 0.3;
 
 /** Text on a fit scene starts just below its photo, whatever its shape. */
 function fitBand(media: Media) {
-  const photoBottom =
-    FIT_TOP_PX + (window.innerWidth / FIT_WIDTH) * (media.height / media.width);
+  // The photo starts at the top edge; text may begin where its fade does.
+  const photoHeight =
+    (window.innerWidth / FIT_WIDTH) * (media.height / media.width);
   return {
-    top: Math.min(0.75, photoBottom / window.innerHeight + 0.04),
+    top: Math.min(
+      0.75,
+      (photoHeight * (1 - FIT_FADE / 2)) / window.innerHeight
+    ),
     bottom: FIT_BAND.bottom,
   };
 }
@@ -347,20 +363,23 @@ function FitPhoto({ media }: { media: Media }) {
         <ScenePhoto media={media} drift={{ kind: "none" }} />
       </div>
       <div className="absolute inset-0 overflow-hidden md:hidden">
-        {/* A tiny copy, blurred and darkened, fills the screen. */}
+        {/* A tiny copy, blurred and softened, fills the screen with the
+            photo's own colours. */}
         <Image
           src={mediaUrl(media.storagePath)}
           alt=""
           fill
           sizes="64px"
           quality={75}
-          className="scale-125 object-cover blur-2xl brightness-[0.45]"
+          className="scale-125 object-cover blur-2xl brightness-[0.75] saturate-[1.2]"
         />
-        {/* The photo itself, below the status bar (the layer starts 15svh
-            above the screen for the parallax). */}
+        {/* The photo itself at the top edge of the screen (the layer starts
+            15svh above it for the parallax), its bottom fading into the blur. */}
         <div
-          className="absolute top-[calc(15svh+env(safe-area-inset-top)+3rem)]"
+          className="absolute top-[15svh]"
           style={{
+            maskImage: `linear-gradient(to bottom, #000 ${100 - FIT_FADE * 100}%, transparent)`,
+            WebkitMaskImage: `linear-gradient(to bottom, #000 ${100 - FIT_FADE * 100}%, transparent)`,
             left: `${(left * 100).toFixed(2)}%`,
             width: `${(scale * 100).toFixed(2)}%`,
             aspectRatio: `${media.width} / ${media.height}`,
