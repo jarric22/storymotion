@@ -205,7 +205,6 @@ export function ScrollReader({ story }: { story: Story }) {
           <p className="type-label text-ink text-shadow-beat">Scroll</p>
         </div>
         {story.scenes.map((scene, i) => {
-          const media = getMedia(story, scene.mediaId);
           const scenePosition = sceneTextPosition(story, scene);
           return (
             <section
@@ -217,27 +216,18 @@ export function ScrollReader({ story }: { story: Story }) {
                   els.current.sections.delete(i);
                 };
               }}
-              className={i === 0 ? "pt-[20svh]" : "pt-[70svh]"}
+              className={i === 0 ? "pt-[20svh]" : "pt-[50svh]"}
             >
               <div className={scrollColumnClasses(scenePosition)}>
                 <div className={textBlockClasses(scenePosition, align)}>
-                  {media.caption && (
-                    <p
-                      ref={beatRef(scene)}
-                      className="mb-8 type-label text-ink-soft text-shadow-beat"
-                      style={{ opacity: 0 }}
-                    >
-                      {media.caption}
-                    </p>
-                  )}
                   {scene.beats.map((beat) => (
                     <p
                       key={beat.id}
                       ref={beatRef(scene)}
-                      className={`mb-16 text-ink text-shadow-beat md:mb-24 ${
+                      className={`text-ink text-shadow-beat ${
                         beat.settings.style === "heading"
-                          ? "type-display-section md:type-display-section-wide"
-                          : `${font.className} ${font.wideClassName}`
+                          ? "mt-4 mb-6 type-display-section first:mt-0 md:type-display-section-wide"
+                          : `mb-6 ${font.family} type-essay md:type-essay-wide`
                       }`}
                       style={{ opacity: 0 }}
                     >

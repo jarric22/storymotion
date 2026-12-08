@@ -166,6 +166,19 @@
   font-weight: 500;
 }
 
+/* Scroll paragraphs: size and leading only, so the author's beat font
+   family (font-beat, font-beat-newsreader …) stays in charge. */
+@utility type-essay {
+  font-size: 18px;
+  line-height: 1.6;
+  font-weight: 400;
+}
+@utility type-essay-wide {
+  font-size: 20px;
+  line-height: 1.6;
+  font-weight: 400;
+}
+
 @utility type-ui-heading {
   font-family: var(--font-ui);
   font-size: 21px;

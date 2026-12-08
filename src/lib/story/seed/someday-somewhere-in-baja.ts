@@ -296,7 +296,7 @@ export const somedaySomewhereInBaja: Story = {
         "https://music.apple.com/us/album/dramamine/6827359923?i=6827359924",
       artworkPath: `${MEDIA_DIR}/soundtrack.jpg`,
     },
-    textPosition: { phone: "bottom", desktop: "left" },
+    textPosition: { phone: "bottom", desktop: "right" },
     textAlign: "left",
   },
   scenes: storyScenes,
