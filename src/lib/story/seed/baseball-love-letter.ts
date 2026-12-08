@@ -224,8 +224,16 @@ export const baseballLoveLetter: Story = {
   settings: {
     pace: "typer",
     beatFont: "plex-sans",
-    // Song-scored to the Moneyball track once the song is picked; silent until then.
-    scoring: { kind: "silent" },
+    // The Moneyball track. Resolved with `npm run song:resolve`.
+    scoring: {
+      kind: "song",
+      title: "The Mighty Rio Grande",
+      artist: "This Will Destroy You",
+      spotifyUrl: "https://open.spotify.com/track/37HI0imp0t6a0MBS00lPkS",
+      appleMusicUrl:
+        "https://music.apple.com/us/album/the-mighty-rio-grande/266623593?i=266624571",
+      artworkPath: `${MEDIA_DIR}/soundtrack.jpg`,
+    },
     textPosition: { phone: "bottom", desktop: "left" },
     textAlign: "left",
   },

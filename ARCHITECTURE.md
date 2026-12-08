@@ -77,6 +77,8 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/story/focal.ts` | Focal point → `object-position` / `transform-origin` |
 | `src/lib/story/scrim.ts` | Scrim strengths (`sceneScrim()`, 4.5:1 math) and gradient shapes |
 | `src/lib/story/text-layout.ts` | Classes that place story text: phone band (bottom/center/top), desktop column (left/center/right), alignment |
+| `src/lib/music/links.ts` | Parse and clean Spotify / Apple Music links; Spotify search links |
+| `src/lib/music/resolve.ts` | Server-side song lookup from a link (Spotify page metadata + iTunes Search); `npm run song:resolve -- <link>` |
 | `src/lib/story/typer.ts` | Typer timing: 30 chars/s with comma and sentence pauses |
 | `src/lib/story/preload.ts` | `preloadPhoto()` and the shared scene-photo image props |
 | `src/lib/story/seed/` | Hand-written seed stories (`getSeedStory(slug)`). Baseball Love Letter's photos live in the dev `media` bucket under `seed/baseball-love-letter/`, not in git |
@@ -87,7 +89,9 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/components/story/SlideReader.tsx` | The Slide reader: cover, beats, tap zones, keys, progress, end card |
 | `src/components/story/BeatOverlay.tsx` | A beat over its photo: position, font, typer or fade |
 | `src/components/story/StoryCover.tsx` · `StoryProgress.tsx` · `StoryEnd.tsx` | Cover page, per-scene progress bars, closing card |
-| `src/components/ui/Button.tsx` | Primary / secondary button |
+| `src/components/story/SoundtrackCard.tsx` | Soundtrack page between cover and story (Put it on, Skip soundtrack, Begin) and the end-card credit |
+| `src/components/ui/Button.tsx` | Primary / secondary button; `buttonClasses()` for button-styled links |
+| `src/hooks/useStoredValue.ts` | A value remembered in local or session storage (music service, ready to begin) |
 | `src/hooks/useTyper.ts` | Types a beat out at typer pace; can finish instantly |
 | `src/components/scene/SceneStage.tsx` | Scene engine: transitions (dissolve, dip to black), first-beat cue, finish-on-tap, preloading, one blended scrim |
 | `src/components/scene/ScenePhoto.tsx` | Full-bleed photo, focal-point crop, time or scroll drift |

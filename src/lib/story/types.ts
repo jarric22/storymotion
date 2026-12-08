@@ -65,7 +65,8 @@ export type Scoring =
       artist: string;
       spotifyUrl?: string;
       appleMusicUrl?: string;
-      artworkUrl?: string;
+      /** Cover art in the `media` bucket (copied in, never hotlinked). */
+      artworkPath?: string;
     };
 
 /** A point in an image, 0–1 from the left and from the top. */
