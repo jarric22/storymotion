@@ -146,12 +146,10 @@ const scenes: SceneSpec[] = [
   },
   {
     file: "09.jpg",
-    // Wide photo: on a phone, pan across it as the reader scrolls.
-    settings: { scroll: { phonePan: "left-to-right" } },
     width: 2400,
     height: 1875,
     alt: "A big group of friends and kids gathered under lanterns at Flora Farms.",
-    focal: { x: 0.5, y: 0.5 },
+    focal: { x: 0.5, y: 0.45 },
     beats: [
       {
         text: "And finally there’s Flora Farms. On our first visit in 2016, we drank craft cocktails while walking the property at sunset, we ate farm picked vegetables under string lights while listening to the live band; it was perfect. We ate there at least once a year for the next 3 years, until 2019 when at the end of another perfect dinner, on Ashley’s birthday, I asked her to marry me.",
@@ -199,12 +197,10 @@ const scenes: SceneSpec[] = [
   },
   {
     file: "12.jpg",
-    // Wide photo: on a phone, pan across it as the reader scrolls.
-    settings: { scroll: { phonePan: "left-to-right" } },
     width: 2400,
     height: 1599,
     alt: "Casey walks up the rocky shore holding the corvina he just caught.",
-    focal: { x: 0.55, y: 0.5 },
+    focal: { x: 0.46, y: 0.4 },
     caption: "Ocean to table in under an hour.",
     beats: [
       {

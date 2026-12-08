@@ -121,12 +121,6 @@ export interface SceneSettings {
   scroll?: {
     /** Phone: image full screen (default), or the top half fading into the text. */
     phoneImage?: "full" | "half";
-    /**
-     * Phone: for wide photos, pan across the full-height photo as the reader
-     * scrolls through the scene (instead of the zoom drift), so the whole
-     * photo is seen. Off by default: the focal point sets a still crop.
-     */
-    phonePan?: "left-to-right" | "right-to-left";
   };
 }
 

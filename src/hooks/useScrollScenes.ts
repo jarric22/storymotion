@@ -43,8 +43,6 @@ export interface ScrollSceneEls {
   photos: Map<number, HTMLElement>;
   /** Each mounted scene's zooming photo wrapper, by scene index. */
   drifts: Map<number, HTMLElement>;
-  /** Phone pans: the full-height photo that slides sideways, by scene index. */
-  pans: Map<number, { el: HTMLElement; reverse: boolean; focalX: number }>;
   /** Every beat element, with the band it belongs to. */
   beats: Map<HTMLElement, () => ReadableBand>;
   /** The end section, which darkens the last photo as it arrives. */
@@ -75,8 +73,7 @@ interface Options {
  *   the way back up;
  * - each photo's position: during a dissolve the outgoing photo eases up
  *   and the incoming one rises into place (`MOTION.scrollParallax`);
- * - each photo's zoom, 1.00 → `MOTION.scrollDriftScale` across its scene,
- *   or for phone pan scenes its sideways pan across the full-height photo;
+ * - each photo's zoom, 1.00 → `MOTION.scrollDriftScale` across its scene;
  * - each beat's opacity: whole inside its readable band, fading at the edges.
  *
  * Only opacity and transform change.
@@ -121,20 +118,6 @@ export function useScrollScenes(
                 clamp01((vh - firstLineTop(section)) / zone);
         blends[i] = blend;
         if (blend > 0) top = Math.max(top, i);
-        // Pan: across the photo from when it starts to appear (its first
-        // line at the bottom) to when the next scene's does (this section's
-        // end half a screen up).
-        const pan = els.pans.get(i);
-        if (pan) {
-          const range = Math.max(0, pan.el.offsetWidth - window.innerWidth);
-          const first = firstLineTop(section);
-          const travel = 0.5 * vh + (rect.bottom - first);
-          const p = opts.current.reducedMotion
-            ? pan.focalX
-            : clamp01((vh - first) / travel);
-          const x = -range * (pan.reverse ? 1 - p : p);
-          pan.el.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
-        }
         const drift = els.drifts.get(i);
         if (drift) {
           const progress = clamp01((vh - rect.top) / (rect.height + vh));

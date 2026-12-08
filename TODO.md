@@ -31,6 +31,7 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 
 ## Backlog
 
+- [ ] Paired photos (after the database step, with the editor): a scene can hold 2 photos, split along the screen's long side — side by side on desktop (best for 2 portraits), stacked on phones (best for 2 landscapes). Each keeps its own focal point and drifts on its own; the pair dissolves as one; thin dark seam; text and scrim unchanged. Data: a scene's `mediaId` becomes 1–2 photos. Editor: "Add a second photo" + swap; import can suggest a pair for back-to-back photos
 - [ ] Short muted video scenes in both readers, the editor and import (decided: after the MVP)
 - [ ] Phone check of the Scroll reader on a real device (with step 10's phone tests)
 

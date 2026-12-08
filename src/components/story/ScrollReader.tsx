@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from "react";
-import Image from "next/image";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { Scrim } from "@/components/scene/Scrim";
 import { SoundtrackCard } from "./SoundtrackCard";
@@ -25,17 +24,12 @@ import {
 import { useSoundtrack } from "@/hooks/useSoundtrack";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
-import { getMedia, mediaUrl } from "@/lib/story/media";
+import { getMedia } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
 import { preloadPhoto } from "@/lib/story/preload";
 import { sceneScrim } from "@/lib/story/scrim";
 import { scrollColumnClasses, textBlockClasses } from "@/lib/story/text-layout";
-import {
-  sceneTextPosition,
-  type Media,
-  type Scene,
-  type Story,
-} from "@/lib/story/types";
+import { sceneTextPosition, type Scene, type Story } from "@/lib/story/types";
 
 type Phase = "cover" | "soundtrack" | "reading";
 
@@ -68,7 +62,6 @@ export function ScrollReader({ story }: { story: Story }) {
     sections: new Map(),
     photos: new Map(),
     drifts: new Map(),
-    pans: new Map(),
     beats: new Map(),
     end: null,
     endShade: null,
@@ -179,7 +172,6 @@ export function ScrollReader({ story }: { story: Story }) {
           if (i < first || i > last) return null;
           const media = getMedia(story, scene.mediaId);
           const half = isHalf(scene);
-          const pan = scene.settings.scroll?.phonePan;
           return (
             <div
               key={scene.id}
@@ -193,36 +185,19 @@ export function ScrollReader({ story }: { story: Story }) {
               className={`absolute overflow-hidden ${half ? "inset-x-0 top-0 h-[55svh] md:-inset-y-[15svh] md:h-auto" : "inset-x-0 -inset-y-[15svh]"}`}
               style={{ opacity: i === 0 ? 1 : 0 }}
             >
-              {pan && !isDesktop ? (
-                <PanPhoto
-                  media={media}
-                  panRef={(el) => {
-                    if (!el) return;
-                    els.current.pans.set(i, {
-                      el,
-                      reverse: pan === "right-to-left",
-                      focalX: media.focal.x,
-                    });
-                    return () => {
-                      els.current.pans.delete(i);
-                    };
-                  }}
-                />
-              ) : (
-                <div
-                  ref={(el) => {
-                    if (!el) return;
-                    els.current.drifts.set(i, el);
-                    return () => {
-                      els.current.drifts.delete(i);
-                    };
-                  }}
-                  className="absolute inset-0"
-                  style={{ transformOrigin: focalPosition(media.focal) }}
-                >
-                  <ScenePhoto media={media} drift={{ kind: "none" }} />
-                </div>
-              )}
+              <div
+                ref={(el) => {
+                  if (!el) return;
+                  els.current.drifts.set(i, el);
+                  return () => {
+                    els.current.drifts.delete(i);
+                  };
+                }}
+                className="absolute inset-0"
+                style={{ transformOrigin: focalPosition(media.focal) }}
+              >
+                <ScenePhoto media={media} drift={{ kind: "none" }} />
+              </div>
               {half && (
                 // Half screen: the photo band fades into the page below.
                 <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-bg-sunken md:hidden" />
@@ -364,37 +339,3 @@ export function ScrollReader({ story }: { story: Story }) {
  * lower half.
  */
 const TOP_PHOTO_SCRIM = { base: 0, text: 0.55 };
-
-/**
- * Phone pan for wide photos: the photo at full screen height (wider than the
- * screen), which the scroll engine slides sideways across the scene so the
- * whole photo is seen. Desktop shows these full-bleed as usual.
- */
-function PanPhoto({
-  media,
-  panRef,
-}: {
-  media: Media;
-  panRef: (el: HTMLDivElement | null) => (() => void) | undefined;
-}) {
-  const aspect = media.width / media.height;
-  return (
-    <div
-      ref={panRef}
-      className="absolute inset-y-0 left-0"
-      style={{ aspectRatio: `${media.width} / ${media.height}` }}
-    >
-      <Image
-        src={mediaUrl(media.storagePath)}
-        alt={media.alt}
-        fill
-        // The layer is 130svh tall (parallax room), so the photo is that
-        // tall and as wide as its shape makes it.
-        sizes={`${Math.ceil(130 * aspect)}vh`}
-        quality={75}
-        loading="eager"
-        className="object-cover"
-      />
-    </div>
-  );
-}

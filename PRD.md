@@ -130,7 +130,7 @@ One editor serves both StoryModes. The writer edits a storyboard, and the StoryM
 | --- | --- | --- |
 | Scene | Image holds while its beats advance | Image pins while its beats scroll past |
 | Beat | One slide of text, at the story's pace | One block of scrolling text |
-| Scene settings | Pace override; hold on a beat; text position override | Phone: full screen, half with a fade, or a pan across wide photos. Text position override |
+| Scene settings | Pace override; hold on a beat; text position override | Phone: full screen or half with a fade. Text position override |
 | Story settings (both modes) | Text position: phone bottom, center or top; desktop column left, center or right. Text alignment: left, center or right | Same |
 
 **Storyboard requirements**
@@ -185,7 +185,7 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 - Beats fade in as they enter the readable band and fade out as they leave it, so text only appears where the scrim is strongest.
 - Native scroll speed and momentum are never hijacked.
 - **Phone, half screen:** the image fills the top half and fades into the page background where the text sits. At a scene change, only the image band dissolves; the text column keeps scrolling.
-- **Phone, pan:** wide photos that a portrait crop would cut too much fill the screen at full height and pan sideways across the scene as the reader scrolls, so the whole photo is seen. The writer turns it on per scene (left to right or right to left); otherwise the focal point sets a still crop. (A "fit" treatment, the photo at the top over a reflection, was tried and dropped as not cinematic.)
+- **Wide photos on phones:** full screen with the writer's focal-point crop, like every scene. (A "fit" treatment and a scroll-linked pan were tried and dropped. Paired photos are the planned answer for photos that need more room.)
 - **Desktop columns:** the image is full-bleed behind the text, and the scrim's gradient sits on the column's side: left, right or center.
 
 ### Text over images
