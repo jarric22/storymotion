@@ -21,12 +21,13 @@ export const DESKTOP_BAND: ReadableBand = { top: 0.12, bottom: 0.9 };
 /**
  * Gap timing (fit scenes), as where the section's top edge is in the
  * viewport. The previous scene's last paragraph ends at that edge, and the
- * section's own text starts 90svh below it (its gap). So the dissolve runs
- * once the old paragraph has left the band (edge above ~0.33) and finishes
- * before the new text reaches the band's bottom (edge above ~0.04).
+ * section's own text starts 60svh below it (its gap). The dissolve starts
+ * once the old paragraph has left the band (edge above ~0.33) and ends with
+ * the new text already halfway up the screen (edge at -0.1, text at 0.5),
+ * rising below the photo as it appears at the top.
  */
 const GAP_START = 0.33;
-const GAP_END = 0.05;
+const GAP_END = -0.1;
 
 /** How far (fraction of viewport height) a beat takes to fade at a band edge. */
 const EDGE = 0.1;

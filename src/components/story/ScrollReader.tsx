@@ -264,7 +264,7 @@ export function ScrollReader({ story }: { story: Story }) {
                 i === 0
                   ? "pt-[20svh]"
                   : gapBefore(i)
-                    ? "pt-[90svh]"
+                    ? "pt-[60svh]"
                     : "pt-[50svh]"
               }
             >
@@ -348,7 +348,7 @@ const FIT_WIDTH = 0.8;
 const FIT_SCRIM = { base: 0.15, text: 0.55 };
 
 /** The share of a fit photo, from the bottom, softened into its reflection. */
-const FIT_FADE = 0.08;
+const FIT_FADE = 0.2;
 
 /** Text on a fit scene starts just below its photo, whatever its shape. */
 function fitBand(media: Media) {
@@ -394,22 +394,22 @@ function FitPhoto({ media }: { media: Media }) {
           fill
           sizes="64px"
           quality={75}
-          className="scale-125 object-cover blur-2xl brightness-[0.6] saturate-[1.2]"
+          className="scale-125 object-cover blur-2xl brightness-[0.4] saturate-[1.2]"
         />
         {/* The reflection: the photo mirrored below itself like still water,
             softly blurred and darkened, strongest at the waterline and
             fading as it goes down. The mask is drawn before the flip, so
             it's strongest at the element's bottom. */}
         <div
-          className="absolute blur-xs brightness-[0.7]"
+          className="absolute blur-sm brightness-[0.45]"
           style={{
             ...frame,
             top: `calc(15svh + ${photoHeightVw.toFixed(2)}vw)`,
             transform: "scaleY(-1)",
             maskImage:
-              "linear-gradient(to top, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.35) 45%, transparent 85%)",
+              "linear-gradient(to top, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.25) 40%, transparent 80%)",
             WebkitMaskImage:
-              "linear-gradient(to top, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.35) 45%, transparent 85%)",
+              "linear-gradient(to top, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.25) 40%, transparent 80%)",
           }}
         >
           <ScenePhoto media={media} drift={{ kind: "none" }} />
