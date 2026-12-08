@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { ScrollReader } from "@/components/story/ScrollReader";
 import { SlideReader } from "@/components/story/SlideReader";
 import { getSeedStory } from "@/lib/story/seed";
 
@@ -29,7 +30,10 @@ export async function generateMetadata({
 export default async function ReadPage({ params }: PageProps<"/read/[slug]">) {
   if (isProduction) notFound();
   const story = getSeedStory((await params).slug);
-  // Scroll stories get their reader in build step 6.
-  if (!story || story.mode !== "slide") notFound();
-  return <SlideReader story={story} />;
+  if (!story) notFound();
+  return story.mode === "scroll" ? (
+    <ScrollReader story={story} />
+  ) : (
+    <SlideReader story={story} />
+  );
 }

@@ -104,6 +104,19 @@
   font-weight: 400;
 }
 
+@utility type-display-section {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 400;
+}
+@utility type-display-section-wide {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 400;
+}
+
 @utility type-beat {
   font-family: var(--font-beat);
   font-size: 23px;

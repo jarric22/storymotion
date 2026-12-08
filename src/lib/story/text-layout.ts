@@ -58,3 +58,14 @@ export function textBlockClasses(
 ): string {
   return ["w-full", DESKTOP_BLOCK[position.desktop], ALIGN[align]].join(" ");
 }
+
+/**
+ * Scroll: the column the text flows in. Full width with a gutter on a
+ * phone; on desktop the story's left, centre or right column.
+ */
+export function scrollColumnClasses(position: TextPosition): string {
+  return [
+    "flex justify-center px-4 md:px-16",
+    DESKTOP_FRAME[position.desktop],
+  ].join(" ");
+}

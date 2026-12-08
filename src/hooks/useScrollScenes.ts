@@ -1,0 +1,151 @@
+"use client";
+
+import { useCallback, useEffect, useRef, type RefObject } from "react";
+import { MOTION } from "@/lib/story/motion";
+
+/** Where text may show, as fractions of the viewport height from the top. */
+export interface ReadableBand {
+  top: number;
+  bottom: number;
+}
+
+/** Phone, full-screen photo: the lower part, where the bottom scrim is darkest. */
+export const PHONE_BAND: ReadableBand = { top: 0.3, bottom: 0.94 };
+/** Phone, half-screen photo: below the photo band, on plain background. */
+export const HALF_BAND: ReadableBand = { top: 0.52, bottom: 0.94 };
+/** Desktop: the side column, darkened its full height. */
+export const DESKTOP_BAND: ReadableBand = { top: 0.12, bottom: 0.9 };
+
+/** How far (fraction of viewport height) a beat takes to fade at a band edge. */
+const EDGE = 0.1;
+
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+export interface ScrollSceneEls {
+  /** Each scene's text section, by scene index. */
+  sections: Map<number, HTMLElement>;
+  /** Each mounted scene's photo layer, by scene index. */
+  photos: Map<number, HTMLElement>;
+  /** Each mounted scene's zooming photo wrapper, by scene index. */
+  drifts: Map<number, HTMLElement>;
+  /** Every beat element, with the band it belongs to. */
+  beats: Map<HTMLElement, () => ReadableBand>;
+  /** The end section, which darkens the last photo as it arrives. */
+  end: HTMLElement | null;
+  endShade: HTMLElement | null;
+}
+
+interface Options {
+  enabled: boolean;
+  reducedMotion: boolean;
+  /** Called when the scene on top changes (for preloading and the scrim). */
+  onScene: (index: number) => void;
+}
+
+/**
+ * The scroll-linked scene engine for Scroll (PRD → Scroll: scroll-linked
+ * scenes). Native scrolling only. Once per animation frame it sets, straight
+ * on the elements (no React renders):
+ *
+ * - each photo's opacity: scene i dissolves in as its text section rises
+ *   across `MOTION.scrollTransitionZone` of the viewport, and reverses on
+ *   the way back up;
+ * - each photo's zoom, 1.00 → `MOTION.scrollDriftScale` across its scene;
+ * - each beat's opacity: whole inside its readable band, fading at the edges.
+ *
+ * Only opacity and transform change.
+ */
+export function useScrollScenes(
+  elsRef: RefObject<ScrollSceneEls>,
+  options: Options
+) {
+  const opts = useRef(options);
+  /** The current frame's update, so newly mounted layers can be set at once. */
+  const updateRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    opts.current = options;
+  });
+
+  useEffect(() => {
+    if (!options.enabled) return;
+    let frame = 0;
+    let lastScene = -1;
+
+    const update = () => {
+      frame = 0;
+      const els = elsRef.current;
+      const vh = window.innerHeight;
+      const zone = MOTION.scrollTransitionZone * vh;
+
+      // Photos: how far each scene's section has risen into view.
+      let top = 0;
+      const blends: number[] = [];
+      for (const [i, section] of els.sections) {
+        const rect = section.getBoundingClientRect();
+        const blend = i === 0 ? 1 : clamp01((vh - rect.top) / zone);
+        blends[i] = blend;
+        if (blend > 0) top = Math.max(top, i);
+        const drift = els.drifts.get(i);
+        if (drift) {
+          const progress = clamp01((vh - rect.top) / (rect.height + vh));
+          const scale = opts.current.reducedMotion
+            ? 1
+            : 1 + (MOTION.scrollDriftScale - 1) * progress;
+          drift.style.transform = `scale(${scale})`;
+        }
+      }
+      // A layer fully covered by an opaque one above it needn't paint.
+      let covered = false;
+      for (let i = blends.length - 1; i >= 0; i--) {
+        const photo = els.photos.get(i);
+        if (!photo) continue;
+        const blend = blends[i] ?? 0;
+        photo.style.opacity = String(blend);
+        photo.style.visibility = covered || blend === 0 ? "hidden" : "visible";
+        if (blend >= 1) covered = true;
+      }
+
+      // Beats: whole inside their band, fading over EDGE at either side.
+      for (const [beat, band] of els.beats) {
+        const rect = beat.getBoundingClientRect();
+        const { top: bandTop, bottom: bandBottom } = band();
+        const enter = clamp01((bandBottom * vh - rect.top) / (EDGE * vh));
+        const leave = clamp01((rect.bottom - bandTop * vh) / (EDGE * vh));
+        beat.style.opacity = String(Math.min(enter, leave));
+      }
+
+      // The end: darken the last photo as the closing card rises.
+      if (els.end && els.endShade) {
+        const rect = els.end.getBoundingClientRect();
+        els.endShade.style.opacity = String(
+          0.6 * clamp01((vh - rect.top) / zone)
+        );
+      }
+
+      if (top !== lastScene) {
+        lastScene = top;
+        opts.current.onScene(top);
+      }
+    };
+
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    updateRef.current = update;
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      updateRef.current = null;
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [elsRef, options.enabled]);
+
+  /**
+   * Apply the current scroll position right away, e.g. after new scene
+   * layers mount, so they never sit at their initial opacity for a frame.
+   */
+  return useCallback(() => updateRef.current?.(), []);
+}
