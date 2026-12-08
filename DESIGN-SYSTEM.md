@@ -40,7 +40,7 @@ The product is dark only for now. Every colour is a token, so a light theme can 
 
 | Role | Family | Styles |
 | --- | --- | --- |
-| Logo and titles | Gloock | `display-hero`, `display-title`, `display-cover`, `display-cover-wide` |
+| Logo and titles | Gloock | `display-hero`, `display-title`, `display-cover`, `display-cover-wide`, `display-section`, `display-section-wide` |
 | Beats | IBM Plex Sans by default, or the author's pick | `beat`, `beat-wide` |
 | The tool | Space Grotesk | `ui-heading`, `ui-body`, `ui-button`, `ui-small` |
 | The script | IBM Plex Sans | `script-beat` |
@@ -171,6 +171,8 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | `display-title` | display | 24px | 1.15 | 400 |  | Story titles in the editor, library and reader, and the Storymotion wordmark (motion in italic). |
 | `display-cover` | display | 44px | 1.05 | 400 |  | Story title on the reader cover and end card, phone. |
 | `display-cover-wide` | display | 64px | 1.02 | 400 |  | Story title on the reader cover and end card, desktop. |
+| `display-section` | display | 30px | 1.15 | 400 |  | Section headings inside a Scroll story, phone. |
+| `display-section-wide` | display | 40px | 1.1 | 400 |  | Section headings inside a Scroll story, desktop. |
 | `beat` | beat | 23px | 1.35 | 400 |  | Beat text over a photo on phone, in the default beat font. Authors can swap the family for one of the six alternates. |
 | `beat-wide` | beat | 28px | 1.35 | 400 |  | Beat text over a photo on desktop. |
 | `option-newsreader` | beat-newsreader | 24px | 1.35 | 400 |  | Book serif. Traditional essays in Scroll. |
@@ -244,6 +246,16 @@ Tailwind's default palette (`neutral-*`, `red-*` …) is still available but is 
 ## Shared Component Catalog
 
 Reuse these before creating new components. Full guidelines also live in [`design-system/components/`](design-system/components/).
+
+### Story reader (Scroll)
+
+Built: `src/components/story/ScrollReader.tsx` with `useScrollScenes()` (`src/hooks/useScrollScenes.ts`). Native scrolling only, never hijacked.
+
+- **Photos** stay pinned behind the text (`position: fixed`). Scene *i* dissolves in as its text section rises across `MOTION.scrollTransitionZone` (60%) of the viewport, and reverses on the way up. Drift follows scroll progress (1.00 → `scrollDriftScale` 1.05; none with reduced motion). One scene behind and two ahead are mounted; the next ones preload.
+- **Half screen** (`scene.settings.scroll.phoneImage: "half"`, phone only): the photo fills the top ~55% and fades into `bg-sunken`; text reads on plain background below. Desktop is always full-bleed.
+- **Text** flows in `scrollColumnClasses()` (full width on phone, the story's column on desktop) with `textBlockClasses()`. Paragraphs use the story's beat font (`beat` / `beat-wide`); section headings (`beat.settings.style: "heading"`) use `display-section` / `display-section-wide`; photo captions use `label` `ink-soft`. Each fades within its readable band (phone full: 30–94% of the viewport; half: 52–94%; desktop: 12–90%).
+- **Opening and end:** the same `StoryCover` and `SoundtrackCard` as Slide; `StoryEndContent` closes the essay with "Back to top" while the last photo darkens.
+- The engine writes opacity and transform straight to elements once per frame; React only re-renders when the top scene changes.
 
 ### Story reader (Slide)
 

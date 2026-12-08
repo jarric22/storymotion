@@ -218,7 +218,7 @@ These are starting values to tune by eye on real photos, then lock in the design
 
 - Only opacity and transforms animate, at 60 fps on a mid-range phone.
 - Images are served at the size of the screen they're shown on.
-- Video scenes play muted and inline, and dissolve the same way as photos.
+- Video scenes (after the MVP) play muted and inline, and dissolve the same way as photos.
 - With the system's reduced-motion setting on, drift and parallax stop and dissolves shorten. Text and scrims stay the same.
 
 ## Visual design
@@ -327,7 +327,7 @@ Build the product first and launch once, at the end: the readers, then the datab
 3. ✅ Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
 4. ✅ Slide reader: typer and fade, cover with "tap to begin", Instagram-Stories taps, progress bars, end card, phone and desktop
 5. ✅ Song scoring: soundtrack page between the cover and the story, link resolution, Skip soundtrack. Tested on desktop; real-phone checks happen in step 10
-6. Scroll reader: scroll-linked transitions, image positions, desktop columns. Needs a second essay to build on (see "MVP is done when")
+6. ✅ Scroll reader: scroll-linked dissolves that reverse on the way up, pinned full- or half-screen photos, scroll-linked drift, beats that fade within a readable band, section headings and captions, desktop columns. Built on "Someday, Somewhere in Baja"
 7. Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later. Reconcile with the existing `essays` table. Move Baseball Love Letter from the seed file into the database, so story text no longer lives in the public repo
 8. Editor, in three parts:
    - 8a. Phone script view and story settings: reorder, split and merge beats, move scene breaks, swap photos, focal point, beat font picker, autosave
@@ -341,7 +341,7 @@ Build the product first and launch once, at the end: the readers, then the datab
    - Custom domain, and custom SMTP for sign-in emails
    - Then the pilot (see Validation): invite the first outside writers
 
-**Decide before the reader steps:** whether short video scenes are in the MVP (Scope lists camera-roll video; the scene engine handles photos only so far).
+**Video:** decided: photos only for the MVP. Short muted video scenes come after launch.
 
 **MVP is done when**
 
@@ -367,7 +367,7 @@ Build the product first and launch once, at the end: the readers, then the datab
 **Open questions**
 
 - [ ] Confirm phone-first web for the MVP, with native later
-- [ ] What do Slide and Scroll look like on desktop? (Slide answered: full-bleed, text in the story's column, click either side or use the arrow keys; no on-screen arrows. Scroll still open.)
+- [x] What do Slide and Scroll look like on desktop? Slide: full-bleed, text in the story's column, click either side or use the arrow keys. Scroll: full-bleed pinned photos, the essay scrolling in the story's left, centre or right column, with the darkening on that side.
 - [x] How does a reader move through a Slide? Tap, Instagram-Stories style: right side forward (finishing typing first), left side back. No auto-advance or swipe for the MVP.
 - [ ] How many photos are "enough" for the fit check?
 - [ ] How should import handle paywalled posts, galleries and embedded video?
