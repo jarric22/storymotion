@@ -4,7 +4,8 @@ import type { Beat, Media, Scene, SceneSettings, Story } from "../types";
  * Someday, Somewhere in Baja, by Jarric Ramos: a Scroll story, generated
  * from the docx ("someday-somewhere-in-baja.docx"). The essay's text is
  * verbatim; each photo is paired with the passage it illustrates, and photo
- * captions from the essay are kept as captions. Section titles are heading
+ * captions from the essay are kept on the photos (the reader doesn't show
+ * them). Section titles are heading
  * beats. The "Spotify:" line became the soundtrack.
  *
  * Photos are full-resolution originals (resized to 2400px) in the

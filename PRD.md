@@ -328,7 +328,7 @@ Build the product first and launch once, at the end: the readers, then the datab
 3. ✅ Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
 4. ✅ Slide reader: typer and fade, cover with "tap to begin", Instagram-Stories taps, progress bars, end card, phone and desktop
 5. ✅ Song scoring: soundtrack page between the cover and the story, link resolution, Skip soundtrack. Tested on desktop; real-phone checks happen in step 10
-6. ✅ Scroll reader: scroll-linked dissolves that reverse on the way up, pinned full- or half-screen photos, scroll-linked drift, beats that fade within a readable band, section headings and captions, desktop columns. Built on "Someday, Somewhere in Baja"
+6. ✅ Scroll reader: scroll-linked dissolves that reverse on the way up, pinned full- or half-screen photos, scroll-linked drift, beats that fade within a readable band, section headings, desktop columns. Photo captions are stored with each photo but not shown in the reader. Built on "Someday, Somewhere in Baja"
 7. Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later. Reconcile with the existing `essays` table. Move Baseball Love Letter from the seed file into the database, so story text no longer lives in the public repo
 8. Editor, in three parts:
    - 8a. Phone script view and story settings: reorder, split and merge beats, move scene breaks, swap photos, focal point, beat font picker, autosave
