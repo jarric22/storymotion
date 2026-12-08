@@ -42,7 +42,7 @@ interface SoundtrackCardProps {
  * The soundtrack page between the cover and the story, for song-scored
  * stories (PRD → The soundtrack card). "Put it on" opens the song in the
  * reader's own Spotify or Apple Music; Storymotion never plays it. Once
- * they've put it on, the page offers Begin. Or they read in silence.
+ * they've put it on, the page offers Begin. Or they skip the soundtrack.
  */
 export function SoundtrackCard({
   song,
@@ -142,7 +142,7 @@ export function SoundtrackCard({
               tabIndex={visible ? 0 : -1}
               onClick={onBegin}
             >
-              Read in silence
+              Skip soundtrack
             </button>
           </>
         )}

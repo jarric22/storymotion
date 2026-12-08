@@ -89,7 +89,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/components/story/SlideReader.tsx` | The Slide reader: cover, beats, tap zones, keys, progress, end card |
 | `src/components/story/BeatOverlay.tsx` | A beat over its photo: position, font, typer or fade |
 | `src/components/story/StoryCover.tsx` · `StoryProgress.tsx` · `StoryEnd.tsx` | Cover page, per-scene progress bars, closing card |
-| `src/components/story/SoundtrackCard.tsx` | Soundtrack page between cover and story (Put it on, Read in silence, Begin) and the end-card credit |
+| `src/components/story/SoundtrackCard.tsx` | Soundtrack page between cover and story (Put it on, Skip soundtrack, Begin) and the end-card credit |
 | `src/components/ui/Button.tsx` | Primary / secondary button; `buttonClasses()` for button-styled links |
 | `src/hooks/useStoredValue.ts` | A value remembered in local or session storage (music service, ready to begin) |
 | `src/hooks/useTyper.ts` | Types a beat out at typer pace; can finish instantly |
