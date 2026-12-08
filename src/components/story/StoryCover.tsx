@@ -3,8 +3,7 @@ import { Scrim } from "@/components/scene/Scrim";
 import { DEFAULT_SCRIM } from "@/lib/story/scrim";
 import { MOTION } from "@/lib/story/motion";
 import { textBlockClasses, textFrameClasses } from "@/lib/story/text-layout";
-import type { ReactNode } from "react";
-import type { Media, Story, TextAlign } from "@/lib/story/types";
+import type { Media, Story } from "@/lib/story/types";
 
 interface StoryCoverProps {
   story: Story;
@@ -16,30 +15,17 @@ interface StoryCoverProps {
    */
   coverMedia?: Media;
   reducedMotion: boolean;
-  /**
-   * The soundtrack card, for song-scored stories. It replaces "Tap to begin":
-   * the reader begins from its buttons, not by tapping anywhere.
-   */
-  soundtrack?: ReactNode;
 }
-
-const ITEMS: Record<TextAlign, string> = {
-  left: "items-start",
-  center: "items-center",
-  right: "items-end",
-};
 
 /**
  * The opening page of a story: cover photo, title, author and an invitation
- * to begin. A silent story begins on a tap anywhere (the reader's tap zones
- * sit above this); a song-scored story begins from its soundtrack card.
+ * to begin. Tapping anywhere begins (the reader's tap zones sit above this).
  */
 export function StoryCover({
   story,
   visible,
   coverMedia,
   reducedMotion,
-  soundtrack,
 }: StoryCoverProps) {
   const position = story.settings.textPosition;
   const fadeMs = coverMedia ? MOTION.dissolveMs : MOTION.beatOutMs;
@@ -76,21 +62,12 @@ export function StoryCover({
             {story.title}
           </h1>
           <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
-          {soundtrack ? (
-            // Above the tap zones, and only clickable while the cover shows.
-            <div
-              className={`relative z-10 flex flex-col ${ITEMS[story.settings.textAlign]} ${visible ? "pointer-events-auto" : ""}`}
-            >
-              {soundtrack}
-            </div>
-          ) : (
-            <p className="mt-8 type-label text-ink-soft">
-              <span className="pointer-fine:hidden">Tap to begin</span>
-              <span className="hidden pointer-fine:inline">
-                Click or press space to begin
-              </span>
-            </p>
-          )}
+          <p className="mt-8 type-label text-ink-soft">
+            <span className="pointer-fine:hidden">Tap to begin</span>
+            <span className="hidden pointer-fine:inline">
+              Click or press space to begin
+            </span>
+          </p>
         </div>
       </div>
     </div>

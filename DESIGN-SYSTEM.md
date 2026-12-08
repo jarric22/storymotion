@@ -253,7 +253,7 @@ Built: `src/components/story/`. Compose these for any Slide view (the reader, an
 - **`StoryCover`** — cover photo (or the first scene's, continuing seamlessly), title in `display-cover` / `display-cover-wide`, byline in `ui-body` `ink-soft`, "Tap to begin" in `label`.
 - **`StoryProgress`** — one 2px bar per scene, `ink` fill on `ink`/30 track, `space-1` gaps; the current bar fills a step per beat (transform only).
 - **`StoryEnd`** — "The end" label, title, byline, the soundtrack credit for song-scored stories, and a primary `Button` ("Read again") over the darkened last photo. Sharing joins it in the pilot release.
-- **`SoundtrackCard`** — on a song-scored cover: 56px art (`rounded-sm`), `SOUNDTRACK` label, title (`ui-body` `ink`), artist (`ui-small` `ink-soft`), "Put it on" with Spotify / Apple Music buttons (last-used first and filled), then "Read in silence" and "Open in YouTube" as quiet links. Once the reader has put the song on, it shows a page-size Begin and "Open … again". `SoundtrackCredit` is its one-line form for the end card.
+- **`SoundtrackCard`** — the soundtrack page between cover and story (song-scored only), over the cover photo with an extra 50% `scrim`: 160px art (`rounded-sm`, `shadow-float`), `SOUNDTRACK` label, title (`ui-heading` `ink`), artist (`ui-body` `ink-soft`), "Put it on, then come back to begin.", Spotify and Apple Music as equal secondary `page` buttons (never one favoured), then "Read in silence" as a quiet link. Once the song is on: a full-width primary Begin and "Open … again". `SoundtrackCredit` is its one-line form for the end card.
 - Typing: `useTyper()` (`src/hooks/useTyper.ts`) with `typerSchedule()` (`src/lib/story/typer.ts`) from `MOTION.typer`.
 
 ### Scene engine

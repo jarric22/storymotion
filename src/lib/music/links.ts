@@ -57,11 +57,6 @@ export function parseMusicLink(input: string): MusicLink | null {
 const query = (title: string, artist: string) =>
   encodeURIComponent(`${title} ${artist}`.trim());
 
-/** The "Open in YouTube" fallback: a search, which leaves Storymotion. */
-export function youtubeSearchUrl(title: string, artist: string): string {
-  return `https://www.youtube.com/results?search_query=${query(title, artist)}`;
-}
-
 /** Fallback when only an Apple Music link is known. */
 export function spotifySearchUrl(title: string, artist: string): string {
   return `https://open.spotify.com/search/${query(title, artist)}`;

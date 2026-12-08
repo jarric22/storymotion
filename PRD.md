@@ -67,15 +67,15 @@ Every essay is either mood-scored, song-scored or silent. The difference is who 
 ### The soundtrack card (song-scored)
 
 - The author pastes a Spotify or Apple Music link. Storymotion fills in the title, artist and cover art and finds the matching link on the other service, using public, keyless sources: the Spotify track page's link-preview metadata and Apple's iTunes Search and Lookup API. (Odesli, the link-matching service first planned, shut down its public API.) From an Apple link the Spotify side is a search link, since there's no keyless exact match. Cover art is copied into the `media` bucket.
-- On the reader's cover, the soundtrack card sits under the title: art, song, artist, "Put it on" with Spotify and Apple Music buttons (the reader's last choice first, remembered on their device), "Read in silence" and "Open in YouTube". After "Put it on" the cover shows Begin, which survives a reload on the way back. A song-scored cover doesn't begin on a stray tap.
+- The order is cover → soundtrack page → story. Tapping the cover of a song-scored story opens the soundtrack page over the same photo: art, song, artist, "Put it on" with Spotify and Apple Music buttons styled the same (Spotify first unless the reader last used Apple Music; the choice is remembered on their device), and "Read in silence". After "Put it on" the page shows Begin. Stray taps don't skip the page; ← returns to the cover. Silent stories go straight from cover to story.
 - Before the first beat, the reader sees the card: song title, artist, cover art, "Put it on", and "Begin".
 - "Put it on" opens the track in the reader's music app through a plain link. No Spotify or Apple developer SDK is used.
 - The reader presses play and returns using the iOS "◀" back link or Android back. Storymotion shows the full-screen "Begin" moment.
 - Song-scored pieces make no sound of their own. Video plays muted and inline, because any page audio would stop the reader's song.
-- Fallbacks: "Open in YouTube" as a link that leaves Storymotion, or "Read in silence".
+- Fallback: "Read in silence". (No YouTube link: cut for the MVP.)
 - Storymotion never reads what is playing to time content. In a future native app, the system's "other audio is playing" signal may be used only to nudge a reader who skipped the card.
 
-**Handoff:** soundtrack card → "Put it on" opens Spotify or Apple Music → reader presses play → back to Storymotion → "Begin". Fallback: "Read in silence" (or "Open in YouTube") goes straight to "Begin".
+**Handoff:** cover → soundtrack page → "Put it on" opens Spotify or Apple Music → reader presses play → back to Storymotion → "Begin". Fallback: "Read in silence" goes straight to the story.
 
 Every path ends at the same "Begin" moment, with or without the reader's song playing underneath.
 
@@ -326,7 +326,7 @@ Build from the inside out: the reader first, then the soundtrack, then a pilot w
 2. Design tokens and fonts from the design system in the Tailwind theme
 3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
 4. Slide reader: typer and fade, "tap to begin", phone and desktop. Answer the open questions first (tap, swipe or auto-advance; what Slide looks like on desktop). Refine it on Baseball Love Letter until it feels right
-5. Song scoring: soundtrack card on the cover, link resolution, fallbacks. Tested in iPhone Safari; the in-app browser test moved to step 6
+5. Song scoring: soundtrack page between the cover and the story, link resolution, fallbacks. Tested in iPhone Safari; the in-app browser test moved to step 6
 6. Pilot release, so the pilot (see Validation) runs while the editor is built:
    - First, test the "Put it on" → music app → back → "Begin" handoff on real iPhones in the Gmail, Substack and Instagram in-app browsers (public pilot links make this possible). If it fails, adjust Pillar 2 (for example an "open in Safari" hint) before inviting writers
    - Hand-built stories stored as data files in the `media` bucket (dev and prod), not in the public repo, with a small loader. Step 8 copies them into the database

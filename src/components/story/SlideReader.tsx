@@ -19,7 +19,7 @@ import { getMedia } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
 import { sceneTextPosition, type Story } from "@/lib/story/types";
 
-type Phase = "cover" | "reading" | "end";
+type Phase = "cover" | "soundtrack" | "reading" | "end";
 
 interface Place {
   scene: number;
@@ -66,9 +66,9 @@ export function SlideReader({ story }: { story: Story }) {
   const coverMedia = getMedia(story, story.coverMediaId);
   const coverIsFirstPhoto = story.scenes[0].mediaId === story.coverMediaId;
 
-  // Song-scored: the reader puts the song on in their own app, comes back,
-  // and begins. "Ready" lasts for this visit, in case the browser reloads
-  // the page on the way back; the service choice is kept across visits.
+  // Song-scored: cover → soundtrack page → story. The reader puts the song
+  // on in their own app, comes back, and begins. "Ready" lasts for this
+  // visit; the service choice is kept across visits.
   const song =
     story.settings.scoring.kind === "song" ? story.settings.scoring : null;
   const [readyFlag, setReadyFlag] = useStoredValue(
@@ -80,8 +80,6 @@ export function SlideReader({ story }: { story: Story }) {
     "storymotion:music-service"
   );
   const songReady = readyFlag === "1";
-  /** A song-scored cover waits for the soundtrack card, not any tap. */
-  const coverWaits = song !== null && !songReady;
 
   useEffect(
     () => () => {
@@ -123,8 +121,17 @@ export function SlideReader({ story }: { story: Story }) {
     );
   }, [coverIsFirstPhoto]);
 
+  /** Leave the cover: to the soundtrack page, or straight into the story. */
+  const leaveCover = useCallback(() => {
+    if (song) setPhase("soundtrack");
+    else begin();
+  }, [song, begin]);
+
   const forward = useCallback(() => {
-    if (phase === "cover") return coverWaits ? undefined : begin();
+    if (phase === "cover") return leaveCover();
+    // The soundtrack page begins from its buttons; once the song is on,
+    // a forward key or tap may begin too.
+    if (phase === "soundtrack") return songReady ? begin() : undefined;
     if (phase === "end") return;
     // A scene change in flight: a tap completes it instead of queueing.
     if (incoming.current || stage.current?.isTransitioning()) {
@@ -155,7 +162,8 @@ export function SlideReader({ story }: { story: Story }) {
     }
   }, [
     phase,
-    coverWaits,
+    leaveCover,
+    songReady,
     begin,
     typing,
     typer,
@@ -168,7 +176,8 @@ export function SlideReader({ story }: { story: Story }) {
   ]);
 
   const back = useCallback(() => {
-    if (phase === "cover") return coverWaits ? undefined : begin();
+    if (phase === "cover") return leaveCover();
+    if (phase === "soundtrack") return setPhase("cover");
     if (phase === "end") {
       setPhase("reading");
       swapBeat(place, true);
@@ -194,7 +203,7 @@ export function SlideReader({ story }: { story: Story }) {
       setShown((s) => ({ ...s, visible: false }));
       setPhase("cover");
     }
-  }, [phase, coverWaits, begin, place, story, swapBeat, changeScene]);
+  }, [phase, leaveCover, place, story, swapBeat, changeScene]);
 
   const readAgain = useCallback(() => {
     clearTimeout(swapTimer.current);
@@ -264,22 +273,6 @@ export function SlideReader({ story }: { story: Story }) {
           visible={phase === "cover"}
           coverMedia={coverIsFirstPhoto ? undefined : coverMedia}
           reducedMotion={reduced}
-          soundtrack={
-            song && (
-              <SoundtrackCard
-                song={song}
-                ready={songReady}
-                preferred={
-                  service === "apple" || service === "spotify" ? service : null
-                }
-                onPutItOn={(chosen: MusicService) => {
-                  setService(chosen);
-                  setReadyFlag("1");
-                }}
-                onBegin={begin}
-              />
-            )
-          }
         />
       </SceneStage>
 
@@ -295,18 +288,34 @@ export function SlideReader({ story }: { story: Story }) {
         type="button"
         aria-label={phase === "cover" ? "Begin" : "Previous"}
         onClick={back}
-        // A song-scored cover begins from its soundtrack card instead.
-        hidden={phase === "cover" && coverWaits}
+        // The soundtrack page has its own buttons.
+        hidden={phase === "soundtrack"}
         className="absolute inset-y-0 left-0 w-[30%] cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
       />
       <button
         type="button"
         aria-label={phase === "cover" ? "Begin" : "Next"}
         onClick={forward}
-        // A song-scored cover begins from its soundtrack card instead.
-        hidden={phase === "cover" && coverWaits}
+        // The soundtrack page has its own buttons.
+        hidden={phase === "soundtrack"}
         className="absolute inset-y-0 right-0 w-[70%] cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
       />
+
+      {song && (
+        <SoundtrackCard
+          song={song}
+          visible={phase === "soundtrack"}
+          ready={songReady}
+          preferred={
+            service === "apple" || service === "spotify" ? service : null
+          }
+          onPutItOn={(chosen: MusicService) => {
+            setService(chosen);
+            setReadyFlag("1");
+          }}
+          onBegin={begin}
+        />
+      )}
 
       <StoryEnd
         story={story}
