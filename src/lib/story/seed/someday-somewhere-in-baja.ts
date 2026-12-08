@@ -39,6 +39,16 @@ const scenes: SceneSpec[] = [
       {
         text: "It all started in the early 00’s, trips with my Dad and his crew of surfers that worked with him in the meat department. I remember driving in my Dad’s Ford Expedition, Frazzo flipping through his booklet of CDs, Joel navigating and talking his way past security guards onto private land. One vivid memory: Frazzo introduced us to Modest Mouse, their 1996 album This is a Long Drive for Someone with Nothing to Think About, the first track Dramamine played as I stared out the window and soaked in the foreign landscapes like a road trip montage.",
       },
+    ],
+  },
+  {
+    file: "03.jpg",
+    width: 2400,
+    height: 1598,
+    alt: "A surfer tucked into a clean, curling wave.",
+    focal: { x: 0.56, y: 0.45 },
+    caption: "Zippers, Sep 2019",
+    beats: [
       {
         text: "My brother and I were barely teenagers, learning the lay of the land just south of the border. Over time, we came to know all the best surf spots and taco shops from Tijuana to Ensenada, geography passed down by older generations of surfers.",
       },
@@ -61,16 +71,6 @@ const scenes: SceneSpec[] = [
       {
         text: "Coming to Baja with Ashley really opened me up to explorations beyond surfing. Wine country, farm to table dining, cooking classes, street carts with sea urchin tostadas; the trips have become culinary adventures as much as surfing adventures. I fell in love with a different side of Baja, as we fell in love with each other.",
       },
-    ],
-  },
-  {
-    file: "03.jpg",
-    width: 2400,
-    height: 1598,
-    alt: "A surfer tucked into a clean, curling wave.",
-    focal: { x: 0.56, y: 0.45 },
-    caption: "Zippers, Sep 2019",
-    beats: [
       {
         text: "While surfing is my default lens for how I view Baja, food is a new and interesting angle. What follows is not a definitive guide to eating in Baja. Rather, it’s a totally incomplete and deeply personal list of places and experiences in Baja that have mattered the most to me; places that have now become just as much a part of my Baja story as the memorable waves I’ve scored over the years.",
       },
