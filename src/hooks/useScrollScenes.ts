@@ -45,12 +45,16 @@ export interface ScrollSceneEls {
   beats: Map<HTMLElement, () => ReadableBand>;
   /** The end section, which darkens the last photo as it arrives. */
   end: HTMLElement | null;
+  /** The "Scroll" hint, which fades as soon as the reader starts. */
+  hint: HTMLElement | null;
   endShade: HTMLElement | null;
 }
 
 interface Options {
   enabled: boolean;
   reducedMotion: boolean;
+  /** Slide photos during dissolves (phones); desktop only dissolves. */
+  parallax: boolean;
   /** Called when the scene on top changes (for preloading and the scrim). */
   onScene: (index: number) => void;
 }
@@ -129,9 +133,10 @@ export function useScrollScenes(
         const blend = blends[i] ?? 0;
         photo.style.opacity = String(blend);
         // Parallax: rise into place while arriving, ease up while leaving.
-        const shift = opts.current.reducedMotion
-          ? 0
-          : MOTION.scrollParallax * vh;
+        const shift =
+          opts.current.reducedMotion || !opts.current.parallax
+            ? 0
+            : MOTION.scrollParallax * vh;
         const leaving = blends[i + 1] ?? 0;
         // Sections marked data-still (changes to or from a photo that sits
         // at the top of a phone screen) plainly dissolve: no slide.
@@ -152,6 +157,11 @@ export function useScrollScenes(
         const enter = clamp01((bandBottom * vh - rect.top) / (EDGE * vh));
         const leave = clamp01((rect.bottom - bandTop * vh) / (EDGE * vh));
         beat.style.opacity = String(Math.min(enter, leave));
+      }
+
+      // The hint: gone within the first ~80px of scrolling.
+      if (els.hint) {
+        els.hint.style.opacity = String(1 - clamp01(window.scrollY / 80));
       }
 
       // The end: darken the last photo as the closing card rises.

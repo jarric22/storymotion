@@ -136,7 +136,7 @@ export function SoundtrackCard({
             </div>
             <button
               type="button"
-              className={`mt-5 ${LINK}`}
+              className={`mt-3 ${LINK}`}
               tabIndex={visible ? 0 : -1}
               onClick={onBegin}
             >

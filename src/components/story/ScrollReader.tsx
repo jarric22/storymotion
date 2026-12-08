@@ -72,6 +72,7 @@ export function ScrollReader({ story }: { story: Story }) {
     beats: new Map(),
     end: null,
     endShade: null,
+    hint: null,
   });
 
   const onScene = useCallback(
@@ -88,6 +89,7 @@ export function ScrollReader({ story }: { story: Story }) {
   const refresh = useScrollScenes(els, {
     enabled: phase === "reading",
     reducedMotion: reduced,
+    parallax: !isDesktop,
     onScene,
   });
 
@@ -251,7 +253,14 @@ export function ScrollReader({ story }: { story: Story }) {
         style={{ visibility: phase === "reading" ? "visible" : "hidden" }}
       >
         <div className="flex h-svh items-end justify-center pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
-          <p className="type-label text-ink text-shadow-beat">Scroll</p>
+          <p
+            ref={(el) => {
+              els.current.hint = el;
+            }}
+            className="type-label text-ink text-shadow-beat"
+          >
+            Scroll
+          </p>
         </div>
         {story.scenes.map((scene, i) => {
           const scenePosition = sceneTextPosition(story, scene);
