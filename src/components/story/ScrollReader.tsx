@@ -136,6 +136,12 @@ export function ScrollReader({ story }: { story: Story }) {
   const align = story.settings.textAlign;
   const topScene = story.scenes[current];
   const topMedia = getMedia(story, topScene.mediaId);
+  /** Phone transitions to or from a fit scene happen in a longer gap. */
+  const gapBefore = (i: number) =>
+    !isDesktop &&
+    i > 0 &&
+    (phoneImage(story.scenes[i]) === "fit" ||
+      phoneImage(story.scenes[i - 1]) === "fit");
   const first = Math.max(0, current - BEHIND);
   const last = current + AHEAD;
 
@@ -250,7 +256,17 @@ export function ScrollReader({ story }: { story: Story }) {
                   els.current.sections.delete(i);
                 };
               }}
-              className={i === 0 ? "pt-[20svh]" : "pt-[50svh]"}
+              // Fit scenes change photo in a longer gap between scenes, on phones.
+
+              data-gap={gapBefore(i) ? "1" : undefined}
+
+              className={
+                i === 0
+                  ? "pt-[20svh]"
+                  : gapBefore(i)
+                    ? "pt-[90svh]"
+                    : "pt-[50svh]"
+              }
             >
               <div className={scrollColumnClasses(scenePosition)}>
                 <div className={textBlockClasses(scenePosition, align)}>
@@ -331,8 +347,8 @@ const FIT_WIDTH = 0.8;
  */
 const FIT_SCRIM = { base: 0.15, text: 0.55 };
 
-/** The share of a fit photo, from the bottom, that fades into its blur. */
-const FIT_FADE = 0.3;
+/** The share of a fit photo, from the bottom, softened into its reflection. */
+const FIT_FADE = 0.08;
 
 /** Text on a fit scene starts just below its photo, whatever its shape. */
 function fitBand(media: Media) {
@@ -357,32 +373,56 @@ function FitPhoto({ media }: { media: Media }) {
   const scale = 1 / FIT_WIDTH;
   // Shift so the focal point stays as central as the edges allow.
   const left = Math.min(0, Math.max(1 - scale, 0.5 - media.focal.x * scale));
+  /** The photo's height, in vw (it's `scale` screens wide). */
+  const photoHeightVw = scale * 100 * (media.height / media.width);
+  const frame = {
+    left: `${(left * 100).toFixed(2)}%`,
+    width: `${(scale * 100).toFixed(2)}%`,
+    aspectRatio: `${media.width} / ${media.height}`,
+  };
   return (
     <>
       <div className="absolute inset-0 hidden md:block">
         <ScenePhoto media={media} drift={{ kind: "none" }} />
       </div>
       <div className="absolute inset-0 overflow-hidden md:hidden">
-        {/* A tiny copy, blurred and softened, fills the screen with the
-            photo's own colours. */}
+        {/* Base: a tiny copy, blurred and softened, so the screen is never
+            empty below the reflection. */}
         <Image
           src={mediaUrl(media.storagePath)}
           alt=""
           fill
           sizes="64px"
           quality={75}
-          className="scale-125 object-cover blur-2xl brightness-[0.75] saturate-[1.2]"
+          className="scale-125 object-cover blur-2xl brightness-[0.6] saturate-[1.2]"
         />
+        {/* The reflection: the photo mirrored below itself like still water,
+            softly blurred and darkened, strongest at the waterline and
+            fading as it goes down. The mask is drawn before the flip, so
+            it's strongest at the element's bottom. */}
+        <div
+          className="absolute blur-xs brightness-[0.7]"
+          style={{
+            ...frame,
+            top: `calc(15svh + ${photoHeightVw.toFixed(2)}vw)`,
+            transform: "scaleY(-1)",
+            maskImage:
+              "linear-gradient(to top, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.35) 45%, transparent 85%)",
+            WebkitMaskImage:
+              "linear-gradient(to top, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.35) 45%, transparent 85%)",
+          }}
+        >
+          <ScenePhoto media={media} drift={{ kind: "none" }} />
+        </div>
         {/* The photo itself at the top edge of the screen (the layer starts
-            15svh above it for the parallax), its bottom fading into the blur. */}
+            15svh above it for the parallax), its bottom edge softened into
+            the waterline. */}
         <div
           className="absolute top-[15svh]"
           style={{
+            ...frame,
             maskImage: `linear-gradient(to bottom, #000 ${100 - FIT_FADE * 100}%, transparent)`,
             WebkitMaskImage: `linear-gradient(to bottom, #000 ${100 - FIT_FADE * 100}%, transparent)`,
-            left: `${(left * 100).toFixed(2)}%`,
-            width: `${(scale * 100).toFixed(2)}%`,
-            aspectRatio: `${media.width} / ${media.height}`,
           }}
         >
           <ScenePhoto media={media} drift={{ kind: "none" }} />

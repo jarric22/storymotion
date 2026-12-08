@@ -18,6 +18,16 @@ export const FIT_BAND: ReadableBand = { top: 0.5, bottom: 0.94 };
 /** Desktop: the side column, darkened its full height. */
 export const DESKTOP_BAND: ReadableBand = { top: 0.12, bottom: 0.9 };
 
+/**
+ * Gap timing (fit scenes), as where the section's top edge is in the
+ * viewport. The previous scene's last paragraph ends at that edge, and the
+ * section's own text starts 90svh below it (its gap). So the dissolve runs
+ * once the old paragraph has left the band (edge above ~0.33) and finishes
+ * before the new text reaches the band's bottom (edge above ~0.04).
+ */
+const GAP_START = 0.33;
+const GAP_END = 0.05;
+
 /** How far (fraction of viewport height) a beat takes to fade at a band edge. */
 const EDGE = 0.1;
 
@@ -86,7 +96,19 @@ export function useScrollScenes(
       const blends: number[] = [];
       for (const [i, section] of els.sections) {
         const rect = section.getBoundingClientRect();
-        const blend = i === 0 ? 1 : clamp01((vh - rect.top) / zone);
+        // Normally the photo dissolves as its section rises across the
+        // zone. Sections marked data-gap (transitions to or from a fit
+        // scene) dissolve later, in the empty gap: after the previous
+        // scene's text has left and before this scene's text arrives.
+        const gap = section.dataset.gap === "1";
+        const blend =
+          i === 0
+            ? 1
+            : gap
+              ? clamp01(
+                  (GAP_START * vh - rect.top) / ((GAP_START - GAP_END) * vh)
+                )
+              : clamp01((vh - rect.top) / zone);
         blends[i] = blend;
         if (blend > 0) top = Math.max(top, i);
         const drift = els.drifts.get(i);
