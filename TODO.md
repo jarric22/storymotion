@@ -17,7 +17,7 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [x] 4. Slide reader: cover, typer and fade, Instagram-Stories taps, progress bars, end card, phone and desktop
 - [x] 5. Song scoring: soundtrack page between cover and story, link resolution (`npm run song:resolve`), Skip soundtrack. Tested on desktop
 - [x] 6. Scroll reader: pinned photos (full or half screen), scroll-linked dissolves and drift, beats fading within a readable band, headings, captions, desktop columns. Built on "Someday, Somewhere in Baja"
-- [ ] 🔨 @jarric — 7. Database tables + migrations from the refined types, tied to Supabase Auth (owner, RLS, live stories public). Reconcile with `essays`; move Baseball Love Letter out of the repo into the database
+- [x] 7. Database tables + migrations from the refined types, tied to Supabase Auth (owner, RLS, live stories public). Reconcile with `essays`; move Baseball Love Letter out of the repo into the database
 - [ ] 8a. Editor: phone script view + story settings (reorder, split/merge, scene breaks, photo swap, focal point, font picker, autosave)
 - [ ] 8b. Editor: edit in the reader + Preview
 - [ ] 8c. Editor: desktop three-panel layout
