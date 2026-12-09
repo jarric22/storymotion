@@ -38,7 +38,7 @@ import {
   ChevronLeftIcon,
   HeadingIcon,
   MergeIcon,
-  SceneBreakIcon,
+  PhotoIcon,
   PlayIcon,
   SettingsIcon,
   SplitIcon,
@@ -736,7 +736,7 @@ export function StoryEditor({
             },
             {
               label: "New scene",
-              icon: <SceneBreakIcon />,
+              icon: <PhotoIcon />,
               onClick: () =>
                 activeBeatId &&
                 setSheet({
