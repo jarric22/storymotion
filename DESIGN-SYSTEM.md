@@ -296,7 +296,7 @@ Ink-filled primary buttons, outline secondary buttons and square icon buttons, a
 
 ### Segmented
 
-_Not built yet. When it is, add its path here (e.g. `src/components/ui/Segmented.tsx`)._
+Built: `src/components/ui/Segmented.tsx` — `label`, `options`, `value`, `onChange`, `tone` (`setting` · `mode`). Radio buttons underneath, so arrow keys and screen readers work.
 
 A row of mutually exclusive options on a `surface` track with 3px padding.
 
@@ -332,7 +332,7 @@ A beat of the story set over its photo, with the scrim that keeps it readable, i
 
 ### SceneRow
 
-_Not built yet. When it is, add its path here (e.g. `src/components/ui/SceneRow.tsx`)._
+Built: `src/components/ui/SceneRow.tsx` — `number`, `photoSrc`/`photoAlt`/`focal`, `note`, `attention`, `selected`, `onOpen` (scene settings), `handle` (the drag handle, owned by the sorting list). Used by the script view (`src/components/editor/ScriptScene.tsx`).
 
 One scene in the script view: a header with its photo thumbnail and mono label, and its beats indented beneath on a hairline.
 
@@ -342,9 +342,13 @@ One scene in the script view: a header with its photo thumbnail and mono label, 
 - A scene with no beats is a breather; its label says so (`breather 3s`).
 - A scene that needs attention adds an `attention` StatusDot to its header.
 
+### Sheet
+
+Built: `src/components/ui/Sheet.tsx` — `open`, `onClose`, `title` (Gloock `display-title`), `eyebrow` (a `label` line), children. A bottom sheet on `surface` with a `control` top border and `radius-md` top corners, max 88% of the screen tall. A native modal dialog: focus stays inside, Escape and the dimmed backdrop close it. Used for scene settings, story settings, "Where does this photo go?" and the focal point.
+
 ### Toolbar
 
-_Not built yet. When it is, add its path here (e.g. `src/components/ui/Toolbar.tsx`)._
+Built (phone): `src/components/ui/Toolbar.tsx` — `label`, `actions` (`label`, `icon`, `onClick`, `disabled`, `pressed`). Buttons don't take focus on press, so the beat keeps its cursor. Icons in `src/components/ui/icons.tsx`. The desktop text-only bar comes with 8c.
 
 The floating bar of beat tools at the bottom of the phone editor, and its text-only desktop version under the preview.
 
@@ -355,7 +359,7 @@ The floating bar of beat tools at the bottom of the phone editor, and its text-o
 
 ### ColorBars
 
-_Not built yet. When it is, add its path here (e.g. `src/components/ui/ColorBars.tsx`)._
+Built: `src/components/ui/ColorBars.tsx`.
 
 The signature strip of seven TV colour bars, in equal widths, across the top edge of a screen.
 

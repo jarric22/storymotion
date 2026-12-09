@@ -6,7 +6,7 @@ Keep this file current. `/letsstory` reads it at the start of every session, and
 
 An app that turns finished personal writing — from a few lines that read like a poem to a full essay — into a scored, cinematic story readers move through on their phone. Product spec, StoryModes (Slide and Scroll) and the build order: [`PRD.md`](PRD.md).
 
-## Current State (December 8, 2026)
+## Current State (December 9, 2026)
 
 ### What's Working
 - Email + password sign-up / sign-in / sign-out (Supabase Auth)
@@ -16,7 +16,8 @@ An app that turns finished personal writing — from a few lines that read like 
 - Public `media` storage bucket for essay images/video
 
 ### Known Gaps / In Progress
-- Slide and Scroll readers work for stories in the dev database (dev and previews; drafts open only for their owner); no editor yet
+- Slide and Scroll readers work for stories in the dev database (dev and previews; drafts open only for their owner)
+- Phone script editor (8a part 1): edit, split and merge beats, drag scenes and beats, place photos, focal point, scene and story settings, autosave. Not yet: new photos from the camera roll, changing the song (8a part 2)
 - Design tokens and fonts are in the Tailwind theme; no shared components built yet (see the catalog in `DESIGN-SYSTEM.md`)
 - Stories exist only in the dev database (their photos are in the dev bucket); copying them to prod comes with publishing (step 10)
 - Auth emails use Supabase's built-in sender (rate-limited). Add custom SMTP before real users
@@ -51,13 +52,15 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `/login` | `src/app/login/page.tsx` | Sign in; `?mode=signup` for sign up (email, username, password) |
 | `/[username]/[slug]` | `src/app/[username]/[slug]/page.tsx` | A story in its StoryMode's reader (Slide or Scroll). Published stories open for anyone; drafts only for their signed-in owner. 404 on Vercel production (`VERCEL_ENV`) until publishing (build step 10) |
 | `/dev/scene-engine` | `src/app/dev/scene-engine/page.tsx` | Dev only (404 in production). Tune the scene engine on Baseball Love Letter (signed in as its owner) |
-| `/dashboard` | `src/app/dashboard/page.tsx` | Protected. The user's stories: title, mode, Draft/Live, link to read |
+| `/dashboard` | `src/app/dashboard/page.tsx` | Protected. The user's stories: title, mode, Draft/Live; the row opens the editor, with a Read link |
+| `/edit/[storyId]` | `src/app/edit/[storyId]/page.tsx` | Protected. The phone script editor for one of your own stories (404 otherwise) |
 
 ### Route Handlers / Actions
 | Path | File | Notes |
 |------|------|-------|
 | sign in / sign up | `src/app/login/actions.ts` | Server actions |
 | `GET /auth/callback` | `src/app/auth/callback/route.ts` | Exchanges the email-confirmation code for a session |
+| `saveStory` | `src/app/edit/[storyId]/actions.ts` | Server action: validates the editor's draft (zod), owner only, refuses if saved elsewhere since (conflict), writes only changed rows in one transaction |
 | `POST /auth/signout` | `src/app/auth/signout/route.ts` | Signs out, redirects home |
 
 ### Lib
@@ -71,6 +74,9 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/proxy.ts` | Next.js proxy (middleware) entry point |
 | `src/lib/story/types.ts` | Story, Scene, Beat, Media types and their `settings`. Shared by readers, editor and the database |
 | `src/lib/story/db.ts` | Stories from the database as `Story`: `getStoryByLink(username, slug)`, `getOwnStory()`, `canRead()`, `storyPath()`, `listStoriesByOwner()`. Server only |
+| `src/lib/story/story-rows.ts` | Database rows → `Story` (`storyInclude`, `toStory`); plain-Node safe, so scripts use it too |
+| `src/lib/story/draft.ts` | The editor's save shape: zod `storyDraftSchema`, `draftFromStory()`, `storyWithDraft()` |
+| `src/lib/story/edit.ts` | Pure storyboard edits: split/merge beats, new scene at a beat, breather, replace photo, remove scene (keeps its beats), settings, focal |
 | `src/lib/username.ts` | Username rules (format, reserved words that are or may become app pages) |
 | `src/lib/fonts.ts` | Core fonts (Gloock, Space Grotesk, IBM Plex Sans/Mono) loaded in the root layout |
 | `src/lib/story/beat-fonts.ts` | The author's beat font: the six alternates and `BEAT_FONTS` (classes per `BeatFont`) |
@@ -95,6 +101,11 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/components/story/StoryCover.tsx` · `StoryProgress.tsx` · `StoryEnd.tsx` | Cover page, per-scene progress bars, closing card |
 | `src/components/story/SoundtrackCard.tsx` | Soundtrack page between cover and story (Put it on, Skip soundtrack, Begin) and the end-card credit |
 | `src/components/ui/Button.tsx` | Primary / secondary button; `buttonClasses()` for button-styled links |
+| `src/components/editor/StoryEditor.tsx` | The script editor: scenes and beats, drag to reorder (`@dnd-kit`), toolbar, sheets, autosave |
+| `src/components/editor/ScriptScene.tsx` | One scene in the script: SceneRow header and its beats (auto-growing text boxes, drag handles) |
+| `src/components/editor/PhotoSheet.tsx` · `FocalSheet.tsx` · `SceneSettingsSheet.tsx` · `StorySettingsSheet.tsx` | "Where does this photo go?", focal point with phone/desktop crops, scene settings, story settings (beat font picker) |
+| `src/hooks/useAutosave.ts` | Saves a value a second after it stops changing (and when the page hides); one save at a time; stops on conflict |
+| `src/components/ui/Segmented.tsx` · `Sheet.tsx` · `Toolbar.tsx` · `SceneRow.tsx` · `ColorBars.tsx` · `icons.tsx` | Shared UI from the design-system catalog |
 | `src/components/ui/StatusDot.tsx` | Live / Draft / Attention dot with its label |
 | `src/hooks/useStoredValue.ts` | A value remembered in local or session storage (music service, ready to begin) |
 | `src/hooks/useTyper.ts` | Types a beat out at typer pace; can finish instantly |
@@ -115,7 +126,7 @@ Deleting a story deletes its scenes, beats and media rows. Reader-only settings 
 
 RLS is on for every public table. Policies (migration `20261208000000_stories`) let a signed-in writer reach only their own profile and stories (with their scenes, beats and media) and let anyone read published stories. The app itself reads and writes through Prisma on the server, which bypasses RLS, so server code checks ownership too (`canRead()`).
 
-**Story files.** `npm run story:import:dev -- <story.json> --owner <email>` (or `:prod`) loads a `Story` JSON into a database under an owner, with fresh ids. Story files are personal writing: keep them out of git (backups of the two seed stories are in the git-ignored `docs/story-backups/`).
+**Story files.** `npm run story:import:dev -- <story.json> --owner <email>` (or `:prod`) loads a `Story` JSON into a database under an owner, with fresh ids. `npm run story:export:dev -- <username>/<slug> <out.json>` (or `:prod`) saves one back out, for backups. Story files are personal writing: keep them out of git (backups of the two seed stories are in the git-ignored `docs/story-backups/`).
 
 **Generating a migration.** `npm run db:diff` prints the SQL from the last committed schema (what the database has, since each migration is committed with its schema) to your uncommitted edits. It compares schema files rather than reading the database, because Prisma can't read the cross-schema `profiles_id_fkey`. Add RLS policies by hand.
 

@@ -18,7 +18,8 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [x] 5. Song scoring: soundtrack page between cover and story, link resolution (`npm run song:resolve`), Skip soundtrack. Tested on desktop
 - [x] 6. Scroll reader: pinned photos (full or half screen), scroll-linked dissolves and drift, beats fading within a readable band, headings, captions, desktop columns. Built on "Someday, Somewhere in Baja"
 - [x] 7. Database tables + migrations from the refined types, tied to Supabase Auth (owner, RLS, live stories public). Reconcile with `essays`; move Baseball Love Letter out of the repo into the database
-- [ ] 🔨 @jarric — 8a. Editor: phone script view + story settings (reorder, split/merge, scene breaks, photo swap, focal point, font picker, autosave)
+- [x] 8a (part 1). Editor: phone script view + story settings (reorder, split/merge, scene breaks, photo swap among the story's photos, focal point with phone/desktop crops, font picker, autosave)
+- [ ] 8a (part 2). Editor: add new photos from the camera roll (resize, upload to `media`, storage permissions) and change the song (resolve link, copy cover art into storage)
 - [ ] 8b. Editor: edit in the reader + Preview
 - [ ] 8c. Editor: desktop three-panel layout
 - [ ] 9. New story sheet: Word upload first, then paste/blank, then Google Docs and Substack; photos before or after text; luminance at import; mode recommendation, fit check
