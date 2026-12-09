@@ -122,7 +122,7 @@ export interface StorySettings {
    * reads full width over the bottom darkening.
    */
   textPosition: TextPosition;
-  /** The title page. Left out: it follows the story's text position. */
+  /** The title page. Left out: the title is centered on both screens. */
   cover?: {
     textPosition?: Partial<CoverPosition>;
   };
@@ -235,17 +235,21 @@ export function coverDesktopCell(h: Horizontal): Placement {
   return { v: "center", h };
 }
 
-/**
- * Where the title sits on the cover: its own override, else the story's
- * band and column, snapped to the title page's places (see CoverPosition).
- */
+/** The title page's position when the writer hasn't chosen one. */
+export const DEFAULT_COVER_POSITION: CoverPosition = {
+  phone: "center",
+  desktop: "center",
+};
+
+/** The title page's position, as saved or the centered default. */
+export function coverPosition(story: Pick<Story, "settings">): CoverPosition {
+  return { ...DEFAULT_COVER_POSITION, ...story.settings.cover?.textPosition };
+}
+
+/** Where the title sits on the cover, in either mode (see CoverPosition). */
 export function coverTextPosition(
-  story: Pick<Story, "mode" | "settings">
+  story: Pick<Story, "settings">
 ): TextPosition {
-  const base = storyTextPosition(story);
-  const override = story.settings.cover?.textPosition;
-  return {
-    phone: coverPhoneCell(override?.phone ?? base.phone.v),
-    desktop: coverDesktopCell(override?.desktop ?? base.desktop.h),
-  };
+  const { phone, desktop } = coverPosition(story);
+  return { phone: coverPhoneCell(phone), desktop: coverDesktopCell(desktop) };
 }
