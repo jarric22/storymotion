@@ -62,9 +62,15 @@ export const FocalIcon = () => (
   </Icon>
 );
 
+/** The drag handle: a grip of six dots, the one filled icon besides play. */
 export const HandleIcon = () => (
-  <Icon width="16" height="16">
-    <path d="M8 9l4-4 4 4M8 15l4 4 4-4" />
+  <Icon width="18" height="18" fill="currentColor" stroke="none">
+    <circle cx="9" cy="6" r="1.6" />
+    <circle cx="15" cy="6" r="1.6" />
+    <circle cx="9" cy="12" r="1.6" />
+    <circle cx="15" cy="12" r="1.6" />
+    <circle cx="9" cy="18" r="1.6" />
+    <circle cx="15" cy="18" r="1.6" />
   </Icon>
 );
 

@@ -100,7 +100,7 @@ In code these live in `MOTION` (`src/lib/story/motion.ts`); never hardcode a dur
 
 ## Iconography
 
-- Line icons on a 24px grid, 1.8px stroke, round caps, `currentColor`. Filled only for the play triangle and the overflow dots.
+- Line icons on a 24px grid, 1.8px stroke, round caps, `currentColor`. Filled only for the play triangle, the overflow dots and the drag handle (a grip of six dots).
 - Toolbar icons always carry a `label-small` caption (SPLIT, MERGE, PHOTO, FOCAL, HEADING).
 - No emoji, no illustrated icons.
 
