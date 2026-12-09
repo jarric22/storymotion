@@ -43,6 +43,8 @@ type Props = {
   label: string;
   /** Limit the choice to these cells; the rest of the screen stays blank. */
   cells?: Placement[];
+  /** How a cell's lines align, when not to its own side (the title page). */
+  lineAlign?: (cell: Placement) => Horizontal;
 } & (
   | {
       allowNone?: false;
@@ -70,7 +72,7 @@ type Props = {
  * screen readers); an override uses toggle buttons so it can be cleared.
  */
 export function PositionGrid(props: Props) {
-  const { screen, label, cells } = props;
+  const { screen, label, cells, lineAlign } = props;
   const name = useId();
   const frame =
     screen === "phone"
@@ -96,9 +98,9 @@ export function PositionGrid(props: Props) {
               props.fallback.v === v &&
               props.fallback.h === h;
             const content = chosen ? (
-              <Lines h={h} />
+              <Lines h={lineAlign?.(cell) ?? h} />
             ) : inherited ? (
-              <Lines h={h} faint />
+              <Lines h={lineAlign?.(cell) ?? h} faint />
             ) : (
               <span aria-hidden className="size-1 rounded-full bg-draft" />
             );

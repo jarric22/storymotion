@@ -60,7 +60,7 @@ export interface TextPosition {
 /**
  * The title page has fewer places than a scene: a band on phones (top and
  * bottom left-aligned, center centered) and a column on desktop, vertically
- * centered, with lines aligned to its side.
+ * centered, its lines centered in the middle and left-aligned on either side.
  */
 export interface CoverPosition {
   phone: Vertical;
@@ -233,6 +233,15 @@ export function coverPhoneCell(v: Vertical): Placement {
 /** The title page's desktop cell for a column. */
 export function coverDesktopCell(h: Horizontal): Placement {
   return { v: "center", h };
+}
+
+/**
+ * How the title's lines align on desktop: centered in the center column,
+ * else left-aligned (a right-hand title reads like a caption, ragged edge
+ * toward the margin).
+ */
+export function coverDesktopAlign(h: Horizontal): Horizontal {
+  return h === "center" ? "center" : "left";
 }
 
 /** The title page's position when the writer hasn't chosen one. */

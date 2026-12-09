@@ -67,14 +67,18 @@ export function textFrameClasses(
 
 /**
  * The text block itself: full width on a phone, a column on desktop. Lines
- * align to the phone cell's side on a phone, the column's side on desktop.
+ * align to the phone cell's side on a phone, the column's side on desktop
+ * unless `desktopAlign` says otherwise.
  */
-export function textBlockClasses(position: TextPosition): string {
+export function textBlockClasses(
+  position: TextPosition,
+  { desktopAlign = position.desktop.h }: { desktopAlign?: Horizontal } = {}
+): string {
   return [
     "w-full",
     DESKTOP_WIDTH[position.desktop.h],
     PHONE_ALIGN[position.phone.h],
-    DESKTOP_ALIGN[position.desktop.h],
+    DESKTOP_ALIGN[desktopAlign],
   ].join(" ");
 }
 

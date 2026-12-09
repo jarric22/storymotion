@@ -3,7 +3,12 @@ import { Scrim } from "@/components/scene/Scrim";
 import { DEFAULT_SCRIM } from "@/lib/story/scrim";
 import { MOTION } from "@/lib/story/motion";
 import { textBlockClasses, textFrameClasses } from "@/lib/story/text-layout";
-import { coverTextPosition, type Media, type Story } from "@/lib/story/types";
+import {
+  coverDesktopAlign,
+  coverTextPosition,
+  type Media,
+  type Story,
+} from "@/lib/story/types";
 
 interface StoryCoverProps {
   story: Story;
@@ -55,7 +60,11 @@ export function StoryCover({
         </>
       )}
       <div className={textFrameClasses(position, { wide: true })}>
-        <div className={`${textBlockClasses(position)} text-shadow-beat`}>
+        <div
+          className={`${textBlockClasses(position, {
+            desktopAlign: coverDesktopAlign(position.desktop.h),
+          })} text-shadow-beat`}
+        >
           <h1 className="type-display-cover text-ink md:type-display-cover-wide">
             {story.title}
           </h1>

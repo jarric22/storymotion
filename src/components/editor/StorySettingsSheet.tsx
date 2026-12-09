@@ -17,6 +17,7 @@ import {
   type Pace,
   type StoryMode,
   type StorySettings,
+  coverDesktopAlign,
   coverDesktopCell,
   coverPhoneCell,
   coverPosition,
@@ -227,6 +228,7 @@ export function StorySettingsSheet({
                 screen="desktop"
                 label="Desktop"
                 cells={COVER_DESKTOP_CELLS}
+                lineAlign={(cell) => coverDesktopAlign(cell.h)}
                 value={coverDesktopCell(cover.desktop)}
                 onChange={(cell) => setCover({ desktop: cell.h })}
               />
