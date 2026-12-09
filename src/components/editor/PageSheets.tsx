@@ -1,0 +1,255 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Sheet } from "@/components/ui/Sheet";
+import type { StoryDraft } from "@/lib/story/draft";
+import { focalPosition } from "@/lib/story/focal";
+import { mediaUrl } from "@/lib/story/media";
+import {
+  type CoverPosition,
+  coverPosition,
+  DEFAULT_COVER_POSITION,
+  type FocalPoint,
+  type Media,
+  type SceneSettings,
+  type Song,
+} from "@/lib/story/types";
+import { inputClasses } from "./field";
+import { SongSetting } from "./SongSetting";
+import { TitlePositionPicker } from "./TitlePositionPicker";
+
+/** A page's photo, full width, with Swap photo under it. */
+function PagePhoto({
+  photo,
+  onSwapPhoto,
+}: {
+  photo: { src: string; alt: string; focal: FocalPoint };
+  onSwapPhoto: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="relative aspect-[16/10] w-full overflow-hidden rounded-sm bg-bg-sunken">
+        <Image
+          src={photo.src}
+          alt={photo.alt}
+          fill
+          sizes="(max-width: 448px) 100vw, 448px"
+          className="object-cover"
+          style={{ objectPosition: focalPosition(photo.focal) }}
+        />
+      </span>
+      <Button variant="secondary" size="compact" onClick={onSwapPhoto}>
+        Swap photo
+      </Button>
+    </div>
+  );
+}
+
+/** "Remove section" / "Remove song", confirmed in the sheet. */
+function RemovePage({
+  what,
+  onRemove,
+}: {
+  what: string;
+  onRemove: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <div className="border-t border-control pt-5">
+      {confirming ? (
+        <div
+          role="group"
+          aria-label={`Remove this ${what}?`}
+          className="grid grid-cols-2 gap-2"
+        >
+          <Button
+            variant="secondary"
+            onClick={() => setConfirming(false)}
+            autoFocus
+          >
+            Cancel
+          </Button>
+          <Button onClick={onRemove}>Remove {what}</Button>
+        </div>
+      ) : (
+        <Button
+          variant="secondary"
+          className="w-full"
+          onClick={() => setConfirming(true)}
+        >
+          Remove {what}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The story's own title page: first in the script, always there. Its cover
+ * photo and where the title sits. The title and byline themselves are
+ * story-wide, in story settings.
+ */
+export function TitlePageSheet({
+  open,
+  onClose,
+  draft,
+  media,
+  focalOf,
+  onChange,
+}: {
+  open: boolean;
+  onClose: () => void;
+  draft: StoryDraft;
+  media: Media[];
+  focalOf: (m: Media) => FocalPoint;
+  onChange: (patch: Partial<StoryDraft>) => void;
+}) {
+  const cover = coverPosition(draft);
+  const setCover = (patch: Partial<CoverPosition>) =>
+    onChange({
+      settings: {
+        ...draft.settings,
+        cover: { textPosition: { ...cover, ...patch } },
+      },
+    });
+  return (
+    <Sheet open={open} onClose={onClose} title="Title page">
+      <div className="flex flex-col gap-5">
+        <fieldset>
+          <legend className="mb-2 type-label text-ink-muted">
+            Cover photo
+          </legend>
+          <div className="grid grid-cols-5 gap-2">
+            {media.map((m) => {
+              const checked = draft.coverMediaId === m.id;
+              return (
+                <label
+                  key={m.id}
+                  className={`relative aspect-[3/4] cursor-pointer overflow-hidden rounded-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${checked ? "ring-2 ring-accent" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="cover"
+                    className="sr-only"
+                    checked={checked}
+                    onChange={() => onChange({ coverMediaId: m.id })}
+                    aria-label={m.alt}
+                  />
+                  <Image
+                    src={mediaUrl(m.storagePath)}
+                    alt=""
+                    fill
+                    sizes="72px"
+                    className="object-cover"
+                    style={{ objectPosition: focalPosition(focalOf(m)) }}
+                  />
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+        <TitlePositionPicker value={cover} onChange={setCover} />
+      </div>
+    </Sheet>
+  );
+}
+
+/** A section page: its label and title, its photo, where the title sits. */
+export function SectionSheet({
+  open,
+  onClose,
+  settings,
+  photo,
+  onChange,
+  onSwapPhoto,
+  onRemove,
+}: {
+  open: boolean;
+  onClose: () => void;
+  settings: SceneSettings;
+  photo: { src: string; alt: string; focal: FocalPoint };
+  onChange: (settings: SceneSettings) => void;
+  onSwapPhoto: () => void;
+  onRemove: () => void;
+}) {
+  const section = settings.section ?? { title: "" };
+  const position = { ...DEFAULT_COVER_POSITION, ...settings.titlePosition };
+  return (
+    <Sheet open={open} onClose={onClose} title="Section">
+      <div className="flex flex-col gap-5">
+        <label className="flex flex-col gap-1.5 type-label text-ink-muted">
+          Label
+          <input
+            className={inputClasses}
+            value={section.label ?? ""}
+            maxLength={100}
+            placeholder="Part 2"
+            onChange={(event) =>
+              onChange({
+                ...settings,
+                section: { ...section, label: event.target.value || undefined },
+              })
+            }
+          />
+        </label>
+        <label className="flex flex-col gap-1.5 type-label text-ink-muted">
+          Title
+          <input
+            className={inputClasses}
+            value={section.title}
+            maxLength={300}
+            autoFocus={!section.title}
+            onChange={(event) =>
+              onChange({
+                ...settings,
+                section: { ...section, title: event.target.value },
+              })
+            }
+          />
+        </label>
+        <PagePhoto photo={photo} onSwapPhoto={onSwapPhoto} />
+        <TitlePositionPicker
+          value={position}
+          onChange={(patch) =>
+            onChange({ ...settings, titlePosition: { ...position, ...patch } })
+          }
+        />
+        <RemovePage what="section" onRemove={onRemove} />
+      </div>
+    </Sheet>
+  );
+}
+
+/** A song page: its song (found from a link), its photo. */
+export function SongSheet({
+  open,
+  onClose,
+  storyId,
+  song,
+  photo,
+  onSong,
+  onSwapPhoto,
+  onRemove,
+}: {
+  open: boolean;
+  onClose: () => void;
+  storyId: string;
+  song: Song | undefined;
+  photo: { src: string; alt: string; focal: FocalPoint };
+  /** Applied to the latest draft (a lookup can take seconds). */
+  onSong: (song: Song) => void;
+  onSwapPhoto: () => void;
+  onRemove: () => void;
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Song">
+      <div className="flex flex-col gap-5">
+        <SongSetting storyId={storyId} song={song} onChange={onSong} />
+        <PagePhoto photo={photo} onSwapPhoto={onSwapPhoto} />
+        <RemovePage what="song" onRemove={onRemove} />
+      </div>
+    </Sheet>
+  );
+}

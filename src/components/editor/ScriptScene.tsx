@@ -7,26 +7,28 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { useLayoutEffect, useRef } from "react";
-import { HandleIcon, PlusIcon } from "@/components/ui/icons";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { HandleIcon } from "@/components/ui/icons";
 import { SceneRow } from "@/components/ui/SceneRow";
 import { mediaUrl } from "@/lib/story/media";
 import { sceneWords, wordsLabel } from "@/lib/story/words";
-import type {
-  Beat,
-  FocalPoint,
-  Media,
-  Scene,
-  StoryMode,
+import {
+  type Beat,
+  type FocalPoint,
+  type Media,
+  type Scene,
+  sceneKind,
+  type StoryMode,
 } from "@/lib/story/types";
 
 const handleClasses =
   "flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-ink-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing";
 
 /**
- * One scene in the script: its SceneRow header (drag to reorder, tap for
- * settings) and its beats indented on a hairline (DESIGN-SYSTEM.md →
- * SceneRow). The script always uses `script-beat`, never the story's font.
+ * One item in the script: a scene (its SceneRow header, drag to reorder,
+ * tap for settings, and its beats indented on a hairline), or a section or
+ * song page (just its row: SECTION or SONG and its title). The script always
+ * uses `script-beat`, never the story's font (DESIGN-SYSTEM.md → SceneRow).
  */
 export function ScriptScene({
   scene,
@@ -45,7 +47,7 @@ export function ScriptScene({
   onCursor,
   onWrite,
   onRemoveBeat,
-  onAddAfter,
+  addAfter,
 }: {
   scene: Scene;
   mode: StoryMode;
@@ -65,8 +67,8 @@ export function ScriptScene({
   onWrite: () => void;
   /** A blank beat backspaced: remove it. */
   onRemoveBeat: (beatId: string) => void;
-  /** The "+" under the scene: a new, empty scene right after it. */
-  onAddAfter: () => void;
+  /** The "+" under the item (AddAfter). */
+  addAfter: ReactNode;
 }) {
   const {
     setNodeRef,
@@ -78,6 +80,14 @@ export function ScriptScene({
     isDragging,
   } = useSortable({ id: `scene:${scene.id}` });
   const count = scene.beats.length;
+  const kind = sceneKind(scene);
+  const song = scene.settings.song;
+  const name =
+    kind === "song"
+      ? "Song"
+      : kind === "section"
+        ? "Section"
+        : `Scene ${number}`;
 
   return (
     <li
@@ -90,16 +100,31 @@ export function ScriptScene({
     >
       <SceneRow
         number={number}
-        photoSrc={mediaUrl(media.storagePath)}
+        label={kind === "scene" ? undefined : name.toUpperCase()}
+        opens={kind === "scene" ? "Scene settings" : `${name} settings`}
+        // A song shows its cover art; a page without one, its photo.
+        photoSrc={
+          song?.artworkPath
+            ? mediaUrl(song.artworkPath)
+            : mediaUrl(media.storagePath)
+        }
         photoAlt={media.alt}
-        focal={focal}
-        // Slide counts beats (taps); Scroll counts words.
+        focal={song?.artworkPath ? { x: 0.5, y: 0.5 } : focal}
         note={
-          !count
-            ? "breather"
-            : mode === "slide"
-              ? `${count} BT`
-              : wordsLabel(sceneWords(scene))
+          kind === "song"
+            ? song
+              ? `${song.title} · ${song.artist}`
+              : "no song yet"
+            : kind === "section"
+              ? [scene.settings.section?.label, scene.settings.section?.title]
+                  .filter(Boolean)
+                  .join(" · ") || "untitled"
+              : // Slide counts beats (taps); Scroll counts words.
+                !count
+                ? "breather"
+                : mode === "slide"
+                  ? `${count} BT`
+                  : wordsLabel(sceneWords(scene))
         }
         attention={attention}
         attentionDescription={attentionDescription}
@@ -111,47 +136,40 @@ export function ScriptScene({
             ref={setActivatorNodeRef}
             {...attributes}
             {...listeners}
-            aria-label={`Move scene ${number}`}
+            aria-label={`Move ${name.toLowerCase()}`}
             className={handleClasses}
           >
             <HandleIcon />
           </button>
         }
       />
-      <SortableContext
-        items={scene.beats.map((b) => `beat:${b.id}`)}
-        strategy={verticalListSortingStrategy}
-      >
-        {count ? (
-          <ol>
-            {scene.beats.map((beat, index) => (
-              <ScriptBeat
-                key={beat.id}
-                beat={beat}
-                label={`Scene ${number}, beat ${index + 1}`}
-                active={beat.id === activeBeatId}
-                registerField={registerField}
-                onFocus={() => onBeatFocus(beat.id)}
-                onChange={(text) => onBeatChange(beat.id, text)}
-                onCursor={(at) => onCursor(beat.id, at)}
-                onRemove={() => onRemoveBeat(beat.id)}
-              />
-            ))}
-          </ol>
-        ) : (
-          <EmptyScene sceneId={scene.id} onWrite={onWrite} />
-        )}
-      </SortableContext>
-      <div className="flex justify-center py-1">
-        <button
-          type="button"
-          onClick={onAddAfter}
-          aria-label={`New scene after scene ${number}`}
-          className="flex size-7 cursor-pointer items-center justify-center rounded-full border border-control text-ink-faint transition-colors hover:border-border-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-accent [&_svg]:size-4"
+      {kind === "scene" && (
+        <SortableContext
+          items={scene.beats.map((b) => `beat:${b.id}`)}
+          strategy={verticalListSortingStrategy}
         >
-          <PlusIcon />
-        </button>
-      </div>
+          {count ? (
+            <ol>
+              {scene.beats.map((beat, index) => (
+                <ScriptBeat
+                  key={beat.id}
+                  beat={beat}
+                  label={`Scene ${number}, beat ${index + 1}`}
+                  active={beat.id === activeBeatId}
+                  registerField={registerField}
+                  onFocus={() => onBeatFocus(beat.id)}
+                  onChange={(text) => onBeatChange(beat.id, text)}
+                  onCursor={(at) => onCursor(beat.id, at)}
+                  onRemove={() => onRemoveBeat(beat.id)}
+                />
+              ))}
+            </ol>
+          ) : (
+            <EmptyScene sceneId={scene.id} onWrite={onWrite} />
+          )}
+        </SortableContext>
+      )}
+      {addAfter}
     </li>
   );
 }

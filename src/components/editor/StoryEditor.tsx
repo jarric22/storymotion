@@ -44,6 +44,7 @@ import {
   SettingsIcon,
   SplitIcon,
 } from "@/components/ui/icons";
+import { SceneRow } from "@/components/ui/SceneRow";
 import { Toolbar } from "@/components/ui/Toolbar";
 import { useAutosave } from "@/hooks/useAutosave";
 import { BEAT_FONTS, SHORT_BEAT_MAX_CHARS } from "@/lib/story/beat-fonts";
@@ -58,7 +59,7 @@ import {
 } from "@/lib/story/scrim";
 import {
   beatText,
-  emptySceneAfter,
+  insertPageAfter,
   firstBeat,
   newSceneAt,
   findBeat,
@@ -77,6 +78,8 @@ import {
   sceneTextPosition,
   type Story,
   autoPlays,
+  type SceneKind,
+  sceneKind,
   storyTextPosition,
 } from "@/lib/story/types";
 import { sceneWords, shortForDesktop, wordsLabel } from "@/lib/story/words";
@@ -87,6 +90,8 @@ import {
   type RemovePhotoOutcome,
 } from "./PhotoSheet";
 import { SaveStatusLabel } from "./SaveStatusLabel";
+import { AddAfter } from "./AddAfter";
+import { SectionSheet, SongSheet, TitlePageSheet } from "./PageSheets";
 import { SceneSettingsSheet } from "./SceneSettingsSheet";
 import { ScriptScene } from "./ScriptScene";
 import { StorySettingsSheet } from "./StorySettingsSheet";
@@ -94,11 +99,14 @@ import { StorySettingsSheet } from "./StorySettingsSheet";
 type OpenSheet =
   | { kind: "story" }
   | { kind: "scene"; sceneId: string }
-  // A scene break at the cursor, or an empty scene after a scene (the "+").
+  | { kind: "title" }
+  // A scene from a beat (New scene), or an empty scene after an item (the
+  // "+"; null: right after the title page).
   | {
       kind: "new-scene";
-      where: { beatId: string } | { afterSceneId: string };
+      where: { beatId: string } | { afterSceneId: string | null };
     }
+  | { kind: "new-section"; afterSceneId: string | null }
   // Opened from a scene's settings; closing returns there.
   | { kind: "swap"; sceneId: string }
   | { kind: "focal"; sceneId: string }
@@ -432,14 +440,79 @@ export function StoryEditor({
       pendingFocus.current = { beatId: where.beatId, at: 0 };
       setActiveBeatId(where.beatId);
     } else {
-      const next = emptySceneAfter(current, where.afterSceneId, mediaId);
-      const index = next.scenes.findIndex((s) => s.id === where.afterSceneId);
-      setDraft(next);
-      setActiveSceneId(next.scenes[index + 1].id);
+      const next = insertPageAfter(current, where.afterSceneId, {
+        mediaId,
+        settings: {},
+        beats: [],
+      });
+      setDraft(next.draft);
+      setActiveSceneId(next.sceneId);
       setActiveBeatId(null);
     }
     setSheet(null);
   };
+
+  /** Which "+" has its Scene · Section · Song choice open (null: title's). */
+  const [adding, setAdding] = useState<string | null | undefined>(undefined);
+
+  /** The photo a new page starts with: the item before it (or the cover). */
+  const photoBefore = (afterSceneId: string | null) =>
+    draft.scenes.find((s) => s.id === afterSceneId)?.mediaId ??
+    draft.coverMediaId;
+
+  /** The "+" choice: a scene or section picks a photo; a song starts now. */
+  const addPage = (kind: SceneKind, afterSceneId: string | null) => {
+    setAdding(undefined);
+    if (kind === "scene") {
+      setSheet({ kind: "new-scene", where: { afterSceneId } });
+    } else if (kind === "section") {
+      setSheet({ kind: "new-section", afterSceneId });
+    } else {
+      const next = insertPageAfter(latestDraft.current, afterSceneId, {
+        mediaId: photoBefore(afterSceneId),
+        settings: { kind: "song" },
+        beats: [],
+      });
+      setDraft(next.draft);
+      setActiveSceneId(next.sceneId);
+      setActiveBeatId(null);
+      setSheet({ kind: "scene", sceneId: next.sceneId });
+    }
+  };
+
+  const addSection = (mediaId: string) => {
+    if (sheet?.kind !== "new-section") return;
+    const next = insertPageAfter(latestDraft.current, sheet.afterSceneId, {
+      mediaId,
+      settings: { kind: "section", section: { title: "" } },
+      beats: [],
+    });
+    setDraft(next.draft);
+    setActiveSceneId(next.sceneId);
+    setActiveBeatId(null);
+    setSheet({ kind: "scene", sceneId: next.sceneId });
+  };
+
+  /** "+" under an item: AddAfter, wired to this editor. */
+  const addAfter = (afterSceneId: string | null, label: string) => (
+    <AddAfter
+      label={label}
+      open={adding === afterSceneId}
+      onOpen={() => setAdding(afterSceneId)}
+      onClose={() => setAdding(undefined)}
+      onPick={(kind) => addPage(kind, afterSceneId)}
+    />
+  );
+
+  // Scenes are numbered among themselves: sections and songs aren't scenes.
+  const sceneNumbers = new Map<string, number>();
+  for (const scene of draft.scenes) {
+    if (sceneKind(scene) === "scene") {
+      sceneNumbers.set(scene.id, sceneNumbers.size + 1);
+    }
+  }
+  const sceneCount = sceneNumbers.size;
+  const coverMedia = mediaById.get(draft.coverMediaId);
 
   // Drag and drop: beats move between scenes while dragging; scenes and
   // beats within a scene settle on drop.
@@ -668,6 +741,21 @@ export function StoryEditor({
             items={draft.scenes.map((s) => `scene:${s.id}`)}
             strategy={verticalListSortingStrategy}
           >
+            {/* The title page: always first, never moves. */}
+            <div className="mb-2 flex flex-col gap-0.5">
+              {coverMedia && (
+                <SceneRow
+                  label="TITLE PAGE"
+                  opens="Title page"
+                  note={draft.title}
+                  photoSrc={mediaUrl(coverMedia.storagePath)}
+                  photoAlt=""
+                  focal={focalOf(coverMedia)}
+                  onOpen={() => setSheet({ kind: "title" })}
+                />
+              )}
+              {addAfter(null, "Add after the title page")}
+            </div>
             <ol className="flex flex-col gap-2">
               {draft.scenes.map((scene, index) => {
                 const media = mediaById.get(scene.mediaId);
@@ -685,7 +773,7 @@ export function StoryEditor({
                     key={scene.id}
                     scene={scene}
                     mode={draft.mode}
-                    number={index + 1}
+                    number={sceneNumbers.get(scene.id) ?? 0}
                     media={media}
                     focal={focalOf(media)}
                     attention={
@@ -726,12 +814,12 @@ export function StoryEditor({
                       cursor.current = { beatId, at };
                     }}
                     onRemoveBeat={(beatId) => merge(beatId)}
-                    onAddAfter={() =>
-                      setSheet({
-                        kind: "new-scene",
-                        where: { afterSceneId: scene.id },
-                      })
-                    }
+                    addAfter={addAfter(
+                      scene.id,
+                      sceneKind(scene) === "scene"
+                        ? `Add after scene ${sceneNumbers.get(scene.id)}`
+                        : `Add after this ${sceneKind(scene)}`
+                    )}
                   />
                 );
               })}
@@ -779,44 +867,105 @@ export function StoryEditor({
         <StorySettingsSheet
           open
           onClose={() => setSheet(null)}
-          storyId={story.id}
           draft={draft}
-          media={story.media}
           onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
-          onScoring={(scoring) =>
-            setDraft((d) => ({ ...d, settings: { ...d.settings, scoring } }))
-          }
         />
       )}
-      {sheet?.kind === "scene" && sheetScene >= 0 && (
-        <SceneSettingsSheet
+      {sheet?.kind === "title" && (
+        <TitlePageSheet
           open
           onClose={() => setSheet(null)}
-          mode={draft.mode}
-          autoPlay={autoPlays(draft)}
-          sceneNumber={sheetScene + 1}
-          beatCount={draft.scenes[sheetScene].beats.length}
-          words={sceneWords(draft.scenes[sheetScene])}
-          {...darknessFor(draft.scenes[sheetScene].mediaId)}
-          photo={photoProps(draft.scenes[sheetScene].mediaId)}
-          {...previewFor(draft.scenes[sheetScene])}
-          onSwapPhoto={() => setSheet({ kind: "swap", sceneId: sheet.sceneId })}
-          onFocal={() => setSheet({ kind: "focal", sceneId: sheet.sceneId })}
-          shortForDesktop={
-            draft.mode === "scroll" && shortForDesktop(draft.scenes, sheetScene)
-          }
-          settings={draft.scenes[sheetScene].settings}
-          canRemove={draft.scenes.length > 1}
-          onChange={(settings) =>
-            setDraft((d) => setSceneSettings(d, sheet.sceneId, settings))
-          }
-          onRemove={() => {
-            setDraft((d) => removeScene(d, sheet.sceneId));
-            setSheet(null);
-            setActiveSceneId(null);
-          }}
+          draft={draft}
+          media={story.media}
+          focalOf={focalOf}
+          onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
         />
       )}
+      {sheet?.kind === "scene" &&
+        sheetScene >= 0 &&
+        sceneKind(draft.scenes[sheetScene]) === "section" && (
+          <SectionSheet
+            open
+            onClose={() => setSheet(null)}
+            settings={draft.scenes[sheetScene].settings}
+            photo={photoProps(draft.scenes[sheetScene].mediaId)}
+            onChange={(settings) =>
+              setDraft((d) => setSceneSettings(d, sheet.sceneId, settings))
+            }
+            onSwapPhoto={() =>
+              setSheet({ kind: "swap", sceneId: sheet.sceneId })
+            }
+            onRemove={() => {
+              setDraft((d) => removeScene(d, sheet.sceneId));
+              setSheet(null);
+              setActiveSceneId(null);
+            }}
+          />
+        )}
+      {sheet?.kind === "scene" &&
+        sheetScene >= 0 &&
+        sceneKind(draft.scenes[sheetScene]) === "song" && (
+          <SongSheet
+            open
+            onClose={() => setSheet(null)}
+            storyId={story.id}
+            song={draft.scenes[sheetScene].settings.song}
+            photo={photoProps(draft.scenes[sheetScene].mediaId)}
+            onSong={(song) =>
+              setDraft((d) => {
+                const page = d.scenes.find((s) => s.id === sheet.sceneId);
+                return page
+                  ? setSceneSettings(d, page.id, { ...page.settings, song })
+                  : d;
+              })
+            }
+            onSwapPhoto={() =>
+              setSheet({ kind: "swap", sceneId: sheet.sceneId })
+            }
+            onRemove={() => {
+              setDraft((d) => removeScene(d, sheet.sceneId));
+              setSheet(null);
+              setActiveSceneId(null);
+            }}
+          />
+        )}
+      {sheet?.kind === "scene" &&
+        sheetScene >= 0 &&
+        sceneKind(draft.scenes[sheetScene]) === "scene" && (
+          <SceneSettingsSheet
+            open
+            onClose={() => setSheet(null)}
+            mode={draft.mode}
+            autoPlay={autoPlays(draft)}
+            sceneNumber={sceneNumbers.get(sheet.sceneId) ?? 1}
+            beatCount={draft.scenes[sheetScene].beats.length}
+            words={sceneWords(draft.scenes[sheetScene])}
+            {...darknessFor(draft.scenes[sheetScene].mediaId)}
+            photo={photoProps(draft.scenes[sheetScene].mediaId)}
+            {...previewFor(draft.scenes[sheetScene])}
+            onSwapPhoto={() =>
+              setSheet({ kind: "swap", sceneId: sheet.sceneId })
+            }
+            onFocal={() => setSheet({ kind: "focal", sceneId: sheet.sceneId })}
+            shortForDesktop={
+              draft.mode === "scroll" &&
+              shortForDesktop(draft.scenes, sheetScene)
+            }
+            settings={draft.scenes[sheetScene].settings}
+            // The last scene can't go (its words would have nowhere to go).
+            canRemove={
+              sceneCount > 1 || draft.scenes[sheetScene].beats.length === 0
+            }
+            onChange={(settings) =>
+              setDraft((d) => setSceneSettings(d, sheet.sceneId, settings))
+            }
+            onRemove={() => {
+              setDraft((d) => removeScene(d, sheet.sceneId));
+              setSheet(null);
+              setActiveSceneId(null);
+            }}
+          />
+        )}
       {sheet?.kind === "new-scene" && (
         <PhotoSheet
           open
@@ -835,13 +984,26 @@ export function StoryEditor({
           onNewScene={addScene}
         />
       )}
+      {sheet?.kind === "new-section" && (
+        <PhotoSheet
+          open
+          onClose={() => setSheet(null)}
+          mode="new-scene"
+          title="New section"
+          media={story.media.map((m) => ({ ...m, focal: focalOf(m) }))}
+          usedMediaIds={usedMediaIds}
+          onAddPhotos={addPhotos}
+          onRemovePhoto={deletePhoto}
+          onNewScene={addSection}
+        />
+      )}
       {sheet?.kind === "swap" && photoScene && (
         <PhotoSheet
           open
           onClose={backToScene}
           mode="swap"
           media={story.media.map((m) => ({ ...m, focal: focalOf(m) }))}
-          sceneNumber={photoSceneIndex + 1}
+          sceneNumber={sceneNumbers.get(photoScene.id) ?? 1}
           currentMediaId={photoScene.mediaId}
           usedMediaIds={usedMediaIds}
           onAddPhotos={addPhotos}
@@ -852,13 +1014,13 @@ export function StoryEditor({
           }}
         />
       )}
-      {sheet?.kind === "focal" && photoMedia && (
+      {sheet?.kind === "focal" && photoScene && photoMedia && (
         <FocalSheet
           open
           onClose={backToScene}
           media={photoMedia}
           focal={focalOf(photoMedia)}
-          sceneNumber={photoSceneIndex + 1}
+          sceneNumber={sceneNumbers.get(photoScene.id) ?? 1}
           onChange={({ x, y }) =>
             setDraft((d) => setFocal(d, photoMedia.id, x, y))
           }

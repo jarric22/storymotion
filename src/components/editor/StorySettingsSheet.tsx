@@ -1,10 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { PositionGrid } from "@/components/ui/PositionGrid";
 import { Segmented } from "@/components/ui/Segmented";
 import { inputClasses } from "./field";
-import { SoundtrackSetting } from "./SoundtrackSetting";
 import { Sheet } from "@/components/ui/Sheet";
 import {
   AUTO_PLAY_OPTIONS,
@@ -14,21 +12,12 @@ import {
 } from "./options";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import type { StoryDraft } from "@/lib/story/draft";
-import { focalPosition } from "@/lib/story/focal";
-import { mediaUrl } from "@/lib/story/media";
 import {
   type BeatFont,
-  type CoverPosition,
   type Horizontal,
-  type Media,
   type Pace,
   type StoryMode,
-  type Scoring,
   type StorySettings,
-  coverDesktopAlign,
-  coverDesktopCell,
-  coverPhoneCell,
-  coverPosition,
 } from "@/lib/story/types";
 
 const FONT_ORDER = Object.keys(BEAT_FONTS) as BeatFont[];
@@ -37,44 +26,25 @@ const ALL_FONT_VARIABLES = FONT_ORDER.map((f) => BEAT_FONTS[f].variable).join(
   " "
 );
 
-/** The title page's places: three bands on phones, three columns on desktop. */
-const COVER_PHONE_CELLS = (["top", "center", "bottom"] as const).map(
-  coverPhoneCell
-);
-const COVER_DESKTOP_CELLS = (["left", "center", "right"] as const).map(
-  coverDesktopCell
-);
-
 /**
- * Story settings: title, StoryMode, pace, text position, font, and the
- * title page (cover photo and title position).
+ * Story settings: the story-wide choices (title, byline, StoryMode, pace,
+ * auto-play, text position, font). The title page and songs are pages in
+ * the script, each with its own sheet.
  */
 export function StorySettingsSheet({
   open,
   onClose,
-  storyId,
   draft,
-  media,
   onChange,
-  onScoring,
 }: {
   open: boolean;
   onClose: () => void;
-  storyId: string;
   draft: StoryDraft;
-  media: Media[];
   onChange: (patch: Partial<StoryDraft>) => void;
-  /** The song: applied to the latest draft (a lookup can take seconds). */
-  onScoring: (scoring: Scoring) => void;
 }) {
   const settings = draft.settings;
   const setSettings = (patch: Partial<StorySettings>) =>
     onChange({ settings: { ...settings, ...patch } });
-  const scoring = settings.scoring;
-  const cover = coverPosition(draft);
-  const setCover = (patch: Partial<CoverPosition>) =>
-    setSettings({ cover: { textPosition: { ...cover, ...patch } } });
-  const focal = new Map(draft.focal.map((f) => [f.mediaId, f]));
 
   return (
     <Sheet open={open} onClose={onClose} title="Story settings">
@@ -196,70 +166,6 @@ export function StorySettingsSheet({
             })}
           </div>
         </fieldset>
-
-        <section className="flex flex-col gap-5 border-t border-control pt-5">
-          <h3 className="type-ui-button">Title page</h3>
-          <fieldset>
-            <legend className="mb-2 type-label text-ink-muted">
-              Cover photo
-            </legend>
-            <div className="grid grid-cols-5 gap-2">
-              {media.map((m) => {
-                const checked = draft.coverMediaId === m.id;
-                const f = focal.get(m.id) ?? m.focal;
-                return (
-                  <label
-                    key={m.id}
-                    className={`relative aspect-[3/4] cursor-pointer overflow-hidden rounded-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${checked ? "ring-2 ring-accent" : ""}`}
-                  >
-                    <input
-                      type="radio"
-                      name="cover"
-                      className="sr-only"
-                      checked={checked}
-                      onChange={() => onChange({ coverMediaId: m.id })}
-                      aria-label={m.alt}
-                    />
-                    <Image
-                      src={mediaUrl(m.storagePath)}
-                      alt=""
-                      fill
-                      sizes="72px"
-                      className="object-cover"
-                      style={{ objectPosition: focalPosition(f) }}
-                    />
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-          <div>
-            <p className="mb-2 type-label text-ink-muted">Title position</p>
-            <div className="flex flex-wrap items-end justify-center gap-6">
-              <PositionGrid
-                screen="phone"
-                label="Phone"
-                cells={COVER_PHONE_CELLS}
-                value={coverPhoneCell(cover.phone)}
-                onChange={(cell) => setCover({ phone: cell.v })}
-              />
-              <PositionGrid
-                screen="desktop"
-                label="Desktop"
-                cells={COVER_DESKTOP_CELLS}
-                lineAlign={(cell) => coverDesktopAlign(cell.h)}
-                value={coverDesktopCell(cover.desktop)}
-                onChange={(cell) => setCover({ desktop: cell.h })}
-              />
-            </div>
-          </div>
-        </section>
-
-        <SoundtrackSetting
-          storyId={storyId}
-          scoring={scoring}
-          onChange={onScoring}
-        />
       </div>
     </Sheet>
   );
