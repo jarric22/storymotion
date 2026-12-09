@@ -1,10 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   SceneStage,
   type SceneStageHandle,
 } from "@/components/scene/SceneStage";
+import { AutoPlayButton } from "./AutoPlayButton";
 import { BeatOverlay } from "./BeatOverlay";
 import { StoryCover } from "./StoryCover";
 import { StoryEnd } from "./StoryEnd";
@@ -15,8 +22,14 @@ import { useSoundtrack } from "@/hooks/useSoundtrack";
 import { useTyper } from "@/hooks/useTyper";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { getMedia } from "@/lib/story/media";
-import { MOTION } from "@/lib/story/motion";
-import { type Beat, sceneTextPosition, type Story } from "@/lib/story/types";
+import { beatHoldMs, breatherMs, MOTION } from "@/lib/story/motion";
+import {
+  autoPlays,
+  type Beat,
+  scenePace,
+  sceneTextPosition,
+  type Story,
+} from "@/lib/story/types";
 
 type Phase = "cover" | "soundtrack" | "reading" | "end";
 
@@ -32,11 +45,18 @@ interface Shown extends Place {
   revisit: boolean;
 }
 
+function subscribeVisibility(onChange: () => void) {
+  document.addEventListener("visibilitychange", onChange);
+  return () => document.removeEventListener("visibilitychange", onChange);
+}
+
 /**
  * The Slide reader: a story as a sequence of beats over scene photos, moved
  * through Instagram-Stories style. Tap the right side to go forward (a tap
  * finishes typing first, and completes a dissolve), the left side to go
- * back. Opens on a cover and closes on an end card.
+ * back. Opens on a cover and closes on an end card. A Typer story auto-plays
+ * unless its author turned that off: each beat holds once it is fully shown,
+ * then the next follows; taps still work, and the reader can pause.
  */
 export function SlideReader({ story }: { story: Story }) {
   const stage = useRef<SceneStageHandle>(null);
@@ -59,12 +79,23 @@ export function SlideReader({ story }: { story: Story }) {
   const scene = story.scenes[shown.scene];
   // Undefined in a breather: a scene whose photo holds with no text.
   const beat = scene.beats[shown.beat] as Beat | undefined;
-  const pace = scene.settings.pace ?? story.settings.pace;
+  const pace = scenePace(story, scene);
   // A heading is a chapter card: it arrives whole, never typed out.
   const heading = beat?.settings.style === "heading";
   const typing =
     !!beat && !heading && pace === "typer" && !shown.revisit && shown.visible;
   const typer = useTyper(beat?.text ?? "", beat?.id ?? scene.id, typing);
+
+  // Auto-play: the author allows it; the reader can pause for this visit.
+  const canAutoPlay = autoPlays(story);
+  const [paused, setPaused] = useState(false);
+  const hidden = useSyncExternalStore(
+    subscribeVisibility,
+    () => document.hidden,
+    () => false
+  );
+  /** The scene whose photo has finished dissolving in (breathers wait). */
+  const [settled, setSettled] = useState(0);
 
   const coverMedia = getMedia(story, story.coverMediaId);
   const coverIsFirstPhoto = story.scenes[0].mediaId === story.coverMediaId;
@@ -209,6 +240,45 @@ export function SlideReader({ story }: { story: Story }) {
     setPhase("cover");
   }, []);
 
+  // Auto-play: once the beat on screen is fully shown (typed out, or arrived
+  // whole), hold, then go forward. Any tap, pause or hidden tab changes the
+  // inputs, so the timer starts over from the new state.
+  const forwardRef = useRef(forward);
+  useEffect(() => {
+    forwardRef.current = forward;
+  });
+  const onPlace = shown.scene === place.scene && shown.beat === place.beat;
+  let holdMs: number | null = null;
+  if (
+    canAutoPlay &&
+    !paused &&
+    !hidden &&
+    phase === "reading" &&
+    // While a scene change is in flight the beat isn't on its place yet
+    // (its first-beat cue sets it), so this waits for the new scene.
+    onPlace
+  ) {
+    if (!beat) {
+      if (settled === place.scene) {
+        holdMs = breatherMs(scene.settings.breather);
+      }
+    } else if (shown.visible) {
+      if (typing) {
+        if (typer.done) holdMs = beatHoldMs(beat.text, "typed");
+      } else {
+        // Arrives whole and rises in: hold once it has landed.
+        holdMs =
+          MOTION.beatInMs +
+          beatHoldMs(beat.text, heading ? "heading" : "revisit");
+      }
+    }
+  }
+  useEffect(() => {
+    if (holdMs === null) return;
+    const timer = setTimeout(() => forwardRef.current(), holdMs);
+    return () => clearTimeout(timer);
+  }, [holdMs, place.scene, place.beat, shown.revisit]);
+
   // Keyboard (desktop): → Space Enter forward, ← back, through beats and
   // scenes. Buttons and links handle their own keys.
   useEffect(() => {
@@ -242,6 +312,7 @@ export function SlideReader({ story }: { story: Story }) {
         ref={stage}
         story={story}
         index={place.scene}
+        onSettled={setSettled}
         onFirstBeat={(i) => {
           const next = incoming.current;
           if (!next) return;
@@ -298,6 +369,14 @@ export function SlideReader({ story }: { story: Story }) {
         hidden={phase === "soundtrack"}
         className="absolute inset-y-0 right-0 w-[70%] cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
       />
+
+      {canAutoPlay && (
+        <AutoPlayButton
+          playing={!paused}
+          visible={phase === "reading"}
+          onToggle={() => setPaused((p) => !p)}
+        />
+      )}
 
       {song && (
         <SoundtrackCard
