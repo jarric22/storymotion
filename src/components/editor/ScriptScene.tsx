@@ -11,7 +11,13 @@ import { useLayoutEffect, useRef } from "react";
 import { HandleIcon } from "@/components/ui/icons";
 import { SceneRow } from "@/components/ui/SceneRow";
 import { mediaUrl } from "@/lib/story/media";
-import type { Beat, FocalPoint, Media, Scene } from "@/lib/story/types";
+import type {
+  Beat,
+  FocalPoint,
+  Media,
+  Scene,
+  StoryMode,
+} from "@/lib/story/types";
 
 const handleClasses =
   "flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-ink-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing";
@@ -23,6 +29,7 @@ const handleClasses =
  */
 export function ScriptScene({
   scene,
+  mode,
   number,
   media,
   focal,
@@ -36,6 +43,7 @@ export function ScriptScene({
   onCursor,
 }: {
   scene: Scene;
+  mode: StoryMode;
   number: number;
   media: Media;
   focal: FocalPoint;
@@ -73,7 +81,10 @@ export function ScriptScene({
         photoSrc={mediaUrl(media.storagePath)}
         photoAlt={media.alt}
         focal={focal}
-        note={count ? `${count} BT` : "breather"}
+        // Beat counts mean taps in Slide; in Scroll they're just paragraphs.
+        note={
+          !count ? "breather" : mode === "slide" ? `${count} BT` : undefined
+        }
         attention={attention}
         selected={selected}
         onOpen={onOpenSettings}

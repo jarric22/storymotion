@@ -462,6 +462,7 @@ export function StoryEditor({
                   <ScriptScene
                     key={scene.id}
                     scene={scene}
+                    mode={draft.mode}
                     number={index + 1}
                     media={media}
                     focal={focalOf(media)}

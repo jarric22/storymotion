@@ -69,7 +69,13 @@ export function SceneSettingsSheet({
       open={open}
       onClose={onClose}
       title={`Scene ${sceneNumber}`}
-      eyebrow={`SC ${String(sceneNumber).padStart(2, "0")} · ${beatCount ? `${beatCount} BT` : "BREATHER"} · ${mode === "slide" ? "SLIDE" : "SCROLL"}`}
+      eyebrow={[
+        `SC ${String(sceneNumber).padStart(2, "0")}`,
+        !beatCount ? "BREATHER" : mode === "slide" ? `${beatCount} BT` : null,
+        mode === "slide" ? "SLIDE" : "SCROLL",
+      ]
+        .filter(Boolean)
+        .join(" · ")}
     >
       <div className="flex flex-col gap-5">
         <Segmented<SceneTransition>

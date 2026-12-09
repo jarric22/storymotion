@@ -24,8 +24,8 @@ export function SceneRow({
   photoSrc: string;
   photoAlt: string;
   focal: FocalPoint;
-  /** After the number, e.g. "3 BT" or "breather". */
-  note: string;
+  /** After the number, e.g. "3 BT" or "breather"; leave out for none. */
+  note?: string;
   /** A short yellow warning, e.g. "LONG FOR ANTON". */
   attention?: string;
   selected?: boolean;
@@ -40,7 +40,7 @@ export function SceneRow({
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`${label}, ${note}${attention ? `, ${attention}` : ""}. Scene settings`}
+        aria-label={`${[label, note, attention].filter(Boolean).join(", ")}. Scene settings`}
         className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-accent"
       >
         <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-sm bg-bg-sunken">
@@ -58,7 +58,7 @@ export function SceneRow({
           {attention ? (
             <span className="text-attention">· {attention}</span>
           ) : (
-            <span className="text-ink-muted">· {note}</span>
+            note && <span className="text-ink-muted">· {note}</span>
           )}
         </span>
         {attention && (

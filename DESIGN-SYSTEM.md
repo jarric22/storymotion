@@ -337,7 +337,7 @@ A beat of the story set over its photo, with the scrim that keeps it readable, i
 
 ### SceneRow
 
-Built: `src/components/ui/SceneRow.tsx` — `number`, `photoSrc`/`photoAlt`/`focal`, `note`, `attention`, `selected`, `onOpen` (scene settings), `handle` (the drag handle, owned by the sorting list). Used by the script view (`src/components/editor/ScriptScene.tsx`).
+Built: `src/components/ui/SceneRow.tsx` — `number`, `photoSrc`/`photoAlt`/`focal`, `note` (optional: the beat count in Slide, `breather` for a scene with no beats, nothing for Scroll scenes), `attention`, `selected`, `onOpen` (scene settings), `handle` (the drag handle, owned by the sorting list). Used by the script view (`src/components/editor/ScriptScene.tsx`).
 
 One scene in the script view: a header with its photo thumbnail and mono label, and its beats indented beneath on a hairline.
 
