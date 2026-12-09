@@ -27,7 +27,12 @@ import {
   useRef,
   useState,
 } from "react";
-import { loadStoryIfChanged, saveStory } from "@/app/edit/[storyId]/actions";
+import {
+  addPhoto,
+  loadStoryIfChanged,
+  removePhoto,
+  saveStory,
+} from "@/app/edit/[storyId]/actions";
 import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
 import {
@@ -44,6 +49,7 @@ import { useAutosave } from "@/hooks/useAutosave";
 import { BEAT_FONTS, SHORT_BEAT_MAX_CHARS } from "@/lib/story/beat-fonts";
 import { draftFromStory, type StoryDraft } from "@/lib/story/draft";
 import { mediaUrl } from "@/lib/story/media";
+import { resizePhoto } from "@/lib/story/resize-photo";
 import {
   autoScrim,
   DEFAULT_SCRIM,
@@ -51,10 +57,12 @@ import {
   sceneScrim,
 } from "@/lib/story/scrim";
 import {
-  breatherAfter,
+  beatText,
+  emptySceneAfter,
+  firstBeat,
+  newSceneAt,
   findBeat,
   mergeBeat,
-  newSceneAt,
   removeScene,
   replacePhoto,
   setBeatText,
@@ -73,7 +81,11 @@ import {
 } from "@/lib/story/types";
 import { sceneWords, shortForDesktop, wordsLabel } from "@/lib/story/words";
 import { FocalSheet } from "./FocalSheet";
-import { type NewScenePlacement, PhotoSheet } from "./PhotoSheet";
+import {
+  type AddPhotosResult,
+  PhotoSheet,
+  type RemovePhotoOutcome,
+} from "./PhotoSheet";
 import { SaveStatusLabel } from "./SaveStatusLabel";
 import { SceneSettingsSheet } from "./SceneSettingsSheet";
 import { ScriptScene } from "./ScriptScene";
@@ -82,7 +94,11 @@ import { StorySettingsSheet } from "./StorySettingsSheet";
 type OpenSheet =
   | { kind: "story" }
   | { kind: "scene"; sceneId: string }
-  | { kind: "new-scene" }
+  // A scene break at the cursor, or an empty scene after a scene (the "+").
+  | {
+      kind: "new-scene";
+      where: { beatId: string } | { afterSceneId: string };
+    }
   // Opened from a scene's settings; closing returns there.
   | { kind: "swap"; sceneId: string }
   | { kind: "focal"; sceneId: string }
@@ -163,6 +179,75 @@ export function StoryEditor({
   const [story, setStory] = useState(initialStory);
   const [draft, setDraft] = useState<StoryDraft>(() =>
     draftFromStory(initialStory)
+  );
+
+  /**
+   * Add camera-roll photos to the story, one at a time: shrunk on the
+   * device, then stored by the server (which strips their metadata).
+   * Each joins the story's photos as soon as it lands.
+   */
+  const addPhotos = useCallback(
+    async (
+      files: File[],
+      onProgress: (done: number) => void
+    ): Promise<AddPhotosResult> => {
+      const added: Media[] = [];
+      const skipped: string[] = [];
+      for (const [i, file] of files.entries()) {
+        onProgress(i);
+        const blob = await resizePhoto(file);
+        if (!blob) {
+          skipped.push(file.name);
+          continue;
+        }
+        const form = new FormData();
+        form.append("photo", blob, "photo.jpg");
+        const result = await addPhoto(story.id, form).catch(() => null);
+        if (result?.ok) {
+          added.push(result.media);
+          setStory((s) => ({ ...s, media: [...s.media, result.media] }));
+        } else if (result?.reason === "signed-out") {
+          return { added, skipped, signedOut: true };
+        } else {
+          skipped.push(file.name);
+        }
+      }
+      return { added, skipped, signedOut: false };
+    },
+    [story.id]
+  );
+
+  // In use: a scene's photo or the title page's (never offered to delete).
+  const usedMediaIds = useMemo(
+    () =>
+      new Set([
+        ...draft.scenes.map((scene) => scene.mediaId),
+        draft.coverMediaId,
+      ]),
+    [draft.scenes, draft.coverMediaId]
+  );
+
+  /** Delete a photo nothing uses: gone from storage and from the story. */
+  const deletePhoto = useCallback(
+    async (mediaId: string): Promise<RemovePhotoOutcome> => {
+      const result = await removePhoto(story.id, mediaId).catch(() => null);
+      if (!result) return "failed";
+      if (!result.ok) {
+        return result.reason === "in-use" || result.reason === "signed-out"
+          ? result.reason
+          : "failed";
+      }
+      setStory((s) => ({
+        ...s,
+        media: s.media.filter((m) => m.id !== mediaId),
+      }));
+      setDraft((d) => ({
+        ...d,
+        focal: d.focal.filter((f) => f.mediaId !== mediaId),
+      }));
+      return "ok";
+    },
+    [story.id]
   );
 
   const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
@@ -307,9 +392,9 @@ export function StoryEditor({
     setDraft(result.draft);
   };
 
-  const merge = () => {
-    if (!activeBeatId) return;
-    const result = mergeBeat(draft, activeBeatId);
+  const merge = (beatId = activeBeatId) => {
+    if (!beatId) return;
+    const result = mergeBeat(draft, beatId);
     if (!result) return;
     pendingFocus.current = { beatId: result.focusBeatId, at: result.cursor };
     const where = findBeat(result.draft.scenes, result.focusBeatId);
@@ -323,16 +408,34 @@ export function StoryEditor({
     draft.scenes[activeBeat.sceneIndex].beats[activeBeat.beatIndex].settings
       .style === "heading";
 
-  const addScene = (mediaId: string, placement: NewScenePlacement) => {
-    if (!activeScene) return;
-    if (placement === "here" && activeBeatId) {
-      const next = newSceneAt(draft, activeBeatId, mediaId);
+  /**
+   * The new scene from the photo sheet: starting at the beat being edited
+   * (it and the ones below move in), or empty after a scene (the "+").
+   */
+  // The story as it is now, for work that finishes after an await (an
+  // upload): building on an older render's draft would undo edits since.
+  const latestDraft = useRef(draft);
+  useEffect(() => {
+    latestDraft.current = draft;
+  }, [draft]);
+
+  const addScene = (mediaId: string) => {
+    if (sheet?.kind !== "new-scene") return;
+    const where = sheet.where;
+    const current = latestDraft.current;
+    if ("beatId" in where) {
+      const from = findBeat(current.scenes, where.beatId);
+      if (!from || from.beatIndex === 0) return;
+      const next = newSceneAt(current, where.beatId, mediaId);
       setDraft(next);
-      setActiveSceneId(next.scenes[activeSceneIndex + 1]?.id ?? activeScene.id);
+      setActiveSceneId(next.scenes[from.sceneIndex + 1].id);
+      pendingFocus.current = { beatId: where.beatId, at: 0 };
+      setActiveBeatId(where.beatId);
     } else {
-      const next = breatherAfter(draft, activeScene.id, mediaId);
+      const next = emptySceneAfter(current, where.afterSceneId, mediaId);
+      const index = next.scenes.findIndex((s) => s.id === where.afterSceneId);
       setDraft(next);
-      setActiveSceneId(next.scenes[activeSceneIndex + 1].id);
+      setActiveSceneId(next.scenes[index + 1].id);
       setActiveBeatId(null);
     }
     setSheet(null);
@@ -608,12 +711,27 @@ export function StoryEditor({
                       setSheet({ kind: "scene", sceneId: scene.id });
                     }}
                     onBeatFocus={(beatId) => onBeatFocus(scene.id, beatId)}
+                    onWrite={() => {
+                      const result = firstBeat(draft, scene.id);
+                      if (!result) return;
+                      pendingFocus.current = { beatId: result.beatId, at: 0 };
+                      setActiveSceneId(scene.id);
+                      setActiveBeatId(result.beatId);
+                      setDraft(result.draft);
+                    }}
                     onBeatChange={(beatId, text) =>
                       setDraft((d) => setBeatText(d, beatId, text))
                     }
                     onCursor={(beatId, at) => {
                       cursor.current = { beatId, at };
                     }}
+                    onRemoveBeat={(beatId) => merge(beatId)}
+                    onAddAfter={() =>
+                      setSheet({
+                        kind: "new-scene",
+                        where: { afterSceneId: scene.id },
+                      })
+                    }
                   />
                 );
               })}
@@ -631,7 +749,7 @@ export function StoryEditor({
             {
               label: "Merge",
               icon: <MergeIcon />,
-              onClick: merge,
+              onClick: () => merge(),
               disabled: isFirstBeat,
             },
             {
@@ -644,7 +762,14 @@ export function StoryEditor({
             {
               label: "New scene",
               icon: <PhotoIcon />,
-              onClick: () => setSheet({ kind: "new-scene" }),
+              onClick: () =>
+                activeBeatId &&
+                setSheet({
+                  kind: "new-scene",
+                  where: { beatId: activeBeatId },
+                }),
+              // The beat and the ones below start it: not the first beat.
+              disabled: activeBeatIndex === 0,
             },
           ]}
         />
@@ -654,9 +779,13 @@ export function StoryEditor({
         <StorySettingsSheet
           open
           onClose={() => setSheet(null)}
+          storyId={story.id}
           draft={draft}
           media={story.media}
           onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+          onScoring={(scoring) =>
+            setDraft((d) => ({ ...d, settings: { ...d.settings, scoring } }))
+          }
         />
       )}
       {sheet?.kind === "scene" && sheetScene >= 0 && (
@@ -688,16 +817,21 @@ export function StoryEditor({
           }}
         />
       )}
-      {sheet?.kind === "new-scene" && activeScene && (
+      {sheet?.kind === "new-scene" && (
         <PhotoSheet
           open
           onClose={() => setSheet(null)}
           mode="new-scene"
+          {...("beatId" in sheet.where
+            ? {
+                title: "New scene from here",
+                preview: beatText(draft, sheet.where.beatId),
+              }
+            : { title: "Insert scene" })}
           media={story.media.map((m) => ({ ...m, focal: focalOf(m) }))}
-          sceneNumber={activeSceneIndex + 1}
-          currentMediaId={activeScene.mediaId}
-          beatCount={activeScene.beats.length}
-          beatIndex={activeBeatIndex}
+          usedMediaIds={usedMediaIds}
+          onAddPhotos={addPhotos}
+          onRemovePhoto={deletePhoto}
           onNewScene={addScene}
         />
       )}
@@ -709,9 +843,11 @@ export function StoryEditor({
           media={story.media.map((m) => ({ ...m, focal: focalOf(m) }))}
           sceneNumber={photoSceneIndex + 1}
           currentMediaId={photoScene.mediaId}
-          beatCount={photoScene.beats.length}
+          usedMediaIds={usedMediaIds}
+          onAddPhotos={addPhotos}
+          onRemovePhoto={deletePhoto}
           onSwap={(mediaId) => {
-            setDraft(replacePhoto(draft, photoScene.id, mediaId));
+            setDraft((d) => replacePhoto(d, photoScene.id, mediaId));
             backToScene();
           }}
         />

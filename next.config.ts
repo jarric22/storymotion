@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
     // Keep in sync with SCENE_PHOTO_QUALITY in src/lib/story/preload.ts.
     qualities: [75],
   },
+  experimental: {
+    // Photos are resized on the device first (2048px JPEG, well under 2MB); this
+    // leaves room under Vercel's 4.5MB request limit.
+    serverActions: { bodySizeLimit: "5mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

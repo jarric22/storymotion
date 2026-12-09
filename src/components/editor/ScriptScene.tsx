@@ -8,7 +8,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useLayoutEffect, useRef } from "react";
-import { HandleIcon } from "@/components/ui/icons";
+import { HandleIcon, PlusIcon } from "@/components/ui/icons";
 import { SceneRow } from "@/components/ui/SceneRow";
 import { mediaUrl } from "@/lib/story/media";
 import { sceneWords, wordsLabel } from "@/lib/story/words";
@@ -43,6 +43,9 @@ export function ScriptScene({
   onBeatFocus,
   onBeatChange,
   onCursor,
+  onWrite,
+  onRemoveBeat,
+  onAddAfter,
 }: {
   scene: Scene;
   mode: StoryMode;
@@ -58,6 +61,12 @@ export function ScriptScene({
   onBeatFocus: (beatId: string) => void;
   onBeatChange: (beatId: string, text: string) => void;
   onCursor: (beatId: string, at: number) => void;
+  /** An empty scene: start writing its first beat. */
+  onWrite: () => void;
+  /** A blank beat backspaced: remove it. */
+  onRemoveBeat: (beatId: string) => void;
+  /** The "+" under the scene: a new, empty scene right after it. */
+  onAddAfter: () => void;
 }) {
   const {
     setNodeRef,
@@ -125,27 +134,50 @@ export function ScriptScene({
                 onFocus={() => onBeatFocus(beat.id)}
                 onChange={(text) => onBeatChange(beat.id, text)}
                 onCursor={(at) => onCursor(beat.id, at)}
+                onRemove={() => onRemoveBeat(beat.id)}
               />
             ))}
           </ol>
         ) : (
-          <BreatherDrop sceneId={scene.id} />
+          <EmptyScene sceneId={scene.id} onWrite={onWrite} />
         )}
       </SortableContext>
+      <div className="flex justify-center py-1">
+        <button
+          type="button"
+          onClick={onAddAfter}
+          aria-label={`New scene after scene ${number}`}
+          className="flex size-7 cursor-pointer items-center justify-center rounded-full border border-control text-ink-faint transition-colors hover:border-border-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-accent [&_svg]:size-4"
+        >
+          <PlusIcon />
+        </button>
+      </div>
     </li>
   );
 }
 
-/** An empty scene still takes a dragged beat. */
-function BreatherDrop({ sceneId }: { sceneId: string }) {
+/**
+ * A scene with no text: reads like a blank beat ("Write a beat"); tap to
+ * write its first one, or leave it and the photo holds on its own (a
+ * breather). Still takes a dragged beat.
+ */
+function EmptyScene({
+  sceneId,
+  onWrite,
+}: {
+  sceneId: string;
+  onWrite: () => void;
+}) {
   const { setNodeRef, isOver } = useDroppable({ id: `drop:${sceneId}` });
   return (
-    <p
+    <button
+      type="button"
       ref={setNodeRef}
-      className={`ml-[22px] border-l py-2 pl-3.5 type-ui-small ${isOver ? "border-accent text-accent" : "border-control text-ink-faint"}`}
+      onClick={onWrite}
+      className={`ml-[22px] cursor-text border-l py-2 pl-3.5 text-left type-script-beat focus-visible:outline-2 focus-visible:outline-accent ${isOver ? "border-accent text-accent" : "border-control text-ink-faint"}`}
     >
-      Breather · the photo holds on its own
-    </p>
+      Write a beat
+    </button>
   );
 }
 
@@ -157,6 +189,7 @@ function ScriptBeat({
   onFocus,
   onChange,
   onCursor,
+  onRemove,
 }: {
   beat: Beat;
   label: string;
@@ -165,6 +198,7 @@ function ScriptBeat({
   onFocus: () => void;
   onChange: (text: string) => void;
   onCursor: (at: number) => void;
+  onRemove: () => void;
 }) {
   const {
     setNodeRef,
@@ -219,6 +253,13 @@ function ScriptBeat({
             onCursor(event.target.selectionStart);
           }}
           onSelect={(event) => onCursor(event.currentTarget.selectionStart)}
+          onKeyDown={(event) => {
+            // Backspace in a blank beat removes it, as in any editor.
+            if (event.key === "Backspace" && beat.text === "") {
+              event.preventDefault();
+              onRemove();
+            }
+          }}
           className={`block w-full resize-none overflow-hidden bg-transparent py-1 type-script-beat outline-none placeholder:text-ink-faint ${active ? "text-ink" : "text-ink-soft"} ${heading ? "font-semibold" : ""}`}
         />
       </div>

@@ -1,11 +1,21 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { getUser } from "@/lib/auth";
+import {
+  prepareArtwork,
+  preparePhoto,
+  removeFile,
+  removeOldArtwork,
+  storeJpeg,
+  storyFolder,
+} from "@/lib/media/store";
+import { resolveSong } from "@/lib/music/resolve";
 import { prisma } from "@/lib/prisma";
 import { getEditableStory } from "@/lib/story/db";
 import { type SaveResult, storyDraftSchema } from "@/lib/story/draft";
-import type { Story } from "@/lib/story/types";
+import type { Media, Scoring, Story } from "@/lib/story/types";
 
 const json = (value: object) => value as Prisma.InputJsonValue;
 
@@ -89,11 +99,12 @@ export async function saveStory(
   const mediaIds = new Set(story.media.map((m) => m.id));
   if (
     !mediaIds.has(draft.coverMediaId) ||
-    draft.scenes.some((s) => !mediaIds.has(s.mediaId)) ||
-    draft.focal.some((f) => !mediaIds.has(f.mediaId))
+    draft.scenes.some((s) => !mediaIds.has(s.mediaId))
   ) {
     return { ok: false, reason: "invalid" };
   }
+  // A focal point for a photo deleted meanwhile is simply dropped.
+  const focal = draft.focal.filter((f) => mediaIds.has(f.mediaId));
 
   // An id can't appear twice, or belong to another story.
   const sceneIds = draft.scenes.map((s) => s.id);
@@ -188,7 +199,7 @@ export async function saveStory(
         });
 
         const oldFocal = new Map(story.media.map((m) => [m.id, m]));
-        for (const f of draft.focal) {
+        for (const f of focal) {
           const old = oldFocal.get(f.mediaId);
           if (old && (old.focalX !== f.x || old.focalY !== f.y)) {
             await tx.media.update({
@@ -206,7 +217,229 @@ export async function saveStory(
     return { ok: false, reason: "invalid" };
   }
 
-  return saved
-    ? { ok: true, savedAt: now.toISOString() }
-    : { ok: false, reason: "conflict" };
+  if (!saved) return { ok: false, reason: "conflict" };
+
+  // A different song saved: its cover art is the one copy to keep. Not on
+  // Silent, which the editor can switch back from to the same song.
+  const oldScoring = (story.settings as { scoring?: Scoring }).scoring;
+  const scoring = draft.settings.scoring;
+  if (scoring.kind === "song" && !same(oldScoring, scoring)) {
+    await removeOldArtwork(
+      story.id,
+      scoring.artworkPath,
+      oldScoring?.kind === "song" ? oldScoring.artworkPath : undefined
+    ).catch(() => {});
+  }
+  return { ok: true, savedAt: now.toISOString() };
+}
+
+/** True when `storyId` is one of `userId`'s stories. */
+async function owns(userId: string, storyId: string): Promise<boolean> {
+  const story = await prisma.story.findFirst({
+    where: { id: storyId, authorId: userId },
+    select: { id: true },
+  });
+  return !!story;
+}
+
+/** Larger than any photo the editor sends after resizing on the device. */
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+export type AddPhotoResult =
+  | { ok: true; media: Media }
+  | {
+      ok: false;
+      reason: "signed-out" | "not-found" | "unreadable" | "too-big" | "failed";
+    };
+
+/**
+ * Add a photo to one of your stories: made upright, resized, re-encoded
+ * without metadata (no GPS location), stored in the `media` bucket and
+ * listed with the story's photos. `formData` holds it as `photo`.
+ */
+export async function addPhoto(
+  storyId: string,
+  formData: FormData
+): Promise<AddPhotoResult> {
+  if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
+  const user = await getUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  if (!(await owns(user.id, storyId))) {
+    return { ok: false, reason: "not-found" };
+  }
+
+  const file = formData.get("photo");
+  if (!(file instanceof File) || !file.type.startsWith("image/")) {
+    return { ok: false, reason: "unreadable" };
+  }
+  if (file.size > MAX_UPLOAD_BYTES) return { ok: false, reason: "too-big" };
+
+  let photo: Awaited<ReturnType<typeof preparePhoto>>;
+  try {
+    photo = await preparePhoto(Buffer.from(await file.arrayBuffer()));
+  } catch {
+    return { ok: false, reason: "unreadable" };
+  }
+
+  const id = randomUUID();
+  const storagePath = `${storyFolder(storyId)}/${id}.jpg`;
+  if (!(await storeJpeg(storagePath, photo.data))) {
+    return { ok: false, reason: "failed" };
+  }
+  try {
+    await prisma.media.create({
+      data: {
+        id,
+        storyId,
+        kind: "image",
+        storagePath,
+        width: photo.width,
+        height: photo.height,
+        // Descriptions come with the import step (build step 9).
+        alt: "Photo",
+      },
+    });
+  } catch {
+    await removeFile(storagePath);
+    return { ok: false, reason: "failed" };
+  }
+  return {
+    ok: true,
+    media: {
+      id,
+      kind: "image",
+      storagePath,
+      width: photo.width,
+      height: photo.height,
+      alt: "Photo",
+      focal: { x: 0.5, y: 0.5 },
+    },
+  };
+}
+
+/** Cover art only ever comes from the music services' own image hosts. */
+const ARTWORK_HOST = /(^|\.)(scdn\.co|spotifycdn\.com|mzstatic\.com)$/;
+const MAX_ARTWORK_BYTES = 5 * 1024 * 1024;
+
+/** Fetch cover art and store our own copy; its path, or undefined. */
+async function copyArtwork(
+  storyId: string,
+  url: string
+): Promise<string | undefined> {
+  try {
+    // Follow redirects by hand, so every hop is held to the same hosts.
+    let next = new URL(url);
+    let res: Response | null = null;
+    for (let hop = 0; hop < 4; hop++) {
+      if (next.protocol !== "https:" || !ARTWORK_HOST.test(next.hostname)) {
+        return undefined;
+      }
+      res = await fetch(next, {
+        redirect: "manual",
+        signal: AbortSignal.timeout(8000),
+      });
+      const location = res.headers.get("location");
+      if (res.status < 300 || res.status >= 400 || !location) break;
+      next = new URL(location, next);
+      res = null;
+    }
+    if (!res?.ok) return undefined;
+    const bytes = Buffer.from(await res.arrayBuffer());
+    if (bytes.length > MAX_ARTWORK_BYTES) return undefined;
+    const path = `${storyFolder(storyId)}/soundtrack-${randomUUID()}.jpg`;
+    return (await storeJpeg(path, await prepareArtwork(bytes)))
+      ? path
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export type FindSongResult =
+  | {
+      ok: true;
+      scoring: Extract<Scoring, { kind: "song" }>;
+      /** What couldn't be found, in plain words, for the writer. */
+      missing: string[];
+    }
+  | { ok: false; reason: "signed-out" | "not-found" | "not-a-link" };
+
+/**
+ * Look a song up from a Spotify or Apple Music link for one of your
+ * stories: title, artist, both links, and its cover art copied into the
+ * `media` bucket (never hotlinked). Whatever can't be found is listed so the
+ * writer can fill it in.
+ */
+export async function findSong(
+  storyId: string,
+  link: string
+): Promise<FindSongResult> {
+  if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
+  const user = await getUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  if (!(await owns(user.id, storyId))) {
+    return { ok: false, reason: "not-found" };
+  }
+
+  const song = await resolveSong(link.trim().slice(0, 500));
+  if (!song) return { ok: false, reason: "not-a-link" };
+  const missing = [...song.missing];
+  const artworkPath = song.artworkUrl
+    ? await copyArtwork(storyId, song.artworkUrl)
+    : undefined;
+  if (song.artworkUrl && !artworkPath) missing.push("the cover art");
+
+  return {
+    ok: true,
+    scoring: {
+      kind: "song",
+      title: (song.title ?? "").slice(0, 300),
+      artist: (song.artist ?? "").slice(0, 300),
+      ...(song.spotifyUrl && { spotifyUrl: song.spotifyUrl }),
+      ...(song.appleMusicUrl && { appleMusicUrl: song.appleMusicUrl }),
+      ...(artworkPath && { artworkPath }),
+    },
+    missing: [...new Set(missing)],
+  };
+}
+
+export type RemovePhotoResult =
+  { ok: true } | { ok: false; reason: "signed-out" | "not-found" | "in-use" };
+
+/**
+ * Delete one of your story's photos that nothing uses (no scene, not the
+ * title page), file and all, to save storage. Seed photos keep their file.
+ */
+export async function removePhoto(
+  storyId: string,
+  mediaId: string
+): Promise<RemovePhotoResult> {
+  if (!UUID.test(storyId) || !UUID.test(mediaId)) {
+    return { ok: false, reason: "not-found" };
+  }
+  const user = await getUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  const media = await prisma.media.findFirst({
+    where: { id: mediaId, storyId, story: { authorId: user.id } },
+    select: {
+      storagePath: true,
+      _count: { select: { scenes: true } },
+      story: { select: { coverMediaId: true } },
+    },
+  });
+  if (!media) return { ok: false, reason: "not-found" };
+  // In use as saved (the editor may not have saved a swap yet).
+  if (media._count.scenes > 0 || media.story.coverMediaId === mediaId) {
+    return { ok: false, reason: "in-use" };
+  }
+  try {
+    await prisma.media.delete({ where: { id: mediaId } });
+  } catch {
+    // A save just put it back in a scene (the foreign key refuses).
+    return { ok: false, reason: "in-use" };
+  }
+  if (media.storagePath.startsWith(`${storyFolder(storyId)}/`)) {
+    await removeFile(media.storagePath).catch(() => {});
+  }
+  return { ok: true };
 }
