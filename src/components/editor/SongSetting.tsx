@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { findSong } from "@/app/edit/[storyId]/actions";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { mediaUrl } from "@/lib/story/media";
 import type { Song } from "@/lib/story/types";
 import { inputClasses } from "./field";
@@ -15,10 +15,11 @@ const NOT_FOUND: Record<string, string> = {
 };
 
 /**
- * A song page's song (PRD → The soundtrack card): paste a Spotify or Apple
- * Music link and Find song fills in the title, artist, both links and cover
- * art (copied into storage). Anything not found is named, with fields to
- * fill it in. The reader puts it on in their own app.
+ * A song page's song (PRD → The soundtrack card). A new page asks for a
+ * Spotify or Apple Music link: Find song fills in the title, artist, both
+ * links and cover art (copied into storage); anything not found is named,
+ * with fields to fill it in. Once found, it shows as the reader will see it,
+ * with its links. To change it, remove the page and add another.
  */
 export function SongSetting({
   storyId,
@@ -66,37 +67,50 @@ export function SongSetting({
   return (
     <div className="flex flex-col gap-3">
       {song && (
-        <div className="flex items-center gap-3">
+        // The song as the reader will see it: art, then title and artist,
+        // then its links to try. To change it, remove the page and add
+        // another.
+        <div className="flex flex-col items-center gap-3 text-center">
           {song.artworkPath ? (
             <Image
               src={mediaUrl(song.artworkPath)}
               alt=""
-              width={56}
-              height={56}
-              sizes="56px"
-              className="size-14 shrink-0 rounded-sm"
+              width={160}
+              height={160}
+              sizes="160px"
+              className="size-40 rounded-sm shadow-float"
             />
           ) : (
-            <span
-              aria-hidden
-              className="size-14 shrink-0 rounded-sm bg-surface-alt"
-            />
+            <span aria-hidden className="size-40 rounded-sm bg-surface-alt" />
           )}
           <div className="min-w-0">
-            <p className="truncate type-ui-button text-ink">
+            <p className="type-ui-heading text-ink">
               {song.title || "Untitled song"}
             </p>
-            <p className="truncate type-ui-small text-ink-muted">
+            <p className="type-ui-body text-ink-muted">
               {song.artist || "Unknown artist"}
             </p>
-            <p className="mt-0.5 type-label-small text-ink-muted">
-              {[
-                song.spotifyUrl && "Spotify",
-                song.appleMusicUrl && "Apple Music",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
+          </div>
+          <div className="flex w-full gap-2">
+            {(
+              [
+                ["Spotify", song.spotifyUrl],
+                ["Apple Music", song.appleMusicUrl],
+              ] as const
+            ).map(
+              ([name, url]) =>
+                url && (
+                  <a
+                    key={name}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`flex-1 ${buttonClasses("secondary", "tool")}`}
+                  >
+                    {name}
+                  </a>
+                )
+            )}
           </div>
         </div>
       )}
@@ -124,34 +138,34 @@ export function SongSetting({
         </label>
       )}
 
-      <form
-        className="flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void find();
-        }}
-      >
-        <input
-          className={inputClasses}
-          type="url"
-          inputMode="url"
-          placeholder={
-            song ? "Change song: paste a link" : "Spotify or Apple Music link"
-          }
-          aria-label="Spotify or Apple Music link"
-          value={link}
-          onChange={(event) => setLink(event.target.value)}
-        />
-        <Button
-          type="submit"
-          variant="secondary"
-          size="tool"
-          className="shrink-0"
-          disabled={!link.trim() || finding}
+      {!song && (
+        <form
+          className="flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void find();
+          }}
         >
-          {finding ? "Finding…" : "Find song"}
-        </Button>
-      </form>
+          <input
+            className={inputClasses}
+            type="url"
+            inputMode="url"
+            placeholder="Spotify or Apple Music link"
+            aria-label="Spotify or Apple Music link"
+            value={link}
+            onChange={(event) => setLink(event.target.value)}
+          />
+          <Button
+            type="submit"
+            variant="secondary"
+            size="tool"
+            className="shrink-0"
+            disabled={!link.trim() || finding}
+          >
+            {finding ? "Finding…" : "Find song"}
+          </Button>
+        </form>
+      )}
       {note && (
         <p role="status" className="type-ui-small text-ink-muted">
           {note}

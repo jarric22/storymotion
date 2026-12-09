@@ -21,6 +21,7 @@ export function AddAfter({
   onOpen,
   onClose,
   onPick,
+  noSong = false,
 }: {
   /** For screen readers, e.g. "Add after scene 3". */
   label: string;
@@ -28,6 +29,8 @@ export function AddAfter({
   onOpen: () => void;
   onClose: () => void;
   onPick: (kind: SceneKind) => void;
+  /** Leave Song out: a song is already next to this spot. */
+  noSong?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
 
@@ -52,16 +55,18 @@ export function AddAfter({
     <div ref={box} className="flex justify-center py-1">
       {open ? (
         <div role="group" aria-label={label} className="flex gap-1.5">
-          {CHOICES.map(({ kind, label: name }) => (
-            <button
-              key={kind}
-              type="button"
-              onClick={() => onPick(kind)}
-              className="h-8 cursor-pointer rounded-full border border-border-strong px-3.5 type-label text-ink transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              {name}
-            </button>
-          ))}
+          {CHOICES.filter((c) => !(noSong && c.kind === "song")).map(
+            ({ kind, label: name }) => (
+              <button
+                key={kind}
+                type="button"
+                onClick={() => onPick(kind)}
+                className="h-8 cursor-pointer rounded-full border border-border-strong px-3.5 type-label text-ink transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                {name}
+              </button>
+            )
+          )}
         </div>
       ) : (
         <button

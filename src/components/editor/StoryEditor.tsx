@@ -494,15 +494,25 @@ export function StoryEditor({
   };
 
   /** "+" under an item: AddAfter, wired to this editor. */
-  const addAfter = (afterSceneId: string | null, label: string) => (
-    <AddAfter
-      label={label}
-      open={adding === afterSceneId}
-      onOpen={() => setAdding(afterSceneId)}
-      onClose={() => setAdding(undefined)}
-      onPick={(kind) => addPage(kind, afterSceneId)}
-    />
-  );
+  const addAfter = (afterSceneId: string | null, label: string) => {
+    // No two songs in a row: Song isn't offered next to one.
+    const at = draft.scenes.findIndex((s) => s.id === afterSceneId);
+    const before = at >= 0 ? draft.scenes[at] : undefined;
+    const after = draft.scenes[at + 1];
+    const nextToSong =
+      (!!before && sceneKind(before) === "song") ||
+      (!!after && sceneKind(after) === "song");
+    return (
+      <AddAfter
+        label={label}
+        open={adding === afterSceneId}
+        onOpen={() => setAdding(afterSceneId)}
+        onClose={() => setAdding(undefined)}
+        onPick={(kind) => addPage(kind, afterSceneId)}
+        noSong={nextToSong}
+      />
+    );
+  };
 
   // Scenes are numbered among themselves: sections and songs aren't scenes.
   const sceneNumbers = new Map<string, number>();
