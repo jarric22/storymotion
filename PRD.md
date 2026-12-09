@@ -130,8 +130,8 @@ One editor serves both StoryModes. The writer edits a storyboard, and the StoryM
 | --- | --- | --- |
 | Scene | Image holds while its beats advance | Image pins while its beats scroll past |
 | Beat | One slide of text, at the story's pace | One block of scrolling text |
-| Scene settings | Pace override; hold on a beat; text position override (a cell per screen) | Desktop column override |
-| Story settings | Text position: one cell of a 3 × 3 grid per screen (phone and desktop) | Desktop column: left, center or right |
+| Scene settings | Pace override (hidden while auto-play is on); breather length when auto-playing; text position override (a cell per screen) | Desktop column override |
+| Story settings | Pace; auto-play on or off (Typer only, on by default); text position: one cell of a 3 × 3 grid per screen (phone and desktop) | Desktop column: left, center or right |
 | Title page (both modes) | Title position: phone band top, center or bottom (left, centered, left aligned); desktop column left, center or right (left, centered, left aligned). Centered by default | Same |
 
 **Storyboard requirements**
@@ -213,6 +213,7 @@ These are starting values to tune by eye on real photos, then lock in the design
 | Scroll drift | Scale 1.00 to 1.05 across the scene's scroll distance |
 | Scroll transition zone | 35% of the viewport height (tuned from 60%) |
 | Typer speed | 30 characters per second; 250 ms pause at commas, 600 ms at sentence ends |
+| Auto-play hold | Once a beat is fully on screen: a typed line 1.6 s + 30 ms a word (up to 3.2 s); a heading 3 s; a beat revisited by going back reading time at 250 wpm + 1.6 s (up to 8 s); a breather Short 2.5 s, Medium 4.5 s or Long 8 s after its photo dissolves in |
 | Scrim base dim | 30% black |
 | Scrim text gradient | Up to 75% black behind the text |
 
@@ -370,7 +371,7 @@ Build the product first and launch once, at the end: the readers, then the datab
 
 - [ ] Confirm phone-first web for the MVP, with native later
 - [x] What do Slide and Scroll look like on desktop? Slide: full-bleed, text in the story's column, click either side or use the arrow keys. Scroll: full-bleed pinned photos, the essay scrolling in the story's left, centre or right column, with the darkening on that side.
-- [x] How does a reader move through a Slide? Tap, Instagram-Stories style: right side forward (finishing typing first), left side back. No auto-advance or swipe for the MVP.
+- [x] How does a reader move through a Slide? Tap, Instagram-Stories style: right side forward (finishing typing first), left side back. No swipe for the MVP. A Typer story auto-plays by default: each beat holds once it is fully shown, then the next follows. The author can turn auto-play off (then the reader taps); when it is on, the reader can pause and resume it for the visit, and taps still work to go faster. Beat (fade) pace never auto-plays, since its reading time is hard to predict, so while auto-play is on every scene types.
 - [ ] How many photos are "enough" for the fit check?
 - [ ] How should import handle paywalled posts, galleries and embedded video?
 - [ ] Which production-music library to partner with, and on what terms?

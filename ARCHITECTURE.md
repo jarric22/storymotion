@@ -82,7 +82,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/fonts.ts` | Core fonts (Gloock, Space Grotesk, IBM Plex Sans/Mono) loaded in the root layout |
 | `src/lib/story/beat-fonts.ts` | The author's beat font: the six alternates and `BEAT_FONTS` (classes per `BeatFont`) |
 | `src/lib/story/media.ts` | `mediaUrl()` for files in the `media` bucket, `getMedia()` |
-| `src/lib/story/motion.ts` | `MOTION` tokens, `transitionTiming()`, scene-length estimates for drift |
+| `src/lib/story/motion.ts` | `MOTION` tokens, `transitionTiming()`, auto-play holds (`beatHoldMs()`, `breatherMs()`), scene-length estimates for drift |
 | `src/lib/story/focal.ts` | Focal point → `object-position` / `transform-origin` |
 | `src/lib/story/scrim.ts` | Scrim strengths (`sceneScrim()`, 4.5:1 math) and gradient shapes |
 | `src/lib/story/text-layout.ts` | Classes that place story text from a grid cell per screen: phone band and line alignment, desktop column (top/center/bottom × left/center/right) aligned to its side; Scroll's column |
@@ -97,7 +97,8 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/components/story/ScrollReader.tsx` | The Scroll reader: pinned photos, scroll-linked dissolves, the essay column, end section |
 | `src/hooks/useScrollScenes.ts` | Scroll engine: per-frame photo blends, drift and beat fades from the scroll position |
 | `src/hooks/useSoundtrack.ts` | Soundtrack state shared by both readers (ready, preferred service) |
-| `src/components/story/SlideReader.tsx` | The Slide reader: cover, beats, tap zones, keys, progress, end card |
+| `src/components/story/SlideReader.tsx` | The Slide reader: cover, beats, tap zones, keys, auto-play, progress, end card |
+| `src/components/story/AutoPlayButton.tsx` | The reader's pause / play for an auto-playing story |
 | `src/components/story/BeatOverlay.tsx` | A beat over its photo: position, font, typer or fade |
 | `src/components/story/StoryCover.tsx` · `StoryProgress.tsx` · `StoryEnd.tsx` | Cover page, per-scene progress bars, closing card |
 | `src/components/story/SoundtrackCard.tsx` | Soundtrack page between cover and story (Put it on, Skip soundtrack, Begin) and the end-card credit |

@@ -87,6 +87,7 @@ Images and text run on separate clocks. Nothing hard-cuts; images always drift s
 | Scroll transition zone | 35% of the viewport height (tuned from 60%) |
 | Scroll parallax | During a dissolve the outgoing photo eases up 15% of the viewport height while the incoming one rises 15% into place (`MOTION.scrollParallax`; none with reduced motion). Phones only: desktop always plainly dissolves |
 | Typer | 30 characters/s; 250 ms pause at commas, 600 ms at sentence ends |
+| Auto-play hold (`MOTION.autoPlay`) | Once a beat is fully on screen: a typed line 1.6 s + 30 ms a word (up to 3.2 s); a heading 3 s; a beat revisited by going back reading time at 250 wpm + 1.6 s (up to 8 s); a breather Short 2.5 s, Medium 4.5 s or Long 8 s after its photo dissolves in |
 
 With reduced motion on, drift stops and dissolves shorten to 400 ms. Text and scrims do not change.
 
@@ -267,7 +268,8 @@ Built: `src/components/story/ScrollReader.tsx` with `useScrollScenes()` (`src/ho
 
 Built: `src/components/story/`. Compose these for any Slide view (the reader, and later Preview).
 
-- **`SlideReader`** — `story`. Cover → beats → end card over a `SceneStage`. Instagram-Stories input: tap the right ~70% to go forward (finishes typing first, completes a dissolve), the left ~30% to go back (revisited beats show whole). Desktop: click either side, or keys → Space Enter forward and ← back. No on-screen arrows.
+- **`SlideReader`** — `story`. Cover → beats → end card over a `SceneStage`. Instagram-Stories input: tap the right ~70% to go forward (finishes typing first, completes a dissolve), the left ~30% to go back (revisited beats show whole). Desktop: click either side, or keys → Space Enter forward and ← back. No on-screen arrows. A Typer story auto-plays unless its author turned it off (`autoPlays()`): each beat holds once fully shown, then the next follows; taps still work, and it waits while the tab is hidden. Stops on the end card; the cover and soundtrack page still wait for the reader.
+- **`AutoPlayButton`** — the reader's pause / play while reading an auto-playing story: a 44px icon button (`PauseIcon` / `PlayIcon`, `ink`) on a translucent `bg`/50 chip with a light blur, `radius-sm`, in the bottom-right corner (clear of the home indicator). Paused, the story moves by tapping. The choice lasts for the visit.
 - **`StoryCover`** — cover photo (or the first scene's, continuing seamlessly), title in `display-cover` / `display-cover-wide`, byline in `ui-body` `ink-soft`, placed by `coverTextPosition()`: a phone band (top and bottom left-aligned, centre centred) and a desktop column (vertically centred; lines centred in the middle column, left-aligned on either side, so a right-hand title reads like a caption), from the title page's own title position (`settings.cover.textPosition`, `{ phone: band, desktop: column }`), centred on both screens until the writer picks. On phones the title page uses a wider `space-8` side margin than story text (`space-4`), for its large title. "Tap to begin" (`label`, `ink`) sits apart at the bottom centre of the screen, never right under the byline.
 - **`StoryProgress`** — one 2px bar per scene, `ink` fill on `ink`/30 track, `space-1` gaps; the current bar fills a step per beat (transform only).
 - **`StoryEnd`** — "The end" label, title, byline, the soundtrack credit for song-scored stories, and a primary `Button` ("Read again") over the darkened last photo. Sharing joins it when publishing lands (build step 10).
