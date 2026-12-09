@@ -70,6 +70,8 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/prisma.ts` | Shared Prisma client |
 | `src/lib/supabase/server.ts` | Supabase client for server code |
 | `src/lib/supabase/client.ts` | Supabase client for client components |
+| `src/lib/supabase/admin.ts` | Server-only Supabase client with the service role, for storage writes after an ownership check |
+| `src/lib/media/store.ts` | Server-only: prepare photos (upright, ≤2560px, JPEG, all metadata stripped) and cover art, store and remove files in the `media` bucket |
 | `src/lib/supabase/proxy.ts` | Session refresh + protected-route redirects |
 | `src/proxy.ts` | Next.js proxy (middleware) entry point |
 | `src/lib/story/types.ts` | Story, Scene, Beat, Media types and their `settings`. Shared by readers, editor and the database |
@@ -82,6 +84,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/fonts.ts` | Core fonts (Gloock, Space Grotesk, IBM Plex Sans/Mono) loaded in the root layout |
 | `src/lib/story/beat-fonts.ts` | The author's beat font: the six alternates and `BEAT_FONTS` (classes per `BeatFont`) |
 | `src/lib/story/media.ts` | `mediaUrl()` for files in the `media` bucket, `getMedia()` |
+| `src/lib/story/resize-photo.ts` | Shrinks a camera-roll photo on the device before upload |
 | `src/lib/story/motion.ts` | `MOTION` tokens, `transitionTiming()`, auto-play holds (`beatHoldMs()`, `breatherMs()`), scene-length estimates for drift |
 | `src/lib/story/focal.ts` | Focal point → `object-position` / `transform-origin` |
 | `src/lib/story/scrim.ts` | Scrim strengths (`sceneScrim()`, 4.5:1 math) and gradient shapes |
@@ -123,9 +126,11 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 - **Story** (`stories`): `authorId → Profile`, `title`, `byline`, `slug` (unique per writer; links are `/<username>/<slug>`), `status` (draft, published), `mode` (slide, scroll), `coverMediaId`, `sourceUrl`, `publishedAt`, `settings` (JSON, `StorySettings`).
 - **Scene** (`scenes`): `storyId → Story`, `position`, `mediaId → Media`, `settings` (JSON, `SceneSettings`).
 - **Beat** (`beats`): `sceneId → Scene`, `position`, `text`, `settings` (JSON, `BeatSettings`).
-- **Media** (`media`): `storyId → Story`, `kind`, `storagePath` (in the `media` bucket), `width`, `height`, `alt`, `caption`, `focalX`/`focalY`, `luminance`, `sourceUrl`.
+- **Media** (`media`): `storyId → Story`, `kind`, `storagePath` (in the `media` bucket: seed files under `seed/`, a writer's photos and copied cover art under `stories/<storyId>/`), `width`, `height`, `alt`, `caption`, `focalX`/`focalY`, `luminance`, `sourceUrl`.
 
-Deleting a story deletes its scenes, beats and media rows. Reader-only settings live in the JSON `settings` columns, typed by `src/lib/story/types.ts`, so a new setting needs no migration.
+Deleting a story deletes its scenes, beats and media rows.
+
+**Adding photos and songs.** The editor's server actions (`src/app/edit/[storyId]/actions.ts`) check the signed-in user owns the story, then write to storage with the admin client: `addPhoto` re-encodes each photo with sharp (no GPS or other metadata survives) and adds its media row; `findSong` resolves a Spotify or Apple Music link and copies the cover art from the services' own image hosts. The browser never writes to storage, so the bucket needs no upload policy. Reader-only settings live in the JSON `settings` columns, typed by `src/lib/story/types.ts`, so a new setting needs no migration.
 
 RLS is on for every public table. Policies (migration `20261208000000_stories`) let a signed-in writer reach only their own profile and stories (with their scenes, beats and media) and let anyone read published stories. The app itself reads and writes through Prisma on the server, which bypasses RLS, so server code checks ownership too (`canRead()`).
 
