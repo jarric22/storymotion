@@ -367,7 +367,8 @@ export function SlideReader({ story }: { story: Story }) {
         story={story}
         scene={place.scene}
         beat={place.beat}
-        visible={phase === "reading"}
+        // A song page is a page of its own, like the title page.
+        visible={phase === "reading" && !songPage?.settings.song}
       />
 
       {/* Tap zones: left ~30% back, right ~70% forward. */}
@@ -391,7 +392,7 @@ export function SlideReader({ story }: { story: Story }) {
       {canAutoPlay && (
         <AutoPlayButton
           playing={!paused}
-          visible={phase === "reading"}
+          visible={phase === "reading" && !songPage?.settings.song}
           onToggle={() => setPaused((p) => !p)}
         />
       )}

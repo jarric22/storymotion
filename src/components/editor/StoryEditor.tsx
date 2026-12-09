@@ -641,8 +641,7 @@ export function StoryEditor({
               {draft.title || "Untitled"}
             </h1>
             <p className="truncate type-label-small text-ink-muted">
-              {draft.scenes.length}{" "}
-              {draft.scenes.length === 1 ? "scene" : "scenes"} ·{" "}
+              {sceneCount} {sceneCount === 1 ? "scene" : "scenes"} ·{" "}
               {draft.mode === "scroll" && (
                 <>
                   {wordsLabel(

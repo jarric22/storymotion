@@ -302,7 +302,13 @@ export function PhotoSheet({
           else onNewScene?.(mediaId);
         }}
       >
-        {!mediaId ? "Pick a photo" : swap ? "Swap photo" : "Add scene"}
+        {!mediaId
+          ? "Pick a photo"
+          : swap
+            ? "Swap photo"
+            : title === "New section"
+              ? "Add section"
+              : "Add scene"}
       </Button>
     </Sheet>
   );
