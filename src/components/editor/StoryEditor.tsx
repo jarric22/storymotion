@@ -44,7 +44,12 @@ import { useAutosave } from "@/hooks/useAutosave";
 import { BEAT_FONTS, SHORT_BEAT_MAX_CHARS } from "@/lib/story/beat-fonts";
 import { draftFromStory, type StoryDraft } from "@/lib/story/draft";
 import { mediaUrl } from "@/lib/story/media";
-import { autoScrim, minScrim } from "@/lib/story/scrim";
+import {
+  autoScrim,
+  DEFAULT_SCRIM,
+  minScrim,
+  sceneScrim,
+} from "@/lib/story/scrim";
 import {
   breatherAfter,
   findBeat,
@@ -58,7 +63,12 @@ import {
   splitBeat,
   toggleHeading,
 } from "@/lib/story/edit";
-import type { FocalPoint, Media, Story } from "@/lib/story/types";
+import {
+  type FocalPoint,
+  type Media,
+  sceneTextPosition,
+  type Story,
+} from "@/lib/story/types";
 import { sceneWords, shortForDesktop, wordsLabel } from "@/lib/story/words";
 import { FocalSheet } from "./FocalSheet";
 import { type NewScenePlacement, PhotoSheet } from "./PhotoSheet";
@@ -212,6 +222,14 @@ export function StoryEditor({
           focal: focalOf(media),
         }
       : { src: "", alt: "", focal: { x: 0.5, y: 0.5 } };
+  };
+  /** A scene's darkening and text position, for the live photo preview. */
+  const previewFor = (scene: StoryDraft["scenes"][number]) => {
+    const media = mediaById.get(scene.mediaId);
+    return {
+      scrim: media ? sceneScrim(media, scene) : DEFAULT_SCRIM,
+      textPosition: sceneTextPosition(draft, scene),
+    };
   };
   /** The darkness slider's default and floor for a scene's photo, 0–100. */
   const darknessFor = (mediaId: string) => {
@@ -591,6 +609,7 @@ export function StoryEditor({
           words={sceneWords(draft.scenes[sheetScene])}
           {...darknessFor(draft.scenes[sheetScene].mediaId)}
           photo={photoProps(draft.scenes[sheetScene].mediaId)}
+          {...previewFor(draft.scenes[sheetScene])}
           onSwapPhoto={() => setSheet({ kind: "swap", sceneId: sheet.sceneId })}
           onFocal={() => setSheet({ kind: "focal", sceneId: sheet.sceneId })}
           shortForDesktop={

@@ -2,10 +2,12 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { Scrim } from "@/components/scene/Scrim";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { focalPosition } from "@/lib/story/focal";
+import type { ScrimStrength } from "@/lib/story/scrim";
 import { DarknessSlider } from "./DarknessSlider";
 import { SHORT_SCENE_WORDS, wordsLabel } from "@/lib/story/words";
 import { DESKTOP_OPTIONS, PACE_OPTIONS, PHONE_OPTIONS } from "./options";
@@ -16,6 +18,7 @@ import type {
   PhoneTextPosition,
   SceneSettings,
   StoryMode,
+  TextPosition,
 } from "@/lib/story/types";
 
 /**
@@ -31,6 +34,8 @@ export function SceneSettingsSheet({
   beatCount,
   words,
   photo,
+  scrim,
+  textPosition,
   onSwapPhoto,
   onFocal,
   autoDarkness,
@@ -50,6 +55,10 @@ export function SceneSettingsSheet({
   words: number;
   /** The scene's photo, as shown at the top of the sheet. */
   photo: { src: string; alt: string; focal: FocalPoint };
+  /** The darkening as the reader will draw it, for a live preview. */
+  scrim: ScrimStrength;
+  /** Where the scene's text sits, which shapes the darkening. */
+  textPosition: TextPosition;
   onSwapPhoto: () => void;
   onFocal: () => void;
   /** The photo's automatic darkness behind the text, 0–100. */
@@ -124,6 +133,8 @@ export function SceneSettingsSheet({
               className="object-cover"
               style={{ objectPosition: focalPosition(photo.focal) }}
             />
+            {/* Live: follows the darkness slider as it moves. */}
+            <Scrim strength={scrim} position={textPosition} />
           </span>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" size="compact" onClick={onSwapPhoto}>

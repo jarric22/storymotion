@@ -188,7 +188,10 @@ export function storyTextPosition(story: Pick<Story, "mode" | "settings">) {
 }
 
 /** A scene's text position: its own override, else the story's. */
-export function sceneTextPosition(story: Story, scene: Scene): TextPosition {
+export function sceneTextPosition(
+  story: Pick<Story, "mode" | "settings">,
+  scene: Pick<Scene, "settings">
+): TextPosition {
   const override = { ...scene.settings.textPosition };
   if (story.mode === "scroll") delete override.phone;
   return { ...storyTextPosition(story), ...override };

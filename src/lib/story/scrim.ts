@@ -97,7 +97,10 @@ export function minScrim(media: Media): number {
  * The scrim for a scene: the writer's darkness if they set one (never below
  * the contrast floor), else the automatic one. 0 means no darkening at all.
  */
-export function sceneScrim(media: Media, scene: Scene): ScrimStrength {
+export function sceneScrim(
+  media: Media,
+  scene: Pick<Scene, "settings">
+): ScrimStrength {
   const text = clamp(
     scene.settings.scrim ?? autoScrim(media),
     minScrim(media),
