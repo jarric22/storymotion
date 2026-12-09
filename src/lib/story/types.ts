@@ -1,16 +1,16 @@
 /**
  * The shape of a Storymotion story, shared by the readers, the editor and
- * (from build step 7) the database. See PRD.md → "Editor: scenes and beats"
+ * the database. See PRD.md → "Editor: scenes and beats"
  * and "Build plan for Claude Code → Data model".
  *
  * A story is an ordered list of scenes; a scene is one photo (or short video)
  * with an ordered list of beats; a beat is a chunk of text shown over its
  * scene's image. Order is the array order (the database stores `position`).
  *
- * Fields that get queried or filtered (owner, status, slug, mode) are plain
- * fields and will become columns. Everything only the reader uses lives in a
- * typed `settings` object per story, scene and beat, and will be stored as
- * JSON, so adding a setting never needs a migration.
+ * Fields that get queried or filtered (owner, status, slug, mode) are columns
+ * in prisma/schema.prisma. Everything only the reader uses lives in a typed
+ * `settings` object per story, scene and beat, stored as JSON, so adding a
+ * setting never needs a migration. `src/lib/story/db.ts` maps rows to these.
  */
 
 /** How the story is rendered. The storyboard is the same for both. */
@@ -146,8 +146,8 @@ export interface Scene {
 
 export interface Story {
   id: string;
-  /** The owner's profile id. Null for hand-written seed stories. */
-  authorId: string | null;
+  /** The owner's profile id. */
+  authorId: string;
   title: string;
   byline: string;
   slug: string;

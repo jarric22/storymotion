@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getSeedStory } from "@/lib/story/seed";
+import { requireUser } from "@/lib/auth";
+import { getOwnStory } from "@/lib/story/db";
 import { SceneEngineSandbox } from "./SceneEngineSandbox";
 
 export const metadata: Metadata = {
@@ -12,9 +13,10 @@ export const metadata: Metadata = {
  * Dev-only page for tuning the scene engine by eye on Baseball Love Letter.
  * Not available in production builds (including Vercel previews).
  */
-export default function SceneEngineSandboxPage() {
+export default async function SceneEngineSandboxPage() {
   if (process.env.NODE_ENV === "production") notFound();
-  const story = getSeedStory("baseball-love-letter");
+  const user = await requireUser();
+  const story = await getOwnStory(user.id, "baseball-love-letter");
   if (!story) notFound();
   return <SceneEngineSandbox story={story} />;
 }

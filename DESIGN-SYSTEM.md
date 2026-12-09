@@ -307,7 +307,7 @@ A row of mutually exclusive options on a `surface` track with 3px padding.
 
 ### StatusDot
 
-_Not built yet. When it is, add its path here (e.g. `src/components/ui/StatusDot.tsx`)._
+Built: `src/components/ui/StatusDot.tsx` — `status` (live, draft, attention) and `label`. Used on the dashboard's story list.
 
 A small round dot with a mono label that says what state a story or scene is in.
 

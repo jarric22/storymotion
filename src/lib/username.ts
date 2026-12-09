@@ -1,0 +1,58 @@
+/**
+ * Usernames are a writer's link name: storymotion.com/<username>/<slug>.
+ * The format matches the `profiles_username_format` check in the database.
+ */
+export const USERNAME_PATTERN = /^[a-z][a-z0-9-]{1,28}[a-z0-9]$/;
+
+/**
+ * Words a writer can't take, because they are (or may become) the app's own
+ * top-level pages. Story links live at the top level, so a username must
+ * never shadow one.
+ */
+const RESERVED = new Set([
+  "about",
+  "account",
+  "admin",
+  "api",
+  "app",
+  "auth",
+  "blog",
+  "dashboard",
+  "dev",
+  "edit",
+  "editor",
+  "explore",
+  "help",
+  "home",
+  "login",
+  "logout",
+  "media",
+  "new",
+  "privacy",
+  "read",
+  "settings",
+  "signin",
+  "signout",
+  "signup",
+  "static",
+  "storymotion",
+  "support",
+  "terms",
+]);
+
+/** The username as stored: trimmed and lowercase. */
+export function normalizeUsername(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+/** Why a username can't be used, or null when it's fine (availability aside). */
+export function usernameProblem(username: string): string | null {
+  if (username.length < 3 || username.length > 30) {
+    return "Usernames are 3 to 30 characters.";
+  }
+  if (!USERNAME_PATTERN.test(username)) {
+    return "Use lowercase letters, numbers and hyphens, starting with a letter.";
+  }
+  if (RESERVED.has(username)) return "That username is taken.";
+  return null;
+}

@@ -17,28 +17,120 @@ datasource db {
 model Profile {
   id          String   @id @db.Uuid
   email       String   @unique
+  /// The writer's link name: storymotion.com/<username>/<story slug>.
+  /// Lowercase letters, numbers and hyphens (see src/lib/username.ts).
+  username    String   @unique
   displayName String?  @map("display_name")
   avatarUrl   String?  @map("avatar_url")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  essays Essay[]
+  stories Story[]
 
   @@map("profiles")
 }
 
-/// An immersive essay.
-model Essay {
-  id        String   @id @default(uuid()) @db.Uuid
-  authorId  String   @map("author_id") @db.Uuid
-  title     String
-  content   Json?
-  published Boolean  @default(false)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+enum StoryStatus {
+  draft
+  published
+
+  @@map("story_status")
+}
+
+enum StoryMode {
+  slide
+  scroll
+
+  @@map("story_mode")
+}
+
+enum MediaKind {
+  image
+  video
+
+  @@map("media_kind")
+}
+
+/// A story: an ordered list of scenes. Mirrors `Story` in
+/// src/lib/story/types.ts. Columns hold what is queried or filtered;
+/// reader-only settings live in `settings` (typed by `StorySettings`), so a
+/// new setting never needs a migration.
+model Story {
+  id           String      @id @default(uuid()) @db.Uuid
+  authorId     String      @map("author_id") @db.Uuid
+  title        String
+  byline       String
+  /// Unique per writer: storymotion.com/<username>/<slug>.
+  slug         String
+  status       StoryStatus @default(draft)
+  mode         StoryMode
+  /// The cover photo: one of this story's `media` rows.
+  coverMediaId String?     @map("cover_media_id") @db.Uuid
+  sourceUrl    String?     @map("source_url")
+  publishedAt  DateTime?   @map("published_at")
+  settings     Json
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
 
   author Profile @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  scenes Scene[]
+  media  Media[]
 
-  @@index([authorId])
-  @@map("essays")
+  @@unique([authorId, slug])
+  @@map("stories")
+}
+
+/// One photo moment in a story, with its beats. Settings: `SceneSettings`.
+model Scene {
+  id       String @id @default(uuid()) @db.Uuid
+  storyId  String @map("story_id") @db.Uuid
+  position Int
+  mediaId  String @map("media_id") @db.Uuid
+  settings Json
+
+  story Story  @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  media Media  @relation(fields: [mediaId], references: [id], onDelete: NoAction)
+  beats Beat[]
+
+  @@index([storyId, position])
+  @@index([mediaId])
+  @@map("scenes")
+}
+
+/// A chunk of text shown over its scene. Settings: `BeatSettings`.
+model Beat {
+  id       String @id @default(uuid()) @db.Uuid
+  sceneId  String @map("scene_id") @db.Uuid
+  position Int
+  text     String
+  settings Json
+
+  scene Scene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+
+  @@index([sceneId, position])
+  @@map("beats")
+}
+
+/// A photo or short video in the Supabase `media` bucket.
+model Media {
+  id          String    @id @default(uuid()) @db.Uuid
+  storyId     String    @map("story_id") @db.Uuid
+  kind        MediaKind @default(image)
+  storagePath String    @map("storage_path")
+  width       Int
+  height      Int
+  alt         String
+  caption     String?
+  focalX      Float     @default(0.5) @map("focal_x")
+  focalY      Float     @default(0.5) @map("focal_y")
+  /// Text-area brightness, 0–1, measured at import (build step 9).
+  luminance   Float?
+  sourceUrl   String?   @map("source_url")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  story  Story   @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  scenes Scene[]
+
+  @@index([storyId])
+  @@map("media")
 }
