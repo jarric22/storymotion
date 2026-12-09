@@ -170,7 +170,7 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | --- | --- | --- | --- | --- | --- | --- |
 | `display-hero` | display | 76px | 1.02 | 400 |  | Landing page hero only. |
 | `display-title` | display | 24px | 1.15 | 400 |  | Story titles in the editor, library and reader, and the Storymotion wordmark (motion in italic). |
-| `display-header` | display | 20px | 1.15 | 400 |  | The story title in a compact header bar (the editor), up to two lines. |
+| `display-header` | display | 20px | 1.15 | 400 |  | The story title in a compact header bar (the editor), on one line. |
 | `display-cover` | display | 44px | 1.05 | 400 |  | Story title on the reader cover and end card, phone. |
 | `display-cover-wide` | display | 64px | 1.02 | 400 |  | Story title on the reader cover and end card, desktop. |
 | `display-section` | display | 30px | 1.15 | 400 |  | Section headings inside a Scroll story, phone. |
