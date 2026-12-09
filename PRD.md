@@ -329,7 +329,7 @@ Build the product first and launch once, at the end: the readers, then the datab
 4. ✅ Slide reader: typer and fade, cover with "tap to begin", Instagram-Stories taps, progress bars, end card, phone and desktop
 5. ✅ Song scoring: soundtrack page between the cover and the story, link resolution, Skip soundtrack. Tested on desktop; real-phone checks happen in step 10
 6. ✅ Scroll reader: scroll-linked dissolves that reverse on the way up, pinned full- or half-screen photos, scroll-linked drift, beats that fade within a readable band, section headings, desktop columns. Photo captions are stored with each photo but not shown in the reader. Built on "Someday, Somewhere in Baja"
-7. ✅ Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later. Reconcile with the existing `essays` table. Move Baseball Love Letter from the seed file into the database, so story text no longer lives in the public repo. Done: drafts open only for their owner; both stories are in the dev database, and copying them to prod comes with step 10
+7. ✅ Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later. Reconcile with the existing `essays` table. Move Baseball Love Letter from the seed file into the database, so story text no longer lives in the public repo. Done: story links are `storymotion.com/<username>/<slug>` (username picked at sign-up, slugs unique per writer); drafts open only for their owner; both stories are in the dev database, and copying them to prod comes with step 10
 8. Editor, in three parts:
    - 8a. Phone script view and story settings: reorder, split and merge beats, move scene breaks, swap photos, focal point, beat font picker, autosave
    - 8b. Edit in the reader: tap a beat to edit it in place; Preview
@@ -337,7 +337,7 @@ Build the product first and launch once, at the end: the readers, then the datab
 9. New story sheet: Word upload first (Baseball Love Letter's source is a .docx), then paste text and start blank, then Google Docs and Substack link import. Photos may sit before or after their text (see Import pipeline). Measure each photo's luminance and focal-area brightness at import so text meets the 4.5:1 floor. Mode recommendation and fit check
 10. Publish and pilot:
    - First, test the soundtrack handoff on real phones: iPhone Safari, then the Gmail, Substack and Instagram in-app browsers ("Put it on" → music app → back → Begin, song still playing). If the in-app browsers break it, adjust Pillar 2 (for example an "open in Safari" hint)
-   - Slugs, Live status, the public reader route on production, share previews (Open Graph image), newsletter snippet
+   - Slug rules (follow the title until first publish, then lock; old links redirect after a rename), Live status, the public reader route on production, share previews (Open Graph image), newsletter snippet
    - Privacy-light reading events: started, reached the last beat, tapped "Put it on". They answer the "Read to the end" and "Music lands" goals
    - Custom domain, and custom SMTP for sign-in emails
    - Then the pilot (see Validation): invite the first outside writers

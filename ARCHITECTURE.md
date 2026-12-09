@@ -48,8 +48,8 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | Route | File | Notes |
 |-------|------|-------|
 | `/` | `src/app/page.tsx` | Landing page |
-| `/login` | `src/app/login/page.tsx` | Sign in; `?mode=signup` for sign up |
-| `/read/[slug]` | `src/app/read/[slug]/page.tsx` | A story in its StoryMode's reader (Slide or Scroll). Published stories open for anyone; drafts only for their signed-in owner. 404 on Vercel production (`VERCEL_ENV`) until publishing (build step 10) |
+| `/login` | `src/app/login/page.tsx` | Sign in; `?mode=signup` for sign up (email, username, password) |
+| `/[username]/[slug]` | `src/app/[username]/[slug]/page.tsx` | A story in its StoryMode's reader (Slide or Scroll). Published stories open for anyone; drafts only for their signed-in owner. 404 on Vercel production (`VERCEL_ENV`) until publishing (build step 10) |
 | `/dev/scene-engine` | `src/app/dev/scene-engine/page.tsx` | Dev only (404 in production). Tune the scene engine on Baseball Love Letter (signed in as its owner) |
 | `/dashboard` | `src/app/dashboard/page.tsx` | Protected. The user's stories: title, mode, Draft/Live, link to read |
 
@@ -70,7 +70,8 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/supabase/proxy.ts` | Session refresh + protected-route redirects |
 | `src/proxy.ts` | Next.js proxy (middleware) entry point |
 | `src/lib/story/types.ts` | Story, Scene, Beat, Media types and their `settings`. Shared by readers, editor and the database |
-| `src/lib/story/db.ts` | Stories from the database as `Story`: `getStoryBySlug()`, `canRead()`, `listStoriesByOwner()`. Server only |
+| `src/lib/story/db.ts` | Stories from the database as `Story`: `getStoryByLink(username, slug)`, `getOwnStory()`, `canRead()`, `storyPath()`, `listStoriesByOwner()`. Server only |
+| `src/lib/username.ts` | Username rules (format, reserved words that are or may become app pages) |
 | `src/lib/fonts.ts` | Core fonts (Gloock, Space Grotesk, IBM Plex Sans/Mono) loaded in the root layout |
 | `src/lib/story/beat-fonts.ts` | The author's beat font: the six alternates and `BEAT_FONTS` (classes per `BeatFont`) |
 | `src/lib/story/media.ts` | `mediaUrl()` for files in the `media` bucket, `getMedia()` |
@@ -104,8 +105,8 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 
 ## Database Schema (Key Models)
 
-- **Profile** (`profiles`): one per auth user. `id` = `auth.users.id`. Created by the `on_auth_user_created` trigger.
-- **Story** (`stories`): `authorId → Profile`, `title`, `byline`, `slug` (unique), `status` (draft, published), `mode` (slide, scroll), `coverMediaId`, `sourceUrl`, `publishedAt`, `settings` (JSON, `StorySettings`).
+- **Profile** (`profiles`): one per auth user. `id` = `auth.users.id`. `username` (unique; lowercase letters, numbers, hyphens, 3–30, enforced by a database check) is the writer's link name. Created by the `on_auth_user_created` trigger, which takes the username chosen at sign-up from the account's metadata (or makes one from the email).
+- **Story** (`stories`): `authorId → Profile`, `title`, `byline`, `slug` (unique per writer; links are `/<username>/<slug>`), `status` (draft, published), `mode` (slide, scroll), `coverMediaId`, `sourceUrl`, `publishedAt`, `settings` (JSON, `StorySettings`).
 - **Scene** (`scenes`): `storyId → Story`, `position`, `mediaId → Media`, `settings` (JSON, `SceneSettings`).
 - **Beat** (`beats`): `sceneId → Scene`, `position`, `text`, `settings` (JSON, `BeatSettings`).
 - **Media** (`media`): `storyId → Story`, `kind`, `storagePath` (in the `media` bucket), `width`, `height`, `alt`, `caption`, `focalX`/`focalY`, `luminance`, `sourceUrl`.
@@ -116,7 +117,7 @@ RLS is on for every public table. Policies (migration `20261208000000_stories`) 
 
 **Story files.** `npm run story:import:dev -- <story.json> --owner <email>` (or `:prod`) loads a `Story` JSON into a database under an owner, with fresh ids. Story files are personal writing: keep them out of git (backups of the two seed stories are in the git-ignored `docs/story-backups/`).
 
-**Generating a migration.** `npm run db:diff` prints the SQL from the schema on `origin/develop` (what the dev database has) to your edited schema. It compares schema files rather than reading the database, because Prisma can't read the cross-schema `profiles_id_fkey`. Add RLS policies by hand.
+**Generating a migration.** `npm run db:diff` prints the SQL from the last committed schema (what the database has, since each migration is committed with its schema) to your uncommitted edits. It compares schema files rather than reading the database, because Prisma can't read the cross-schema `profiles_id_fkey`. Add RLS policies by hand.
 
 ## Authentication
 
