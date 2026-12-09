@@ -90,6 +90,12 @@
   line-height: 1.15;
   font-weight: 400;
 }
+@utility type-display-header {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.15;
+  font-weight: 400;
+}
 
 @utility type-display-cover {
   font-family: var(--font-display);
