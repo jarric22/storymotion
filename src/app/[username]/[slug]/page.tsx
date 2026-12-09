@@ -16,7 +16,8 @@ const isProduction = process.env.VERCEL_ENV === "production";
 const readableStory = cache(async (username: string, slug: string) => {
   if (isProduction) return null;
   const [story, user] = await Promise.all([
-    getStoryByLink(username, slug),
+    // Usernames are stored lowercase, so /Jarric/… finds /jarric/….
+    getStoryByLink(username.toLowerCase(), slug),
     getUser(),
   ]);
   return story && canRead(story, user?.id) ? story : null;

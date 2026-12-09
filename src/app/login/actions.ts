@@ -50,7 +50,15 @@ export async function signUp(formData: FormData) {
       data: { username },
     },
   });
-  if (error) signUpError(error.message);
+  if (error) {
+    // Someone took the username between the check above and sign-up: the
+    // profile trigger then fails on the unique username.
+    signUpError(
+      error.message.includes("Database error saving new user")
+        ? "That username is taken."
+        : error.message
+    );
+  }
   // If email confirmation is on, there is no session yet.
   if (!data.session) {
     redirect(
