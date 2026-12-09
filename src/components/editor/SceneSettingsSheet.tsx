@@ -112,34 +112,24 @@ export function SceneSettingsSheet({
             </span>
           </p>
         )}
-        {/* Photo and buttons split the width. The photo is square, so wide
-            and tall photos show alike; the buttons share its height. */}
-        <div className="grid grid-cols-2 gap-3">
-          <span className="relative aspect-square overflow-hidden rounded-sm bg-bg-sunken">
+        {/* The photo full width and square, so wide and tall photos show
+            alike, with its two buttons side by side underneath. */}
+        <div className="flex flex-col gap-2">
+          <span className="relative aspect-square w-full overflow-hidden rounded-sm bg-bg-sunken">
             <Image
               src={photo.src}
               alt={photo.alt}
               fill
-              sizes="(max-width: 448px) 50vw, 224px"
+              sizes="(max-width: 448px) 100vw, 448px"
               className="object-cover"
               style={{ objectPosition: focalPosition(photo.focal) }}
             />
           </span>
-          <div className="flex min-w-0 flex-col gap-2">
-            <Button
-              variant="secondary"
-              size="compact"
-              className="w-full flex-1"
-              onClick={onSwapPhoto}
-            >
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" size="compact" onClick={onSwapPhoto}>
               Swap photo
             </Button>
-            <Button
-              variant="secondary"
-              size="compact"
-              className="w-full flex-1"
-              onClick={onFocal}
-            >
+            <Button variant="secondary" size="compact" onClick={onFocal}>
               Focal point
             </Button>
           </div>
