@@ -1,4 +1,4 @@
-import type { Pace, Scene } from "./types";
+import type { BreatherLength, Pace, Scene } from "./types";
 
 /**
  * Motion tokens (PRD → Motion tokens, DESIGN-SYSTEM.md → Motion).
@@ -24,7 +24,29 @@ export const MOTION = {
    * place. 0 turns the parallax off.
    */
   scrollParallax: 0.15,
-  typer: { charsPerSecond: 30, commaPauseMs: 250, sentencePauseMs: 600 },
+  typer: {
+    charsPerSecond: 30,
+    commaPauseMs: 250,
+    sentencePauseMs: 600,
+    /** Extra at a line break (or blank line), on top of any punctuation pause. */
+    lineBreakPauseMs: 150,
+  },
+  /**
+   * Slide auto-play: how long a beat holds once it is fully on screen before
+   * the next one. Typing already paces the reading, so a typed line holds
+   * briefly (a little longer for longer lines); a heading holds like a title
+   * card; a beat revisited by going back (shown whole) gets reading time.
+   */
+  autoPlay: {
+    typedHoldMs: 1600,
+    typedPerWordMs: 30,
+    typedMaxMs: 3200,
+    headingHoldMs: 3000,
+    revisitWpm: 250,
+    revisitMaxMs: 8000,
+    /** A breather's hold, counted once its photo has dissolved in. */
+    breatherMs: { short: 2500, medium: 4500, long: 8000 },
+  },
   /** With reduced motion on, drift stops and dissolves shorten to this. */
   reducedDissolveMs: 400,
   ease: {
@@ -56,29 +78,64 @@ const READ_WPM = 200;
 /** Extra time a reader lingers on each beat before tapping on. */
 const BEAT_LINGER_MS = 1500;
 
+const wordCount = (text: string) =>
+  text.trim().split(/\s+/).filter(Boolean).length;
+
+/** What is on screen when an auto-play hold starts. */
+export type HoldKind = "typed" | "heading" | "revisit";
+
+/** Slide auto-play: how long a fully shown beat holds before the next. */
+export function beatHoldMs(text: string, kind: HoldKind): number {
+  const a = MOTION.autoPlay;
+  const words = wordCount(text);
+  if (kind === "heading") return a.headingHoldMs;
+  if (kind === "revisit") {
+    return Math.min(
+      a.revisitMaxMs,
+      (words / a.revisitWpm) * 60_000 + a.typedHoldMs
+    );
+  }
+  return Math.min(a.typedMaxMs, a.typedHoldMs + words * a.typedPerWordMs);
+}
+
+/** Slide auto-play: how long a breather holds once its photo is in. */
+export function breatherMs(length: BreatherLength = "medium"): number {
+  return MOTION.autoPlay.breatherMs[length];
+}
+
 /**
  * How long a reader will likely spend on a beat, so a Slide scene's drift can
- * span the whole scene. An estimate only: the reader advances by tapping.
+ * span the whole scene: typing plus the auto-play hold, or reading time and a
+ * linger for fade pace.
  */
 export function estimateBeatMs(text: string, pace: Pace): number {
   if (pace === "typer") {
-    const { charsPerSecond, commaPauseMs, sentencePauseMs } = MOTION.typer;
+    const { charsPerSecond, commaPauseMs, sentencePauseMs, lineBreakPauseMs } =
+      MOTION.typer;
     const commas = (text.match(/[,;:]/g) ?? []).length;
     const stops = (text.match(/[.!?](\s|$)/g) ?? []).length;
+    const breaks = (text.match(/\n+/g) ?? []).length;
     return (
       (text.length / charsPerSecond) * 1000 +
       commas * commaPauseMs +
       stops * sentencePauseMs +
-      BEAT_LINGER_MS
+      breaks * lineBreakPauseMs +
+      beatHoldMs(text, "typed")
     );
   }
-  const words = text.trim().split(/\s+/).filter(Boolean).length;
-  return (words / READ_WPM) * 60_000 + MOTION.beatInMs + BEAT_LINGER_MS;
+  return (
+    (wordCount(text) / READ_WPM) * 60_000 + MOTION.beatInMs + BEAT_LINGER_MS
+  );
 }
 
-/** Estimated time on a Slide scene: all its beats, at least 4 seconds. */
-export function estimateSceneMs(scene: Scene, storyPace: Pace): number {
-  const pace = scene.settings.pace ?? storyPace;
+/**
+ * Estimated time on a Slide scene at `pace` (see `scenePace()`): all its
+ * beats, or a breather's hold, at least 4 seconds.
+ */
+export function estimateSceneMs(scene: Scene, pace: Pace): number {
+  if (!scene.beats.length) {
+    return Math.max(4000, breatherMs(scene.settings.breather));
+  }
   const beats = scene.beats.reduce(
     (ms, beat) => ms + estimateBeatMs(beat.text, pace),
     0
@@ -91,6 +148,6 @@ export function estimateSceneMs(scene: Scene, storyPace: Pace): number {
  * whole scene's read, but never faster than `slideDriftMinMs`, so short
  * one-line scenes still drift slowly.
  */
-export function slideDriftMs(scene: Scene, storyPace: Pace): number {
-  return Math.max(MOTION.slideDriftMinMs, estimateSceneMs(scene, storyPace));
+export function slideDriftMs(scene: Scene, pace: Pace): number {
+  return Math.max(MOTION.slideDriftMinMs, estimateSceneMs(scene, pace));
 }

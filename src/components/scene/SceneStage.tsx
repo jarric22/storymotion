@@ -23,6 +23,7 @@ import {
 import { preloadPhoto } from "@/lib/story/preload";
 import { sceneScrim } from "@/lib/story/scrim";
 import {
+  scenePace,
   sceneTextPosition,
   type Story,
   type TextPosition,
@@ -46,6 +47,11 @@ interface SceneStageProps {
    * own position (its override, else the story's).
    */
   textPosition?: TextPosition;
+  /**
+   * Hide the scenes' darkening (fading in and out), e.g. under a title page
+   * that draws its own for the title.
+   */
+  hideScrim?: boolean;
   /** Force reduced motion on (it is also on when the system asks for it). */
   reducedMotion?: boolean;
   /** The new scene's first beat should start now (60% into the dissolve). */
@@ -74,6 +80,7 @@ export function SceneStage({
   story,
   index,
   textPosition,
+  hideScrim = false,
   reducedMotion: forceReduced = false,
   onFirstBeat,
   onSettled,
@@ -232,7 +239,7 @@ export function SceneStage({
                   ? { kind: "none" }
                   : {
                       kind: "time",
-                      durationMs: slideDriftMs(scene, story.settings.pace),
+                      durationMs: slideDriftMs(scene, scenePace(story, scene)),
                       scale: MOTION.slideDriftScale,
                     }
               }
@@ -240,11 +247,19 @@ export function SceneStage({
           </div>
         );
       })}
-      <Scrim
-        strength={scrim}
-        position={textPosition ?? sceneTextPosition(story, scrimScene)}
-        transitionMs={active?.timing.inMs ?? 0}
-      />
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          opacity: hideScrim ? 0 : 1,
+          transition: `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.inOut}`,
+        }}
+      >
+        <Scrim
+          strength={scrim}
+          position={textPosition ?? sceneTextPosition(story, scrimScene)}
+          transitionMs={active?.timing.inMs ?? 0}
+        />
+      </div>
       {children}
     </div>
   );

@@ -13,9 +13,10 @@ import { useIsDesktop } from "@/hooks/useIsDesktop";
 import type { ScrimStrength } from "@/lib/story/scrim";
 import { DarknessSlider } from "./DarknessSlider";
 import { SHORT_SCENE_WORDS, wordsLabel } from "@/lib/story/words";
-import { COLUMN_OPTIONS, PACE_OPTIONS } from "./options";
+import { BREATHER_OPTIONS, COLUMN_OPTIONS, PACE_OPTIONS } from "./options";
 import type {
   BeatFont,
+  BreatherLength,
   FocalPoint,
   Horizontal,
   Pace,
@@ -64,6 +65,7 @@ export function SceneSettingsSheet({
   open,
   onClose,
   mode,
+  autoPlay,
   sceneNumber,
   beatCount,
   words,
@@ -86,6 +88,8 @@ export function SceneSettingsSheet({
   open: boolean;
   onClose: () => void;
   mode: StoryMode;
+  /** The story auto-plays (Slide, Typer): no pace override; breathers get a length. */
+  autoPlay: boolean;
   sceneNumber: number;
   beatCount: number;
   /** Words in the scene, shown for Scroll. */
@@ -284,7 +288,17 @@ export function SceneSettingsSheet({
           />
         )}
 
-        {mode === "slide" && (
+        {autoPlay && beatCount === 0 && (
+          <Segmented<BreatherLength>
+            label="Breather length"
+            value={settings.breather ?? "medium"}
+            options={BREATHER_OPTIONS}
+            onChange={(breather) => set({ breather })}
+          />
+        )}
+
+        {/* Auto-play is Typer only, so the pace override waits until it's off. */}
+        {mode === "slide" && !autoPlay && (
           <Segmented<Pace>
             label="Pace · override"
             allowNone

@@ -29,6 +29,7 @@ const scoring = z.discriminatedUnion("kind", [
 
 const storySettings = z.object({
   pace: z.enum(["typer", "fade"]),
+  autoPlay: z.boolean().optional(),
   beatFont: z.enum([
     "plex-sans",
     "newsreader",
@@ -53,6 +54,7 @@ const storySettings = z.object({
 const sceneSettings = z.object({
   scrim: z.number().min(0).max(1).optional(),
   pace: z.enum(["typer", "fade"]).optional(),
+  breather: z.enum(["short", "medium", "long"]).optional(),
   textPosition: textPosition.partial().optional(),
 });
 
