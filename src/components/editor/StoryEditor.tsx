@@ -68,6 +68,7 @@ import {
   type Media,
   sceneTextPosition,
   type Story,
+  autoPlays,
   storyTextPosition,
 } from "@/lib/story/types";
 import { sceneWords, shortForDesktop, wordsLabel } from "@/lib/story/words";
@@ -663,6 +664,7 @@ export function StoryEditor({
           open
           onClose={() => setSheet(null)}
           mode={draft.mode}
+          autoPlay={autoPlays(draft)}
           sceneNumber={sheetScene + 1}
           beatCount={draft.scenes[sheetScene].beats.length}
           words={sceneWords(draft.scenes[sheetScene])}

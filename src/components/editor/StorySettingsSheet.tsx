@@ -4,7 +4,12 @@ import Image from "next/image";
 import { PositionGrid } from "@/components/ui/PositionGrid";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
-import { COLUMN_OPTIONS, MODE_OPTIONS, PACE_OPTIONS } from "./options";
+import {
+  AUTO_PLAY_OPTIONS,
+  COLUMN_OPTIONS,
+  MODE_OPTIONS,
+  PACE_OPTIONS,
+} from "./options";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import type { StoryDraft } from "@/lib/story/draft";
 import { focalPosition } from "@/lib/story/focal";
@@ -102,6 +107,16 @@ export function StorySettingsSheet({
             value={settings.pace}
             options={PACE_OPTIONS}
             onChange={(pace) => setSettings({ pace })}
+          />
+        )}
+
+        {/* Auto-play is Typer only: a Beat (fade) story always taps. */}
+        {draft.mode === "slide" && settings.pace === "typer" && (
+          <Segmented<"on" | "off">
+            label="Auto-play"
+            value={settings.autoPlay === false ? "off" : "on"}
+            options={AUTO_PLAY_OPTIONS}
+            onChange={(v) => setSettings({ autoPlay: v === "on" })}
           />
         )}
 
