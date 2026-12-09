@@ -36,6 +36,7 @@ import {
   HeadingIcon,
   MergeIcon,
   PhotoIcon,
+  ReadIcon,
   SettingsIcon,
   SplitIcon,
 } from "@/components/ui/icons";
@@ -383,7 +384,7 @@ export function StoryEditor({
             <ChevronLeftIcon />
           </Link>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate type-display-title">
+            <h1 className="line-clamp-2 type-display-header">
               {draft.title || "Untitled"}
             </h1>
             <p className="truncate type-label-small text-ink-muted">
@@ -405,9 +406,13 @@ export function StoryEditor({
             href={readHref}
             target="_blank"
             rel="noreferrer"
-            className={`${buttonClasses("primary", "tool")} ml-1 shrink-0 px-4`}
+            aria-label="Read the story (opens in a new tab)"
+            className="flex h-11 w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
           >
-            Read
+            <ReadIcon />
+            <span aria-hidden className="type-label-small">
+              Read
+            </span>
           </a>
         </div>
       </header>
