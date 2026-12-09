@@ -43,6 +43,7 @@ export function ScriptScene({
   onBeatFocus,
   onBeatChange,
   onCursor,
+  onWrite,
 }: {
   scene: Scene;
   mode: StoryMode;
@@ -58,6 +59,8 @@ export function ScriptScene({
   onBeatFocus: (beatId: string) => void;
   onBeatChange: (beatId: string, text: string) => void;
   onCursor: (beatId: string, at: number) => void;
+  /** An empty scene: start writing its first beat. */
+  onWrite: () => void;
 }) {
   const {
     setNodeRef,
@@ -129,23 +132,34 @@ export function ScriptScene({
             ))}
           </ol>
         ) : (
-          <BreatherDrop sceneId={scene.id} />
+          <EmptyScene sceneId={scene.id} onWrite={onWrite} />
         )}
       </SortableContext>
     </li>
   );
 }
 
-/** An empty scene still takes a dragged beat. */
-function BreatherDrop({ sceneId }: { sceneId: string }) {
+/**
+ * A scene with no text: tap to write its first beat, or leave it and the
+ * photo holds on its own (a breather). Still takes a dragged beat.
+ */
+function EmptyScene({
+  sceneId,
+  onWrite,
+}: {
+  sceneId: string;
+  onWrite: () => void;
+}) {
   const { setNodeRef, isOver } = useDroppable({ id: `drop:${sceneId}` });
   return (
-    <p
+    <button
+      type="button"
       ref={setNodeRef}
-      className={`ml-[22px] border-l py-2 pl-3.5 type-ui-small ${isOver ? "border-accent text-accent" : "border-control text-ink-faint"}`}
+      onClick={onWrite}
+      className={`ml-[22px] cursor-text border-l py-2 pl-3.5 text-left type-ui-small focus-visible:outline-2 focus-visible:outline-accent ${isOver ? "border-accent text-accent" : "border-control text-ink-faint hover:text-ink-muted"}`}
     >
-      Breather · the photo holds on its own
-    </p>
+      Write a beat, or leave it empty to hold on the photo
+    </button>
   );
 }
 

@@ -177,8 +177,11 @@ export function newSceneAt(
   return { ...draft, scenes };
 }
 
-/** Add a photo that holds on its own, with no text, after a scene. */
-export function breatherAfter(
+/**
+ * Insert a new scene with no beats after a scene. The writer can write its
+ * beats, or leave it empty so the photo holds on its own (a breather).
+ */
+export function emptySceneAfter(
   draft: StoryDraft,
   sceneId: string,
   mediaId: string
@@ -242,4 +245,17 @@ export function setFocal(
     ...draft,
     focal: [...others, { mediaId, x: clamp(x), y: clamp(y) }],
   };
+}
+
+/** Start writing in an empty scene: one blank beat, to focus. */
+export function firstBeat(
+  draft: StoryDraft,
+  sceneId: string
+): { draft: StoryDraft; beatId: string } | null {
+  const index = draft.scenes.findIndex((s) => s.id === sceneId);
+  if (index < 0 || draft.scenes[index].beats.length) return null;
+  const beat: Beat = { id: newId(), text: "", settings: {} };
+  const scenes = [...draft.scenes];
+  scenes[index] = { ...scenes[index], beats: [beat] };
+  return { draft: { ...draft, scenes }, beatId: beat.id };
 }

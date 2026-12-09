@@ -17,8 +17,11 @@ export interface AddPhotosResult {
   signedOut: boolean;
 }
 
-/** Where a new scene goes: starting at the cursor, or a breather after. */
-export type NewScenePlacement = "here" | "breather";
+/**
+ * Where a new scene goes: starting at the cursor (that beat and the ones
+ * below move into it), or empty, inserted after this scene.
+ */
+export type NewScenePlacement = "here" | "empty";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -28,8 +31,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
  * Two jobs (Broadcast → Add photo):
  * - `swap`: replace a scene's photo; its beats stay where they are.
  * - `new-scene`: start a new scene with the photo, either at the cursor (the
- *   beat and the ones after it move to the new scene) or as a breather after
- *   this scene (the photo holds on its own, no text).
+ *   beat and the ones below move to the new scene), or empty after this
+ *   scene, to write into or leave as a breather (the photo holds alone).
  */
 export function PhotoSheet({
   open,
@@ -90,9 +93,9 @@ export function PhotoSheet({
   };
   const canCut = beatIndex !== null && beatIndex > 0;
   const [placement, setPlacement] = useState<NewScenePlacement>(
-    canCut ? "here" : "breather"
+    canCut ? "here" : "empty"
   );
-  const chosen = canCut ? placement : "breather";
+  const chosen = canCut ? placement : "empty";
   const swap = mode === "swap";
 
   const options: {
@@ -103,16 +106,18 @@ export function PhotoSheet({
   }[] = [
     {
       value: "here",
-      title: "Starts here",
+      title: "Start it here",
       detail: canCut
-        ? `Beats 1–${beatIndex} stay in scene ${sceneNumber}. Beats ${beatIndex + 1}–${beatCount} move to the new scene.`
+        ? beatIndex + 1 === beatCount
+          ? `Beat ${beatIndex + 1} moves to the new scene.`
+          : `Beat ${beatIndex + 1} and the ones below move to the new scene.`
         : "Put your cursor in a later beat to start a scene there.",
       disabled: !canCut,
     },
     {
-      value: "breather",
-      title: `Breather after scene ${sceneNumber}`,
-      detail: "The photo holds on its own, no text.",
+      value: "empty",
+      title: "Insert an empty scene",
+      detail: `After scene ${sceneNumber}. Write its beats, or leave it empty to hold on the photo.`,
     },
   ];
 

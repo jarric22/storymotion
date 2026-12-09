@@ -56,7 +56,8 @@ import {
   sceneScrim,
 } from "@/lib/story/scrim";
 import {
-  breatherAfter,
+  emptySceneAfter,
+  firstBeat,
   findBeat,
   mergeBeat,
   newSceneAt,
@@ -380,7 +381,7 @@ export function StoryEditor({
       setDraft(next);
       setActiveSceneId(next.scenes[activeSceneIndex + 1]?.id ?? activeScene.id);
     } else {
-      const next = breatherAfter(draft, activeScene.id, mediaId);
+      const next = emptySceneAfter(draft, activeScene.id, mediaId);
       setDraft(next);
       setActiveSceneId(next.scenes[activeSceneIndex + 1].id);
       setActiveBeatId(null);
@@ -658,6 +659,14 @@ export function StoryEditor({
                       setSheet({ kind: "scene", sceneId: scene.id });
                     }}
                     onBeatFocus={(beatId) => onBeatFocus(scene.id, beatId)}
+                    onWrite={() => {
+                      const result = firstBeat(draft, scene.id);
+                      if (!result) return;
+                      pendingFocus.current = { beatId: result.beatId, at: 0 };
+                      setActiveSceneId(scene.id);
+                      setActiveBeatId(result.beatId);
+                      setDraft(result.draft);
+                    }}
                     onBeatChange={(beatId, text) =>
                       setDraft((d) => setBeatText(d, beatId, text))
                     }
