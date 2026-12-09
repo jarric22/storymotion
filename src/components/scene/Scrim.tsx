@@ -1,4 +1,9 @@
-import { SCRIM_GRADIENT, type ScrimStrength } from "@/lib/story/scrim";
+import {
+  desktopScrimShape,
+  phoneScrimShape,
+  SCRIM_GRADIENT,
+  type ScrimStrength,
+} from "@/lib/story/scrim";
 import { MOTION } from "@/lib/story/motion";
 import type { TextPosition } from "@/lib/story/types";
 
@@ -35,14 +40,14 @@ export function Scrim({ strength, position, transitionMs = 0 }: ScrimProps) {
         className="absolute inset-0 md:hidden"
         style={{
           ...gradient,
-          backgroundImage: SCRIM_GRADIENT[position.phone],
+          backgroundImage: SCRIM_GRADIENT[phoneScrimShape(position.phone)],
         }}
       />
       <div
         className="absolute inset-0 hidden md:block"
         style={{
           ...gradient,
-          backgroundImage: SCRIM_GRADIENT[position.desktop],
+          backgroundImage: SCRIM_GRADIENT[desktopScrimShape(position.desktop)],
         }}
       />
     </div>

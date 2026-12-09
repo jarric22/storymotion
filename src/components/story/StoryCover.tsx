@@ -55,9 +55,7 @@ export function StoryCover({
         </>
       )}
       <div className={textFrameClasses(position, { wide: true })}>
-        <div
-          className={`${textBlockClasses(position, story.settings.textAlign)} text-shadow-beat`}
-        >
+        <div className={`${textBlockClasses(position)} text-shadow-beat`}>
           <h1 className="type-display-cover text-ink md:type-display-cover-wide">
             {story.title}
           </h1>

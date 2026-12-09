@@ -264,7 +264,6 @@ export function SlideReader({ story }: { story: Story }) {
             font={font}
             heading={heading}
             position={sceneTextPosition(story, scene)}
-            align={story.settings.textAlign}
           />
         )}
         <StoryCover

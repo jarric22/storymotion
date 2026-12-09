@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { MOTION } from "@/lib/story/motion";
 import { textBlockClasses, textFrameClasses } from "@/lib/story/text-layout";
-import type { BeatFont, TextAlign, TextPosition } from "@/lib/story/types";
+import type { BeatFont, TextPosition } from "@/lib/story/types";
 
 interface BeatOverlayProps {
   /** Identifies the beat; a new id is a new beat (it plays its entrance). */
@@ -20,7 +20,6 @@ interface BeatOverlayProps {
   /** A chapter heading: set in the display face (Gloock), not the beat font. */
   heading?: boolean;
   position: TextPosition;
-  align: TextAlign;
 }
 
 /**
@@ -40,7 +39,6 @@ export function BeatOverlay({
   font,
   heading = false,
   position,
-  align,
 }: BeatOverlayProps) {
   const risen = useRef<HTMLParagraphElement | null>(null);
   const shown = revealed ?? text.length;
@@ -68,7 +66,7 @@ export function BeatOverlay({
             { duration: MOTION.beatInMs, easing: MOTION.ease.out }
           );
         }}
-        className={`${textBlockClasses(position, align)} ${className} ${wideClassName} whitespace-pre-line text-ink text-shadow-beat`}
+        className={`${textBlockClasses(position)} ${className} ${wideClassName} whitespace-pre-line text-ink text-shadow-beat`}
         style={
           visible
             ? undefined
