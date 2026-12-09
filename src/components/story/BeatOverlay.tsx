@@ -60,7 +60,7 @@ export function BeatOverlay({
             { duration: MOTION.beatInMs, easing: MOTION.ease.out }
           );
         }}
-        className={`${textBlockClasses(position, align)} ${className} ${wideClassName} text-ink text-shadow-beat`}
+        className={`${textBlockClasses(position, align)} ${className} ${wideClassName} whitespace-pre-line text-ink text-shadow-beat`}
         style={
           visible
             ? undefined
