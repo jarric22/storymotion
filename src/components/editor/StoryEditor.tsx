@@ -407,12 +407,9 @@ export function StoryEditor({
             target="_blank"
             rel="noreferrer"
             aria-label="Read the story (opens in a new tab)"
-            className="flex h-11 w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+            className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
           >
             <PlayIcon />
-            <span aria-hidden className="type-label-small">
-              Read
-            </span>
           </a>
         </div>
       </header>
