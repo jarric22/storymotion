@@ -16,6 +16,8 @@ interface ScrimProps {
    * scrim blends across a dissolve; 0 when something else (scroll) drives it.
    */
   transitionMs?: number;
+  /** Draw one screen's shape whatever the window (the editor's preview). */
+  screen?: "phone" | "desktop";
 }
 
 /**
@@ -23,7 +25,12 @@ interface ScrimProps {
  * a gradient behind the text. One scrim sits above both photos during a
  * dissolve, so it blends between strengths and never drops to zero.
  */
-export function Scrim({ strength, position, transitionMs = 0 }: ScrimProps) {
+export function Scrim({
+  strength,
+  position,
+  transitionMs = 0,
+  screen,
+}: ScrimProps) {
   const transition =
     transitionMs > 0
       ? `opacity ${transitionMs}ms ${MOTION.ease.inOut}`
@@ -37,14 +44,14 @@ export function Scrim({ strength, position, transitionMs = 0 }: ScrimProps) {
       />
       {/* Phone (portrait) and desktop (landscape) gradients; one shows. */}
       <div
-        className="absolute inset-0 md:hidden"
+        className={`absolute inset-0 ${screen === "desktop" ? "hidden" : screen === "phone" ? "" : "md:hidden"}`}
         style={{
           ...gradient,
           backgroundImage: SCRIM_GRADIENT[phoneScrimShape(position.phone)],
         }}
       />
       <div
-        className="absolute inset-0 hidden md:block"
+        className={`absolute inset-0 ${screen === "desktop" ? "" : screen === "phone" ? "hidden" : "hidden md:block"}`}
         style={{
           ...gradient,
           backgroundImage: SCRIM_GRADIENT[desktopScrimShape(position.desktop)],

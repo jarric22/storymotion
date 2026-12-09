@@ -5,10 +5,11 @@ import { useState } from "react";
 import { Scrim } from "@/components/scene/Scrim";
 import { Button } from "@/components/ui/Button";
 import { PositionGrid } from "@/components/ui/PositionGrid";
-import { Segmented } from "@/components/ui/Segmented";
+import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
 import type { ScrimStrength } from "@/lib/story/scrim";
 import { DarknessSlider } from "./DarknessSlider";
 import { SHORT_SCENE_WORDS, wordsLabel } from "@/lib/story/words";
@@ -24,31 +25,34 @@ import type {
   Vertical,
 } from "@/lib/story/types";
 
-/** The preview's text placement: phone band, or desktop column (md+). */
+type Screen = "phone" | "desktop";
+
+const SCREEN_OPTIONS: SegmentedOption<Screen>[] = [
+  { value: "phone", label: "Phone" },
+  { value: "desktop", label: "Desktop" },
+];
+
+/** The preview's text placement, for the screen it shows. */
 const PREVIEW_V: Record<Vertical, string> = {
   top: "items-start",
   center: "items-center",
   bottom: "items-end",
 };
-const PREVIEW_MD_V: Record<Vertical, string> = {
-  top: "md:items-start",
-  center: "md:items-center",
-  bottom: "md:items-end",
-};
-const PREVIEW_MD_H: Record<Horizontal, string> = {
-  left: "md:justify-start",
-  center: "md:justify-center",
-  right: "md:justify-end",
+const PREVIEW_H: Record<Horizontal, string> = {
+  left: "justify-start",
+  center: "justify-center",
+  right: "justify-end",
 };
 const ALIGN_CLASS: Record<Horizontal, string> = {
   left: "text-left",
   center: "text-center",
   right: "text-right",
 };
-const MD_ALIGN_CLASS: Record<Horizontal, string> = {
-  left: "md:text-left",
-  center: "md:text-center",
-  right: "md:text-right",
+/** The desktop column's share of the width, as in the reader. */
+const COLUMN_WIDTH: Record<Horizontal, string> = {
+  left: "w-[42%]",
+  center: "w-3/5",
+  right: "w-[42%]",
 };
 
 /**
@@ -112,6 +116,12 @@ export function SceneSettingsSheet({
 }) {
   // Removing a scene asks once, in the sheet.
   const [confirmingRemove, setConfirmingRemove] = useState(false);
+  // The preview shows one screen: the one in use, until the writer picks
+  // (or changes a screen's position, which shows that screen).
+  const isDesktop = useIsDesktop();
+  const [pickedScreen, setPickedScreen] = useState<Screen>();
+  const screen: Screen = pickedScreen ?? (isDesktop ? "desktop" : "phone");
+  const cell = textPosition[screen];
 
   const set = (patch: Partial<SceneSettings>) =>
     onChange({ ...settings, ...patch });
@@ -161,6 +171,14 @@ export function SceneSettingsSheet({
         {/* The photo full width and square, so wide and tall photos show
             alike, with its two buttons side by side underneath. */}
         <div className="flex flex-col gap-2">
+          <div className="w-44 self-end">
+            <Segmented<Screen>
+              label="Preview"
+              value={screen}
+              options={SCREEN_OPTIONS}
+              onChange={setPickedScreen}
+            />
+          </div>
           <span className="relative aspect-square w-full overflow-hidden rounded-sm bg-bg-sunken">
             <Image
               src={photo.src}
@@ -171,14 +189,14 @@ export function SceneSettingsSheet({
               style={{ objectPosition: focalPosition(photo.focal) }}
             />
             {/* Live: follows the darkness slider as it moves. */}
-            <Scrim strength={scrim} position={textPosition} />
+            <Scrim strength={scrim} position={textPosition} screen={screen} />
             {/* The scene's first beat, to judge readability over the shade. */}
             {sample && (
               <span
-                className={`absolute inset-0 flex p-4 ${PREVIEW_V[textPosition.phone.v]} ${PREVIEW_MD_V[textPosition.desktop.v]} ${PREVIEW_MD_H[textPosition.desktop.h]}`}
+                className={`absolute inset-0 flex p-4 ${PREVIEW_V[cell.v]} ${PREVIEW_H[screen === "desktop" ? cell.h : "center"]}`}
               >
                 <span
-                  className={`line-clamp-3 text-ink text-shadow-beat md:w-3/5 ${ALIGN_CLASS[textPosition.phone.h]} ${MD_ALIGN_CLASS[textPosition.desktop.h]} ${
+                  className={`line-clamp-3 text-ink text-shadow-beat ${screen === "desktop" ? COLUMN_WIDTH[cell.h] : "w-full"} ${ALIGN_CLASS[cell.h]} ${
                     sample.heading
                       ? "font-display text-[19px] leading-tight"
                       : `${BEAT_FONTS[font].variable} ${BEAT_FONTS[font].family} text-[15px] leading-snug`
@@ -224,7 +242,10 @@ export function SceneSettingsSheet({
                 allowNone
                 value={settings.textPosition?.phone}
                 fallback={storyPosition.phone}
-                onChange={(phone) => setPosition({ phone })}
+                onChange={(phone) => {
+                  setPosition({ phone });
+                  setPickedScreen("phone");
+                }}
               />
               <PositionGrid
                 screen="desktop"
@@ -232,7 +253,10 @@ export function SceneSettingsSheet({
                 allowNone
                 value={settings.textPosition?.desktop}
                 fallback={storyPosition.desktop}
-                onChange={(desktop) => setPosition({ desktop })}
+                onChange={(desktop) => {
+                  setPosition({ desktop });
+                  setPickedScreen("desktop");
+                }}
               />
             </div>
           </div>
@@ -243,9 +267,10 @@ export function SceneSettingsSheet({
             allowNone
             value={settings.textPosition?.desktop?.h}
             options={COLUMN_OPTIONS}
-            onChange={(h) =>
-              setPosition({ desktop: h ? { v: "center", h } : undefined })
-            }
+            onChange={(h) => {
+              setPosition({ desktop: h ? { v: "center", h } : undefined });
+              setPickedScreen("desktop");
+            }}
           />
         )}
 
