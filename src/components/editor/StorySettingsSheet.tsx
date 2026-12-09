@@ -35,7 +35,7 @@ const inputClasses =
   "h-11 w-full rounded-md border border-border-strong bg-surface-alt px-3 type-ui-body text-ink focus:border-accent focus:outline-none";
 
 /**
- * Story settings: title, reading style, how text appears, font, text
+ * Story settings: title, StoryMode, pace, font, text
  * position and alignment, cover.
  * The soundtrack shows here read-only until song editing lands.
  */
@@ -81,7 +81,7 @@ export function StorySettingsSheet({
         </label>
 
         <Segmented<StoryMode>
-          label="Reading style"
+          label="StoryMode"
           value={draft.mode}
           options={MODE_OPTIONS}
           hint={`${
@@ -94,10 +94,10 @@ export function StorySettingsSheet({
 
         {draft.mode === "slide" && (
           <Segmented<Pace>
-            label="Text appears"
+            label="Pace"
             value={settings.pace}
             options={PACE_OPTIONS}
-            hint="Typed out letter by letter, or each line fades in whole."
+            hint="Typer types each beat out letter by letter. Beat brings each one in whole."
             onChange={(pace) => setSettings({ pace })}
           />
         )}

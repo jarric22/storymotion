@@ -15,8 +15,8 @@ export const MODE_OPTIONS: SegmentedOption<StoryMode>[] = [
 ];
 
 export const PACE_OPTIONS: SegmentedOption<Pace>[] = [
-  { value: "typer", label: "Typed out" },
-  { value: "fade", label: "Fades in" },
+  { value: "typer", label: "Typer" },
+  { value: "fade", label: "Beat" },
 ];
 
 export const PHONE_OPTIONS: SegmentedOption<PhoneTextPosition>[] = [

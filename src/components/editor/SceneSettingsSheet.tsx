@@ -144,32 +144,17 @@ export function SceneSettingsSheet({
           onChange={(desktop) => setPosition({ desktop })}
         />
 
-        {mode === "slide" ? (
+        {mode === "slide" && (
           <Segmented<Pace>
-            label="Text appears · override"
+            label="Pace · override"
             allowNone
             value={settings.pace}
             options={PACE_OPTIONS}
             hint={overrideHint(
               settings.pace,
-              labelOf(PACE_OPTIONS, story.pace).toLowerCase()
+              labelOf(PACE_OPTIONS, story.pace)
             )}
             onChange={(pace) => set({ pace })}
-          />
-        ) : (
-          <Segmented<"full" | "half">
-            label="Photo size on phone"
-            value={settings.scroll?.phoneImage ?? "full"}
-            options={[
-              { value: "full", label: "Full screen" },
-              { value: "half", label: "Top half" },
-            ]}
-            hint="Top half suits a wide photo: it sits above the text and fades into the page."
-            onChange={(phoneImage) =>
-              set({
-                scroll: phoneImage === "full" ? undefined : { phoneImage },
-              })
-            }
           />
         )}
 
