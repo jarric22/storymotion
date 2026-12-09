@@ -81,6 +81,7 @@ import {
   type SceneKind,
   sceneKind,
   storyTextPosition,
+  withSongPhotos,
 } from "@/lib/story/types";
 import { sceneWords, shortForDesktop, wordsLabel } from "@/lib/story/words";
 import { FocalSheet } from "./FocalSheet";
@@ -229,7 +230,9 @@ export function StoryEditor({
   const usedMediaIds = useMemo(
     () =>
       new Set([
-        ...draft.scenes.map((scene) => scene.mediaId),
+        ...withSongPhotos(draft.scenes, draft.coverMediaId).map(
+          (scene) => scene.mediaId
+        ),
         draft.coverMediaId,
       ]),
     [draft.scenes, draft.coverMediaId]
@@ -918,7 +921,6 @@ export function StoryEditor({
             onClose={() => setSheet(null)}
             storyId={story.id}
             song={draft.scenes[sheetScene].settings.song}
-            photo={photoProps(draft.scenes[sheetScene].mediaId)}
             onSong={(song) =>
               setDraft((d) => {
                 const page = d.scenes.find((s) => s.id === sheet.sceneId);
@@ -926,9 +928,6 @@ export function StoryEditor({
                   ? setSceneSettings(d, page.id, { ...page.settings, song })
                   : d;
               })
-            }
-            onSwapPhoto={() =>
-              setSheet({ kind: "swap", sceneId: sheet.sceneId })
             }
             onRemove={() => {
               setDraft((d) => removeScene(d, sheet.sceneId));

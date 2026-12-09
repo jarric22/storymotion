@@ -15,7 +15,13 @@ import { resolveSong } from "@/lib/music/resolve";
 import { prisma } from "@/lib/prisma";
 import { getEditableStory } from "@/lib/story/db";
 import { type SaveResult, storyDraftSchema } from "@/lib/story/draft";
-import type { Media, SceneSettings, Song, Story } from "@/lib/story/types";
+import {
+  type Media,
+  type SceneSettings,
+  type Song,
+  type Story,
+  withSongPhotos,
+} from "@/lib/story/types";
 
 const json = (value: object) => value as Prisma.InputJsonValue;
 
@@ -81,7 +87,11 @@ export async function saveStory(
 
   const parsed = storyDraftSchema.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "invalid" };
-  const draft = parsed.data;
+  // Song pages always sit on the photo before them.
+  const draft = {
+    ...parsed.data,
+    scenes: withSongPhotos(parsed.data.scenes, parsed.data.coverMediaId),
+  };
 
   const story = await prisma.story.findFirst({
     where: { id: storyId, authorId: user.id },

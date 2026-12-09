@@ -333,3 +333,22 @@ export function sectionTextPosition(
   };
   return { phone: coverPhoneCell(phone), desktop: coverDesktopCell(desktop) };
 }
+
+/**
+ * Song pages sit on the photo before them (the cover for one that comes
+ * first), so switching to the music app never changes the picture. Applied
+ * on every save, so a moved song or a swapped photo before it stays right.
+ */
+export function withSongPhotos<S extends Pick<Scene, "mediaId" | "settings">>(
+  scenes: S[],
+  coverMediaId: string
+): S[] {
+  let before = coverMediaId;
+  return scenes.map((scene) => {
+    if (sceneKind(scene) !== "song") {
+      before = scene.mediaId;
+      return scene;
+    }
+    return scene.mediaId === before ? scene : { ...scene, mediaId: before };
+  });
+}

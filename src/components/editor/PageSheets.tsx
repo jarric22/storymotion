@@ -222,32 +222,30 @@ export function SectionSheet({
   );
 }
 
-/** A song page: its song (found from a link), its photo. */
+/**
+ * A song page: its song (found from a link). It sits on the photo before
+ * it, so there's no photo to choose.
+ */
 export function SongSheet({
   open,
   onClose,
   storyId,
   song,
-  photo,
   onSong,
-  onSwapPhoto,
   onRemove,
 }: {
   open: boolean;
   onClose: () => void;
   storyId: string;
   song: Song | undefined;
-  photo: { src: string; alt: string; focal: FocalPoint };
   /** Applied to the latest draft (a lookup can take seconds). */
   onSong: (song: Song) => void;
-  onSwapPhoto: () => void;
   onRemove: () => void;
 }) {
   return (
     <Sheet open={open} onClose={onClose} title="Song">
       <div className="flex flex-col gap-5">
         <SongSetting storyId={storyId} song={song} onChange={onSong} />
-        <PagePhoto photo={photo} onSwapPhoto={onSwapPhoto} />
         <RemovePage what="song" onRemove={onRemove} />
       </div>
     </Sheet>
