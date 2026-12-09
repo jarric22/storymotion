@@ -384,7 +384,7 @@ export function StoryEditor({
             <ChevronLeftIcon />
           </Link>
           <div className="min-w-0 flex-1">
-            <h1 className="line-clamp-2 type-display-header">
+            <h1 className="line-clamp-2 type-display-title">
               {draft.title || "Untitled"}
             </h1>
             <p className="truncate type-label-small text-ink-muted">
@@ -407,12 +407,10 @@ export function StoryEditor({
             target="_blank"
             rel="noreferrer"
             aria-label="Read the story (opens in a new tab)"
-            className="flex h-11 w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+            // An ink icon button (DESIGN-SYSTEM.md → Button → Icon button).
+            className="ml-1 flex size-11 shrink-0 items-center justify-center rounded-md bg-ink text-on-ink transition-colors hover:bg-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <ReadIcon />
-            <span aria-hidden className="type-label-small">
-              Read
-            </span>
           </a>
         </div>
       </header>
