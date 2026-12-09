@@ -360,7 +360,7 @@ One scene in the script view: a header with its photo thumbnail and mono label, 
 
 ### Adding photos and the soundtrack (editor)
 
-- **Add tile** — first in the photo grid of New scene and Swap photo (`PhotoSheet`): a square on `surface-alt` with a `border-strong` edge, `PlusIcon` and "Add" (`label-small`, `ink-muted`, `ink` on hover). Opens the photo picker (several at once). While uploading it reads "Adding 2 of 5". New photos lead the grid (newest first); one added is selected straight away. A file that can't be read is named in a `ui-small` `ink-muted` line under the grid.
+- **Photo sheets** (`PhotoSheet`, New scene and Swap photo) — lead with **Add from camera roll**, a full-width secondary `tool` button with `PlusIcon` (several photos at once; "Adding 2 of 5…" while uploading). Below it, **Not in a scene yet**: the story's photos no scene uses (swapped out, or extras from a multi-add), newest first, hidden when there are none. Swap photo also shows **In scenes** (legend in `ink-faint`), with this scene's photo marked Now. One photo added is selected straight away; a file that can't be read is named in a `ui-small` `ink-muted` line.
 - **`SoundtrackSetting`** (story settings) — a Silent | Song `Segmented`. Song shows the chosen song as a row (56px art `rounded-sm`, title `ui-button`, artist `ui-small` `ink-muted`, which services in `label-small`), then a link field with a secondary `tool` button, Find song (Finding… while it looks up). What couldn't be found is named underneath, and missing title or artist become fields. Silent keeps the last song, so switching back restores it.
 
 ### Sheet

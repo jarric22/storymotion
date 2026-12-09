@@ -210,6 +210,11 @@ export function StoryEditor({
     [story.id]
   );
 
+  const usedMediaIds = useMemo(
+    () => new Set(draft.scenes.map((scene) => scene.mediaId)),
+    [draft.scenes]
+  );
+
   const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
   const [activeBeatId, setActiveBeatId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
@@ -744,6 +749,7 @@ export function StoryEditor({
           currentMediaId={activeScene.mediaId}
           beatCount={activeScene.beats.length}
           beatIndex={activeBeatIndex}
+          usedMediaIds={usedMediaIds}
           onAddPhotos={addPhotos}
           onNewScene={addScene}
         />
@@ -757,6 +763,7 @@ export function StoryEditor({
           sceneNumber={photoSceneIndex + 1}
           currentMediaId={photoScene.mediaId}
           beatCount={photoScene.beats.length}
+          usedMediaIds={usedMediaIds}
           onAddPhotos={addPhotos}
           onSwap={(mediaId) => {
             setDraft(replacePhoto(draft, photoScene.id, mediaId));

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { PlusIcon } from "@/components/ui/icons";
 import { focalPosition } from "@/lib/story/focal";
@@ -23,7 +23,9 @@ export type NewScenePlacement = "here" | "breather";
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
- * Pick one of the story's photos. Two jobs (Broadcast → Add photo):
+ * Pick a photo: from the camera roll (the usual way), or one of the
+ * story's photos not in a scene yet (and, to swap, one another scene uses).
+ * Two jobs (Broadcast → Add photo):
  * - `swap`: replace a scene's photo; its beats stay where they are.
  * - `new-scene`: start a new scene with the photo, either at the cursor (the
  *   beat and the ones after it move to the new scene) or as a breather after
@@ -34,6 +36,7 @@ export function PhotoSheet({
   onClose,
   mode,
   media,
+  usedMediaIds,
   sceneNumber,
   currentMediaId,
   beatCount,
@@ -46,6 +49,8 @@ export function PhotoSheet({
   onClose: () => void;
   mode: "swap" | "new-scene";
   media: Media[];
+  /** Photos some scene uses; the rest are "not in a scene yet". */
+  usedMediaIds: Set<string>;
   sceneNumber: number;
   currentMediaId: string;
   beatCount: number;
@@ -111,6 +116,43 @@ export function PhotoSheet({
     },
   ];
 
+  // Newest first, like a camera roll.
+  const newestFirst = [...media].reverse();
+  const unused = newestFirst.filter((m) => !usedMediaIds.has(m.id));
+  const used = newestFirst.filter((m) => usedMediaIds.has(m.id));
+
+  const tile = (m: Media) => {
+    const checked = m.id === mediaId;
+    return (
+      <label
+        key={m.id}
+        className={`relative aspect-square cursor-pointer overflow-hidden rounded-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${checked ? "ring-2 ring-accent" : ""}`}
+      >
+        <input
+          type="radio"
+          name="photo"
+          className="sr-only"
+          checked={checked}
+          onChange={() => setMediaId(m.id)}
+          aria-label={`${m.alt}${m.id === currentMediaId ? " (this scene's photo)" : ""}`}
+        />
+        <Image
+          src={mediaUrl(m.storagePath)}
+          alt=""
+          fill
+          sizes="96px"
+          className="object-cover"
+          style={{ objectPosition: focalPosition(m.focal) }}
+        />
+        {m.id === currentMediaId && (
+          <span className="absolute inset-x-0 bottom-0 bg-bg/80 py-0.5 text-center type-label-small text-ink">
+            Now
+          </span>
+        )}
+      </label>
+    );
+  };
+
   return (
     <Sheet
       open={open}
@@ -122,77 +164,56 @@ export function PhotoSheet({
           : `SC ${pad(sceneNumber)}${beatIndex !== null ? ` / BT ${pad(beatIndex + 1)}` : ""}`
       }
     >
-      <fieldset className="mb-5">
-        <legend className="mb-2 type-label text-ink-muted">
-          The story&apos;s photos
-        </legend>
-        <div className="grid grid-cols-4 gap-2">
-          <label
-            className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-sm border border-border-strong bg-surface-alt px-1 text-center text-ink-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress" : "cursor-pointer hover:text-ink"}`}
-          >
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              className="sr-only"
-              disabled={!!adding}
-              aria-label="Add photos from your camera roll"
-              onChange={(event) => {
-                const files = Array.from(event.target.files ?? []);
-                event.target.value = "";
-                void addFromCameraRoll(files);
-              }}
-            />
-            {adding ? (
-              <span aria-live="polite" className="type-label-small">
-                Adding {adding.done + 1} of {adding.total}
-              </span>
-            ) : (
-              <>
-                <PlusIcon />
-                <span className="type-label-small">Add</span>
-              </>
-            )}
-          </label>
-          {/* Newest first, like a camera roll. */}
-          {[...media].reverse().map((m) => {
-            const checked = m.id === mediaId;
-            return (
-              <label
-                key={m.id}
-                className={`relative aspect-square cursor-pointer overflow-hidden rounded-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${checked ? "ring-2 ring-accent" : ""}`}
-              >
-                <input
-                  type="radio"
-                  name="photo"
-                  className="sr-only"
-                  checked={checked}
-                  onChange={() => setMediaId(m.id)}
-                  aria-label={`${m.alt}${m.id === currentMediaId ? " (this scene's photo)" : ""}`}
-                />
-                <Image
-                  src={mediaUrl(m.storagePath)}
-                  alt=""
-                  fill
-                  sizes="96px"
-                  className="object-cover"
-                  style={{ objectPosition: focalPosition(m.focal) }}
-                />
-                {m.id === currentMediaId && (
-                  <span className="absolute inset-x-0 bottom-0 bg-bg/80 py-0.5 text-center type-label-small text-ink">
-                    Now
-                  </span>
-                )}
-              </label>
-            );
-          })}
-        </div>
+      {/* The usual start: a photo from the camera roll. */}
+      <div className="mb-5 flex flex-col gap-2">
+        <label
+          className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress" : "cursor-pointer"}`}
+        >
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            className="sr-only"
+            disabled={!!adding}
+            onChange={(event) => {
+              const files = Array.from(event.target.files ?? []);
+              event.target.value = "";
+              void addFromCameraRoll(files);
+            }}
+          />
+          {adding ? (
+            <span aria-live="polite">
+              Adding {adding.done + 1} of {adding.total}…
+            </span>
+          ) : (
+            <>
+              <PlusIcon />
+              Add from camera roll
+            </>
+          )}
+        </label>
         {addNote && (
-          <p role="status" className="mt-2 type-ui-small text-ink-muted">
+          <p role="status" className="type-ui-small text-ink-muted">
             {addNote}
           </p>
         )}
-      </fieldset>
+      </div>
+
+      {unused.length > 0 && (
+        <fieldset className="mb-5">
+          <legend className="mb-2 type-label text-ink-muted">
+            Not in a scene yet
+          </legend>
+          <div className="grid grid-cols-4 gap-2">{unused.map(tile)}</div>
+        </fieldset>
+      )}
+      {/* Swap only: photos the scenes use (this one marked Now), quieter. */}
+      {swap && used.length > 0 && (
+        <fieldset className="mb-5">
+          <legend className="mb-2 type-label text-ink-faint">In scenes</legend>
+          <div className="grid grid-cols-4 gap-2">{used.map(tile)}</div>
+        </fieldset>
+      )}
 
       {!swap && (
         <fieldset className="mb-5 flex flex-col gap-2.5">
