@@ -92,17 +92,12 @@ export function StorySettingsSheet({
             label="Pace"
             value={settings.pace}
             options={PACE_OPTIONS}
-            hint="Typer types each beat out letter by letter. Beat brings each one in whole."
             onChange={(pace) => setSettings({ pace })}
           />
         )}
 
         <fieldset>
-          <legend className="mb-1 type-label text-ink-muted">Font</legend>
-          <p className="mb-2 type-ui-small text-ink-muted">
-            For the story&apos;s text. The title keeps its own typeface, and the
-            script here always uses the same plain font.
-          </p>
+          <legend className="mb-2 type-label text-ink-muted">Font</legend>
           <div className="flex flex-col gap-1.5">
             {FONT_ORDER.map((font) => {
               const style = BEAT_FONTS[font];

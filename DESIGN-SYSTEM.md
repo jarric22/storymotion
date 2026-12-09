@@ -346,7 +346,7 @@ One scene in the script view: a header with its photo thumbnail and mono label, 
 
 ### Sheet
 
-Built: `src/components/ui/Sheet.tsx` — `open`, `onClose`, `title` (Gloock `display-title`), `eyebrow` (a `label` line), children. A bottom sheet on `surface` with a `control` top border and `radius-md` top corners, max 88% of the screen tall. A native modal dialog: focus stays inside, Escape and the dimmed backdrop close it. Used for scene settings, story settings, "Where does this photo go?" and the focal point.
+Built: `src/components/ui/Sheet.tsx` — `open`, `onClose`, `title` (Gloock `display-title`), `eyebrow` (a `label` line), children. A bottom sheet on `surface` with a `control` top border and `radius-md` top corners, max 88% of the screen tall. A native modal dialog: focus stays inside, Escape and a tap on the dimmed area close it. The dialog covers the screen and does the scrolling, so the sheet scrolls wherever the pointer is (on desktop, beside the phone-width sheet too). Used for scene settings, story settings, "Where does this photo go?" and the focal point.
 
 ### Toolbar
 
