@@ -23,6 +23,7 @@ import {
   type Media,
   type Pace,
   type StoryMode,
+  type Scoring,
   type StorySettings,
   coverDesktopAlign,
   coverDesktopCell,
@@ -55,6 +56,7 @@ export function StorySettingsSheet({
   draft,
   media,
   onChange,
+  onScoring,
 }: {
   open: boolean;
   onClose: () => void;
@@ -62,6 +64,8 @@ export function StorySettingsSheet({
   draft: StoryDraft;
   media: Media[];
   onChange: (patch: Partial<StoryDraft>) => void;
+  /** The song: applied to the latest draft (a lookup can take seconds). */
+  onScoring: (scoring: Scoring) => void;
 }) {
   const settings = draft.settings;
   const setSettings = (patch: Partial<StorySettings>) =>
@@ -254,7 +258,7 @@ export function StorySettingsSheet({
         <SoundtrackSetting
           storyId={storyId}
           scoring={scoring}
-          onChange={(next) => setSettings({ scoring: next })}
+          onChange={onScoring}
         />
       </div>
     </Sheet>

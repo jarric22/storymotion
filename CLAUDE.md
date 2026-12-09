@@ -35,7 +35,7 @@ If the user asks you to "regain context" or "catch up", run `/letsstory`.
 ### Code
 - TypeScript strict mode — no `any` unless absolutely necessary
 - Use Prisma ORM exclusively for app data — no raw SQL (migration files are the exception)
-- Auth is **Supabase Auth**, email + password for now (Google sign-in later). Use `requireAuth()` from `src/lib/auth.ts` on all protected API routes, and `requireUser()` in protected pages / server actions
+- Auth is **Supabase Auth**, email + password for now (Google sign-in later). Use `requireAuth()` from `src/lib/auth.ts` on all protected API routes, and `requireUser()` in protected pages / server actions. One exception: the editor's server actions (`src/app/edit/[storyId]/actions.ts`) use `getUser()` and return `signed-out`, because a redirect mid-edit would lose unsaved work; they still check ownership on every query
 - Use the Supabase clients in `src/lib/supabase/` (`server.ts` on the server, `client.ts` in client components) — never create ad-hoc clients
 - Never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser; only `NEXT_PUBLIC_*` vars are client-safe
 - Run `npm run lint` and `npm run format` before committing

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { CloseIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
@@ -76,6 +76,15 @@ export function PhotoSheet({
   const [removing, setRemoving] = useState(false);
 
   const swap = mode === "swap";
+  // Closed mid-upload: the photos still join the story, but nothing is
+  // applied to a scene the writer walked away from.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   const addFromCameraRoll = async (files: File[]) => {
     if (!files.length) return;
@@ -84,6 +93,7 @@ export function PhotoSheet({
     const result = await onAddPhotos(files, (done) =>
       setAdding({ done, total: files.length })
     );
+    if (!alive.current) return;
     setAdding(undefined);
     // One photo picked: use it right away (new scene or swap) and close.
     // Several: they wait under "Not in a scene yet" to be picked.

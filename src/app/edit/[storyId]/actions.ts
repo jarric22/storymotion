@@ -99,11 +99,12 @@ export async function saveStory(
   const mediaIds = new Set(story.media.map((m) => m.id));
   if (
     !mediaIds.has(draft.coverMediaId) ||
-    draft.scenes.some((s) => !mediaIds.has(s.mediaId)) ||
-    draft.focal.some((f) => !mediaIds.has(f.mediaId))
+    draft.scenes.some((s) => !mediaIds.has(s.mediaId))
   ) {
     return { ok: false, reason: "invalid" };
   }
+  // A focal point for a photo deleted meanwhile is simply dropped.
+  const focal = draft.focal.filter((f) => mediaIds.has(f.mediaId));
 
   // An id can't appear twice, or belong to another story.
   const sceneIds = draft.scenes.map((s) => s.id);
@@ -198,7 +199,7 @@ export async function saveStory(
         });
 
         const oldFocal = new Map(story.media.map((m) => [m.id, m]));
-        for (const f of draft.focal) {
+        for (const f of focal) {
           const old = oldFocal.get(f.mediaId);
           if (old && (old.focalX !== f.x || old.focalY !== f.y)) {
             await tx.media.update({
@@ -218,13 +219,14 @@ export async function saveStory(
 
   if (!saved) return { ok: false, reason: "conflict" };
 
-  // A new song: its cover art is the one copy to keep.
+  // A different song saved: its cover art is the one copy to keep. Not on
+  // Silent, which the editor can switch back from to the same song.
   const oldScoring = (story.settings as { scoring?: Scoring }).scoring;
-  if (!same(oldScoring, draft.settings.scoring)) {
-    const scoring = draft.settings.scoring;
+  const scoring = draft.settings.scoring;
+  if (scoring.kind === "song" && !same(oldScoring, scoring)) {
     await removeOldArtwork(
       story.id,
-      scoring.kind === "song" ? scoring.artworkPath : undefined,
+      scoring.artworkPath,
       oldScoring?.kind === "song" ? oldScoring.artworkPath : undefined
     ).catch(() => {});
   }
@@ -325,12 +327,23 @@ async function copyArtwork(
   url: string
 ): Promise<string | undefined> {
   try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:" || !ARTWORK_HOST.test(parsed.hostname)) {
-      return undefined;
+    // Follow redirects by hand, so every hop is held to the same hosts.
+    let next = new URL(url);
+    let res: Response | null = null;
+    for (let hop = 0; hop < 4; hop++) {
+      if (next.protocol !== "https:" || !ARTWORK_HOST.test(next.hostname)) {
+        return undefined;
+      }
+      res = await fetch(next, {
+        redirect: "manual",
+        signal: AbortSignal.timeout(8000),
+      });
+      const location = res.headers.get("location");
+      if (res.status < 300 || res.status >= 400 || !location) break;
+      next = new URL(location, next);
+      res = null;
     }
-    const res = await fetch(parsed, { signal: AbortSignal.timeout(8000) });
-    if (!res.ok) return undefined;
+    if (!res?.ok) return undefined;
     const bytes = Buffer.from(await res.arrayBuffer());
     if (bytes.length > MAX_ARTWORK_BYTES) return undefined;
     const path = `${storyFolder(storyId)}/soundtrack-${randomUUID()}.jpg`;
@@ -419,7 +432,12 @@ export async function removePhoto(
   if (media._count.scenes > 0 || media.story.coverMediaId === mediaId) {
     return { ok: false, reason: "in-use" };
   }
-  await prisma.media.delete({ where: { id: mediaId } });
+  try {
+    await prisma.media.delete({ where: { id: mediaId } });
+  } catch {
+    // A save just put it back in a scene (the foreign key refuses).
+    return { ok: false, reason: "in-use" };
+  }
   if (media.storagePath.startsWith(`${storyFolder(storyId)}/`)) {
     await removeFile(media.storagePath).catch(() => {});
   }

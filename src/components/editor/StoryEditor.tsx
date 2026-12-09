@@ -412,19 +412,27 @@ export function StoryEditor({
    * The new scene from the photo sheet: starting at the beat being edited
    * (it and the ones below move in), or empty after a scene (the "+").
    */
+  // The story as it is now, for work that finishes after an await (an
+  // upload): building on an older render's draft would undo edits since.
+  const latestDraft = useRef(draft);
+  useEffect(() => {
+    latestDraft.current = draft;
+  }, [draft]);
+
   const addScene = (mediaId: string) => {
     if (sheet?.kind !== "new-scene") return;
     const where = sheet.where;
+    const current = latestDraft.current;
     if ("beatId" in where) {
-      const from = findBeat(draft.scenes, where.beatId);
+      const from = findBeat(current.scenes, where.beatId);
       if (!from || from.beatIndex === 0) return;
-      const next = newSceneAt(draft, where.beatId, mediaId);
+      const next = newSceneAt(current, where.beatId, mediaId);
       setDraft(next);
       setActiveSceneId(next.scenes[from.sceneIndex + 1].id);
       pendingFocus.current = { beatId: where.beatId, at: 0 };
       setActiveBeatId(where.beatId);
     } else {
-      const next = emptySceneAfter(draft, where.afterSceneId, mediaId);
+      const next = emptySceneAfter(current, where.afterSceneId, mediaId);
       const index = next.scenes.findIndex((s) => s.id === where.afterSceneId);
       setDraft(next);
       setActiveSceneId(next.scenes[index + 1].id);
@@ -775,6 +783,9 @@ export function StoryEditor({
           draft={draft}
           media={story.media}
           onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+          onScoring={(scoring) =>
+            setDraft((d) => ({ ...d, settings: { ...d.settings, scoring } }))
+          }
         />
       )}
       {sheet?.kind === "scene" && sheetScene >= 0 && (
@@ -836,7 +847,7 @@ export function StoryEditor({
           onAddPhotos={addPhotos}
           onRemovePhoto={deletePhoto}
           onSwap={(mediaId) => {
-            setDraft(replacePhoto(draft, photoScene.id, mediaId));
+            setDraft((d) => replacePhoto(d, photoScene.id, mediaId));
             backToScene();
           }}
         />
