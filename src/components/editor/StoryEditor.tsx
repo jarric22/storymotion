@@ -787,6 +787,10 @@ export function StoryEditor({
                   onOpen={() => setSheet({ kind: "title" })}
                 />
               )}
+              {/* Only when the story doesn't open with a song: a way to put
+                  one (or anything) back right after the title page. */}
+              {(!draft.scenes[0] || sceneKind(draft.scenes[0]) !== "song") &&
+                addAfter(null, "Add after the title page")}
             </div>
             <ol className="flex flex-col gap-2">
               {draft.scenes.map((scene, index) => {
