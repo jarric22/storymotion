@@ -23,7 +23,6 @@ export function Sheet({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const outside = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -38,21 +37,22 @@ export function Sheet({
       onClose={onClose}
       onClick={(event) => {
         // A tap on the dimmed area (outside the sheet itself) closes it.
-        if (
-          event.target === event.currentTarget ||
-          event.target === outside.current
-        ) {
+        const target = event.target as HTMLElement;
+        if (target === event.currentTarget || target.dataset.sheetOutside) {
           onClose();
         }
       }}
-      // The dialog covers the whole screen and does the scrolling, so the
-      // sheet scrolls wherever the pointer is, even beside it on desktop.
-      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-y-auto overscroll-contain bg-transparent p-0 text-ink backdrop:bg-bg-sunken/70"
+      // The dialog covers the whole screen and its inner box scrolls, so the
+      // sheet scrolls wherever the pointer or finger is, even beside it.
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-ink backdrop:bg-bg-sunken/70"
     >
+      {/* A plain box does the scrolling, not the dialog itself: touch
+          scrolling on a dialog element is unreliable on phones. */}
       <div
-        ref={outside}
-        className="flex min-h-full flex-col justify-end pt-[12svh]"
+        data-sheet-outside="1"
+        className="flex h-full touch-pan-y flex-col overflow-y-auto overscroll-contain pt-[12svh]"
       >
+        <div aria-hidden data-sheet-outside="1" className="flex-1" />
         <div className="mx-auto w-full max-w-md rounded-t-md border-t border-control bg-surface px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <div className="mb-4 flex items-start gap-3">
             <div className="min-w-0 flex-1">
