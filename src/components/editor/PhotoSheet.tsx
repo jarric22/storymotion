@@ -17,12 +17,6 @@ export interface AddPhotosResult {
   signedOut: boolean;
 }
 
-/**
- * Where a new scene goes: starting at the cursor (that beat and the ones
- * below move into it), or empty, inserted after this scene.
- */
-export type NewScenePlacement = "here" | "empty";
-
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
@@ -30,9 +24,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
  * story's photos not in a scene yet (and, to swap, one another scene uses).
  * Two jobs (Broadcast → Add photo):
  * - `swap`: replace a scene's photo; its beats stay where they are.
- * - `new-scene`: start a new scene with the photo, either at the cursor (the
- *   beat and the ones below move to the new scene), or empty after this
- *   scene, to write into or leave as a breather (the photo holds alone).
+ * - `new-scene`: the photo for a new scene (where it goes was decided by
+ *   how the sheet opened: New scene at the cursor, or the "+" after a scene).
  */
 export function PhotoSheet({
   open,
@@ -42,8 +35,6 @@ export function PhotoSheet({
   usedMediaIds,
   sceneNumber,
   currentMediaId,
-  beatCount,
-  beatIndex = null,
   onAddPhotos,
   onSwap,
   onNewScene,
@@ -54,18 +45,16 @@ export function PhotoSheet({
   media: Media[];
   /** Photos some scene uses; the rest are "not in a scene yet". */
   usedMediaIds: Set<string>;
-  sceneNumber: number;
-  currentMediaId: string;
-  beatCount: number;
-  /** New scene: the cursor's beat index in the scene. */
-  beatIndex?: number | null;
+  /** Swap: the scene and its current photo. */
+  sceneNumber?: number;
+  currentMediaId?: string;
   /** Upload camera-roll photos; `onProgress` gets how many are done. */
   onAddPhotos: (
     files: File[],
     onProgress: (done: number) => void
   ) => Promise<AddPhotosResult>;
   onSwap?: (mediaId: string) => void;
-  onNewScene?: (mediaId: string, placement: NewScenePlacement) => void;
+  onNewScene?: (mediaId: string) => void;
 }) {
   const [mediaId, setMediaId] = useState<string | null>(null);
   /** While adding: how many are done, of how many. */
@@ -91,35 +80,7 @@ export function PhotoSheet({
       );
     }
   };
-  const canCut = beatIndex !== null && beatIndex > 0;
-  const [placement, setPlacement] = useState<NewScenePlacement>(
-    canCut ? "here" : "empty"
-  );
-  const chosen = canCut ? placement : "empty";
   const swap = mode === "swap";
-
-  const options: {
-    value: NewScenePlacement;
-    title: string;
-    detail: string;
-    disabled?: boolean;
-  }[] = [
-    {
-      value: "here",
-      title: "Start it here",
-      detail: canCut
-        ? beatIndex + 1 === beatCount
-          ? `Beat ${beatIndex + 1} moves to the new scene.`
-          : `Beat ${beatIndex + 1} and the ones below move to the new scene.`
-        : "Put your cursor in a later beat to start a scene there.",
-      disabled: !canCut,
-    },
-    {
-      value: "empty",
-      title: "Insert an empty scene",
-      detail: `After scene ${sceneNumber}. Write its beats, or leave it empty to hold on the photo.`,
-    },
-  ];
 
   // Newest first, like a camera roll.
   const newestFirst = [...media].reverse();
@@ -163,11 +124,7 @@ export function PhotoSheet({
       open={open}
       onClose={onClose}
       title={swap ? "Swap photo" : "New scene"}
-      eyebrow={
-        swap
-          ? `SC ${pad(sceneNumber)}`
-          : `SC ${pad(sceneNumber)}${beatIndex !== null ? ` / BT ${pad(beatIndex + 1)}` : ""}`
-      }
+      eyebrow={swap && sceneNumber ? `SC ${pad(sceneNumber)}` : undefined}
     >
       {/* The usual start: a photo from the camera roll. */}
       <div className="mb-5 flex flex-col gap-2">
@@ -220,57 +177,6 @@ export function PhotoSheet({
         </fieldset>
       )}
 
-      {!swap && (
-        <fieldset className="mb-5 flex flex-col gap-2.5">
-          <legend className="sr-only">Where the new scene goes</legend>
-          {options.map((option) => {
-            const checked = chosen === option.value;
-            return (
-              <label
-                key={option.value}
-                className={`flex gap-3 rounded-md p-3.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${option.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${checked ? "border-[1.5px] border-accent bg-accent/8" : "border border-control"}`}
-              >
-                <input
-                  type="radio"
-                  name="placement"
-                  className="sr-only"
-                  checked={checked}
-                  disabled={option.disabled}
-                  onChange={() => setPlacement(option.value)}
-                />
-                <span
-                  aria-hidden
-                  className={`mt-0.5 size-[18px] shrink-0 ${checked ? "bg-accent" : "border-2 border-draft"}`}
-                />
-                <span>
-                  <span className="block type-ui-button">{option.title}</span>
-                  <span className="mt-1 block type-ui-small text-ink-muted">
-                    {option.detail}
-                  </span>
-                  {option.value === "here" && canCut && (
-                    <span
-                      aria-hidden
-                      className="mt-2.5 flex items-center gap-1"
-                    >
-                      {Array.from({ length: beatCount }, (_, i) => (
-                        <span key={i} className="flex items-center gap-1">
-                          {i === beatIndex && (
-                            <span className="mx-1 h-4 w-0.5 bg-accent" />
-                          )}
-                          <span
-                            className={`h-1.5 w-5 ${i >= beatIndex ? "bg-accent" : "bg-draft"}`}
-                          />
-                        </span>
-                      ))}
-                    </span>
-                  )}
-                </span>
-              </label>
-            );
-          })}
-        </fieldset>
-      )}
-
       <Button
         size="page"
         className="w-full"
@@ -278,7 +184,7 @@ export function PhotoSheet({
         onClick={() => {
           if (!mediaId) return;
           if (swap) onSwap?.(mediaId);
-          else onNewScene?.(mediaId, chosen);
+          else onNewScene?.(mediaId);
         }}
       >
         {!mediaId ? "Pick a photo" : swap ? "Swap photo" : "Add scene"}

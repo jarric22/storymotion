@@ -56,11 +56,12 @@ import {
   sceneScrim,
 } from "@/lib/story/scrim";
 import {
+  atSceneStart,
   emptySceneAfter,
   firstBeat,
+  sceneBreakAt,
   findBeat,
   mergeBeat,
-  newSceneAt,
   removeScene,
   replacePhoto,
   setBeatText,
@@ -79,11 +80,7 @@ import {
 } from "@/lib/story/types";
 import { sceneWords, shortForDesktop, wordsLabel } from "@/lib/story/words";
 import { FocalSheet } from "./FocalSheet";
-import {
-  type AddPhotosResult,
-  type NewScenePlacement,
-  PhotoSheet,
-} from "./PhotoSheet";
+import { type AddPhotosResult, PhotoSheet } from "./PhotoSheet";
 import { SaveStatusLabel } from "./SaveStatusLabel";
 import { SceneSettingsSheet } from "./SceneSettingsSheet";
 import { ScriptScene } from "./ScriptScene";
@@ -92,7 +89,11 @@ import { StorySettingsSheet } from "./StorySettingsSheet";
 type OpenSheet =
   | { kind: "story" }
   | { kind: "scene"; sceneId: string }
-  | { kind: "new-scene" }
+  // A scene break at the cursor, or an empty scene after a scene (the "+").
+  | {
+      kind: "new-scene";
+      where: { beatId: string; at: number } | { afterSceneId: string };
+    }
   // Opened from a scene's settings; closing returns there.
   | { kind: "swap"; sceneId: string }
   | { kind: "focal"; sceneId: string }
@@ -220,6 +221,10 @@ export function StoryEditor({
   const [activeBeatId, setActiveBeatId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const cursor = useRef<{ beatId: string; at: number } | null>(null);
+  // The caret, as state too: New scene can't break at a scene's very start.
+  const [caret, setCaret] = useState<{ beatId: string; at: number } | null>(
+    null
+  );
   const fields = useRef(new Map<string, HTMLTextAreaElement>());
   const pendingFocus = useRef<{ beatId: string; at: number } | null>(null);
 
@@ -358,9 +363,9 @@ export function StoryEditor({
     setDraft(result.draft);
   };
 
-  const merge = () => {
-    if (!activeBeatId) return;
-    const result = mergeBeat(draft, activeBeatId);
+  const merge = (beatId = activeBeatId) => {
+    if (!beatId) return;
+    const result = mergeBeat(draft, beatId);
     if (!result) return;
     pendingFocus.current = { beatId: result.focusBeatId, at: result.cursor };
     const where = findBeat(result.draft.scenes, result.focusBeatId);
@@ -374,16 +379,34 @@ export function StoryEditor({
     draft.scenes[activeBeat.sceneIndex].beats[activeBeat.beatIndex].settings
       .style === "heading";
 
-  const addScene = (mediaId: string, placement: NewScenePlacement) => {
-    if (!activeScene) return;
-    if (placement === "here" && activeBeatId) {
-      const next = newSceneAt(draft, activeBeatId, mediaId);
-      setDraft(next);
-      setActiveSceneId(next.scenes[activeSceneIndex + 1]?.id ?? activeScene.id);
+  const caretAt =
+    caret && caret.beatId === activeBeatId
+      ? caret.at
+      : activeBeat
+        ? draft.scenes[activeBeat.sceneIndex].beats[activeBeat.beatIndex].text
+            .length
+        : 0;
+  const canBreak =
+    !!activeBeatId && !atSceneStart(draft, activeBeatId, caretAt);
+
+  /** The new scene from the photo sheet: a break at the cursor, or after a scene. */
+  const addScene = (mediaId: string) => {
+    if (sheet?.kind !== "new-scene") return;
+    const where = sheet.where;
+    if ("beatId" in where) {
+      const result = sceneBreakAt(draft, where.beatId, where.at, mediaId);
+      if (!result) return;
+      setDraft(result.draft);
+      setActiveSceneId(result.sceneId);
+      if (result.focusBeatId) {
+        pendingFocus.current = { beatId: result.focusBeatId, at: 0 };
+      }
+      setActiveBeatId(result.focusBeatId);
     } else {
-      const next = emptySceneAfter(draft, activeScene.id, mediaId);
+      const next = emptySceneAfter(draft, where.afterSceneId, mediaId);
+      const index = next.scenes.findIndex((s) => s.id === where.afterSceneId);
       setDraft(next);
-      setActiveSceneId(next.scenes[activeSceneIndex + 1].id);
+      setActiveSceneId(next.scenes[index + 1].id);
       setActiveBeatId(null);
     }
     setSheet(null);
@@ -672,7 +695,17 @@ export function StoryEditor({
                     }
                     onCursor={(beatId, at) => {
                       cursor.current = { beatId, at };
+                      setCaret((c) =>
+                        c?.beatId === beatId && c.at === at ? c : { beatId, at }
+                      );
                     }}
+                    onRemoveBeat={(beatId) => merge(beatId)}
+                    onAddAfter={() =>
+                      setSheet({
+                        kind: "new-scene",
+                        where: { afterSceneId: scene.id },
+                      })
+                    }
                   />
                 );
               })}
@@ -690,7 +723,7 @@ export function StoryEditor({
             {
               label: "Merge",
               icon: <MergeIcon />,
-              onClick: merge,
+              onClick: () => merge(),
               disabled: isFirstBeat,
             },
             {
@@ -703,7 +736,13 @@ export function StoryEditor({
             {
               label: "New scene",
               icon: <PhotoIcon />,
-              onClick: () => setSheet({ kind: "new-scene" }),
+              onClick: () =>
+                activeBeatId &&
+                setSheet({
+                  kind: "new-scene",
+                  where: { beatId: activeBeatId, at: caretAt },
+                }),
+              disabled: !canBreak,
             },
           ]}
         />
@@ -748,16 +787,12 @@ export function StoryEditor({
           }}
         />
       )}
-      {sheet?.kind === "new-scene" && activeScene && (
+      {sheet?.kind === "new-scene" && (
         <PhotoSheet
           open
           onClose={() => setSheet(null)}
           mode="new-scene"
           media={story.media.map((m) => ({ ...m, focal: focalOf(m) }))}
-          sceneNumber={activeSceneIndex + 1}
-          currentMediaId={activeScene.mediaId}
-          beatCount={activeScene.beats.length}
-          beatIndex={activeBeatIndex}
           usedMediaIds={usedMediaIds}
           onAddPhotos={addPhotos}
           onNewScene={addScene}
@@ -771,7 +806,6 @@ export function StoryEditor({
           media={story.media.map((m) => ({ ...m, focal: focalOf(m) }))}
           sceneNumber={photoSceneIndex + 1}
           currentMediaId={photoScene.mediaId}
-          beatCount={photoScene.beats.length}
           usedMediaIds={usedMediaIds}
           onAddPhotos={addPhotos}
           onSwap={(mediaId) => {

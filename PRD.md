@@ -162,7 +162,7 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 
 - The outgoing beat fades out. The incoming beat fades in with a slight upward rise, or types in at typer pace.
 - The image's drift (slow scale and pan toward its focal point) runs continuously across all of the scene's beats and never restarts between them.
-- A heading beat is a chapter card: the heading on its own, set in the display face, arriving whole rather than typed. A scene with no beats is a breather: the photo holds on its own until the reader taps on (or, auto-playing, for its breather length). It isn't a separate thing to make: insert an empty scene and leave it empty, or write beats into it.
+- A heading beat is a chapter card: the heading on its own, set in the display face, arriving whole rather than typed. A scene with no beats is a breather: the photo holds on its own until the reader taps on (or, auto-playing, for its breather length). It isn't a separate thing to make: the "+" under a scene inserts an empty one, and it stays a breather until beats are written into it. New scene in the toolbar is a scene break at the cursor, like a page break.
 
 **Between scenes**, a scene change is a dissolve:
 
