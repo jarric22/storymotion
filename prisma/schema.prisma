@@ -17,6 +17,9 @@ datasource db {
 model Profile {
   id          String   @id @db.Uuid
   email       String   @unique
+  /// The writer's link name: storymotion.com/<username>/<story slug>.
+  /// Lowercase letters, numbers and hyphens (see src/lib/username.ts).
+  username    String   @unique
   displayName String?  @map("display_name")
   avatarUrl   String?  @map("avatar_url")
   createdAt   DateTime @default(now()) @map("created_at")
@@ -57,7 +60,8 @@ model Story {
   authorId     String      @map("author_id") @db.Uuid
   title        String
   byline       String
-  slug         String      @unique
+  /// Unique per writer: storymotion.com/<username>/<slug>.
+  slug         String
   status       StoryStatus @default(draft)
   mode         StoryMode
   /// The cover photo: one of this story's `media` rows.
@@ -72,7 +76,7 @@ model Story {
   scenes Scene[]
   media  Media[]
 
-  @@index([authorId])
+  @@unique([authorId, slug])
   @@map("stories")
 }
 
