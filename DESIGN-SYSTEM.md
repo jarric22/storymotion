@@ -309,7 +309,7 @@ Built: `src/components/ui/PositionGrid.tsx` — `screen` (`phone` · `desktop`),
 Built: `src/components/ui/Segmented.tsx` — `label`, `options`, `value`, `onChange`, `hint`, `tone` (`setting` · `mode`). Radio buttons underneath, so arrow keys and screen readers work.
 
 - **Quiet** (`quiet`): words only, no track, in the `label` style: the choice `ink`, the rest `ink-muted`; the label is for screen readers. For a light switch beside what it changes (the scene preview's Phone · Desktop).
-- **Override** (`allowNone`): nothing is selected until the writer picks a choice, and the default applies (the hint says which). Tap the selected choice again to clear it. Toggle buttons underneath. Used for a scene's pace and Scroll column overrides.
+- **Override** (`allowNone`): nothing is selected until the writer picks a choice, and the default applies (an optional `hint` can say which; scene settings show none). Tap the selected choice again to clear it. Toggle buttons underneath. Used for a scene's pace and Scroll column overrides.
 - **Labels:** say what the setting does in plain words ("Text column · desktop", "Text column override · desktop"). The shared choices live in `src/components/editor/options.ts`.
 
 A row of mutually exclusive options on a `surface` track with 3px padding.

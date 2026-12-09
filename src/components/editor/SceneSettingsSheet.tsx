@@ -200,7 +200,7 @@ export function SceneSettingsSheet({
                 className={`absolute inset-0 flex p-4 ${PREVIEW_V[cell.v]} ${PREVIEW_H[screen === "desktop" ? cell.h : "center"]}`}
               >
                 <span
-                  className={`line-clamp-3 text-ink text-shadow-beat ${screen === "desktop" ? COLUMN_WIDTH[cell.h] : "w-full"} ${ALIGN_CLASS[cell.h]} ${
+                  className={`line-clamp-3 text-ink text-shadow-beat ${screen === "desktop" ? COLUMN_WIDTH[cell.h] : "w-full"} ${mode === "scroll" ? "text-left" : ALIGN_CLASS[cell.h]} ${
                     sample.heading
                       ? "font-display text-[19px] leading-tight"
                       : `${BEAT_FONTS[font].variable} ${BEAT_FONTS[font].family} text-[15px] leading-snug`
@@ -272,7 +272,13 @@ export function SceneSettingsSheet({
             value={settings.textPosition?.desktop?.h}
             options={COLUMN_OPTIONS}
             onChange={(h) => {
-              setPosition({ desktop: h ? { v: "center", h } : undefined });
+              // Keep a vertical placement set in Slide, in case the story
+              // switches back.
+              setPosition({
+                desktop: h
+                  ? { v: settings.textPosition?.desktop?.v ?? "center", h }
+                  : undefined,
+              });
               setPickedScreen("desktop");
             }}
           />
