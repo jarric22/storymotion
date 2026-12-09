@@ -74,10 +74,10 @@ export const HandleIcon = () => (
   </Icon>
 );
 
-export const ReadIcon = () => (
-  <Icon>
-    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />
-    <circle cx="12" cy="12" r="3" />
+/** Play: one of the few filled icons. Used to read (play) a story. */
+export const PlayIcon = () => (
+  <Icon fill="currentColor" stroke="none">
+    <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" />
   </Icon>
 );
 

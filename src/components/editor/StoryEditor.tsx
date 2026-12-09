@@ -36,7 +36,7 @@ import {
   HeadingIcon,
   MergeIcon,
   PhotoIcon,
-  ReadIcon,
+  PlayIcon,
   SettingsIcon,
   SplitIcon,
 } from "@/components/ui/icons";
@@ -409,7 +409,7 @@ export function StoryEditor({
             aria-label="Read the story (opens in a new tab)"
             className="flex h-11 w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <ReadIcon />
+            <PlayIcon />
             <span aria-hidden className="type-label-small">
               Read
             </span>
