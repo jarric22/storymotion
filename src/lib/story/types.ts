@@ -114,8 +114,12 @@ export interface StorySettings {
 
 /** Scene settings. Anything left out uses the story's or the default. */
 export interface SceneSettings {
-  /** Extra darkening on top of the measured scrim, 0–1. Never lighter. */
-  scrimAdjust?: number;
+  /**
+   * Darkness behind the text, 0–1 (the slider shows 0–100). Left out: the
+   * automatic darkness for the photo. Lighter or darker are both allowed,
+   * down to the contrast floor once the photo's brightness is measured.
+   */
+  scrim?: number;
   /** Slide only: overrides the story's pace for this scene. */
   pace?: Pace;
   /** Overrides the story's text position, e.g. when the subject is at the bottom. */

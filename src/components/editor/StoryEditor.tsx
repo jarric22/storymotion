@@ -44,6 +44,7 @@ import { Toolbar } from "@/components/ui/Toolbar";
 import { useAutosave } from "@/hooks/useAutosave";
 import { BEAT_FONTS, SHORT_BEAT_MAX_CHARS } from "@/lib/story/beat-fonts";
 import { draftFromStory, type StoryDraft } from "@/lib/story/draft";
+import { autoScrim, minScrim } from "@/lib/story/scrim";
 import {
   breatherAfter,
   findBeat,
@@ -199,6 +200,14 @@ export function StoryEditor({
     [story.media]
   );
   const focalOf = (m: Media): FocalPoint => focalById.get(m.id) ?? m.focal;
+  /** The darkness slider's default and floor for a scene's photo, 0–100. */
+  const darknessFor = (mediaId: string) => {
+    const media = mediaById.get(mediaId);
+    return {
+      autoDarkness: media ? Math.round(autoScrim(media) * 100) : 78,
+      minDarkness: media ? Math.round(minScrim(media) * 100) : 0,
+    };
+  };
 
   const font = BEAT_FONTS[draft.settings.beatFont];
   const longBeatWarning = font.shortBeatsOnly
@@ -573,6 +582,7 @@ export function StoryEditor({
           sceneNumber={sheetScene + 1}
           beatCount={draft.scenes[sheetScene].beats.length}
           words={sceneWords(draft.scenes[sheetScene])}
+          {...darknessFor(draft.scenes[sheetScene].mediaId)}
           shortForDesktop={
             draft.mode === "scroll" && shortForDesktop(draft.scenes, sheetScene)
           }

@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
+import { DarknessSlider } from "./DarknessSlider";
 import { SHORT_SCENE_WORDS, wordsLabel } from "@/lib/story/words";
 import {
   DESKTOP_OPTIONS,
@@ -33,6 +34,8 @@ export function SceneSettingsSheet({
   sceneNumber,
   beatCount,
   words,
+  autoDarkness,
+  minDarkness,
   shortForDesktop = false,
   settings,
   canRemove,
@@ -48,6 +51,10 @@ export function SceneSettingsSheet({
   beatCount: number;
   /** Words in the scene, shown for Scroll. */
   words: number;
+  /** The photo's automatic darkness behind the text, 0–100. */
+  autoDarkness: number;
+  /** The lightest allowed (the contrast floor once measured), 0–100. */
+  minDarkness: number;
   /** Scroll: too short for its photo to fully land on desktop. */
   shortForDesktop?: boolean;
   settings: SceneSettings;
@@ -67,8 +74,6 @@ export function SceneSettingsSheet({
     }
     set({ textPosition: Object.keys(next).length ? next : undefined });
   };
-
-  const darkening = Math.round((settings.scrimAdjust ?? 0) * 100);
 
   return (
     <Sheet
@@ -103,34 +108,18 @@ export function SceneSettingsSheet({
             </span>
           </p>
         )}
-        <div>
-          <label
-            htmlFor="scene-darkening"
-            className="mb-2 flex justify-between type-label text-ink-muted"
-          >
-            <span>Darken photo</span>
-            <span className="text-ink">
-              {darkening ? `+${darkening}%` : "None"}
-            </span>
-          </label>
-          <input
-            id="scene-darkening"
-            type="range"
-            min={0}
-            max={50}
-            step={5}
-            value={darkening}
-            onChange={(event) => {
-              const value = Number(event.target.value) / 100;
-              set({ scrimAdjust: value || undefined });
-            }}
-            className="w-full accent-accent"
-          />
-          <p className="mt-1.5 type-ui-small text-ink-muted">
-            For a bright photo. Text is always kept readable; this only adds
-            more shade behind it.
-          </p>
-        </div>
+        <DarknessSlider
+          value={
+            settings.scrim === undefined
+              ? undefined
+              : Math.round(settings.scrim * 100)
+          }
+          auto={autoDarkness}
+          min={minDarkness}
+          onChange={(value) =>
+            set({ scrim: value === undefined ? undefined : value / 100 })
+          }
+        />
 
         {/* Scroll text on a phone always reads in the lower band. */}
         {mode === "slide" && (

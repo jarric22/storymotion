@@ -54,20 +54,56 @@ export function minTextScrim(luminance: number, base = DEFAULT_SCRIM.base) {
   return 1 - MAX_BACKGROUND_LUMINANCE / through;
 }
 
+/** The whole-photo dim follows the text gradient, up to this. */
+const MAX_BASE = 0.45;
+
+/** The base dim that goes with a text gradient strength (0.30 at 0.78). */
+function baseFor(text: number): number {
+  return Math.min(MAX_BASE, (DEFAULT_SCRIM.base * text) / DEFAULT_SCRIM.text);
+}
+
 /**
- * The scrim for a scene. With the photo's brightness measured (at import,
- * build step 9) it adapts so text meets the contrast floor; until then it
- * uses the design-system defaults. The author's `scrimAdjust` only ever adds
- * darkness.
+ * The automatic darkness behind the text for a photo, 0–1: what a scene gets
+ * when the writer hasn't moved the slider. With the photo's brightness
+ * measured (at import, build step 9) it's just enough for the contrast
+ * floor; until then it's the design-system default.
+ */
+export function autoScrim(media: Media): number {
+  if (media.luminance === undefined) return DEFAULT_SCRIM.text;
+  const needed = Math.max(
+    MIN_TEXT,
+    minTextScrim(media.luminance, DEFAULT_SCRIM.base)
+  );
+  return clamp(needed, MIN_TEXT, MAX_TEXT);
+}
+
+/**
+ * The lightest a writer may make it: the contrast floor once the photo's
+ * brightness is measured, else no limit (0).
+ */
+export function minScrim(media: Media): number {
+  const L = media.luminance;
+  if (L === undefined) return 0;
+  // The base dim moves with the gradient, so search for the floor.
+  for (let t = 0; t <= 1; t += 0.01) {
+    if (L * (1 - baseFor(t)) * (1 - t) <= MAX_BACKGROUND_LUMINANCE) {
+      return Math.round(t * 100) / 100;
+    }
+  }
+  return 1;
+}
+
+/**
+ * The scrim for a scene: the writer's darkness if they set one (never below
+ * the contrast floor), else the automatic one. 0 means no darkening at all.
  */
 export function sceneScrim(media: Media, scene: Scene): ScrimStrength {
-  const adjust = clamp(scene.settings.scrimAdjust ?? 0, 0, 1);
-  const base = DEFAULT_SCRIM.base;
-  const floor =
-    media.luminance === undefined
-      ? DEFAULT_SCRIM.text
-      : Math.max(MIN_TEXT, minTextScrim(media.luminance, base));
-  return { base, text: clamp(floor + adjust, floor, MAX_TEXT) };
+  const text = clamp(
+    scene.settings.scrim ?? autoScrim(media),
+    minScrim(media),
+    1
+  );
+  return { base: baseFor(text), text };
 }
 
 /** The `scrim` colour token at a percentage. */

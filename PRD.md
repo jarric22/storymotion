@@ -193,7 +193,7 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 
 - **Two layers.** A base dim over the whole image, plus a gradient concentrated behind the text that is darkest where the text sits and fades toward the open part of the image.
 - **Placement follows the text.** Text position is per screen shape: on a phone a full-width band at the bottom, center or top (never a half-width column); on desktop a column on the left, center or right. The story sets a default and a scene can override it (for a photo whose subject is where the text would sit); the title page has its own override too. In Scroll only the desktop column is a choice: on a phone the essay always reads full width in the lower band, over the bottom darkening. Alignment (left, center or right) is a separate, per-story choice. Bottom and top text get a gradient from that edge, center text a soft radial vignette, and column text a side gradient.
-- **Adaptive strength.** At import, Storymotion measures each image's brightness and busyness in the text area and sets the scrim so body text meets a 4.5:1 contrast ratio. Authors can make a scrim darker or lighter, but never below that floor.
+- **Adaptive strength.** At import, Storymotion measures each image's brightness and busyness in the text area and sets the scrim so body text meets a 4.5:1 contrast ratio. Authors set a scene's darkness on a 0–100 slider that starts at the automatic value (78 until brightness is measured), with a tick marking it; they can go darker or lighter, but once the image is measured, never below that floor.
 - **Steady through transitions.** When two scenes' scrims differ, the scrim interpolates between them. It never drops to zero mid-dissolve, so the text area never flashes bright.
 - **Type treatment.** Warm off-white text rather than pure white, with a soft shadow for edge definition. No outlined text.
 - **Focal point.** Each image stores a focal point (author-adjustable, center by default). It drives cropping across phone portrait and desktop landscape, and the direction of the drift.
@@ -300,13 +300,13 @@ The MVP builds in the existing repo `jarric22/storymotion`: Next.js 16 (App Rout
 | Table | Key fields |
 | --- | --- |
 | stories | id, author\_id, title, byline, slug, status (draft, published), mode (slide, scroll), pace (typer, fade), scoring (silent, song), soundtrack\_spotify\_url, soundtrack\_apple\_url, soundtrack\_title, soundtrack\_artist, soundtrack\_artwork\_url, story\_font, cover\_media\_id, source\_url, published\_at |
-| scenes | id, story\_id, position, media\_id, scrim\_adjust, settings (JSON: text position override, Slide pace override) |
+| scenes | id, story\_id, position, media\_id, settings (JSON: darkness, text position override, Slide pace override) |
 | beats | id, scene\_id, position, text, settings (JSON: hold) |
 | media | id, story\_id, storage\_path, kind (image, video), width, height, caption, alt, focal\_x, focal\_y, luminance (measured at import), source\_url |
 
 Reconcile this with the existing `essays` table (rename or migrate) rather than keeping both.
 
-Settings are not a column each. Columns hold what is queried or filtered (owner, status, slug, mode, position); everything that only the reader uses (pace, transitions, scrim adjustment, image position, hold) lives in a typed JSON `settings` field per story, scene and beat, defined by the same TypeScript types the reader uses. New settings then need no migration.
+Settings are not a column each. Columns hold what is queried or filtered (owner, status, slug, mode, position); everything that only the reader uses (pace, darkness, text position, hold) lives in a typed JSON `settings` field per story, scene and beat, defined by the same TypeScript types the reader uses. New settings then need no migration.
 
 **Import pipeline**
 
