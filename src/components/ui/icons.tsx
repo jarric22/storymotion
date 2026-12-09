@@ -47,22 +47,14 @@ export const MergeIcon = () => (
   </Icon>
 );
 
-export const PhotoIcon = () => (
+/** A new scene: a photo frame with a plus. */
+export const NewSceneIcon = () => (
   <Icon>
-    <rect x="3" y="5" width="18" height="14" rx="1" />
-    <circle cx="9" cy="10" r="1.6" />
-    <path d="M21 16l-5-5-8 8" />
+    <rect x="3" y="5" width="14" height="12" rx="1" />
+    <path d="M7 13l3-3 3 3M20 14v6M17 17h6" />
   </Icon>
 );
 
-export const FocalIcon = () => (
-  <Icon>
-    <circle cx="12" cy="12" r="3" />
-    <path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4" />
-  </Icon>
-);
-
-/** The drag handle: a grip of six dots, the one filled icon besides play. */
 export const HandleIcon = () => (
   <Icon width="18" height="18" fill="currentColor" stroke="none">
     <circle cx="9" cy="6" r="1.6" />

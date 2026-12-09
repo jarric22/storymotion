@@ -101,7 +101,7 @@ In code these live in `MOTION` (`src/lib/story/motion.ts`); never hardcode a dur
 ## Iconography
 
 - Line icons on a 24px grid, 1.8px stroke, round caps, `currentColor`. Filled only for the play triangle (Read in the editor header; Preview and "Play from here" later), the overflow dots and the drag handle (a grip of six dots).
-- Toolbar icons always carry a `label-small` caption (SPLIT, MERGE, PHOTO, FOCAL, HEADING).
+- Toolbar icons always carry a `label-small` caption (SPLIT, MERGE, NEW SCENE, HEADING).
 - No emoji, no illustrated icons.
 
 ## Photos
@@ -348,7 +348,7 @@ One scene in the script view: a header with its photo thumbnail and mono label, 
 
 ### Sheet
 
-Built: `src/components/ui/Sheet.tsx` — `open`, `onClose`, `title` (Gloock `display-title`), `eyebrow` (a `label` line), children. A bottom sheet on `surface` with a `control` top border and `radius-md` top corners, max 88% of the screen tall. A native modal dialog: focus stays inside, Escape and a tap on the dimmed area close it. The dialog covers the screen and a plain box inside it does the scrolling (touch scrolling on the dialog element itself is unreliable on phones), so the sheet scrolls wherever the finger or pointer is, beside the phone-width sheet on desktop too. Used for scene settings, story settings, "Where does this photo go?" and the focal point.
+Built: `src/components/ui/Sheet.tsx` — `open`, `onClose`, `title` (Gloock `display-title`), `eyebrow` (a `label` line), children. A bottom sheet on `surface` with a `control` top border and `radius-md` top corners, max 88% of the screen tall. A native modal dialog: focus stays inside, Escape and a tap on the dimmed area close it. The dialog covers the screen and a plain box inside it does the scrolling (touch scrolling on the dialog element itself is unreliable on phones), so the sheet scrolls wherever the finger or pointer is, beside the phone-width sheet on desktop too. Used for scene settings (which open with the scene's photo: Swap photo, Focal point), story settings, New scene, Swap photo and the focal point. Sheets opened from scene settings return to it when closed.
 
 ### Toolbar
 
@@ -356,7 +356,7 @@ Built (phone): `src/components/ui/Toolbar.tsx` — `label`, `actions` (`label`, 
 
 The floating bar of beat tools at the bottom of the phone editor, and its text-only desktop version under the preview.
 
-- Phone: `surface` at about 94% opacity over the photo, 1px `control` border, `radius-md`, `shadow-float`. Five 48px-tall buttons, each an icon over a `label-small` caption: SPLIT, MERGE, PHOTO, FOCAL, HEADING. HEADING is a toggle (`accent` while the active beat is a heading).
+- Phone: `surface` at about 94% opacity over the photo, 1px `control` border, `radius-md`, `shadow-float`. Shown only while a beat is being edited. Four 48px-tall buttons, each an icon over a `label-small` caption: SPLIT, MERGE, NEW SCENE (start a scene at the cursor, or a breather after this one), HEADING (a toggle, `accent` while the beat is a heading). The scene's photo (swap, focal point) lives in its settings sheet, not here.
 - Desktop: the same bar with captions only (SPLIT, MERGE, NEW SCENE HERE, SWAP PHOTO), 36px tall.
 - Sits `space-3` from the screen edges and above the home indicator.
 - Actions act on the active beat; scene settings live in the settings sheet, not here.

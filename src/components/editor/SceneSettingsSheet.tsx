@@ -1,13 +1,16 @@
 "use client";
 
+import Image from "next/image";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
+import { focalPosition } from "@/lib/story/focal";
 import { DarknessSlider } from "./DarknessSlider";
 import { SHORT_SCENE_WORDS, wordsLabel } from "@/lib/story/words";
 import { DESKTOP_OPTIONS, PACE_OPTIONS, PHONE_OPTIONS } from "./options";
 import type {
   DesktopTextPosition,
+  FocalPoint,
   Pace,
   PhoneTextPosition,
   SceneSettings,
@@ -26,6 +29,9 @@ export function SceneSettingsSheet({
   sceneNumber,
   beatCount,
   words,
+  photo,
+  onSwapPhoto,
+  onFocal,
   autoDarkness,
   minDarkness,
   shortForDesktop = false,
@@ -41,6 +47,10 @@ export function SceneSettingsSheet({
   beatCount: number;
   /** Words in the scene, shown for Scroll. */
   words: number;
+  /** The scene's photo, as shown at the top of the sheet. */
+  photo: { src: string; alt: string; focal: FocalPoint };
+  onSwapPhoto: () => void;
+  onFocal: () => void;
   /** The photo's automatic darkness behind the text, 0–100. */
   autoDarkness: number;
   /** The lightest allowed (the contrast floor once measured), 0–100. */
@@ -98,6 +108,31 @@ export function SceneSettingsSheet({
             </span>
           </p>
         )}
+        <div className="flex items-center gap-3">
+          <span className="relative h-16 w-24 shrink-0 overflow-hidden rounded-sm bg-bg-sunken">
+            <Image
+              src={photo.src}
+              alt={photo.alt}
+              fill
+              sizes="96px"
+              className="object-cover"
+              style={{ objectPosition: focalPosition(photo.focal) }}
+            />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={onSwapPhoto}
+            >
+              Swap photo
+            </Button>
+            <Button variant="secondary" className="w-full" onClick={onFocal}>
+              Focal point
+            </Button>
+          </div>
+        </div>
+
         <DarknessSlider
           value={
             settings.scrim === undefined

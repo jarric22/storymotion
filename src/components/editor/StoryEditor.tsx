@@ -32,10 +32,9 @@ import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
 import {
   ChevronLeftIcon,
-  FocalIcon,
   HeadingIcon,
   MergeIcon,
-  PhotoIcon,
+  NewSceneIcon,
   PlayIcon,
   SettingsIcon,
   SplitIcon,
@@ -44,6 +43,7 @@ import { Toolbar } from "@/components/ui/Toolbar";
 import { useAutosave } from "@/hooks/useAutosave";
 import { BEAT_FONTS, SHORT_BEAT_MAX_CHARS } from "@/lib/story/beat-fonts";
 import { draftFromStory, type StoryDraft } from "@/lib/story/draft";
+import { mediaUrl } from "@/lib/story/media";
 import { autoScrim, minScrim } from "@/lib/story/scrim";
 import {
   breatherAfter,
@@ -61,7 +61,7 @@ import {
 import type { FocalPoint, Media, Story } from "@/lib/story/types";
 import { sceneWords, shortForDesktop, wordsLabel } from "@/lib/story/words";
 import { FocalSheet } from "./FocalSheet";
-import { type PhotoPlacement, PhotoSheet } from "./PhotoSheet";
+import { type NewScenePlacement, PhotoSheet } from "./PhotoSheet";
 import { SaveStatusLabel } from "./SaveStatusLabel";
 import { SceneSettingsSheet } from "./SceneSettingsSheet";
 import { ScriptScene } from "./ScriptScene";
@@ -70,8 +70,10 @@ import { StorySettingsSheet } from "./StorySettingsSheet";
 type OpenSheet =
   | { kind: "story" }
   | { kind: "scene"; sceneId: string }
-  | { kind: "photo" }
-  | { kind: "focal" }
+  | { kind: "new-scene" }
+  // Opened from a scene's settings; closing returns there.
+  | { kind: "swap"; sceneId: string }
+  | { kind: "focal"; sceneId: string }
   | null;
 
 const kindOf = (id: string | number) => String(id).split(":")[0];
@@ -200,6 +202,17 @@ export function StoryEditor({
     [story.media]
   );
   const focalOf = (m: Media): FocalPoint => focalById.get(m.id) ?? m.focal;
+  /** A scene's photo for the top of its settings sheet. */
+  const photoProps = (mediaId: string) => {
+    const media = mediaById.get(mediaId);
+    return media
+      ? {
+          src: mediaUrl(media.storagePath),
+          alt: media.alt,
+          focal: focalOf(media),
+        }
+      : { src: "", alt: "", focal: { x: 0.5, y: 0.5 } };
+  };
   /** The darkness slider's default and floor for a scene's photo, 0–100. */
   const darknessFor = (mediaId: string) => {
     const media = mediaById.get(mediaId);
@@ -265,15 +278,13 @@ export function StoryEditor({
     draft.scenes[activeBeat.sceneIndex].beats[activeBeat.beatIndex].settings
       .style === "heading";
 
-  const placePhoto = (mediaId: string, placement: PhotoPlacement) => {
+  const addScene = (mediaId: string, placement: NewScenePlacement) => {
     if (!activeScene) return;
-    if (placement === "replace") {
-      setDraft(replacePhoto(draft, activeScene.id, mediaId));
-    } else if (placement === "new-scene" && activeBeatId) {
+    if (placement === "here" && activeBeatId) {
       const next = newSceneAt(draft, activeBeatId, mediaId);
       setDraft(next);
       setActiveSceneId(next.scenes[activeSceneIndex + 1]?.id ?? activeScene.id);
-    } else if (placement === "breather") {
+    } else {
       const next = breatherAfter(draft, activeScene.id, mediaId);
       setDraft(next);
       setActiveSceneId(next.scenes[activeSceneIndex + 1].id);
@@ -376,9 +387,16 @@ export function StoryEditor({
     sheet?.kind === "scene"
       ? draft.scenes.findIndex((s) => s.id === sheet.sceneId)
       : -1;
-  const activeMedia = activeScene
-    ? mediaById.get(activeScene.mediaId)
-    : undefined;
+  /** The scene a swap or focal sheet is for, and its photo. */
+  const photoSceneIndex =
+    sheet?.kind === "swap" || sheet?.kind === "focal"
+      ? draft.scenes.findIndex((s) => s.id === sheet.sceneId)
+      : -1;
+  const photoScene =
+    photoSceneIndex >= 0 ? draft.scenes[photoSceneIndex] : null;
+  const photoMedia = photoScene ? mediaById.get(photoScene.mediaId) : undefined;
+  const backToScene = () =>
+    setSheet(photoScene ? { kind: "scene", sceneId: photoScene.id } : null);
 
   return (
     <div className="min-h-svh bg-bg">
@@ -526,39 +544,29 @@ export function StoryEditor({
         </DndContext>
       </main>
 
-      {activeScene && (
+      {/* Beat tools: only while a beat is being edited. */}
+      {activeScene && activeBeatIndex !== null && (
         <Toolbar
-          label={`Tools for scene ${activeSceneIndex + 1}`}
+          label="Beat tools"
           actions={[
-            {
-              label: "Split",
-              icon: <SplitIcon />,
-              onClick: split,
-              disabled: activeBeatIndex === null,
-            },
+            { label: "Split", icon: <SplitIcon />, onClick: split },
             {
               label: "Merge",
               icon: <MergeIcon />,
               onClick: merge,
-              disabled: activeBeatIndex === null || isFirstBeat,
+              disabled: isFirstBeat,
             },
             {
-              label: "Photo",
-              icon: <PhotoIcon />,
-              onClick: () => setSheet({ kind: "photo" }),
-            },
-            {
-              label: "Focal",
-              icon: <FocalIcon />,
-              onClick: () => setSheet({ kind: "focal" }),
+              label: "New scene",
+              icon: <NewSceneIcon />,
+              onClick: () => setSheet({ kind: "new-scene" }),
             },
             {
               label: "Heading",
               icon: <HeadingIcon />,
               onClick: () =>
                 activeBeatId && setDraft(toggleHeading(draft, activeBeatId)),
-              disabled: activeBeatIndex === null,
-              pressed: activeBeatIndex !== null && isHeading,
+              pressed: isHeading,
             },
           ]}
         />
@@ -582,6 +590,9 @@ export function StoryEditor({
           beatCount={draft.scenes[sheetScene].beats.length}
           words={sceneWords(draft.scenes[sheetScene])}
           {...darknessFor(draft.scenes[sheetScene].mediaId)}
+          photo={photoProps(draft.scenes[sheetScene].mediaId)}
+          onSwapPhoto={() => setSheet({ kind: "swap", sceneId: sheet.sceneId })}
+          onFocal={() => setSheet({ kind: "focal", sceneId: sheet.sceneId })}
           shortForDesktop={
             draft.mode === "scroll" && shortForDesktop(draft.scenes, sheetScene)
           }
@@ -597,27 +608,43 @@ export function StoryEditor({
           }}
         />
       )}
-      {sheet?.kind === "photo" && activeScene && (
+      {sheet?.kind === "new-scene" && activeScene && (
         <PhotoSheet
           open
           onClose={() => setSheet(null)}
+          mode="new-scene"
           media={story.media.map((m) => ({ ...m, focal: focalOf(m) }))}
           sceneNumber={activeSceneIndex + 1}
           currentMediaId={activeScene.mediaId}
           beatCount={activeScene.beats.length}
           beatIndex={activeBeatIndex}
-          onPlace={placePhoto}
+          onNewScene={addScene}
         />
       )}
-      {sheet?.kind === "focal" && activeMedia && (
+      {sheet?.kind === "swap" && photoScene && (
+        <PhotoSheet
+          open
+          onClose={backToScene}
+          mode="swap"
+          media={story.media.map((m) => ({ ...m, focal: focalOf(m) }))}
+          sceneNumber={photoSceneIndex + 1}
+          currentMediaId={photoScene.mediaId}
+          beatCount={photoScene.beats.length}
+          onSwap={(mediaId) => {
+            setDraft(replacePhoto(draft, photoScene.id, mediaId));
+            backToScene();
+          }}
+        />
+      )}
+      {sheet?.kind === "focal" && photoMedia && (
         <FocalSheet
           open
-          onClose={() => setSheet(null)}
-          media={activeMedia}
-          focal={focalOf(activeMedia)}
-          sceneNumber={activeSceneIndex + 1}
+          onClose={backToScene}
+          media={photoMedia}
+          focal={focalOf(photoMedia)}
+          sceneNumber={photoSceneIndex + 1}
           onChange={({ x, y }) =>
-            setDraft((d) => setFocal(d, activeMedia.id, x, y))
+            setDraft((d) => setFocal(d, photoMedia.id, x, y))
           }
         />
       )}

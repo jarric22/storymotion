@@ -8,57 +8,59 @@ import { focalPosition } from "@/lib/story/focal";
 import { mediaUrl } from "@/lib/story/media";
 import type { Media } from "@/lib/story/types";
 
-export type PhotoPlacement = "replace" | "new-scene" | "breather";
+/** Where a new scene goes: starting at the cursor, or a breather after. */
+export type NewScenePlacement = "here" | "breather";
+
+const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
- * "Where does this photo go?" (Broadcast → Add photo): pick one of the
- * story's photos, then replace the scene's photo, start a new scene at the
- * current beat, or add a breather after the scene.
+ * Pick one of the story's photos. Two jobs (Broadcast → Add photo):
+ * - `swap`: replace a scene's photo; its beats stay where they are.
+ * - `new-scene`: start a new scene with the photo, either at the cursor (the
+ *   beat and the ones after it move to the new scene) or as a breather after
+ *   this scene (the photo holds on its own, no text).
  */
 export function PhotoSheet({
   open,
   onClose,
+  mode,
   media,
   sceneNumber,
   currentMediaId,
   beatCount,
-  beatIndex,
-  onPlace,
+  beatIndex = null,
+  onSwap,
+  onNewScene,
 }: {
   open: boolean;
   onClose: () => void;
+  mode: "swap" | "new-scene";
   media: Media[];
   sceneNumber: number;
   currentMediaId: string;
   beatCount: number;
-  /** The active beat's index in the scene, or null for none. */
-  beatIndex: number | null;
-  onPlace: (mediaId: string, placement: PhotoPlacement) => void;
+  /** New scene: the cursor's beat index in the scene. */
+  beatIndex?: number | null;
+  onSwap?: (mediaId: string) => void;
+  onNewScene?: (mediaId: string, placement: NewScenePlacement) => void;
 }) {
   const [mediaId, setMediaId] = useState<string | null>(null);
   const canCut = beatIndex !== null && beatIndex > 0;
-  const [placement, setPlacement] = useState<PhotoPlacement>(
-    canCut ? "new-scene" : "replace"
+  const [placement, setPlacement] = useState<NewScenePlacement>(
+    canCut ? "here" : "breather"
   );
-  const chosen = canCut || placement !== "new-scene" ? placement : "replace";
+  const chosen = canCut ? placement : "breather";
+  const swap = mode === "swap";
 
   const options: {
-    value: PhotoPlacement;
+    value: NewScenePlacement;
     title: string;
     detail: string;
     disabled?: boolean;
   }[] = [
     {
-      value: "replace",
-      title: `Replace scene ${sceneNumber}'s photo`,
-      detail:
-        beatCount === 1
-          ? "Its beat stays where it is."
-          : `All ${beatCount} beats stay where they are.`,
-    },
-    {
-      value: "new-scene",
-      title: "New scene starts here",
+      value: "here",
+      title: "Starts here",
       detail: canCut
         ? `Beats 1–${beatIndex} stay in scene ${sceneNumber}. Beats ${beatIndex + 1}–${beatCount} move to the new scene.`
         : "Put your cursor in a later beat to start a scene there.",
@@ -75,8 +77,12 @@ export function PhotoSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Where does this photo go?"
-      eyebrow={`CURRENT · SC ${String(sceneNumber).padStart(2, "0")}${beatIndex !== null ? ` / BT ${String(beatIndex + 1).padStart(2, "0")}` : ""}`}
+      title={swap ? "Swap photo" : "New scene"}
+      eyebrow={
+        swap
+          ? `SC ${pad(sceneNumber)}`
+          : `SC ${pad(sceneNumber)}${beatIndex !== null ? ` / BT ${pad(beatIndex + 1)}` : ""}`
+      }
     >
       <fieldset className="mb-5">
         <legend className="mb-2 type-label text-ink-muted">
@@ -115,64 +121,70 @@ export function PhotoSheet({
             );
           })}
         </div>
-        <p className="mt-2 type-ui-small text-ink-muted">
-          Adding new photos from your camera roll is coming next.
-        </p>
       </fieldset>
 
-      <fieldset className="mb-5 flex flex-col gap-2.5">
-        <legend className="sr-only">Where it goes</legend>
-        {options.map((option) => {
-          const checked = chosen === option.value;
-          return (
-            <label
-              key={option.value}
-              className={`flex gap-3 rounded-md p-3.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${option.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${checked ? "border-[1.5px] border-accent bg-accent/8" : "border border-control"}`}
-            >
-              <input
-                type="radio"
-                name="placement"
-                className="sr-only"
-                checked={checked}
-                disabled={option.disabled}
-                onChange={() => setPlacement(option.value)}
-              />
-              <span
-                aria-hidden
-                className={`mt-0.5 size-[18px] shrink-0 ${checked ? "bg-accent" : "border-2 border-draft"}`}
-              />
-              <span>
-                <span className="block type-ui-button">{option.title}</span>
-                <span className="mt-1 block type-ui-small text-ink-muted">
-                  {option.detail}
-                </span>
-                {option.value === "new-scene" && canCut && (
-                  <span aria-hidden className="mt-2.5 flex items-center gap-1">
-                    {Array.from({ length: beatCount }, (_, i) => (
-                      <span key={i} className="flex items-center gap-1">
-                        {i === beatIndex && (
-                          <span className="mx-1 h-4 w-0.5 bg-accent" />
-                        )}
-                        <span
-                          className={`h-1.5 w-5 ${i >= beatIndex ? "bg-accent" : "bg-draft"}`}
-                        />
-                      </span>
-                    ))}
+      {!swap && (
+        <fieldset className="mb-5 flex flex-col gap-2.5">
+          <legend className="sr-only">Where the new scene goes</legend>
+          {options.map((option) => {
+            const checked = chosen === option.value;
+            return (
+              <label
+                key={option.value}
+                className={`flex gap-3 rounded-md p-3.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${option.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${checked ? "border-[1.5px] border-accent bg-accent/8" : "border border-control"}`}
+              >
+                <input
+                  type="radio"
+                  name="placement"
+                  className="sr-only"
+                  checked={checked}
+                  disabled={option.disabled}
+                  onChange={() => setPlacement(option.value)}
+                />
+                <span
+                  aria-hidden
+                  className={`mt-0.5 size-[18px] shrink-0 ${checked ? "bg-accent" : "border-2 border-draft"}`}
+                />
+                <span>
+                  <span className="block type-ui-button">{option.title}</span>
+                  <span className="mt-1 block type-ui-small text-ink-muted">
+                    {option.detail}
                   </span>
-                )}
-              </span>
-            </label>
-          );
-        })}
-      </fieldset>
+                  {option.value === "here" && canCut && (
+                    <span
+                      aria-hidden
+                      className="mt-2.5 flex items-center gap-1"
+                    >
+                      {Array.from({ length: beatCount }, (_, i) => (
+                        <span key={i} className="flex items-center gap-1">
+                          {i === beatIndex && (
+                            <span className="mx-1 h-4 w-0.5 bg-accent" />
+                          )}
+                          <span
+                            className={`h-1.5 w-5 ${i >= beatIndex ? "bg-accent" : "bg-draft"}`}
+                          />
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+      )}
 
       <Button
         size="page"
         className="w-full"
         disabled={!mediaId}
-        onClick={() => mediaId && onPlace(mediaId, chosen)}
+        onClick={() => {
+          if (!mediaId) return;
+          if (swap) onSwap?.(mediaId);
+          else onNewScene?.(mediaId, chosen);
+        }}
       >
-        {mediaId ? "Place photo" : "Pick a photo"}
+        {!mediaId ? "Pick a photo" : swap ? "Swap photo" : "Add scene"}
       </Button>
     </Sheet>
   );
