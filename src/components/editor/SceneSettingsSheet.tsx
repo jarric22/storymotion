@@ -168,8 +168,8 @@ export function SceneSettingsSheet({
             </span>
           </p>
         )}
-        {/* The photo full width and square, so wide and tall photos show
-            alike, with its two buttons side by side underneath. */}
+        {/* The photo as the chosen screen shows it, with its two buttons
+            side by side underneath. */}
         <div className="flex flex-col gap-2">
           <Segmented<Screen>
             label="Preview"
@@ -178,7 +178,12 @@ export function SceneSettingsSheet({
             options={SCREEN_OPTIONS}
             onChange={setPickedScreen}
           />
-          <span className="relative aspect-square w-full overflow-hidden rounded-sm bg-bg-sunken">
+          {/* Shaped like the screen it shows: a phone (9:16, narrower and
+              centred) or a laptop (16:10, full width). Cropped around the
+              focal point, as the reader crops it. */}
+          <span
+            className={`relative self-center overflow-hidden rounded-sm bg-bg-sunken ${screen === "phone" ? "aspect-[9/16] w-3/5" : "aspect-[16/10] w-full"}`}
+          >
             <Image
               src={photo.src}
               alt={photo.alt}
