@@ -15,7 +15,7 @@ import { resolveSong } from "@/lib/music/resolve";
 import { prisma } from "@/lib/prisma";
 import { getEditableStory } from "@/lib/story/db";
 import { type SaveResult, storyDraftSchema } from "@/lib/story/draft";
-import type { Media, Scoring, Story } from "@/lib/story/types";
+import type { Media, SceneSettings, Song, Story } from "@/lib/story/types";
 
 const json = (value: object) => value as Prisma.InputJsonValue;
 
@@ -219,16 +219,13 @@ export async function saveStory(
 
   if (!saved) return { ok: false, reason: "conflict" };
 
-  // A different song saved: its cover art is the one copy to keep. Not on
-  // Silent, which the editor can switch back from to the same song.
-  const oldScoring = (story.settings as { scoring?: Scoring }).scoring;
-  const scoring = draft.settings.scoring;
-  if (scoring.kind === "song" && !same(oldScoring, scoring)) {
-    await removeOldArtwork(
-      story.id,
-      scoring.artworkPath,
-      oldScoring?.kind === "song" ? oldScoring.artworkPath : undefined
-    ).catch(() => {});
+  // The songs changed: clear cover art no song page uses any more.
+  const artOf = (settings: SceneSettings[]) =>
+    settings.flatMap((s) => (s.song?.artworkPath ? [s.song.artworkPath] : []));
+  const before = artOf(story.scenes.map((s) => s.settings as SceneSettings));
+  const after = artOf(draft.scenes.map((s) => s.settings));
+  if (!same([...before].sort(), [...after].sort())) {
+    await removeOldArtwork(story.id, after, before).catch(() => {});
   }
   return { ok: true, savedAt: now.toISOString() };
 }
@@ -358,7 +355,7 @@ async function copyArtwork(
 export type FindSongResult =
   | {
       ok: true;
-      scoring: Extract<Scoring, { kind: "song" }>;
+      song: Song;
       /** What couldn't be found, in plain words, for the writer. */
       missing: string[];
     }
@@ -391,8 +388,7 @@ export async function findSong(
 
   return {
     ok: true,
-    scoring: {
-      kind: "song",
+    song: {
       title: (song.title ?? "").slice(0, 300),
       artist: (song.artist ?? "").slice(0, 300),
       ...(song.spotifyUrl && { spotifyUrl: song.spotifyUrl }),

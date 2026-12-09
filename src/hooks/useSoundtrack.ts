@@ -2,22 +2,17 @@
 
 import { useStoredValue } from "./useStoredValue";
 import type { MusicService } from "@/lib/music/links";
-import type { Scoring, Story } from "@/lib/story/types";
-
-export type Song = Extract<Scoring, { kind: "song" }>;
 
 /**
- * The soundtrack state both readers share. The reader puts the song on in
- * their own app, comes back, and begins: "ready" lasts for this visit (a
- * reload on the way back still lands on Begin); the music service they chose
- * is kept across visits.
+ * The state of one song page, which both readers share. The reader puts the
+ * song on in their own app, comes back, and carries on: "ready" lasts for
+ * this visit and this song page (a reload on the way back still lands on
+ * Begin or Continue); the music service they chose is kept across visits.
  */
-export function useSoundtrack(story: Story) {
-  const song =
-    story.settings.scoring.kind === "song" ? story.settings.scoring : null;
+export function useSoundtrack(storySlug: string, songPageId: string | null) {
   const [readyFlag, setReadyFlag] = useStoredValue(
     "session",
-    `storymotion:song-ready:${story.slug}`
+    `storymotion:song-ready:${storySlug}:${songPageId ?? ""}`
   );
   const [service, setService] = useStoredValue(
     "local",
@@ -25,7 +20,6 @@ export function useSoundtrack(story: Story) {
   );
 
   return {
-    song,
     ready: readyFlag === "1",
     preferred: (service === "apple" || service === "spotify"
       ? service

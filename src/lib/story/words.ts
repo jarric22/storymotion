@@ -1,4 +1,4 @@
-import type { Scene } from "./types";
+import { type Scene, sceneKind } from "./types";
 
 /** Words in a piece of text: runs of non-space characters. */
 export function countWords(text: string): number {
@@ -25,7 +25,9 @@ export const SHORT_SCENE_WORDS = 100;
  */
 export function shortForDesktop(scenes: Scene[], index: number): boolean {
   const next = scenes[index + 1];
-  if (!next) return false;
+  if (!next || sceneKind(scenes[index]) !== "scene") return false;
+  // A heading or a section opener is a natural break: no warning.
+  if (sceneKind(next) === "section") return false;
   if (next.beats[0]?.settings.style === "heading") return false;
   return sceneWords(scenes[index]) < SHORT_SCENE_WORDS;
 }

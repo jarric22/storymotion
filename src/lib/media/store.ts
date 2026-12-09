@@ -61,14 +61,15 @@ export async function removeFile(...paths: string[]): Promise<void> {
 const ARTWORK_GRACE_MS = 60 * 60 * 1000;
 
 /**
- * After a song change is saved, remove the story's cover art it no longer
- * uses: the previous song's (`previous`), and any other copy older than an
- * hour (from songs found but never kept). Never `keep`, the song in use.
+ * After a save changed the story's songs, remove the cover art no song page
+ * uses any more: art the songs used before the save (`previous`), and any
+ * other copy older than an hour (from songs found but never kept). Never
+ * the art in `keep`, the songs in use now.
  */
 export async function removeOldArtwork(
   storyId: string,
-  keep: string | undefined,
-  previous: string | undefined
+  keep: string[],
+  previous: string[]
 ) {
   const folder = storyFolder(storyId);
   const { data } = await createAdminClient()
@@ -83,7 +84,7 @@ export async function removeOldArtwork(
     }))
     .filter(
       ({ path, created }) =>
-        path !== keep && (path === previous || created < cutoff)
+        !keep.includes(path) && (previous.includes(path) || created < cutoff)
     )
     .map(({ path }) => path);
   await removeFile(...old);

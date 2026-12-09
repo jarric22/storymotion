@@ -1,5 +1,11 @@
 import type { StoryDraft } from "./draft";
-import type { Beat, Scene, SceneSettings, StorySettings } from "./types";
+import {
+  type Beat,
+  type Scene,
+  sceneKind,
+  type SceneSettings,
+  type StorySettings,
+} from "./types";
 
 /**
  * Editing operations on a storyboard. Pure: each takes a draft and returns a
@@ -178,43 +184,61 @@ export function newSceneAt(
 }
 
 /**
- * Insert a new scene with no beats after a scene. The writer can write its
- * beats, or leave it empty so the photo holds on its own (a breather).
- */
-export function emptySceneAfter(
-  draft: StoryDraft,
-  sceneId: string,
-  mediaId: string
-): StoryDraft {
-  const index = draft.scenes.findIndex((s) => s.id === sceneId);
-  if (index < 0) return draft;
-  const scenes = [...draft.scenes];
-  scenes.splice(index + 1, 0, {
-    id: newId(),
-    mediaId,
-    settings: {},
-    beats: [],
-  });
-  return { ...draft, scenes };
-}
-
-/**
  * Remove a scene, keeping its words: its beats join the end of the scene
  * above (or the start of the scene below, for the first scene).
  */
 export function removeScene(draft: StoryDraft, sceneId: string): StoryDraft {
   const index = draft.scenes.findIndex((s) => s.id === sceneId);
-  if (index < 0 || draft.scenes.length < 2) return draft;
+  if (index < 0) return draft;
   const removed = draft.scenes[index];
   const scenes = draft.scenes.filter((s) => s.id !== sceneId);
-  if (index > 0) {
-    const above = scenes[index - 1];
-    scenes[index - 1] = { ...above, beats: [...above.beats, ...removed.beats] };
-  } else {
-    const below = scenes[0];
-    scenes[0] = { ...below, beats: [...removed.beats, ...below.beats] };
-  }
+  if (!removed.beats.length) return { ...draft, scenes };
+  // Its words go to the nearest scene (never a section or song page).
+  const target = beatsGoTo(draft.scenes, index);
+  if (!target) return draft;
+  const at = scenes.findIndex((s) => s.id === target.id);
+  scenes[at] = target.above
+    ? { ...scenes[at], beats: [...scenes[at].beats, ...removed.beats] }
+    : { ...scenes[at], beats: [...removed.beats, ...scenes[at].beats] };
   return { ...draft, scenes };
+}
+
+/**
+ * Where a removed scene's beats go: the nearest scene above it, else below.
+ * Null when it's the only scene (it can't be removed then).
+ */
+export function beatsGoTo(
+  scenes: Scene[],
+  index: number
+): { id: string; above: boolean } | null {
+  for (let i = index - 1; i >= 0; i--) {
+    if (sceneKind(scenes[i]) === "scene")
+      return { id: scenes[i].id, above: true };
+  }
+  for (let i = index + 1; i < scenes.length; i++) {
+    if (sceneKind(scenes[i]) === "scene")
+      return { id: scenes[i].id, above: false };
+  }
+  return null;
+}
+
+/**
+ * Insert a page (a scene, section or song) after an item, or first (right
+ * after the title page) when `afterSceneId` is null.
+ */
+export function insertPageAfter(
+  draft: StoryDraft,
+  afterSceneId: string | null,
+  page: Omit<Scene, "id">
+): { draft: StoryDraft; sceneId: string } {
+  const at =
+    afterSceneId === null
+      ? 0
+      : draft.scenes.findIndex((s) => s.id === afterSceneId) + 1;
+  const created: Scene = { ...page, id: newId() };
+  const scenes = [...draft.scenes];
+  scenes.splice(Math.max(0, at), 0, created);
+  return { draft: { ...draft, scenes }, sceneId: created.id };
 }
 
 export function setSceneSettings(
