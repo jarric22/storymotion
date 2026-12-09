@@ -1,0 +1,48 @@
+"use client";
+
+import type { ReactNode } from "react";
+
+export interface ToolbarAction {
+  label: string;
+  icon: ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+  /** For toggles, e.g. DISSOLVE / DIP. */
+  pressed?: boolean;
+}
+
+/**
+ * The floating bar of beat tools at the bottom of the phone editor
+ * (DESIGN-SYSTEM.md → Toolbar): icon over a `label-small` caption.
+ * Buttons don't take focus on press, so the beat keeps its cursor.
+ */
+export function Toolbar({
+  label,
+  actions,
+}: {
+  label: string;
+  actions: ToolbarAction[];
+}) {
+  return (
+    <div
+      role="toolbar"
+      aria-label={label}
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md rounded-md border border-control bg-surface/95 shadow-float"
+    >
+      {actions.map((action) => (
+        <button
+          key={action.label}
+          type="button"
+          disabled={action.disabled}
+          aria-pressed={action.pressed}
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={action.onClick}
+          className="flex h-12 flex-1 flex-col items-center justify-center gap-0.5 text-ink transition-colors hover:text-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:text-ink-faint"
+        >
+          {action.icon}
+          <span className="type-label-small">{action.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}

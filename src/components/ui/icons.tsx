@@ -1,0 +1,78 @@
+import type { SVGProps } from "react";
+
+/**
+ * Line icons on a 24px grid, 1.8px stroke, round caps, `currentColor`
+ * (DESIGN-SYSTEM.md → Iconography). Decorative: label the control instead.
+ */
+function Icon({ children, ...props }: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      {...props}
+    >
+      {children}
+    </svg>
+  );
+}
+
+export const SplitIcon = () => (
+  <Icon>
+    <path d="M4 6h16M4 18h16M2 12h4M10 12h4M18 12h4" />
+  </Icon>
+);
+
+export const MergeIcon = () => (
+  <Icon>
+    <path d="M4 6h16M4 18h16M12 9v6M9 12h6" />
+  </Icon>
+);
+
+export const PhotoIcon = () => (
+  <Icon>
+    <rect x="3" y="5" width="18" height="14" rx="1" />
+    <circle cx="9" cy="10" r="1.6" />
+    <path d="M21 16l-5-5-8 8" />
+  </Icon>
+);
+
+export const FocalIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4" />
+  </Icon>
+);
+
+export const DissolveIcon = () => (
+  <Icon>
+    <circle cx="9" cy="12" r="6" />
+    <circle cx="15" cy="12" r="6" />
+  </Icon>
+);
+
+export const HandleIcon = () => (
+  <Icon width="16" height="16">
+    <path d="M8 9l4-4 4 4M8 15l4 4 4-4" />
+  </Icon>
+);
+
+export const SettingsIcon = () => (
+  <Icon>
+    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+    <circle cx="16" cy="7" r="2" />
+    <circle cx="10" cy="17" r="2" />
+  </Icon>
+);
+
+export const CloseIcon = () => (
+  <Icon>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Icon>
+);
