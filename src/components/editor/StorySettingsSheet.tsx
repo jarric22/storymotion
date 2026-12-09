@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { PositionGrid } from "@/components/ui/PositionGrid";
 import { Segmented } from "@/components/ui/Segmented";
+import { inputClasses } from "./field";
+import { SoundtrackSetting } from "./SoundtrackSetting";
 import { Sheet } from "@/components/ui/Sheet";
 import {
   AUTO_PLAY_OPTIONS,
@@ -42,23 +44,21 @@ const COVER_DESKTOP_CELLS = (["left", "center", "right"] as const).map(
   coverDesktopCell
 );
 
-const inputClasses =
-  "h-11 w-full rounded-md border border-border-strong bg-surface-alt px-3 type-ui-body text-ink focus:border-accent focus:outline-none";
-
 /**
  * Story settings: title, StoryMode, pace, text position, font, and the
  * title page (cover photo and title position).
- * The soundtrack shows here read-only until song editing lands.
  */
 export function StorySettingsSheet({
   open,
   onClose,
+  storyId,
   draft,
   media,
   onChange,
 }: {
   open: boolean;
   onClose: () => void;
+  storyId: string;
   draft: StoryDraft;
   media: Media[];
   onChange: (patch: Partial<StoryDraft>) => void;
@@ -251,17 +251,11 @@ export function StorySettingsSheet({
           </div>
         </section>
 
-        <div>
-          <p className="mb-1.5 type-label text-ink-muted">Soundtrack</p>
-          <p className="type-ui-body text-ink">
-            {scoring.kind === "song"
-              ? `${scoring.title} · ${scoring.artist}`
-              : "Silent"}
-          </p>
-          <p className="mt-1 type-ui-small text-ink-muted">
-            Changing the song is coming next.
-          </p>
-        </div>
+        <SoundtrackSetting
+          storyId={storyId}
+          scoring={scoring}
+          onChange={(next) => setSettings({ scoring: next })}
+        />
       </div>
     </Sheet>
   );
