@@ -80,7 +80,6 @@ Images and text run on separate clocks. Nothing hard-cuts; images always drift s
 | Motion | Value |
 | --- | --- |
 | Scene dissolve | 1,400 ms, ease-in-out |
-| Dip to black | 600 ms out, 400 ms hold, 600 ms in |
 | Beat text out | 350 ms, ease-in |
 | Beat text in | 500 ms, ease-out, 8px rise, starting at 60% of a scene dissolve |
 | Slide drift | scale 1.00 → 1.08 across a scene, linear, never faster than over 20 s |
@@ -279,7 +278,7 @@ Built: `src/components/story/`. Compose these for any Slide view (the reader, an
 
 Built: `src/components/scene/`. The layers under every story view; readers and the editor's preview compose these rather than animating photos themselves.
 
-- **`SceneStage`** — `story`, `index`, `textPosition` (optional override of `{ phone: bottom · center · top, desktop: left · center · right }`; defaults to each scene's own), optional `reducedMotion`, `transitionOverride`, `onFirstBeat(index)`, `onSettled(index)`, `ref` → `finishTransition()`, `isTransitioning()`. Changing `index` runs that scene's transition (going back reverses the cut you came through), waits for the photo to decode, keeps two scenes ahead loaded, and blends one scrim across the change. Children render above the scrim (story text, controls). Fills its positioned parent.
+- **`SceneStage`** — `story`, `index`, `textPosition` (optional override of `{ phone: bottom · center · top, desktop: left · center · right }`; defaults to each scene's own), optional `reducedMotion`, `onFirstBeat(index)`, `onSettled(index)`, `ref` → `finishTransition()`, `isTransitioning()`. Changing `index` dissolves to that scene (the only transition), waits for the photo to decode, keeps two scenes ahead loaded, and blends one scrim across the change. Children render above the scrim (story text, controls). Fills its positioned parent.
 - **`ScenePhoto`** — one full-bleed photo cropped by its focal point. `drift`: `time` (Slide: starts on mount, never restarts, creeps on after the estimate so it never freezes), `progress` (Scroll: driven by scroll, 0–1) or `none`.
 - **`Scrim`** — base dim plus a placement-shaped gradient; `strength` from `sceneScrim()` (`src/lib/story/scrim.ts`), which meets 4.5:1 for `ink` once a photo's luminance is measured. `transitionMs` blends strengths; 0 when scroll drives it.
 
@@ -306,7 +305,7 @@ Built: `src/components/ui/Segmented.tsx` — `label`, `options`, `value`, `onCha
 A row of mutually exclusive options on a `surface` track with 3px padding.
 
 - **Mode toggle** (Edit / Preview): the selected segment is an `ink` fill with `on-ink` text, because it changes what the whole screen does. Preview always plays from the current beat.
-- **Setting picker** (Dissolve / Dip, Slide / Scroll): the selected segment is `control` with `ink` text; others `ink-muted`.
+- **Setting picker** (Slide / Scroll, Typer / Beat): the selected segment is `control` with `ink` text; others `ink-muted`.
 - Over a photo, the track is translucent `bg` (about 70%) so the image shows through.
 - Segments are at least 32px tall in panels and 36px on phone.
 
@@ -357,7 +356,7 @@ Built (phone): `src/components/ui/Toolbar.tsx` — `label`, `actions` (`label`, 
 
 The floating bar of beat tools at the bottom of the phone editor, and its text-only desktop version under the preview.
 
-- Phone: `surface` at about 94% opacity over the photo, 1px `control` border, `radius-md`, `shadow-float`. Five 48px-tall buttons, each an icon over a `label-small` caption: SPLIT, MERGE, PHOTO, FOCAL, HEADING. HEADING is a toggle (`accent` while the active beat is a heading). The scene's transition lives in scene settings, not here.
+- Phone: `surface` at about 94% opacity over the photo, 1px `control` border, `radius-md`, `shadow-float`. Five 48px-tall buttons, each an icon over a `label-small` caption: SPLIT, MERGE, PHOTO, FOCAL, HEADING. HEADING is a toggle (`accent` while the active beat is a heading).
 - Desktop: the same bar with captions only (SPLIT, MERGE, NEW SCENE HERE, SWAP PHOTO), 36px tall.
 - Sits `space-3` from the screen edges and above the home indicator.
 - Actions act on the active beat; scene settings live in the settings sheet, not here.

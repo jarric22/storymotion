@@ -110,7 +110,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/components/ui/StatusDot.tsx` | Live / Draft / Attention dot with its label |
 | `src/hooks/useStoredValue.ts` | A value remembered in local or session storage (music service, ready to begin) |
 | `src/hooks/useTyper.ts` | Types a beat out at typer pace; can finish instantly |
-| `src/components/scene/SceneStage.tsx` | Scene engine: transitions (dissolve, dip to black), first-beat cue, finish-on-tap, preloading, one blended scrim |
+| `src/components/scene/SceneStage.tsx` | Scene engine: dissolves between scenes, first-beat cue, finish-on-tap, preloading, one blended scrim |
 | `src/components/scene/ScenePhoto.tsx` | Full-bleed photo, focal-point crop, time or scroll drift |
 | `src/components/scene/Scrim.tsx` | Base dim + text gradient by placement |
 | `src/hooks/usePrefersReducedMotion.ts` | System reduced-motion setting |

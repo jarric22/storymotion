@@ -150,7 +150,7 @@ A new StoryMode must fit this model with a new renderer and a few settings. If i
 
 A Storymotion piece should feel like a film unfolding, not slides changing. Both StoryModes share one scene engine built on four rules:
 
-1. **Something is always on screen.** No hard cuts and no flashes to black, unless the author chooses a dip to black for a chapter break.
+1. **Something is always on screen.** No hard cuts and no flashes to black.
 2. **Images and text run on separate clocks.** Text changes many times while its image holds. Image changes are slower and overlap their neighbors.
 3. **Images are always alive.** Every image drifts slowly, so a still photo never reads as a frozen slide.
 4. **Text never sits on a raw photo.** Every text overlay has a scrim, and the scrim holds steady through transitions.
@@ -170,7 +170,7 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 3. The new scene's first beat starts fading in when the dissolve is about 60% complete.
 4. The new image begins its own drift.
 
-**Transition choices per scene:** dissolve (default) and dip to black for chapter breaks or jumps in time. The set stays deliberately small. (A slow dissolve was tried in the scene engine sandbox and cut: it didn't read as different enough from a dissolve.)
+**One transition:** every scene change is a dissolve. Chapter breaks are headings (a chapter card in Slide, a chapter title in Scroll), and time jumps read through the words. (A slow dissolve was tried in the scene engine sandbox and cut: it didn't read as different enough. A dip to black was built and then removed: headings mark chapters better, and it broke "something is always on screen".)
 
 **Input:**
 
@@ -205,7 +205,6 @@ These are starting values to tune by eye on real photos, then lock in the design
 | Token | Starting value |
 | --- | --- |
 | Scene dissolve | 1,400 ms, ease-in-out |
-| Dip to black | 600 ms out, 400 ms hold, 600 ms in |
 | Beat text out | 350 ms, ease-in |
 | Beat text in | 500 ms, ease-out, 8 px rise |
 | First beat after a scene change | Starts at 60% of the dissolve |
@@ -301,7 +300,7 @@ The MVP builds in the existing repo `jarric22/storymotion`: Next.js 16 (App Rout
 | Table | Key fields |
 | --- | --- |
 | stories | id, author\_id, title, byline, slug, status (draft, published), mode (slide, scroll), pace (typer, fade), scoring (silent, song), soundtrack\_spotify\_url, soundtrack\_apple\_url, soundtrack\_title, soundtrack\_artist, soundtrack\_artwork\_url, story\_font, cover\_media\_id, source\_url, published\_at |
-| scenes | id, story\_id, position, media\_id, transition (dissolve, dip\_to\_black), scrim\_adjust, settings (JSON: text position override, Scroll image position, Slide pace override) |
+| scenes | id, story\_id, position, media\_id, scrim\_adjust, settings (JSON: text position override, Slide pace override) |
 | beats | id, scene\_id, position, text, settings (JSON: hold) |
 | media | id, story\_id, storage\_path, kind (image, video), width, height, caption, alt, focal\_x, focal\_y, luminance (measured at import), source\_url |
 

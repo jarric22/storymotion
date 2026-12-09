@@ -23,9 +23,7 @@ import {
 import { preloadPhoto } from "@/lib/story/preload";
 import { sceneScrim } from "@/lib/story/scrim";
 import {
-  DEFAULT_TRANSITION,
   sceneTextPosition,
-  type SceneTransition,
   type Story,
   type TextPosition,
 } from "@/lib/story/types";
@@ -50,8 +48,6 @@ interface SceneStageProps {
   textPosition?: TextPosition;
   /** Force reduced motion on (it is also on when the system asks for it). */
   reducedMotion?: boolean;
-  /** Use this transition for every change instead of each scene's own. */
-  transitionOverride?: SceneTransition;
   /** The new scene's first beat should start now (60% into the dissolve). */
   onFirstBeat?: (index: number) => void;
   /** The transition into this scene has finished. */
@@ -70,7 +66,7 @@ interface ActiveTransition {
 
 /**
  * The shared scene engine for Slide (and the photo layer of Scroll): photos
- * that always drift, scene changes that dissolve or dip and never hard-cut,
+ * that always drift, scene changes that dissolve and never hard-cut,
  * one scrim that blends between scenes, and photos decoded before they're
  * needed. Fills its positioned parent.
  */
@@ -79,7 +75,6 @@ export function SceneStage({
   index,
   textPosition,
   reducedMotion: forceReduced = false,
-  transitionOverride,
   onFirstBeat,
   onSettled,
   children,
@@ -153,17 +148,11 @@ export function SceneStage({
     preloadPhoto(media).then(() => {
       if (cancelled) return;
       const from = displayed.current;
-      const forward = index > from;
-      // Going back reverses the cut you came through.
-      const kind =
-        transitionOverride ??
-        story.scenes[forward ? index : from].settings.transition ??
-        DEFAULT_TRANSITION;
       const next: ActiveTransition = {
         id: ++nextId.current,
         from,
         to: index,
-        timing: transitionTiming(kind, reduced),
+        timing: transitionTiming(reduced),
       };
       displayed.current = index;
       activeRef.current = next;
@@ -173,30 +162,20 @@ export function SceneStage({
     return () => {
       cancelled = true;
     };
-  }, [index, story, transitionOverride, reduced, finishTransition]);
+  }, [index, story, reduced, finishTransition]);
 
   // Run the transition once both layers are in the DOM, before paint.
   useLayoutEffect(() => {
     if (!active) return;
-    const { id, from, to, timing } = active;
+    const { id, to, timing } = active;
     const incoming = layerEls.current.get(to);
-    const outgoing = layerEls.current.get(from);
     const easing = MOTION.ease.inOut;
     const running: Animation[] = [];
-    if (timing.outMs > 0 && outgoing) {
-      running.push(
-        outgoing.animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: timing.outMs,
-          easing,
-          fill: "forwards",
-        })
-      );
-    }
+    // The new photo dissolves in over the old, which keeps drifting.
     if (incoming) {
       running.push(
         incoming.animate([{ opacity: 0 }, { opacity: 1 }], {
           duration: timing.inMs,
-          delay: timing.outMs + timing.holdMs,
           easing,
           fill: "backwards",
         })
@@ -264,7 +243,7 @@ export function SceneStage({
       <Scrim
         strength={scrim}
         position={textPosition ?? sceneTextPosition(story, scrimScene)}
-        transitionMs={active?.timing.totalMs ?? 0}
+        transitionMs={active?.timing.inMs ?? 0}
       />
       {children}
     </div>

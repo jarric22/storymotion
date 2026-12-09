@@ -44,7 +44,6 @@ const storySettings = z.object({
 });
 
 const sceneSettings = z.object({
-  transition: z.enum(["dissolve", "dip-to-black"]).optional(),
   scrimAdjust: z.number().min(0).max(1).optional(),
   pace: z.enum(["typer", "fade"]).optional(),
   textPosition: textPosition.partial().optional(),

@@ -16,7 +16,6 @@ import type {
   Pace,
   PhoneTextPosition,
   SceneSettings,
-  SceneTransition,
   StoryMode,
   StorySettings,
 } from "@/lib/story/types";
@@ -104,21 +103,6 @@ export function SceneSettingsSheet({
             </span>
           </p>
         )}
-        <Segmented<SceneTransition>
-          label="Transition"
-          value={settings.transition ?? "dissolve"}
-          options={[
-            { value: "dissolve", label: "Dissolve" },
-            { value: "dip-to-black", label: "Dip to black" },
-          ]}
-          hint="How this scene's photo arrives. Dip to black suits a chapter break or a jump in time."
-          onChange={(transition) =>
-            set({
-              transition: transition === "dissolve" ? undefined : transition,
-            })
-          }
-        />
-
         <div>
           <label
             htmlFor="scene-darkening"

@@ -49,9 +49,6 @@ export interface TextPosition {
 /** How the lines of a beat line up inside the text block. */
 export type TextAlign = "left" | "center" | "right";
 
-/** How the scene's image arrives. Dissolve is the default. */
-export type SceneTransition = "dissolve" | "dip-to-black";
-
 /**
  * The soundtrack. Song-scored stories only link out to the reader's own music
  * app; Storymotion never plays the song (PRD → Pillar 2). Mood scores come
@@ -117,8 +114,6 @@ export interface StorySettings {
 
 /** Scene settings. Anything left out uses the story's or the default. */
 export interface SceneSettings {
-  /** Defaults to "dissolve". */
-  transition?: SceneTransition;
   /** Extra darkening on top of the measured scrim, 0–1. Never lighter. */
   scrimAdjust?: number;
   /** Slide only: overrides the story's pace for this scene. */
@@ -171,7 +166,6 @@ export interface Story {
   media: Media[];
 }
 
-export const DEFAULT_TRANSITION: SceneTransition = "dissolve";
 export const DEFAULT_FOCAL: FocalPoint = { x: 0.5, y: 0.5 };
 
 export const DEFAULT_TEXT_POSITION: TextPosition = {

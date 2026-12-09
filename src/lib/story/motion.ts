@@ -1,5 +1,4 @@
-import type { Pace, Scene, SceneTransition } from "./types";
-import { DEFAULT_TRANSITION } from "./types";
+import type { Pace, Scene } from "./types";
 
 /**
  * Motion tokens (PRD → Motion tokens, DESIGN-SYSTEM.md → Motion).
@@ -8,7 +7,6 @@ import { DEFAULT_TRANSITION } from "./types";
  */
 export const MOTION = {
   dissolveMs: 1400,
-  dip: { outMs: 600, holdMs: 400, inMs: 600 },
   beatOutMs: 350,
   beatInMs: 500,
   beatRisePx: 8,
@@ -38,58 +36,19 @@ export const MOTION = {
 } as const;
 
 export interface TransitionTiming {
-  kind: SceneTransition;
-  /** Fade out to black first (dip only); 0 for dissolves. */
-  outMs: number;
-  /** Black hold between out and in (dip only). */
-  holdMs: number;
-  /** The incoming photo's fade in. */
+  /** The incoming photo's dissolve over the outgoing one. */
   inMs: number;
-  /** Total length. */
-  totalMs: number;
   /** When the new scene's first beat should start, from the beginning. */
   firstBeatMs: number;
 }
 
-/** Timings for a scene's transition, honouring reduced motion. */
-export function transitionTiming(
-  transition: SceneTransition = DEFAULT_TRANSITION,
-  reducedMotion = false
-): TransitionTiming {
-  if (reducedMotion) {
-    const inMs = MOTION.reducedDissolveMs;
-    // A dip still reads as a chapter break: a short fade through black.
-    const outMs = transition === "dip-to-black" ? inMs : 0;
-    const total = outMs + inMs;
-    return {
-      kind: transition,
-      outMs,
-      holdMs: 0,
-      inMs,
-      totalMs: total,
-      firstBeatMs: outMs + inMs * MOTION.firstBeatAt,
-    };
-  }
-  if (transition === "dip-to-black") {
-    const { outMs, holdMs, inMs } = MOTION.dip;
-    return {
-      kind: transition,
-      outMs,
-      holdMs,
-      inMs,
-      totalMs: outMs + holdMs + inMs,
-      firstBeatMs: outMs + holdMs + inMs * MOTION.firstBeatAt,
-    };
-  }
-  const inMs = MOTION.dissolveMs;
-  return {
-    kind: transition,
-    outMs: 0,
-    holdMs: 0,
-    inMs,
-    totalMs: inMs,
-    firstBeatMs: inMs * MOTION.firstBeatAt,
-  };
+/**
+ * Timing for a scene change: always a dissolve (nothing hard-cuts, and no
+ * scene drops to black), shorter with reduced motion.
+ */
+export function transitionTiming(reducedMotion = false): TransitionTiming {
+  const inMs = reducedMotion ? MOTION.reducedDissolveMs : MOTION.dissolveMs;
+  return { inMs, firstBeatMs: inMs * MOTION.firstBeatAt };
 }
 
 /** Comfortable reading speed for fade pace, in words per minute. */
