@@ -1,6 +1,6 @@
 /** The longest side a photo is shrunk to on the device before upload. */
-const MAX_PX = 2560;
-const QUALITY = 0.88;
+const MAX_PX = 2048;
+const QUALITY = 0.9;
 
 /**
  * Shrink a camera-roll photo on the device before uploading: upright (the

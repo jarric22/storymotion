@@ -4,10 +4,12 @@ import Image from "next/image";
 import { useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
-import { PlusIcon } from "@/components/ui/icons";
+import { CloseIcon, PlusIcon } from "@/components/ui/icons";
 import { focalPosition } from "@/lib/story/focal";
 import { mediaUrl } from "@/lib/story/media";
 import type { Media } from "@/lib/story/types";
+
+export type RemovePhotoOutcome = "ok" | "in-use" | "signed-out" | "failed";
 
 /** What came of adding camera-roll photos. */
 export interface AddPhotosResult {
@@ -38,6 +40,7 @@ export function PhotoSheet({
   sceneNumber,
   currentMediaId,
   onAddPhotos,
+  onRemovePhoto,
   onSwap,
   onNewScene,
 }: {
@@ -59,6 +62,8 @@ export function PhotoSheet({
     files: File[],
     onProgress: (done: number) => void
   ) => Promise<AddPhotosResult>;
+  /** Delete a photo nothing uses (file and all). */
+  onRemovePhoto: (mediaId: string) => Promise<RemovePhotoOutcome>;
   onSwap?: (mediaId: string) => void;
   onNewScene?: (mediaId: string) => void;
 }) {
@@ -66,6 +71,9 @@ export function PhotoSheet({
   /** While adding: how many are done, of how many. */
   const [adding, setAdding] = useState<{ done: number; total: number }>();
   const [addNote, setAddNote] = useState<string>();
+  /** The unused photo whose ✕ was tapped, awaiting confirm. */
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
 
   const addFromCameraRoll = async (files: File[]) => {
     if (!files.length) return;
@@ -93,35 +101,72 @@ export function PhotoSheet({
   const unused = newestFirst.filter((m) => !usedMediaIds.has(m.id));
   const used = newestFirst.filter((m) => usedMediaIds.has(m.id));
 
-  const tile = (m: Media) => {
+  const deleting = media.find((m) => m.id === confirmDelete);
+  const deletePhoto = async () => {
+    if (!deleting || removing) return;
+    setRemoving(true);
+    const outcome = await onRemovePhoto(deleting.id);
+    setRemoving(false);
+    if (outcome === "ok") {
+      if (mediaId === deleting.id) setMediaId(null);
+      setConfirmDelete(null);
+      setAddNote(undefined);
+    } else {
+      setAddNote(
+        outcome === "in-use"
+          ? "Still saving. Try again in a moment."
+          : outcome === "signed-out"
+            ? "You're signed out. Sign in again to delete photos."
+            : "Couldn't delete that photo. Try again."
+      );
+    }
+  };
+
+  /** A photo to pick; unused ones can be deleted (the ✕, then confirm). */
+  const tile = (m: Media, deletable = false) => {
     const checked = m.id === mediaId;
+    const marked = m.id === confirmDelete;
     return (
-      <label
-        key={m.id}
-        className={`relative aspect-square cursor-pointer overflow-hidden rounded-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${checked ? "ring-2 ring-accent" : ""}`}
-      >
-        <input
-          type="radio"
-          name="photo"
-          className="sr-only"
-          checked={checked}
-          onChange={() => setMediaId(m.id)}
-          aria-label={`${m.alt}${m.id === currentMediaId ? " (this scene's photo)" : ""}`}
-        />
-        <Image
-          src={mediaUrl(m.storagePath)}
-          alt=""
-          fill
-          sizes="96px"
-          className="object-cover"
-          style={{ objectPosition: focalPosition(m.focal) }}
-        />
-        {m.id === currentMediaId && (
-          <span className="absolute inset-x-0 bottom-0 bg-bg/80 py-0.5 text-center type-label-small text-ink">
-            Now
-          </span>
+      <div key={m.id} className="relative">
+        <label
+          className={`relative block aspect-square cursor-pointer overflow-hidden rounded-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${marked ? "ring-2 ring-ink" : checked ? "ring-2 ring-accent" : ""}`}
+        >
+          <input
+            type="radio"
+            name="photo"
+            className="sr-only"
+            checked={checked}
+            onChange={() => setMediaId(m.id)}
+            aria-label={`${m.alt}${m.id === currentMediaId ? " (this scene's photo)" : ""}`}
+          />
+          <Image
+            src={mediaUrl(m.storagePath)}
+            alt=""
+            fill
+            sizes="96px"
+            className="object-cover"
+            style={{ objectPosition: focalPosition(m.focal) }}
+          />
+          {m.id === currentMediaId && (
+            <span className="absolute inset-x-0 bottom-0 bg-bg/80 py-0.5 text-center type-label-small text-ink">
+              Now
+            </span>
+          )}
+        </label>
+        {deletable && (
+          <button
+            type="button"
+            aria-label="Delete photo"
+            onClick={() => {
+              setAddNote(undefined);
+              setConfirmDelete(m.id);
+            }}
+            className="absolute top-1 right-1 flex size-6 cursor-pointer items-center justify-center rounded-full bg-bg/80 text-ink hover:bg-bg focus-visible:outline-2 focus-visible:outline-accent [&_svg]:size-3.5"
+          >
+            <CloseIcon />
+          </button>
         )}
-      </label>
+      </div>
     );
   };
 
@@ -178,14 +223,37 @@ export function PhotoSheet({
           <legend className="mb-2 type-label text-ink-muted">
             Not in a scene yet
           </legend>
-          <div className="grid grid-cols-4 gap-2">{unused.map(tile)}</div>
+          <div className="grid grid-cols-4 gap-2">
+            {unused.map((m) => tile(m, true))}
+          </div>
+          {deleting && (
+            <div
+              role="group"
+              aria-label="Delete this photo?"
+              className="mt-3 grid grid-cols-2 gap-2"
+            >
+              <Button
+                variant="secondary"
+                size="compact"
+                onClick={() => setConfirmDelete(null)}
+                autoFocus
+              >
+                Cancel
+              </Button>
+              <Button size="compact" disabled={removing} onClick={deletePhoto}>
+                {removing ? "Deleting…" : "Delete photo"}
+              </Button>
+            </div>
+          )}
         </fieldset>
       )}
       {/* Swap only: photos the scenes use (this one marked Now), quieter. */}
       {swap && used.length > 0 && (
         <fieldset className="mb-5">
           <legend className="mb-2 type-label text-ink-faint">In scenes</legend>
-          <div className="grid grid-cols-4 gap-2">{used.map(tile)}</div>
+          <div className="grid grid-cols-4 gap-2">
+            {used.map((m) => tile(m))}
+          </div>
         </fieldset>
       )}
 

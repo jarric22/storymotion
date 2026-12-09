@@ -7,6 +7,7 @@ import {
   prepareArtwork,
   preparePhoto,
   removeFile,
+  removeOldArtwork,
   storeJpeg,
   storyFolder,
 } from "@/lib/media/store";
@@ -215,9 +216,19 @@ export async function saveStory(
     return { ok: false, reason: "invalid" };
   }
 
-  return saved
-    ? { ok: true, savedAt: now.toISOString() }
-    : { ok: false, reason: "conflict" };
+  if (!saved) return { ok: false, reason: "conflict" };
+
+  // A new song: its cover art is the one copy to keep.
+  const oldScoring = (story.settings as { scoring?: Scoring }).scoring;
+  if (!same(oldScoring, draft.settings.scoring)) {
+    const scoring = draft.settings.scoring;
+    await removeOldArtwork(
+      story.id,
+      scoring.kind === "song" ? scoring.artworkPath : undefined,
+      oldScoring?.kind === "song" ? oldScoring.artworkPath : undefined
+    ).catch(() => {});
+  }
+  return { ok: true, savedAt: now.toISOString() };
 }
 
 /** True when `storyId` is one of `userId`'s stories. */
@@ -377,4 +388,40 @@ export async function findSong(
     },
     missing: [...new Set(missing)],
   };
+}
+
+export type RemovePhotoResult =
+  { ok: true } | { ok: false; reason: "signed-out" | "not-found" | "in-use" };
+
+/**
+ * Delete one of your story's photos that nothing uses (no scene, not the
+ * title page), file and all, to save storage. Seed photos keep their file.
+ */
+export async function removePhoto(
+  storyId: string,
+  mediaId: string
+): Promise<RemovePhotoResult> {
+  if (!UUID.test(storyId) || !UUID.test(mediaId)) {
+    return { ok: false, reason: "not-found" };
+  }
+  const user = await getUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  const media = await prisma.media.findFirst({
+    where: { id: mediaId, storyId, story: { authorId: user.id } },
+    select: {
+      storagePath: true,
+      _count: { select: { scenes: true } },
+      story: { select: { coverMediaId: true } },
+    },
+  });
+  if (!media) return { ok: false, reason: "not-found" };
+  // In use as saved (the editor may not have saved a swap yet).
+  if (media._count.scenes > 0 || media.story.coverMediaId === mediaId) {
+    return { ok: false, reason: "in-use" };
+  }
+  await prisma.media.delete({ where: { id: mediaId } });
+  if (media.storagePath.startsWith(`${storyFolder(storyId)}/`)) {
+    await removeFile(media.storagePath).catch(() => {});
+  }
+  return { ok: true };
 }

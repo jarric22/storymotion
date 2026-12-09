@@ -71,7 +71,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/supabase/server.ts` | Supabase client for server code |
 | `src/lib/supabase/client.ts` | Supabase client for client components |
 | `src/lib/supabase/admin.ts` | Server-only Supabase client with the service role, for storage writes after an ownership check |
-| `src/lib/media/store.ts` | Server-only: prepare photos (upright, ≤2560px, JPEG, all metadata stripped) and cover art, store and remove files in the `media` bucket |
+| `src/lib/media/store.ts` | Server-only: prepare photos (upright, ≤2048px, JPEG, all metadata stripped) and cover art, store and remove files in the `media` bucket |
 | `src/lib/supabase/proxy.ts` | Session refresh + protected-route redirects |
 | `src/proxy.ts` | Next.js proxy (middleware) entry point |
 | `src/lib/story/types.ts` | Story, Scene, Beat, Media types and their `settings`. Shared by readers, editor and the database |
@@ -130,7 +130,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 
 Deleting a story deletes its scenes, beats and media rows.
 
-**Adding photos and songs.** The editor's server actions (`src/app/edit/[storyId]/actions.ts`) check the signed-in user owns the story, then write to storage with the admin client: `addPhoto` re-encodes each photo with sharp (no GPS or other metadata survives) and adds its media row; `findSong` resolves a Spotify or Apple Music link and copies the cover art from the services' own image hosts. The browser never writes to storage, so the bucket needs no upload policy. Reader-only settings live in the JSON `settings` columns, typed by `src/lib/story/types.ts`, so a new setting needs no migration.
+**Adding photos and songs.** The editor's server actions (`src/app/edit/[storyId]/actions.ts`) check the signed-in user owns the story, then write to storage with the admin client: `addPhoto` re-encodes each photo with sharp (2048px, JPEG, no GPS or other metadata) and adds its media row; `removePhoto` deletes a photo nothing uses (no scene, not the title page), row and file; `findSong` resolves a Spotify or Apple Music link and copies the cover art from the services' own image hosts, and once a new song is saved `saveStory` removes the previous art (and any copy over an hour old that was never kept). Storage budget: the free tier's 1 GB holds a few thousand photos at ~300–700 KB each. The browser never writes to storage, so the bucket needs no upload policy. Reader-only settings live in the JSON `settings` columns, typed by `src/lib/story/types.ts`, so a new setting needs no migration.
 
 RLS is on for every public table. Policies (migration `20261208000000_stories`) let a signed-in writer reach only their own profile and stories (with their scenes, beats and media) and let anyone read published stories. The app itself reads and writes through Prisma on the server, which bypasses RLS, so server code checks ownership too (`canRead()`).
 

@@ -30,6 +30,7 @@ import {
 import {
   addPhoto,
   loadStoryIfChanged,
+  removePhoto,
   saveStory,
 } from "@/app/edit/[storyId]/actions";
 import { buttonClasses } from "@/components/ui/Button";
@@ -80,7 +81,11 @@ import {
 } from "@/lib/story/types";
 import { sceneWords, shortForDesktop, wordsLabel } from "@/lib/story/words";
 import { FocalSheet } from "./FocalSheet";
-import { type AddPhotosResult, PhotoSheet } from "./PhotoSheet";
+import {
+  type AddPhotosResult,
+  PhotoSheet,
+  type RemovePhotoOutcome,
+} from "./PhotoSheet";
 import { SaveStatusLabel } from "./SaveStatusLabel";
 import { SceneSettingsSheet } from "./SceneSettingsSheet";
 import { ScriptScene } from "./ScriptScene";
@@ -212,9 +217,37 @@ export function StoryEditor({
     [story.id]
   );
 
+  // In use: a scene's photo or the title page's (never offered to delete).
   const usedMediaIds = useMemo(
-    () => new Set(draft.scenes.map((scene) => scene.mediaId)),
-    [draft.scenes]
+    () =>
+      new Set([
+        ...draft.scenes.map((scene) => scene.mediaId),
+        draft.coverMediaId,
+      ]),
+    [draft.scenes, draft.coverMediaId]
+  );
+
+  /** Delete a photo nothing uses: gone from storage and from the story. */
+  const deletePhoto = useCallback(
+    async (mediaId: string): Promise<RemovePhotoOutcome> => {
+      const result = await removePhoto(story.id, mediaId).catch(() => null);
+      if (!result) return "failed";
+      if (!result.ok) {
+        return result.reason === "in-use" || result.reason === "signed-out"
+          ? result.reason
+          : "failed";
+      }
+      setStory((s) => ({
+        ...s,
+        media: s.media.filter((m) => m.id !== mediaId),
+      }));
+      setDraft((d) => ({
+        ...d,
+        focal: d.focal.filter((f) => f.mediaId !== mediaId),
+      }));
+      return "ok";
+    },
+    [story.id]
   );
 
   const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
@@ -787,6 +820,7 @@ export function StoryEditor({
           media={story.media.map((m) => ({ ...m, focal: focalOf(m) }))}
           usedMediaIds={usedMediaIds}
           onAddPhotos={addPhotos}
+          onRemovePhoto={deletePhoto}
           onNewScene={addScene}
         />
       )}
@@ -800,6 +834,7 @@ export function StoryEditor({
           currentMediaId={photoScene.mediaId}
           usedMediaIds={usedMediaIds}
           onAddPhotos={addPhotos}
+          onRemovePhoto={deletePhoto}
           onSwap={(mediaId) => {
             setDraft(replacePhoto(draft, photoScene.id, mediaId));
             backToScene();

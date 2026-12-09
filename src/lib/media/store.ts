@@ -4,8 +4,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 const BUCKET = "media";
 
-/** The longest side a stored photo keeps (the device resizes first too). */
-export const PHOTO_MAX_PX = 2560;
+/**
+ * The longest side a stored photo keeps (the device resizes first too).
+ * Plenty for phones and laptops: readers get per-screen sizes from Next.js
+ * image optimisation, never this file. ~300–700 KB a photo, which keeps the
+ * free tier's 1 GB good for a few thousand photos.
+ */
+export const PHOTO_MAX_PX = 2048;
 /** Cover art for the soundtrack page, shown at most 160px (×3 for sharp screens). */
 const ARTWORK_PX = 600;
 
@@ -25,7 +30,7 @@ export async function preparePhoto(input: Buffer) {
       fit: "inside",
       withoutEnlargement: true,
     })
-    .jpeg({ quality: 82, mozjpeg: true })
+    .jpeg({ quality: 80, mozjpeg: true })
     .toBuffer({ resolveWithObject: true });
   return { data, width: info.width, height: info.height };
 }
@@ -46,7 +51,40 @@ export async function storeJpeg(path: string, data: Buffer): Promise<boolean> {
   return !error;
 }
 
-/** Remove a file written by a step that then failed. */
-export async function removeFile(path: string): Promise<void> {
-  await createAdminClient().storage.from(BUCKET).remove([path]);
+/** Remove files from the bucket (e.g. after a step failed, or a delete). */
+export async function removeFile(...paths: string[]): Promise<void> {
+  if (paths.length)
+    await createAdminClient().storage.from(BUCKET).remove(paths);
+}
+
+/** Cover art younger than this may belong to a song found but not saved yet. */
+const ARTWORK_GRACE_MS = 60 * 60 * 1000;
+
+/**
+ * After a song change is saved, remove the story's cover art it no longer
+ * uses: the previous song's (`previous`), and any other copy older than an
+ * hour (from songs found but never kept). Never `keep`, the song in use.
+ */
+export async function removeOldArtwork(
+  storyId: string,
+  keep: string | undefined,
+  previous: string | undefined
+) {
+  const folder = storyFolder(storyId);
+  const { data } = await createAdminClient()
+    .storage.from(BUCKET)
+    .list(folder, { search: "soundtrack-", limit: 100 });
+  const cutoff = Date.now() - ARTWORK_GRACE_MS;
+  const old = (data ?? [])
+    .filter((file) => file.name.startsWith("soundtrack-"))
+    .map((file) => ({
+      path: `${folder}/${file.name}`,
+      created: Date.parse(file.created_at ?? ""),
+    }))
+    .filter(
+      ({ path, created }) =>
+        path !== keep && (path === previous || created < cutoff)
+    )
+    .map(({ path }) => path);
+  await removeFile(...old);
 }
