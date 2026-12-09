@@ -6,20 +6,40 @@ import { Scrim } from "@/components/scene/Scrim";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
+import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
 import type { ScrimStrength } from "@/lib/story/scrim";
 import { DarknessSlider } from "./DarknessSlider";
 import { SHORT_SCENE_WORDS, wordsLabel } from "@/lib/story/words";
 import { DESKTOP_OPTIONS, PACE_OPTIONS, PHONE_OPTIONS } from "./options";
 import type {
+  BeatFont,
   DesktopTextPosition,
   FocalPoint,
   Pace,
   PhoneTextPosition,
   SceneSettings,
   StoryMode,
+  TextAlign,
   TextPosition,
 } from "@/lib/story/types";
+
+/** The preview's text placement: phone band, or desktop column (md+). */
+const PREVIEW_PHONE: Record<PhoneTextPosition, string> = {
+  bottom: "items-end",
+  center: "items-center",
+  top: "items-start",
+};
+const PREVIEW_DESKTOP: Record<DesktopTextPosition, string> = {
+  left: "md:items-center md:justify-start",
+  center: "md:items-center md:justify-center",
+  right: "md:items-center md:justify-end",
+};
+const ALIGN_CLASS: Record<TextAlign, string> = {
+  left: "text-left",
+  center: "text-center",
+  right: "text-right",
+};
 
 /**
  * A scene's settings, showing only the current StoryMode's controls
@@ -36,6 +56,9 @@ export function SceneSettingsSheet({
   photo,
   scrim,
   textPosition,
+  sample,
+  font,
+  align,
   onSwapPhoto,
   onFocal,
   autoDarkness,
@@ -59,6 +82,10 @@ export function SceneSettingsSheet({
   scrim: ScrimStrength;
   /** Where the scene's text sits, which shapes the darkening. */
   textPosition: TextPosition;
+  /** The scene's first beat, shown over the preview; none for a breather. */
+  sample?: { text: string; heading: boolean };
+  font: BeatFont;
+  align: TextAlign;
   onSwapPhoto: () => void;
   onFocal: () => void;
   /** The photo's automatic darkness behind the text, 0–100. */
@@ -135,6 +162,22 @@ export function SceneSettingsSheet({
             />
             {/* Live: follows the darkness slider as it moves. */}
             <Scrim strength={scrim} position={textPosition} />
+            {/* The scene's first beat, to judge readability over the shade. */}
+            {sample && (
+              <span
+                className={`absolute inset-0 flex p-4 ${PREVIEW_PHONE[textPosition.phone]} ${PREVIEW_DESKTOP[textPosition.desktop]}`}
+              >
+                <span
+                  className={`line-clamp-3 text-ink text-shadow-beat md:w-3/5 ${ALIGN_CLASS[align]} ${
+                    sample.heading
+                      ? "font-display text-[19px] leading-tight"
+                      : `${BEAT_FONTS[font].variable} ${BEAT_FONTS[font].family} text-[15px] leading-snug`
+                  }`}
+                >
+                  {sample.text}
+                </span>
+              </span>
+            )}
           </span>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" size="compact" onClick={onSwapPhoto}>

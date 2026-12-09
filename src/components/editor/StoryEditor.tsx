@@ -226,9 +226,15 @@ export function StoryEditor({
   /** A scene's darkening and text position, for the live photo preview. */
   const previewFor = (scene: StoryDraft["scenes"][number]) => {
     const media = mediaById.get(scene.mediaId);
+    const first = scene.beats[0];
     return {
       scrim: media ? sceneScrim(media, scene) : DEFAULT_SCRIM,
       textPosition: sceneTextPosition(draft, scene),
+      sample: first?.text.trim()
+        ? { text: first.text, heading: first.settings.style === "heading" }
+        : undefined,
+      font: draft.settings.beatFont,
+      align: draft.settings.textAlign,
     };
   };
   /** The darkness slider's default and floor for a scene's photo, 0–100. */
