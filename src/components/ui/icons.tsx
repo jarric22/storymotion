@@ -23,6 +23,12 @@ function Icon({ children, ...props }: SVGProps<SVGSVGElement>) {
   );
 }
 
+export const ChevronLeftIcon = () => (
+  <Icon width="24" height="24">
+    <path d="M15 5l-7 7 7 7" />
+  </Icon>
+);
+
 export const SplitIcon = () => (
   <Icon>
     <path d="M4 6h16M4 18h16M2 12h4M10 12h4M18 12h4" />

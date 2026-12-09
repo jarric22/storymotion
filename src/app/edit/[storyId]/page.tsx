@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { getEditableStory, storyPath } from "@/lib/story/db";
 
 export const metadata: Metadata = {
-  title: "Script · Storymotion",
+  title: "Edit · Storymotion",
   robots: { index: false },
 };
 

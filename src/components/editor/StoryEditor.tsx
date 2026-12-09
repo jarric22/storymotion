@@ -31,6 +31,7 @@ import { saveStory } from "@/app/edit/[storyId]/actions";
 import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
 import {
+  ChevronLeftIcon,
   DissolveIcon,
   FocalIcon,
   MergeIcon,
@@ -337,22 +338,24 @@ export function StoryEditor({
 
   return (
     <div className="min-h-svh bg-bg">
-      <header className="sticky top-0 z-10 bg-bg/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-10 border-b border-border bg-bg/95 backdrop-blur-sm">
         <ColorBars />
-        <div className="mx-auto flex max-w-md items-center gap-2 px-4 pt-3 pb-3">
+        <div className="mx-auto flex max-w-md items-center gap-1 py-2 pr-4 pl-1">
+          <Link
+            href="/dashboard"
+            aria-label="Back to your stories"
+            className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <ChevronLeftIcon />
+          </Link>
           <div className="min-w-0 flex-1">
-            <Link
-              href="/dashboard"
-              className="type-ui-small text-ink-muted hover:text-ink"
-            >
-              ← Stories
-            </Link>
             <h1 className="truncate type-display-title">
               {draft.title || "Untitled"}
             </h1>
-            <p className="mt-0.5 type-label text-ink-muted">
-              SCRIPT · {String(draft.scenes.length).padStart(2, "0")} SC ·{" "}
-              {String(beatCount).padStart(2, "0")} BT ·{" "}
+            <p className="truncate type-label-small text-ink-muted">
+              {draft.scenes.length}{" "}
+              {draft.scenes.length === 1 ? "scene" : "scenes"} · {beatCount}{" "}
+              {beatCount === 1 ? "beat" : "beats"} ·{" "}
               <SaveStatusLabel status={status} onRetry={retry} />
             </p>
           </div>
@@ -360,7 +363,7 @@ export function StoryEditor({
             type="button"
             onClick={() => setSheet({ kind: "story" })}
             aria-label="Story settings"
-            className="flex size-11 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+            className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
           >
             <SettingsIcon />
           </button>
@@ -368,14 +371,14 @@ export function StoryEditor({
             href={readHref}
             target="_blank"
             rel="noreferrer"
-            className={buttonClasses("primary", "tool") + " px-4"}
+            className={`${buttonClasses("primary", "tool")} ml-1 shrink-0 px-4`}
           >
             Read
           </a>
         </div>
       </header>
 
-      <main className="mx-auto max-w-md px-4 pt-1 pb-36">
+      <main className="mx-auto max-w-md px-4 pt-3 pb-36">
         <DndContext
           id={dndId}
           sensors={sensors}

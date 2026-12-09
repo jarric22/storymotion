@@ -73,8 +73,6 @@ interface BeatFontStyle {
   wideClassName: string;
   /** Anton and Caveat only suit short beats; warn the author on long ones. */
   shortBeatsOnly: boolean;
-  /** Shown under the font's name in the picker (DESIGN-SYSTEM.md → Type). */
-  bestFor: string;
 }
 
 /** Beats longer than this get a warning with a short-beats-only font. */
@@ -88,7 +86,6 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-beat",
     wideClassName: "md:type-beat-wide",
     shortBeatsOnly: false,
-    bestFor: "Any piece; most legible over busy photos",
   },
   newsreader: {
     family: "font-beat-newsreader",
@@ -97,7 +94,6 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-option-newsreader",
     wideClassName: "",
     shortBeatsOnly: false,
-    bestFor: "Traditional essays in Scroll",
   },
   cormorant: {
     family: "font-beat-cormorant",
@@ -106,7 +102,6 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-option-cormorant",
     wideClassName: "",
     shortBeatsOnly: false,
-    bestFor: "Poems and quiet, lyrical pieces",
   },
   fraunces: {
     family: "font-beat-fraunces",
@@ -115,7 +110,6 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-option-fraunces",
     wideClassName: "",
     shortBeatsOnly: false,
-    bestFor: "Nostalgic, personal stories",
   },
   courier: {
     family: "font-beat-courier",
@@ -124,7 +118,6 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-option-courier",
     wideClassName: "",
     shortBeatsOnly: false,
-    bestFor: "Typer pace; letters, journals, raw drafts",
   },
   anton: {
     family: "font-beat-anton",
@@ -133,7 +126,6 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-option-anton",
     wideClassName: "",
     shortBeatsOnly: true,
-    bestFor: "Short, punchy lines in Slide only",
   },
   caveat: {
     family: "font-beat-caveat",
@@ -142,6 +134,5 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-option-caveat",
     wideClassName: "",
     shortBeatsOnly: true,
-    bestFor: "Notes and letters, very short lines",
   },
 };

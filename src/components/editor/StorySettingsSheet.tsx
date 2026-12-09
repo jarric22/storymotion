@@ -84,11 +84,6 @@ export function StorySettingsSheet({
           label="StoryMode"
           value={draft.mode}
           options={MODE_OPTIONS}
-          hint={`${
-            draft.mode === "slide"
-              ? "Slide reads like a poem: lines arrive one at a time as the reader taps."
-              : "Scroll reads like an essay: paragraphs scroll over the photos."
-          } Switching keeps everything.`}
           onChange={(mode) => onChange({ mode })}
         />
 
@@ -115,7 +110,7 @@ export function StorySettingsSheet({
               return (
                 <label
                   key={font}
-                  className={`flex cursor-pointer flex-col gap-0.5 rounded-sm px-3 py-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${checked ? "bg-control ring-1 ring-accent ring-inset" : "bg-surface-alt hover:bg-control"}`}
+                  className={`flex cursor-pointer items-center rounded-sm px-3 py-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${checked ? "bg-control ring-1 ring-accent ring-inset" : "bg-surface-alt hover:bg-control"}`}
                 >
                   <input
                     type="radio"
@@ -128,9 +123,6 @@ export function StorySettingsSheet({
                     className={`${style.family} text-[22px] leading-tight text-ink`}
                   >
                     {style.label}
-                  </span>
-                  <span className="type-ui-small text-ink-muted">
-                    {style.bestFor}
                   </span>
                 </label>
               );
