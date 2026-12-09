@@ -19,6 +19,9 @@ export type StoryMode = "slide" | "scroll";
 /** Slide only: beats type out at typer pace, or fade in. */
 export type Pace = "typer" | "fade";
 
+/** How long a breather (a scene with no text) holds when auto-playing. */
+export type BreatherLength = "short" | "medium" | "long";
+
 export type StoryStatus = "draft" | "published";
 
 /**
@@ -114,6 +117,11 @@ export interface Media {
 export interface StorySettings {
   /** Slide only. */
   pace: Pace;
+  /**
+   * Slide + Typer only: beats advance on their own (the reader can pause).
+   * Left out: on. See `autoPlays()`.
+   */
+  autoPlay?: boolean;
   beatFont: BeatFont;
   scoring: Scoring;
   /**
@@ -136,8 +144,13 @@ export interface SceneSettings {
    * down to the contrast floor once the photo's brightness is measured.
    */
   scrim?: number;
-  /** Slide only: overrides the story's pace for this scene. */
+  /**
+   * Slide only: overrides the story's pace for this scene. Ignored while the
+   * story auto-plays (auto-play is Typer only). See `scenePace()`.
+   */
   pace?: Pace;
+  /** A breather's length when the story auto-plays. Left out: medium. */
+  breather?: BreatherLength;
   /** Overrides the story's text position, e.g. when the subject is at the bottom. */
   textPosition?: Partial<TextPosition>;
 }
@@ -261,4 +274,25 @@ export function coverTextPosition(
 ): TextPosition {
   const { phone, desktop } = coverPosition(story);
   return { phone: coverPhoneCell(phone), desktop: coverDesktopCell(desktop) };
+}
+
+/** True when a story's beats advance on their own: Slide, Typer, not off. */
+export function autoPlays(story: Pick<Story, "mode" | "settings">): boolean {
+  return (
+    story.mode === "slide" &&
+    story.settings.pace === "typer" &&
+    story.settings.autoPlay !== false
+  );
+}
+
+/**
+ * A scene's pace: its override, else the story's. Auto-play is Typer only,
+ * so while the story auto-plays every scene types.
+ */
+export function scenePace(
+  story: Pick<Story, "mode" | "settings">,
+  scene: Pick<Scene, "settings">
+): Pace {
+  if (autoPlays(story)) return "typer";
+  return scene.settings.pace ?? story.settings.pace;
 }

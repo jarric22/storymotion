@@ -23,6 +23,7 @@ import {
 import { preloadPhoto } from "@/lib/story/preload";
 import { sceneScrim } from "@/lib/story/scrim";
 import {
+  scenePace,
   sceneTextPosition,
   type Story,
   type TextPosition,
@@ -232,7 +233,7 @@ export function SceneStage({
                   ? { kind: "none" }
                   : {
                       kind: "time",
-                      durationMs: slideDriftMs(scene, story.settings.pace),
+                      durationMs: slideDriftMs(scene, scenePace(story, scene)),
                       scale: MOTION.slideDriftScale,
                     }
               }
