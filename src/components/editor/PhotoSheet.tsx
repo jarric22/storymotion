@@ -33,6 +33,8 @@ export function PhotoSheet({
   mode,
   media,
   usedMediaIds,
+  title,
+  preview,
   sceneNumber,
   currentMediaId,
   onAddPhotos,
@@ -45,6 +47,10 @@ export function PhotoSheet({
   media: Media[];
   /** Photos some scene uses; the rest are "not in a scene yet". */
   usedMediaIds: Set<string>;
+  /** New scene: "New scene from here" (a break) or "Insert scene". */
+  title?: string;
+  /** New scene from here: the opening of the text that moves into it. */
+  preview?: string | null;
   /** Swap: the scene and its current photo. */
   sceneNumber?: number;
   currentMediaId?: string;
@@ -123,9 +129,14 @@ export function PhotoSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title={swap ? "Swap photo" : "New scene"}
+      title={swap ? "Swap photo" : (title ?? "New scene")}
       eyebrow={swap && sceneNumber ? `SC ${pad(sceneNumber)}` : undefined}
     >
+      {preview && (
+        <p className="-mt-2 mb-4 line-clamp-2 type-ui-body text-ink-muted">
+          “{preview}”
+        </p>
+      )}
       {/* The usual start: a photo from the camera roll. */}
       <div className="mb-5 flex flex-col gap-2">
         <label

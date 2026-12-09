@@ -38,7 +38,7 @@ import {
   ChevronLeftIcon,
   HeadingIcon,
   MergeIcon,
-  PhotoIcon,
+  SceneBreakIcon,
   PlayIcon,
   SettingsIcon,
   SplitIcon,
@@ -57,6 +57,7 @@ import {
 } from "@/lib/story/scrim";
 import {
   atSceneStart,
+  breakPreview,
   emptySceneAfter,
   firstBeat,
   sceneBreakAt,
@@ -735,7 +736,7 @@ export function StoryEditor({
             },
             {
               label: "New scene",
-              icon: <PhotoIcon />,
+              icon: <SceneBreakIcon />,
               onClick: () =>
                 activeBeatId &&
                 setSheet({
@@ -792,6 +793,16 @@ export function StoryEditor({
           open
           onClose={() => setSheet(null)}
           mode="new-scene"
+          {...("beatId" in sheet.where
+            ? {
+                title: "New scene from here",
+                preview: breakPreview(
+                  draft,
+                  sheet.where.beatId,
+                  sheet.where.at
+                ),
+              }
+            : { title: "Insert scene" })}
           media={story.media.map((m) => ({ ...m, focal: focalOf(m) }))}
           usedMediaIds={usedMediaIds}
           onAddPhotos={addPhotos}

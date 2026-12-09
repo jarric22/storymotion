@@ -81,6 +81,13 @@ export const PauseIcon = () => (
   </Icon>
 );
 
+/** A page-break mark: text, a dashed break, more text. */
+export const SceneBreakIcon = () => (
+  <Icon>
+    <path d="M5 4h14M5 8h9M4 12h3M10.5 12h3M17 12h3M5 16h14M5 20h9" />
+  </Icon>
+);
+
 export const PlusIcon = () => (
   <Icon>
     <path d="M12 5v14M5 12h14" />

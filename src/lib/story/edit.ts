@@ -314,3 +314,21 @@ export function sceneBreakAt(
     focusBeatId: startId,
   };
 }
+
+/** The text a scene break at the cursor would move, or null for none. */
+export function breakPreview(
+  draft: StoryDraft,
+  beatId: string,
+  at: number
+): string | null {
+  const where = findBeat(draft.scenes, beatId);
+  if (!where) return null;
+  const beats = draft.scenes[where.sceneIndex].beats;
+  const beat = beats[where.beatIndex];
+  const before = beat.text.slice(0, at).trim();
+  const after = beat.text.slice(at).trim();
+  const text = !before
+    ? beat.text.trim()
+    : after || beats[where.beatIndex + 1]?.text.trim();
+  return text || null;
+}
