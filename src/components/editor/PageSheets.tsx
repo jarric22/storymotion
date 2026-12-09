@@ -240,13 +240,14 @@ export function SongSheet({
   song: Song | undefined;
   /** Applied to the latest draft (a lookup can take seconds). */
   onSong: (song: Song) => void;
-  onRemove: () => void;
+  /** Left out while the song is still being found (nothing to remove). */
+  onRemove?: () => void;
 }) {
   return (
     <Sheet open={open} onClose={onClose} title="Song">
       <div className="flex flex-col gap-5">
         <SongSetting storyId={storyId} song={song} onChange={onSong} />
-        <RemovePage what="song" onRemove={onRemove} />
+        {onRemove && <RemovePage what="song" onRemove={onRemove} />}
       </div>
     </Sheet>
   );

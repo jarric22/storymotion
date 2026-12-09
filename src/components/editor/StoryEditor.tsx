@@ -80,6 +80,7 @@ import {
   autoPlays,
   type SceneKind,
   sceneKind,
+  type Song,
   storyTextPosition,
   withSongPhotos,
 } from "@/lib/story/types";
@@ -108,6 +109,8 @@ type OpenSheet =
       where: { beatId: string } | { afterSceneId: string | null };
     }
   | { kind: "new-section"; afterSceneId: string | null }
+  // A song being found: the page is only added once it has its song.
+  | { kind: "new-song"; afterSceneId: string | null }
   // Opened from a scene's settings; closing returns there.
   | { kind: "swap"; sceneId: string }
   | { kind: "focal"; sceneId: string }
@@ -471,16 +474,34 @@ export function StoryEditor({
     } else if (kind === "section") {
       setSheet({ kind: "new-section", afterSceneId });
     } else {
-      const next = insertPageAfter(latestDraft.current, afterSceneId, {
-        mediaId: photoBefore(afterSceneId),
-        settings: { kind: "song" },
-        beats: [],
-      });
-      setDraft(next.draft);
-      setActiveSceneId(next.sceneId);
-      setActiveBeatId(null);
-      setSheet({ kind: "scene", sceneId: next.sceneId });
+      setSheet({ kind: "new-song", afterSceneId });
     }
+  };
+
+  /** The song was found: now the page joins the story. */
+  const addSong = (song: Song) => {
+    if (sheet?.kind !== "new-song") return;
+    const next = insertPageAfter(latestDraft.current, sheet.afterSceneId, {
+      mediaId: photoBefore(sheet.afterSceneId),
+      settings: { kind: "song", song },
+      beats: [],
+    });
+    setDraft(next.draft);
+    setActiveSceneId(next.sceneId);
+    setActiveBeatId(null);
+    setSheet({ kind: "scene", sceneId: next.sceneId });
+  };
+
+  /** A section closed with no words at all isn't kept. */
+  const closeSection = (sceneId: string) => {
+    setDraft((d) => {
+      const page = d.scenes.find((s) => s.id === sceneId);
+      const words = page?.settings.section;
+      return page && !words?.title?.trim() && !words?.label?.trim()
+        ? removeScene(d, sceneId)
+        : d;
+    });
+    setSheet(null);
   };
 
   const addSection = (mediaId: string) => {
@@ -897,7 +918,7 @@ export function StoryEditor({
         sceneKind(draft.scenes[sheetScene]) === "section" && (
           <SectionSheet
             open
-            onClose={() => setSheet(null)}
+            onClose={() => closeSection(sheet.sceneId)}
             settings={draft.scenes[sheetScene].settings}
             photo={photoProps(draft.scenes[sheetScene].mediaId)}
             onChange={(settings) =>
@@ -989,6 +1010,15 @@ export function StoryEditor({
           onAddPhotos={addPhotos}
           onRemovePhoto={deletePhoto}
           onNewScene={addScene}
+        />
+      )}
+      {sheet?.kind === "new-song" && (
+        <SongSheet
+          open
+          onClose={() => setSheet(null)}
+          storyId={story.id}
+          song={undefined}
+          onSong={addSong}
         />
       )}
       {sheet?.kind === "new-section" && (
