@@ -4,12 +4,13 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { Scrim } from "@/components/scene/Scrim";
-import { SoundtrackCard } from "./SoundtrackCard";
+import { SongInline, SoundtrackCard } from "./SoundtrackCard";
 import { StoryCover } from "./StoryCover";
 import { StoryEndContent } from "./StoryEnd";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
@@ -31,7 +32,12 @@ import {
   scrollBlockClasses,
   scrollColumnClasses,
 } from "@/lib/story/text-layout";
-import { sceneTextPosition, type Scene, type Story } from "@/lib/story/types";
+import {
+  sceneKind,
+  sceneTextPosition,
+  type Scene,
+  type Story,
+} from "@/lib/story/types";
 
 type Phase = "cover" | "soundtrack" | "reading";
 
@@ -42,12 +48,24 @@ const AHEAD = 2;
 /**
  * The Scroll reader: an essay that unfolds as you scroll, its paragraphs
  * passing over full-screen photos that dissolve into each other (PRD →
- * Scroll). Opens on the same cover and soundtrack page as Slide.
+ * Scroll). Opens on the same title page as Slide, then a song page if the
+ * story starts with one. Later sections open with their title over their
+ * photo; later songs sit inline in the essay.
  */
 export function ScrollReader({ story }: { story: Story }) {
   const reduced = usePrefersReducedMotion();
   const isDesktop = useIsDesktop();
-  const soundtrack = useSoundtrack(story);
+  // A song page first in the sequence comes before the essay, as a page of
+  // its own; the essay scrolls through everything after it.
+  const openingSong =
+    sceneKind(story.scenes[0]) === "song" && story.scenes[0].settings.song
+      ? story.scenes[0]
+      : null;
+  const scenes = useMemo(
+    () => (openingSong ? story.scenes.slice(1) : story.scenes),
+    [story.scenes, openingSong]
+  );
+  const soundtrack = useSoundtrack(story.slug, openingSong?.id ?? null);
   const [phase, setPhase] = useState<Phase>("cover");
   const [current, setCurrent] = useState(0);
   /** The highest fully opaque scene: layers from here up stay mounted. */
@@ -73,11 +91,11 @@ export function ScrollReader({ story }: { story: Story }) {
       setCurrent(index);
       setFloor(opaque);
       for (let k = 1; k <= AHEAD + 1; k++) {
-        const scene = story.scenes[index + k];
+        const scene = scenes[index + k];
         if (scene) preloadPhoto(getMedia(story, scene.mediaId));
       }
     },
-    [story]
+    [story, scenes]
   );
 
   const refresh = useScrollScenes(els, {
@@ -118,9 +136,9 @@ export function ScrollReader({ story }: { story: Story }) {
   }, []);
 
   const leaveCover = useCallback(() => {
-    if (soundtrack.song) setPhase("soundtrack");
+    if (openingSong) setPhase("soundtrack");
     else begin();
-  }, [soundtrack.song, begin]);
+  }, [openingSong, begin]);
 
   // Cover: Space or Enter begins. Reading uses the browser's own keys.
   useEffect(() => {
@@ -140,10 +158,10 @@ export function ScrollReader({ story }: { story: Story }) {
   }, [reduced]);
 
   const font = BEAT_FONTS[story.settings.beatFont];
-  const coverIsFirstPhoto = story.scenes[0].mediaId === story.coverMediaId;
+  const coverIsFirstPhoto = scenes[0]?.mediaId === story.coverMediaId;
   const coverMedia = getMedia(story, story.coverMediaId);
-  const topScene = story.scenes[current];
-  const prevScene = current > 0 ? story.scenes[current - 1] : null;
+  const topScene = scenes[current];
+  const prevScene = current > 0 ? scenes[current - 1] : null;
 
   /** The darkening for a scene on this screen. */
   const scrimFor = (scene: Scene) => {
@@ -184,7 +202,7 @@ export function ScrollReader({ story }: { story: Story }) {
           (15% of the viewport, MOTION.scrollParallax) never reveals an
           edge, even when a phone's toolbar collapses (lvh ≈ 1.14 svh). */}
       <div aria-hidden className="fixed inset-0 overflow-hidden bg-bg-sunken">
-        {story.scenes.map((scene, i) => {
+        {scenes.map((scene, i) => {
           if (i < first || i > last) return null;
           const media = getMedia(story, scene.mediaId);
           return (
@@ -280,8 +298,9 @@ export function ScrollReader({ story }: { story: Story }) {
             Scroll
           </p>
         </div>
-        {story.scenes.map((scene, i) => {
+        {scenes.map((scene, i) => {
           const scenePosition = sceneTextPosition(story, scene);
+          const kind = sceneKind(scene);
           return (
             <section
               key={scene.id}
@@ -298,6 +317,32 @@ export function ScrollReader({ story }: { story: Story }) {
             >
               <div className={scrollColumnClasses(scenePosition)}>
                 <div className={scrollBlockClasses(scenePosition)}>
+                  {kind === "section" && (
+                    // A section opens with its title over its photo.
+                    <div
+                      ref={beatRef}
+                      className="mb-6 text-shadow-beat md:mt-[70svh]"
+                      style={{ opacity: 0 }}
+                    >
+                      {scene.settings.section?.label && (
+                        <p className="mb-3 type-label text-ink-soft">
+                          {scene.settings.section.label}
+                        </p>
+                      )}
+                      <h2 className="type-display-cover text-ink md:type-display-cover-wide">
+                        {scene.settings.section?.title}
+                      </h2>
+                    </div>
+                  )}
+                  {kind === "song" && scene.settings.song && (
+                    <div ref={beatRef} className="mb-6" style={{ opacity: 0 }}>
+                      <SongInline
+                        storySlug={story.slug}
+                        pageId={scene.id}
+                        song={scene.settings.song}
+                      />
+                    </div>
+                  )}
                   {scene.beats.map((beat) => (
                     <p
                       key={beat.id}
@@ -356,9 +401,9 @@ export function ScrollReader({ story }: { story: Story }) {
               className="absolute inset-0 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
             />
           )}
-          {soundtrack.song && (
+          {openingSong?.settings.song && (
             <SoundtrackCard
-              song={soundtrack.song}
+              song={openingSong.settings.song}
               visible={phase === "soundtrack"}
               ready={soundtrack.ready}
               preferred={soundtrack.preferred}

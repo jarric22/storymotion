@@ -13,6 +13,7 @@ import {
 } from "@/components/scene/SceneStage";
 import { AutoPlayButton } from "./AutoPlayButton";
 import { BeatOverlay } from "./BeatOverlay";
+import { SectionPage } from "./SectionPage";
 import { StoryCover } from "./StoryCover";
 import { StoryEnd } from "./StoryEnd";
 import { StoryProgress } from "./StoryProgress";
@@ -26,12 +27,13 @@ import { beatHoldMs, breatherMs, MOTION } from "@/lib/story/motion";
 import {
   autoPlays,
   type Beat,
+  sceneKind,
   scenePace,
   sceneTextPosition,
   type Story,
 } from "@/lib/story/types";
 
-type Phase = "cover" | "soundtrack" | "reading" | "end";
+type Phase = "cover" | "reading" | "end";
 
 interface Place {
   scene: number;
@@ -100,10 +102,18 @@ export function SlideReader({ story }: { story: Story }) {
   const coverMedia = getMedia(story, story.coverMediaId);
   const coverIsFirstPhoto = story.scenes[0].mediaId === story.coverMediaId;
 
-  // Song-scored: cover → soundtrack page → story.
-  const soundtrack = useSoundtrack(story);
-  const { song } = soundtrack;
-  const songReady = soundtrack.ready;
+  // Section and song pages sit in the sequence like scenes without beats.
+  const kind = sceneKind(story.scenes[place.scene]);
+  const shownKind = sceneKind(scene);
+  const pageVisible =
+    phase === "reading" && shown.visible && shown.scene === place.scene;
+  // A song page: the reader puts it on in their own app, then carries on.
+  const songPage = kind === "song" ? story.scenes[place.scene] : null;
+  const soundtrack = useSoundtrack(story.slug, songPage?.id ?? null);
+  // "Begin" for a song before any scene; "Continue" once the story's begun.
+  const firstSong = story.scenes
+    .slice(0, place.scene)
+    .every((s) => sceneKind(s) !== "scene");
 
   useEffect(
     () => () => {
@@ -145,17 +155,8 @@ export function SlideReader({ story }: { story: Story }) {
     );
   }, [coverIsFirstPhoto]);
 
-  /** Leave the cover: to the soundtrack page, or straight into the story. */
-  const leaveCover = useCallback(() => {
-    if (song) setPhase("soundtrack");
-    else begin();
-  }, [song, begin]);
-
   const forward = useCallback(() => {
-    if (phase === "cover") return leaveCover();
-    // The soundtrack page begins from its buttons; once the song is on,
-    // a forward key or tap may begin too.
-    if (phase === "soundtrack") return songReady ? begin() : undefined;
+    if (phase === "cover") return begin();
     if (phase === "end") return;
     // A scene change in flight: a tap completes it instead of queueing.
     if (incoming.current || stage.current?.isTransitioning()) {
@@ -186,8 +187,6 @@ export function SlideReader({ story }: { story: Story }) {
     }
   }, [
     phase,
-    leaveCover,
-    songReady,
     begin,
     typing,
     typer,
@@ -200,8 +199,7 @@ export function SlideReader({ story }: { story: Story }) {
   ]);
 
   const back = useCallback(() => {
-    if (phase === "cover") return leaveCover();
-    if (phase === "soundtrack") return setPhase("cover");
+    if (phase === "cover") return begin();
     if (phase === "end") {
       // Rereading the last line: stay on it rather than auto-play straight
       // back to the end card.
@@ -233,7 +231,7 @@ export function SlideReader({ story }: { story: Story }) {
       setShown((s) => ({ ...s, visible: false }));
       setPhase("cover");
     }
-  }, [phase, leaveCover, place, story, swapBeat, changeScene]);
+  }, [phase, begin, place, story, swapBeat, changeScene]);
 
   const readAgain = useCallback(() => {
     clearTimeout(swapTimer.current);
@@ -261,7 +259,9 @@ export function SlideReader({ story }: { story: Story }) {
     // (its first-beat cue sets it), so this waits for the new scene.
     onPlace
   ) {
-    if (!beat) {
+    if (shownKind !== "scene") {
+      // Section and song pages wait for the reader.
+    } else if (!beat) {
       // A breather counts from its photo being in: after its dissolve, and
       // for the first scene, once reading has begun (not under the cover).
       if (settled === place.scene && shown.visible) {
@@ -317,7 +317,8 @@ export function SlideReader({ story }: { story: Story }) {
         ref={stage}
         story={story}
         index={place.scene}
-        hideScrim={phase === "cover"}
+        // The title page and section pages darken for their own titles.
+        hideScrim={phase === "cover" || kind === "section"}
         onSettled={setSettled}
         onFirstBeat={(i) => {
           const next = incoming.current;
@@ -343,6 +344,17 @@ export function SlideReader({ story }: { story: Story }) {
             position={sceneTextPosition(story, scene)}
           />
         )}
+        {story.scenes.map(
+          (s, i) =>
+            sceneKind(s) === "section" && (
+              <SectionPage
+                key={s.id}
+                story={story}
+                scene={s}
+                visible={pageVisible && i === place.scene}
+              />
+            )
+        )}
         <StoryCover
           story={story}
           visible={phase === "cover"}
@@ -363,16 +375,16 @@ export function SlideReader({ story }: { story: Story }) {
         type="button"
         aria-label={phase === "cover" ? "Begin" : "Previous"}
         onClick={back}
-        // The soundtrack page has its own buttons.
-        hidden={phase === "soundtrack"}
+        // A song page has its own buttons.
+        hidden={!!songPage?.settings.song && phase === "reading"}
         className="absolute inset-y-0 left-0 w-[30%] cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
       />
       <button
         type="button"
         aria-label={phase === "cover" ? "Begin" : "Next"}
         onClick={forward}
-        // The soundtrack page has its own buttons.
-        hidden={phase === "soundtrack"}
+        // A song page has its own buttons.
+        hidden={!!songPage?.settings.song && phase === "reading"}
         className="absolute inset-y-0 right-0 w-[70%] cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
       />
 
@@ -384,17 +396,25 @@ export function SlideReader({ story }: { story: Story }) {
         />
       )}
 
-      {song && (
-        <SoundtrackCard
-          song={song}
-          visible={phase === "soundtrack"}
-          ready={songReady}
-          preferred={soundtrack.preferred}
-          onPutItOn={soundtrack.putItOn}
-          onChangeApp={soundtrack.changeApp}
-          onBegin={begin}
-        />
-      )}
+      {/* Every song page, so each fades out as the story moves on. */}
+      {story.scenes.map((s, i) => {
+        const song = sceneKind(s) === "song" ? s.settings.song : undefined;
+        if (!song) return null;
+        const current = i === place.scene;
+        return (
+          <SoundtrackCard
+            key={s.id}
+            song={song}
+            visible={pageVisible && current}
+            ready={current && soundtrack.ready}
+            preferred={soundtrack.preferred}
+            onPutItOn={soundtrack.putItOn}
+            onChangeApp={soundtrack.changeApp}
+            onBegin={forward}
+            first={current ? firstSong : false}
+          />
+        );
+      })}
 
       <StoryEnd
         story={story}

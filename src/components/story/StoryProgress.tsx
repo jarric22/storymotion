@@ -1,4 +1,4 @@
-import type { Story } from "@/lib/story/types";
+import { sceneKind, type Story } from "@/lib/story/types";
 
 interface StoryProgressProps {
   story: Story;
@@ -8,9 +8,9 @@ interface StoryProgressProps {
 }
 
 /**
- * One thin bar per scene across the top, Instagram-Stories style. Past
- * scenes are full; the current one fills a step per beat. Fills animate with
- * transform only.
+ * One thin bar per scene across the top, Instagram-Stories style (section
+ * and song pages don't get one). Past scenes are full; the current one fills
+ * a step per beat. Fills animate with transform only.
  */
 export function StoryProgress({
   story,
@@ -25,6 +25,7 @@ export function StoryProgress({
       style={{ opacity: visible ? 1 : 0 }}
     >
       {story.scenes.map((s, i) => {
+        if (sceneKind(s) !== "scene") return null;
         const fill =
           i < scene
             ? 1
