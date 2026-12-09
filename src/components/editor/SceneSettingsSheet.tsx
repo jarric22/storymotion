@@ -5,20 +5,13 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { DarknessSlider } from "./DarknessSlider";
 import { SHORT_SCENE_WORDS, wordsLabel } from "@/lib/story/words";
-import {
-  DESKTOP_OPTIONS,
-  labelOf,
-  overrideHint,
-  PACE_OPTIONS,
-  PHONE_OPTIONS,
-} from "./options";
+import { DESKTOP_OPTIONS, PACE_OPTIONS, PHONE_OPTIONS } from "./options";
 import type {
   DesktopTextPosition,
   Pace,
   PhoneTextPosition,
   SceneSettings,
   StoryMode,
-  StorySettings,
 } from "@/lib/story/types";
 
 /**
@@ -30,7 +23,6 @@ export function SceneSettingsSheet({
   open,
   onClose,
   mode,
-  story,
   sceneNumber,
   beatCount,
   words,
@@ -45,8 +37,6 @@ export function SceneSettingsSheet({
   open: boolean;
   onClose: () => void;
   mode: StoryMode;
-  /** The story's own settings, which apply when nothing is overridden. */
-  story: StorySettings;
   sceneNumber: number;
   beatCount: number;
   /** Words in the scene, shown for Scroll. */
@@ -128,11 +118,6 @@ export function SceneSettingsSheet({
             allowNone
             value={settings.textPosition?.phone}
             options={PHONE_OPTIONS}
-            hint={overrideHint(
-              settings.textPosition?.phone,
-              labelOf(PHONE_OPTIONS, story.textPosition.phone),
-              "This scene"
-            )}
             onChange={(phone) => setPosition({ phone })}
           />
         )}
@@ -141,11 +126,6 @@ export function SceneSettingsSheet({
           allowNone
           value={settings.textPosition?.desktop}
           options={DESKTOP_OPTIONS}
-          hint={overrideHint(
-            settings.textPosition?.desktop,
-            labelOf(DESKTOP_OPTIONS, story.textPosition.desktop),
-            "This scene"
-          )}
           onChange={(desktop) => setPosition({ desktop })}
         />
 
@@ -155,11 +135,6 @@ export function SceneSettingsSheet({
             allowNone
             value={settings.pace}
             options={PACE_OPTIONS}
-            hint={overrideHint(
-              settings.pace,
-              labelOf(PACE_OPTIONS, story.pace),
-              "This scene"
-            )}
             onChange={(pace) => set({ pace })}
           />
         )}
@@ -173,13 +148,6 @@ export function SceneSettingsSheet({
           >
             Remove scene
           </Button>
-          <p className="mt-2 type-ui-small text-ink-muted">
-            {!canRemove
-              ? "A story needs at least one scene."
-              : beatCount
-                ? `The photo leaves the story's script; its ${beatCount === 1 ? "beat moves" : `${beatCount} beats move`} to the scene ${sceneNumber === 1 ? "below" : "above"}.`
-                : "The photo leaves the story's script."}
-          </p>
         </div>
       </div>
     </Sheet>

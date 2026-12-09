@@ -39,10 +39,7 @@ export function DarknessSlider({
         className="mb-2 flex justify-between type-label text-ink-muted"
       >
         <span>Darken photo</span>
-        <span className="text-ink">
-          {shown}
-          {isDefault ? " · Default" : ""}
-        </span>
+        <span className="text-ink">{shown}</span>
       </label>
       <div className="relative pb-5">
         <input
@@ -71,10 +68,6 @@ export function DarknessSlider({
           <span className="type-label-small text-ink-muted">Default</span>
         </span>
       </div>
-      <p className="mt-1.5 type-ui-small text-ink-muted">
-        How much shade sits behind the text. Darker for a bright photo, lighter
-        for a dark one. Check the text stays easy to read.
-      </p>
     </div>
   );
 }

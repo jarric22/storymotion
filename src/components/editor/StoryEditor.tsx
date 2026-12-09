@@ -578,7 +578,6 @@ export function StoryEditor({
           open
           onClose={() => setSheet(null)}
           mode={draft.mode}
-          story={draft.settings}
           sceneNumber={sheetScene + 1}
           beatCount={draft.scenes[sheetScene].beats.length}
           words={sceneWords(draft.scenes[sheetScene])}
