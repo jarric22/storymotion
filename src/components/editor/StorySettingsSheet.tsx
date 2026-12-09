@@ -168,7 +168,7 @@ export function StorySettingsSheet({
                     onChange={() => setSettings({ beatFont: font })}
                   />
                   <span
-                    className={`${style.family} text-[22px] leading-tight text-ink`}
+                    className={`${style.family} text-[18px] leading-tight text-ink`}
                   >
                     {style.label}
                   </span>
