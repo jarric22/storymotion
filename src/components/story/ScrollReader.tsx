@@ -24,6 +24,7 @@ import { useSoundtrack } from "@/hooks/useSoundtrack";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
 import { getMedia } from "@/lib/story/media";
+import { MOTION } from "@/lib/story/motion";
 import { preloadPhoto } from "@/lib/story/preload";
 import { sceneScrim } from "@/lib/story/scrim";
 import {
@@ -221,25 +222,34 @@ export function ScrollReader({ story }: { story: Story }) {
             darkening differs in shape or strength, it fades in with its
             photo over the old one, which holds at full until it's covered:
             never lighter mid-change, never a jump. */}
-        {crossfade && prevScene && (
+        {/* Hidden under the title page, which darkens for the title. */}
+        <div
+          className="absolute inset-0"
+          style={{
+            opacity: phase === "cover" ? 0 : 1,
+            transition: `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.inOut}`,
+          }}
+        >
+          {crossfade && prevScene && (
+            <div
+              ref={(el) => {
+                els.current.scrimOut = el;
+              }}
+              className="absolute inset-0"
+            >
+              <Scrim {...scrimFor(prevScene)} />
+            </div>
+          )}
           <div
             ref={(el) => {
-              els.current.scrimOut = el;
+              els.current.scrimIn = el;
             }}
+            data-scene={current}
+            data-crossfade={crossfade ? "1" : undefined}
             className="absolute inset-0"
           >
-            <Scrim {...scrimFor(prevScene)} />
+            <Scrim {...scrimFor(topScene)} />
           </div>
-        )}
-        <div
-          ref={(el) => {
-            els.current.scrimIn = el;
-          }}
-          data-scene={current}
-          data-crossfade={crossfade ? "1" : undefined}
-          className="absolute inset-0"
-        >
-          <Scrim {...scrimFor(topScene)} />
         </div>
         {/* Darkens the last photo as the closing card arrives. */}
         <div

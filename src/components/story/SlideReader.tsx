@@ -203,6 +203,9 @@ export function SlideReader({ story }: { story: Story }) {
     if (phase === "cover") return leaveCover();
     if (phase === "soundtrack") return setPhase("cover");
     if (phase === "end") {
+      // Rereading the last line: stay on it rather than auto-play straight
+      // back to the end card.
+      setPaused(true);
       setPhase("reading");
       swapBeat(place, true);
       return;
@@ -259,7 +262,9 @@ export function SlideReader({ story }: { story: Story }) {
     onPlace
   ) {
     if (!beat) {
-      if (settled === place.scene) {
+      // A breather counts from its photo being in: after its dissolve, and
+      // for the first scene, once reading has begun (not under the cover).
+      if (settled === place.scene && shown.visible) {
         holdMs = breatherMs(scene.settings.breather);
       }
     } else if (shown.visible) {
