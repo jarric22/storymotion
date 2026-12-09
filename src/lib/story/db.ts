@@ -1,67 +1,12 @@
-import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import type {
-  BeatSettings,
-  Media,
-  SceneSettings,
-  Story,
-  StorySettings,
-} from "./types";
+import { storyInclude, toStory } from "./story-rows";
+import type { Story } from "./types";
 
 /**
  * Stories in the database, as the `Story` shape the readers use.
  * Server only: Prisma bypasses row-level security, so callers check
  * ownership themselves (see `canRead`).
  */
-
-const storyInclude = {
-  media: { orderBy: { createdAt: "asc" } },
-  scenes: {
-    orderBy: { position: "asc" },
-    include: { beats: { orderBy: { position: "asc" } } },
-  },
-} satisfies Prisma.StoryInclude;
-
-type StoryRow = Prisma.StoryGetPayload<{ include: typeof storyInclude }>;
-
-function toStory(row: StoryRow): Story {
-  const media: Media[] = row.media.map((m) => ({
-    id: m.id,
-    kind: m.kind,
-    storagePath: m.storagePath,
-    width: m.width,
-    height: m.height,
-    alt: m.alt,
-    caption: m.caption ?? undefined,
-    focal: { x: m.focalX, y: m.focalY },
-    luminance: m.luminance ?? undefined,
-    sourceUrl: m.sourceUrl ?? undefined,
-  }));
-  return {
-    id: row.id,
-    authorId: row.authorId,
-    title: row.title,
-    byline: row.byline,
-    slug: row.slug,
-    status: row.status,
-    mode: row.mode,
-    coverMediaId: row.coverMediaId ?? row.scenes[0]?.mediaId ?? "",
-    sourceUrl: row.sourceUrl ?? undefined,
-    publishedAt: row.publishedAt?.toISOString() ?? null,
-    settings: row.settings as unknown as StorySettings,
-    scenes: row.scenes.map((scene) => ({
-      id: scene.id,
-      mediaId: scene.mediaId,
-      settings: scene.settings as unknown as SceneSettings,
-      beats: scene.beats.map((beat) => ({
-        id: beat.id,
-        text: beat.text,
-        settings: beat.settings as unknown as BeatSettings,
-      })),
-    })),
-    media,
-  };
-}
 
 /**
  * The whole story at storymotion.com/<username>/<slug>, or null.
@@ -76,6 +21,23 @@ export async function getStoryByLink(
     include: storyInclude,
   });
   return row ? toStory(row) : null;
+}
+
+/** A story for its owner's editor, with when it was last saved, or null. */
+export async function getEditableStory(
+  userId: string,
+  storyId: string
+): Promise<{ story: Story; savedAt: string; username: string } | null> {
+  const row = await prisma.story.findFirst({
+    where: { id: storyId, authorId: userId },
+    include: { ...storyInclude, author: { select: { username: true } } },
+  });
+  if (!row) return null;
+  return {
+    story: toStory(row),
+    savedAt: row.updatedAt.toISOString(),
+    username: row.author.username,
+  };
 }
 
 /** One of a writer's own stories by slug, or null. */
