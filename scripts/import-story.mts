@@ -7,8 +7,8 @@
  * The file is a `Story` (src/lib/story/types.ts). Its ids can be anything:
  * every story, scene, beat and photo gets a fresh id, with the links between
  * them kept. The owner must have signed up already (their profile exists).
- * All or nothing: it refuses if the slug is taken, and a failure part-way
- * leaves the database as it was.
+ * All or nothing: it refuses if the owner already has a story with that
+ * slug, and a failure part-way leaves the database as it was.
  *
  * Story files hold personal writing: keep them out of the repo (for example
  * in the git-ignored `docs/`).
@@ -55,8 +55,13 @@ try {
     where: { email: ownerEmail },
   });
   if (!owner) usage(`No account for ${ownerEmail}. Sign up first.`);
-  if (await prisma.story.findUnique({ where: { slug: story.slug } })) {
-    usage(`A story with the slug "${story.slug}" already exists.`);
+  const taken = await prisma.story.findUnique({
+    where: { authorId_slug: { authorId: owner.id, slug: story.slug } },
+  });
+  if (taken) {
+    usage(
+      `${ownerEmail} already has a story at /${owner.username}/${story.slug}.`
+    );
   }
 
   const newId = new Map(story.media.map((m) => [m.id, randomUUID()]));
@@ -120,7 +125,7 @@ try {
 
   const beats = story.scenes.reduce((n, s) => n + s.beats.length, 0);
   console.log(
-    `Imported "${created.title}" (/read/${created.slug}) for ${ownerEmail}: ` +
+    `Imported "${created.title}" (/${owner.username}/${created.slug}) for ${ownerEmail}: ` +
       `${story.scenes.length} scenes, ${beats} beats, ${story.media.length} photos.`
   );
 } finally {

@@ -9,7 +9,7 @@
     "lint": "eslint src/",
     "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,json,css,md}\"",
     "db:generate": "prisma generate",
-    "db:diff": "dotenv -e .env.local -- sh -c 'base=$(mktemp) && git show origin/develop:prisma/schema.prisma > \"$base\" && prisma migrate diff --from-schema-datamodel \"$base\" --to-schema-datamodel prisma/schema.prisma --script; rm -f \"$base\"'",
+    "db:diff": "dotenv -e .env.local -- sh -c 'base=$(mktemp) && git show HEAD:prisma/schema.prisma > \"$base\" && prisma migrate diff --from-schema-datamodel \"$base\" --to-schema-datamodel prisma/schema.prisma --script; rm -f \"$base\"'",
     "db:migrate:dev": "dotenv -e .env.local -- prisma migrate deploy",
     "db:migrate:prod": "dotenv -e .env.production.local -- prisma migrate deploy",
     "db:studio:dev": "dotenv -e .env.local -- prisma studio --port 5555",

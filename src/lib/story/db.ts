@@ -63,13 +63,36 @@ function toStory(row: StoryRow): Story {
   };
 }
 
-/** The whole story for a reader link, or null. Check `canRead` before showing it. */
-export async function getStoryBySlug(slug: string): Promise<Story | null> {
-  const row = await prisma.story.findUnique({
-    where: { slug },
+/**
+ * The whole story at storymotion.com/<username>/<slug>, or null.
+ * Check `canRead` before showing it.
+ */
+export async function getStoryByLink(
+  username: string,
+  slug: string
+): Promise<Story | null> {
+  const row = await prisma.story.findFirst({
+    where: { slug, author: { username } },
     include: storyInclude,
   });
   return row ? toStory(row) : null;
+}
+
+/** One of a writer's own stories by slug, or null. */
+export async function getOwnStory(
+  userId: string,
+  slug: string
+): Promise<Story | null> {
+  const row = await prisma.story.findUnique({
+    where: { authorId_slug: { authorId: userId, slug } },
+    include: storyInclude,
+  });
+  return row ? toStory(row) : null;
+}
+
+/** A story's public link path: /<username>/<slug>. */
+export function storyPath(username: string, slug: string): string {
+  return `/${username}/${slug}`;
 }
 
 /** Published stories are open to anyone; drafts only to their owner. */

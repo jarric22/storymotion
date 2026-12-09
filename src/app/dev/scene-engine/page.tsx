@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { canRead, getStoryBySlug } from "@/lib/story/db";
+import { getOwnStory } from "@/lib/story/db";
 import { SceneEngineSandbox } from "./SceneEngineSandbox";
 
 export const metadata: Metadata = {
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default async function SceneEngineSandboxPage() {
   if (process.env.NODE_ENV === "production") notFound();
   const user = await requireUser();
-  const story = await getStoryBySlug("baseball-love-letter");
-  if (!story || !canRead(story, user.id)) notFound();
+  const story = await getOwnStory(user.id, "baseball-love-letter");
+  if (!story) notFound();
   return <SceneEngineSandbox story={story} />;
 }

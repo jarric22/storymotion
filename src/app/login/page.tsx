@@ -32,6 +32,27 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
         <form className="flex flex-col gap-3">
           <input type="hidden" name="next" value={next} />
+          {isSignup && (
+            <label className="flex flex-col gap-1 type-ui-small text-ink-muted">
+              Username
+              <input
+                name="username"
+                type="text"
+                required
+                minLength={3}
+                maxLength={30}
+                pattern="[a-zA-Z][a-zA-Z0-9\-]*[a-zA-Z0-9]"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-describedby="username-hint"
+                className="h-11 rounded-md border border-border-strong bg-surface px-3 text-ink focus:border-accent focus:outline-none"
+              />
+              <span id="username-hint" className="type-ui-small text-ink-muted">
+                Your stories live at storymotion.com/username
+              </span>
+            </label>
+          )}
           <label className="flex flex-col gap-1 type-ui-small text-ink-muted">
             Email
             <input

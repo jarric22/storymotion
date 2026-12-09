@@ -2,7 +2,9 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
+import { normalizeUsername, usernameProblem } from "@/lib/username";
 
 function safeNext(value: FormDataEntryValue | null) {
   const next = typeof value === "string" ? value : "";
@@ -24,18 +26,31 @@ export async function signIn(formData: FormData) {
   redirect(next);
 }
 
+function signUpError(message: string): never {
+  redirect(`/login?mode=signup&error=${encodeURIComponent(message)}`);
+}
+
 export async function signUp(formData: FormData) {
+  // The database trigger saves the username on the new profile.
+  const username = normalizeUsername(String(formData.get("username") ?? ""));
+  const problem = usernameProblem(username);
+  if (problem) signUpError(problem);
+  if (await prisma.profile.findUnique({ where: { username } })) {
+    signUpError("That username is taken.");
+  }
+
   const supabase = await createClient();
   const origin =
     (await headers()).get("origin") ?? process.env.NEXT_PUBLIC_SITE_URL ?? "";
   const { data, error } = await supabase.auth.signUp({
     email: String(formData.get("email") ?? ""),
     password: String(formData.get("password") ?? ""),
-    options: { emailRedirectTo: `${origin}/auth/callback` },
+    options: {
+      emailRedirectTo: `${origin}/auth/callback`,
+      data: { username },
+    },
   });
-  if (error) {
-    redirect(`/login?mode=signup&error=${encodeURIComponent(error.message)}`);
-  }
+  if (error) signUpError(error.message);
   // If email confirmation is on, there is no session yet.
   if (!data.session) {
     redirect(

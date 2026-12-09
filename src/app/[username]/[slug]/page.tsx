@@ -4,7 +4,7 @@ import { cache } from "react";
 import { ScrollReader } from "@/components/story/ScrollReader";
 import { SlideReader } from "@/components/story/SlideReader";
 import { getUser } from "@/lib/auth";
-import { canRead, getStoryBySlug } from "@/lib/story/db";
+import { canRead, getStoryByLink } from "@/lib/story/db";
 
 /**
  * Hidden on production until publishing (build step 10): the photos
@@ -13,9 +13,12 @@ import { canRead, getStoryBySlug } from "@/lib/story/db";
 const isProduction = process.env.VERCEL_ENV === "production";
 
 /** The story, if this visitor may read it: live, or a draft they own. */
-const readableStory = cache(async (slug: string) => {
+const readableStory = cache(async (username: string, slug: string) => {
   if (isProduction) return null;
-  const [story, user] = await Promise.all([getStoryBySlug(slug), getUser()]);
+  const [story, user] = await Promise.all([
+    getStoryByLink(username, slug),
+    getUser(),
+  ]);
   return story && canRead(story, user?.id) ? story : null;
 });
 
@@ -28,16 +31,20 @@ export const viewport: Viewport = {
 
 export async function generateMetadata({
   params,
-}: PageProps<"/read/[slug]">): Promise<Metadata> {
-  const story = await readableStory((await params).slug);
+}: PageProps<"/[username]/[slug]">): Promise<Metadata> {
+  const { username, slug } = await params;
+  const story = await readableStory(username, slug);
   return {
     title: story ? `${story.title} · Storymotion` : "Storymotion",
     robots: { index: false },
   };
 }
 
-export default async function ReadPage({ params }: PageProps<"/read/[slug]">) {
-  const story = await readableStory((await params).slug);
+export default async function ReadPage({
+  params,
+}: PageProps<"/[username]/[slug]">) {
+  const { username, slug } = await params;
+  const story = await readableStory(username, slug);
   if (!story) notFound();
   return story.mode === "scroll" ? (
     <ScrollReader story={story} />

@@ -1,13 +1,20 @@
 import Link from "next/link";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { requireUser } from "@/lib/auth";
-import { listStoriesByOwner } from "@/lib/story/db";
+import { prisma } from "@/lib/prisma";
+import { listStoriesByOwner, storyPath } from "@/lib/story/db";
 
 const MODE_LABEL = { slide: "Slide", scroll: "Scroll" } as const;
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  const stories = await listStoriesByOwner(user.id);
+  const [profile, stories] = await Promise.all([
+    prisma.profile.findUnique({
+      where: { id: user.id },
+      select: { username: true },
+    }),
+    listStoriesByOwner(user.id),
+  ]);
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-16">
@@ -20,7 +27,7 @@ export default async function DashboardPage() {
         </form>
       </div>
 
-      {stories.length === 0 ? (
+      {!profile || stories.length === 0 ? (
         <p className="text-ink-muted">
           Signed in as {user.email}. Nothing here yet.
         </p>
@@ -29,7 +36,7 @@ export default async function DashboardPage() {
           {stories.map((story) => (
             <li key={story.id}>
               <Link
-                href={`/read/${story.slug}`}
+                href={storyPath(profile.username, story.slug)}
                 className="flex items-center justify-between gap-4 rounded-md border border-border bg-surface px-4 py-3 transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <span className="flex min-w-0 flex-col gap-1">
