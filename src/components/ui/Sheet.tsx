@@ -50,7 +50,10 @@ export function Sheet({
           scrolling on a dialog element is unreliable on phones. */}
       <div
         data-sheet-outside="1"
-        className="flex h-full touch-pan-y flex-col overflow-y-auto overscroll-contain pt-[12svh]"
+        className="flex h-full touch-pan-y flex-col overflow-y-auto overscroll-contain"
+        // Rises to just below the page's header when it says how tall it is
+        // (`--sheet-top`), else leaves a little of the page showing.
+        style={{ paddingTop: "var(--sheet-top, 12svh)" }}
       >
         <div aria-hidden data-sheet-outside="1" className="flex-1" />
         <div className="mx-auto w-full max-w-md rounded-t-md border-t border-control bg-surface px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">

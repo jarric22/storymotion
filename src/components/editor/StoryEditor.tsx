@@ -137,6 +137,25 @@ export function StoryEditor({
   savedAt: string;
   readHref: string;
 }) {
+  // Sheets rise to just below this header: share its height with them.
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty(
+        "--sheet-top",
+        `${header.getBoundingClientRect().height}px`
+      );
+    });
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--sheet-top");
+    };
+  }, []);
+
   // A stable id keeps the drag library's labels the same on server and client.
   const dndId = useId();
   const [story, setStory] = useState(initialStory);
@@ -424,7 +443,10 @@ export function StoryEditor({
 
   return (
     <div className="min-h-svh bg-bg">
-      <header className="sticky top-0 z-10 border-b border-border bg-bg/95 backdrop-blur-sm">
+      <header
+        ref={headerRef}
+        className="sticky top-0 z-10 border-b border-border bg-bg/95 backdrop-blur-sm"
+      >
         <ColorBars />
         {/* The back chevron's drawn shape sits on the page's 16px edge; the
             play button keeps the full 16px margin beside it. */}
