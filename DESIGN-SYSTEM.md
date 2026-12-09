@@ -296,7 +296,10 @@ Ink-filled primary buttons, outline secondary buttons and square icon buttons, a
 
 ### Segmented
 
-Built: `src/components/ui/Segmented.tsx` — `label`, `options`, `value`, `onChange`, `tone` (`setting` · `mode`). Radio buttons underneath, so arrow keys and screen readers work.
+Built: `src/components/ui/Segmented.tsx` — `label`, `options`, `value`, `onChange`, `hint`, `tone` (`setting` · `mode`). Radio buttons underneath, so arrow keys and screen readers work.
+
+- **Override** (`allowNone`): nothing is selected until the writer picks a choice, and the default applies (the hint says which). Tap the selected choice again to clear it. Toggle buttons underneath. Used for a scene's position and text-appears overrides.
+- **Labels:** say what the setting does in plain words ("Text position · phone", "Align text", "Text appears: Typed out / Fades in"). The shared choices live in `src/components/editor/options.ts`.
 
 A row of mutually exclusive options on a `surface` track with 3px padding.
 

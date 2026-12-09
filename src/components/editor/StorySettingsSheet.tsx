@@ -3,6 +3,13 @@
 import Image from "next/image";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
+import {
+  ALIGN_OPTIONS,
+  DESKTOP_OPTIONS,
+  MODE_OPTIONS,
+  PACE_OPTIONS,
+  PHONE_OPTIONS,
+} from "./options";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import type { StoryDraft } from "@/lib/story/draft";
 import { focalPosition } from "@/lib/story/focal";
@@ -28,7 +35,8 @@ const inputClasses =
   "h-11 w-full rounded-md border border-border-strong bg-surface-alt px-3 type-ui-body text-ink focus:border-accent focus:outline-none";
 
 /**
- * Story settings: title, StoryMode, pace, beat font, text placement, cover.
+ * Story settings: title, reading style, how text appears, font, text
+ * position and alignment, cover.
  * The soundtrack shows here read-only until song editing lands.
  */
 export function StorySettingsSheet({
@@ -73,35 +81,33 @@ export function StorySettingsSheet({
         </label>
 
         <Segmented<StoryMode>
-          label="StoryMode"
+          label="Reading style"
           value={draft.mode}
-          options={[
-            { value: "slide", label: "Slide" },
-            { value: "scroll", label: "Scroll" },
-          ]}
+          options={MODE_OPTIONS}
+          hint={`${
+            draft.mode === "slide"
+              ? "Slide reads like a poem: lines arrive one at a time as the reader taps."
+              : "Scroll reads like an essay: paragraphs scroll over the photos."
+          } Switching keeps everything.`}
           onChange={(mode) => onChange({ mode })}
         />
-        <p className="-mt-3 type-ui-small text-ink-muted">
-          {draft.mode === "slide"
-            ? "Reads like a poem: lines arrive one at a time as the reader taps."
-            : "Reads like an essay: paragraphs scroll over the photos."}{" "}
-          Switching keeps everything.
-        </p>
 
         {draft.mode === "slide" && (
           <Segmented<Pace>
-            label="Pace"
+            label="Text appears"
             value={settings.pace}
-            options={[
-              { value: "typer", label: "Typer" },
-              { value: "fade", label: "Fade" },
-            ]}
+            options={PACE_OPTIONS}
+            hint="Typed out letter by letter, or each line fades in whole."
             onChange={(pace) => setSettings({ pace })}
           />
         )}
 
         <fieldset>
-          <legend className="mb-2 type-label text-ink-muted">Beat font</legend>
+          <legend className="mb-1 type-label text-ink-muted">Font</legend>
+          <p className="mb-2 type-ui-small text-ink-muted">
+            For the story&apos;s text. The title keeps its own typeface, and the
+            script here always uses the same plain font.
+          </p>
           <div className="flex flex-col gap-1.5">
             {FONT_ORDER.map((font) => {
               const style = BEAT_FONTS[font];
@@ -133,37 +139,26 @@ export function StorySettingsSheet({
         </fieldset>
 
         <Segmented<PhoneTextPosition>
-          label="Text on phone"
+          label="Text position · phone"
           value={settings.textPosition.phone}
-          options={[
-            { value: "bottom", label: "Bottom" },
-            { value: "center", label: "Center" },
-            { value: "top", label: "Top" },
-          ]}
+          options={PHONE_OPTIONS}
           onChange={(phone) =>
             setSettings({ textPosition: { ...settings.textPosition, phone } })
           }
         />
         <Segmented<DesktopTextPosition>
-          label="Text on desktop"
+          label="Text position · desktop"
           value={settings.textPosition.desktop}
-          options={[
-            { value: "left", label: "Left" },
-            { value: "center", label: "Center" },
-            { value: "right", label: "Right" },
-          ]}
+          options={DESKTOP_OPTIONS}
+          hint="Where the text sits on screen. A scene can override it in its own settings."
           onChange={(desktop) =>
             setSettings({ textPosition: { ...settings.textPosition, desktop } })
           }
         />
         <Segmented<TextAlign>
-          label="Line up text"
+          label="Align text"
           value={settings.textAlign}
-          options={[
-            { value: "left", label: "Left" },
-            { value: "center", label: "Center" },
-            { value: "right", label: "Right" },
-          ]}
+          options={ALIGN_OPTIONS}
           onChange={(textAlign) => setSettings({ textAlign })}
         />
 

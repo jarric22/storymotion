@@ -3,6 +3,12 @@
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
+import {
+  DESKTOP_OPTIONS,
+  labelOf,
+  PACE_OPTIONS,
+  PHONE_OPTIONS,
+} from "./options";
 import type {
   DesktopTextPosition,
   Pace,
@@ -10,18 +16,25 @@ import type {
   SceneSettings,
   SceneTransition,
   StoryMode,
+  StorySettings,
 } from "@/lib/story/types";
 
-type Inherit = "story";
+/** Says what applies: the story's setting, or this scene's override. */
+const overrideHint = (override: string | undefined, storyValue: string) =>
+  override
+    ? `This scene only. Tap it again to go back to the story's (${storyValue}).`
+    : `Not set: the story's setting applies (${storyValue}).`;
 
 /**
  * A scene's settings, showing only the current StoryMode's controls
- * (PRD → Editor: scenes and beats). "Story" means use the story's setting.
+ * (PRD → Editor: scenes and beats). Overrides start unselected, so the
+ * story's setting applies until the writer picks one for this scene.
  */
 export function SceneSettingsSheet({
   open,
   onClose,
   mode,
+  story,
   sceneNumber,
   beatCount,
   settings,
@@ -32,6 +45,8 @@ export function SceneSettingsSheet({
   open: boolean;
   onClose: () => void;
   mode: StoryMode;
+  /** The story's own settings, which apply when nothing is overridden. */
+  story: StorySettings;
   sceneNumber: number;
   beatCount: number;
   settings: SceneSettings;
@@ -63,12 +78,13 @@ export function SceneSettingsSheet({
     >
       <div className="flex flex-col gap-5">
         <Segmented<SceneTransition>
-          label="Arrives with"
+          label="Transition"
           value={settings.transition ?? "dissolve"}
           options={[
             { value: "dissolve", label: "Dissolve" },
             { value: "dip-to-black", label: "Dip to black" },
           ]}
+          hint="How this scene's photo arrives. Dip to black suits a chapter break or a jump in time."
           onChange={(transition) =>
             set({
               transition: transition === "dissolve" ? undefined : transition,
@@ -81,8 +97,10 @@ export function SceneSettingsSheet({
             htmlFor="scene-darkening"
             className="mb-2 flex justify-between type-label text-ink-muted"
           >
-            <span>Extra darkening</span>
-            <span className="text-ink">{darkening}%</span>
+            <span>Darken photo</span>
+            <span className="text-ink">
+              {darkening ? `+${darkening}%` : "None"}
+            </span>
           </label>
           <input
             id="scene-darkening"
@@ -97,60 +115,56 @@ export function SceneSettingsSheet({
             }}
             className="w-full accent-accent"
           />
-          <p className="mt-1 type-ui-small text-ink-muted">
-            For a bright photo. Text always stays readable; this only darkens
-            more.
+          <p className="mt-1.5 type-ui-small text-ink-muted">
+            For a bright photo. Text is always kept readable; this only adds
+            more shade behind it.
           </p>
         </div>
 
-        <Segmented<PhoneTextPosition | Inherit>
-          label="Text on phone"
-          value={settings.textPosition?.phone ?? "story"}
-          options={[
-            { value: "story", label: "Story" },
-            { value: "bottom", label: "Bottom" },
-            { value: "center", label: "Center" },
-            { value: "top", label: "Top" },
-          ]}
-          onChange={(phone) =>
-            setPosition({ phone: phone === "story" ? undefined : phone })
-          }
+        <Segmented<PhoneTextPosition>
+          label="Position override · phone"
+          allowNone
+          value={settings.textPosition?.phone}
+          options={PHONE_OPTIONS}
+          hint={overrideHint(
+            settings.textPosition?.phone,
+            labelOf(PHONE_OPTIONS, story.textPosition.phone)
+          )}
+          onChange={(phone) => setPosition({ phone })}
         />
-        <Segmented<DesktopTextPosition | Inherit>
-          label="Text on desktop"
-          value={settings.textPosition?.desktop ?? "story"}
-          options={[
-            { value: "story", label: "Story" },
-            { value: "left", label: "Left" },
-            { value: "center", label: "Center" },
-            { value: "right", label: "Right" },
-          ]}
-          onChange={(desktop) =>
-            setPosition({ desktop: desktop === "story" ? undefined : desktop })
-          }
+        <Segmented<DesktopTextPosition>
+          label="Position override · desktop"
+          allowNone
+          value={settings.textPosition?.desktop}
+          options={DESKTOP_OPTIONS}
+          hint={overrideHint(
+            settings.textPosition?.desktop,
+            labelOf(DESKTOP_OPTIONS, story.textPosition.desktop)
+          )}
+          onChange={(desktop) => setPosition({ desktop })}
         />
 
         {mode === "slide" ? (
-          <Segmented<Pace | Inherit>
-            label="Pace"
-            value={settings.pace ?? "story"}
-            options={[
-              { value: "story", label: "Story" },
-              { value: "typer", label: "Typer" },
-              { value: "fade", label: "Fade" },
-            ]}
-            onChange={(pace) =>
-              set({ pace: pace === "story" ? undefined : pace })
-            }
+          <Segmented<Pace>
+            label="Text appears · override"
+            allowNone
+            value={settings.pace}
+            options={PACE_OPTIONS}
+            hint={overrideHint(
+              settings.pace,
+              labelOf(PACE_OPTIONS, story.pace).toLowerCase()
+            )}
+            onChange={(pace) => set({ pace })}
           />
         ) : (
           <Segmented<"full" | "half">
-            label="Photo on phone"
+            label="Photo size on phone"
             value={settings.scroll?.phoneImage ?? "full"}
             options={[
               { value: "full", label: "Full screen" },
               { value: "half", label: "Top half" },
             ]}
+            hint="Top half suits a wide photo: it sits above the text and fades into the page."
             onChange={(phoneImage) =>
               set({
                 scroll: phoneImage === "full" ? undefined : { phoneImage },
