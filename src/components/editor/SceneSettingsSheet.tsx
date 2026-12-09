@@ -171,14 +171,13 @@ export function SceneSettingsSheet({
         {/* The photo full width and square, so wide and tall photos show
             alike, with its two buttons side by side underneath. */}
         <div className="flex flex-col gap-2">
-          <div className="w-44 self-end">
-            <Segmented<Screen>
-              label="Preview"
-              value={screen}
-              options={SCREEN_OPTIONS}
-              onChange={setPickedScreen}
-            />
-          </div>
+          <Segmented<Screen>
+            label="Preview"
+            quiet
+            value={screen}
+            options={SCREEN_OPTIONS}
+            onChange={setPickedScreen}
+          />
           <span className="relative aspect-square w-full overflow-hidden rounded-sm bg-bg-sunken">
             <Image
               src={photo.src}
