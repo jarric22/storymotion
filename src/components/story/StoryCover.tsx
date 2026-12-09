@@ -1,6 +1,7 @@
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { Scrim } from "@/components/scene/Scrim";
-import { DEFAULT_SCRIM } from "@/lib/story/scrim";
+import { DEFAULT_SCRIM, sceneScrim } from "@/lib/story/scrim";
+import { getMedia } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
 import { textBlockClasses, textFrameClasses } from "@/lib/story/text-layout";
 import {
@@ -33,6 +34,13 @@ export function StoryCover({
   reducedMotion,
 }: StoryCoverProps) {
   const position = coverTextPosition(story);
+  // The title page darkens for the title, not the first scene's text: its
+  // own photo at the default strength, or the first scene's photo at that
+  // scene's darkness (the stage's scene darkening is hidden underneath).
+  const first = story.scenes[0];
+  const strength = coverMedia
+    ? DEFAULT_SCRIM
+    : sceneScrim(getMedia(story, first.mediaId), first);
   const fadeMs = coverMedia ? MOTION.dissolveMs : MOTION.beatOutMs;
   return (
     <div
@@ -56,9 +64,9 @@ export function StoryCover({
                   }
             }
           />
-          <Scrim strength={DEFAULT_SCRIM} position={position} />
         </>
       )}
+      <Scrim strength={strength} position={position} />
       <div className={textFrameClasses(position, { wide: true })}>
         <div
           className={`${textBlockClasses(position, {

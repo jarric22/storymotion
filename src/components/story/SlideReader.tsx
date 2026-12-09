@@ -312,6 +312,7 @@ export function SlideReader({ story }: { story: Story }) {
         ref={stage}
         story={story}
         index={place.scene}
+        hideScrim={phase === "cover"}
         onSettled={setSettled}
         onFirstBeat={(i) => {
           const next = incoming.current;
