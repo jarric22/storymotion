@@ -11,6 +11,7 @@ import { useLayoutEffect, useRef } from "react";
 import { HandleIcon } from "@/components/ui/icons";
 import { SceneRow } from "@/components/ui/SceneRow";
 import { mediaUrl } from "@/lib/story/media";
+import { sceneWords, wordsLabel } from "@/lib/story/words";
 import type {
   Beat,
   FocalPoint,
@@ -81,9 +82,13 @@ export function ScriptScene({
         photoSrc={mediaUrl(media.storagePath)}
         photoAlt={media.alt}
         focal={focal}
-        // Beat counts mean taps in Slide; in Scroll they're just paragraphs.
+        // Slide counts beats (taps); Scroll counts words.
         note={
-          !count ? "breather" : mode === "slide" ? `${count} BT` : undefined
+          !count
+            ? "breather"
+            : mode === "slide"
+              ? `${count} BT`
+              : wordsLabel(sceneWords(scene))
         }
         attention={attention}
         selected={selected}

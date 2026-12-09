@@ -58,6 +58,7 @@ import {
   toggleHeading,
 } from "@/lib/story/edit";
 import type { FocalPoint, Media, Story } from "@/lib/story/types";
+import { sceneWords, wordsLabel } from "@/lib/story/words";
 import { FocalSheet } from "./FocalSheet";
 import { type PhotoPlacement, PhotoSheet } from "./PhotoSheet";
 import { SaveStatusLabel } from "./SaveStatusLabel";
@@ -391,6 +392,14 @@ export function StoryEditor({
             <p className="truncate type-label-small text-ink-muted">
               {draft.scenes.length}{" "}
               {draft.scenes.length === 1 ? "scene" : "scenes"} ·{" "}
+              {draft.mode === "scroll" && (
+                <>
+                  {wordsLabel(
+                    draft.scenes.reduce((n, scene) => n + sceneWords(scene), 0)
+                  )}{" "}
+                  ·{" "}
+                </>
+              )}
               <SaveStatusLabel status={status} onRetry={retry} />
             </p>
           </div>
@@ -547,6 +556,7 @@ export function StoryEditor({
           story={draft.settings}
           sceneNumber={sheetScene + 1}
           beatCount={draft.scenes[sheetScene].beats.length}
+          words={sceneWords(draft.scenes[sheetScene])}
           settings={draft.scenes[sheetScene].settings}
           canRemove={draft.scenes.length > 1}
           onChange={(settings) =>

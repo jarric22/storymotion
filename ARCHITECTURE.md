@@ -76,6 +76,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/story/db.ts` | Stories from the database as `Story`: `getStoryByLink(username, slug)`, `getOwnStory()`, `canRead()`, `storyPath()`, `listStoriesByOwner()`. Server only |
 | `src/lib/story/story-rows.ts` | Database rows → `Story` (`storyInclude`, `toStory`); plain-Node safe, so scripts use it too |
 | `src/lib/story/draft.ts` | The editor's save shape: zod `storyDraftSchema`, `draftFromStory()`, `storyWithDraft()` |
+| `src/lib/story/words.ts` | Word counts for Scroll: `countWords()`, `sceneWords()`, `wordsLabel()` |
 | `src/lib/story/edit.ts` | Pure storyboard edits: split/merge beats, new scene at a beat, breather, replace photo, remove scene (keeps its beats), settings, focal |
 | `src/lib/username.ts` | Username rules (format, reserved words that are or may become app pages) |
 | `src/lib/fonts.ts` | Core fonts (Gloock, Space Grotesk, IBM Plex Sans/Mono) loaded in the root layout |

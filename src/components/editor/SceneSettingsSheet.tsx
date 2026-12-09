@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
+import { wordsLabel } from "@/lib/story/words";
 import {
   DESKTOP_OPTIONS,
   labelOf,
@@ -32,6 +33,7 @@ export function SceneSettingsSheet({
   story,
   sceneNumber,
   beatCount,
+  words,
   settings,
   canRemove,
   onChange,
@@ -44,6 +46,8 @@ export function SceneSettingsSheet({
   story: StorySettings;
   sceneNumber: number;
   beatCount: number;
+  /** Words in the scene, shown for Scroll. */
+  words: number;
   settings: SceneSettings;
   canRemove: boolean;
   onChange: (settings: SceneSettings) => void;
@@ -71,7 +75,11 @@ export function SceneSettingsSheet({
       title={`Scene ${sceneNumber}`}
       eyebrow={[
         `SC ${String(sceneNumber).padStart(2, "0")}`,
-        !beatCount ? "BREATHER" : mode === "slide" ? `${beatCount} BT` : null,
+        !beatCount
+          ? "BREATHER"
+          : mode === "slide"
+            ? `${beatCount} BT`
+            : wordsLabel(words),
         mode === "slide" ? "SLIDE" : "SCROLL",
       ]
         .filter(Boolean)
