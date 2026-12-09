@@ -375,8 +375,8 @@ export function StoryEditor({
     <div className="min-h-svh bg-bg">
       <header className="sticky top-0 z-10 border-b border-border bg-bg/95 backdrop-blur-sm">
         <ColorBars />
-        {/* The back and play icons sit on the page's 16px edge (their drawn
-            shapes, not their 44px tap targets, line up with the script). */}
+        {/* The back chevron's drawn shape sits on the page's 16px edge; the
+            play button keeps the full 16px margin beside it. */}
         <div className="mx-auto flex max-w-md items-center gap-1 py-2">
           <Link
             href="/dashboard"
@@ -409,7 +409,7 @@ export function StoryEditor({
             target="_blank"
             rel="noreferrer"
             aria-label="Read the story (opens in a new tab)"
-            className="mr-px flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+            className="mr-4 flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
           >
             <PlayIcon />
           </a>
