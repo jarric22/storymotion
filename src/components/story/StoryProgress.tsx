@@ -26,7 +26,14 @@ export function StoryProgress({
     >
       {story.scenes.map((s, i) => {
         const fill =
-          i < scene ? 1 : i > scene ? 0 : (beat + 1) / s.beats.length;
+          i < scene
+            ? 1
+            : i > scene
+              ? 0
+              : // A breather (no beats) is full as soon as it shows.
+                s.beats.length
+                ? (beat + 1) / s.beats.length
+                : 1;
         return (
           <div key={s.id} className="h-0.5 flex-1 overflow-hidden bg-ink/30">
             <div

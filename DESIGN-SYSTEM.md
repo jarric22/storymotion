@@ -101,7 +101,7 @@ In code these live in `MOTION` (`src/lib/story/motion.ts`); never hardcode a dur
 ## Iconography
 
 - Line icons on a 24px grid, 1.8px stroke, round caps, `currentColor`. Filled only for the play triangle and the overflow dots.
-- Toolbar icons always carry a `label-small` caption (SPLIT, MERGE, PHOTO, FOCAL, DISSOLVE).
+- Toolbar icons always carry a `label-small` caption (SPLIT, MERGE, PHOTO, FOCAL, HEADING).
 - No emoji, no illustrated icons.
 
 ## Photos
@@ -321,7 +321,7 @@ A small round dot with a mono label that says what state a story or scene is in.
 
 ### BeatOverlay
 
-Built (reading state): `src/components/story/BeatOverlay.tsx` — `beatId`, `text`, `revealed` (characters typed so far; omit for the whole beat), `visible`, `rise`, `font`, `position`, `align`. A leaving beat only fades; an arriving beat rises in or types in, with the untyped rest laid out invisibly so lines never reflow. Announces each whole beat to screen readers. The editing state comes with the editor (step 8b).
+Built (reading state): `src/components/story/BeatOverlay.tsx` — `beatId`, `text`, `revealed` (characters typed so far; omit for the whole beat), `visible`, `rise`, `font`, `heading`, `position`, `align`. A heading beat is a chapter card: `display-section` / `display-section-wide` in Gloock, arriving whole (never typed). A leaving beat only fades; an arriving beat rises in or types in, with the untyped rest laid out invisibly so lines never reflow. Announces each whole beat to screen readers. The editing state comes with the editor (step 8b).
 
 A beat of the story set over its photo, with the scrim that keeps it readable, in reading or editing state.
 
@@ -354,7 +354,7 @@ Built (phone): `src/components/ui/Toolbar.tsx` — `label`, `actions` (`label`, 
 
 The floating bar of beat tools at the bottom of the phone editor, and its text-only desktop version under the preview.
 
-- Phone: `surface` at about 94% opacity over the photo, 1px `control` border, `radius-md`, `shadow-float`. Five 48px-tall buttons, each an icon over a `label-small` caption: SPLIT, MERGE, PHOTO, FOCAL, DISSOLVE.
+- Phone: `surface` at about 94% opacity over the photo, 1px `control` border, `radius-md`, `shadow-float`. Five 48px-tall buttons, each an icon over a `label-small` caption: SPLIT, MERGE, PHOTO, FOCAL, HEADING. HEADING is a toggle (`accent` while the active beat is a heading). The scene's transition lives in scene settings, not here.
 - Desktop: the same bar with captions only (SPLIT, MERGE, NEW SCENE HERE, SWAP PHOTO), 36px tall.
 - Sits `space-3` from the screen edges and above the home indicator.
 - Actions act on the active beat; scene settings live in the settings sheet, not here.

@@ -137,6 +137,7 @@ One editor serves both StoryModes. The writer edits a storyboard, and the StoryM
 
 - A vertical stack of scene cards, each showing the image thumbnail with its beats listed underneath.
 - Drag a beat between scenes, split a beat at the cursor, merge two beats, and drag scenes to reorder.
+- Mark any beat as a section heading (both modes): a chapter title in Scroll, a chapter card in Slide.
 - Tap an image to swap it from the camera roll; add or delete scenes.
 - Tapping a scene opens a settings sheet that shows only the current mode's controls.
 - "Play from here" on every scene.
@@ -160,6 +161,7 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 
 - The outgoing beat fades out. The incoming beat fades in with a slight upward rise, or types in at typer pace.
 - The image's drift (slow scale and pan toward its focal point) runs continuously across all of the scene's beats and never restarts between them.
+- A heading beat is a chapter card: the heading on its own, set in the display face, arriving whole rather than typed. A scene with no beats is a breather: the photo holds on its own until the reader taps on.
 
 **Between scenes**, a scene change is a dissolve:
 

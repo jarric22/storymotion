@@ -7,7 +7,7 @@ export interface ToolbarAction {
   icon: ReactNode;
   onClick: () => void;
   disabled?: boolean;
-  /** For toggles, e.g. DISSOLVE / DIP. */
+  /** For toggles, e.g. HEADING; shown in `accent` while on. */
   pressed?: boolean;
 }
 
@@ -37,7 +37,7 @@ export function Toolbar({
           aria-pressed={action.pressed}
           onPointerDown={(event) => event.preventDefault()}
           onClick={action.onClick}
-          className="flex h-12 flex-1 flex-col items-center justify-center gap-0.5 text-ink transition-colors hover:text-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:text-ink-faint"
+          className="flex h-12 flex-1 flex-col items-center justify-center gap-0.5 text-ink transition-colors hover:text-accent aria-pressed:text-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:text-ink-faint"
         >
           {action.icon}
           <span className="type-label-small">{action.label}</span>

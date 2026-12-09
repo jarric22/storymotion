@@ -32,8 +32,8 @@ import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
 import {
   ChevronLeftIcon,
-  DissolveIcon,
   FocalIcon,
+  HeadingIcon,
   MergeIcon,
   PhotoIcon,
   SettingsIcon,
@@ -54,6 +54,7 @@ import {
   setFocal,
   setSceneSettings,
   splitBeat,
+  toggleHeading,
 } from "@/lib/story/edit";
 import type { FocalPoint, Media, Story } from "@/lib/story/types";
 import { FocalSheet } from "./FocalSheet";
@@ -210,16 +211,10 @@ export function StoryEditor({
     setDraft(result.draft);
   };
 
-  const toggleTransition = () => {
-    if (!activeScene) return;
-    const dip = activeScene.settings.transition === "dip-to-black";
-    setDraft(
-      setSceneSettings(draft, activeScene.id, {
-        ...activeScene.settings,
-        transition: dip ? undefined : "dip-to-black",
-      })
-    );
-  };
+  const isHeading =
+    !!activeBeat &&
+    draft.scenes[activeBeat.sceneIndex].beats[activeBeat.beatIndex].settings
+      .style === "heading";
 
   const placePhoto = (mediaId: string, placement: PhotoPlacement) => {
     if (!activeScene) return;
@@ -460,12 +455,12 @@ export function StoryEditor({
               onClick: () => setSheet({ kind: "focal" }),
             },
             {
-              label:
-                activeScene.settings.transition === "dip-to-black"
-                  ? "Dip"
-                  : "Dissolve",
-              icon: <DissolveIcon />,
-              onClick: toggleTransition,
+              label: "Heading",
+              icon: <HeadingIcon />,
+              onClick: () =>
+                activeBeatId && setDraft(toggleHeading(draft, activeBeatId)),
+              disabled: activeBeatIndex === null,
+              pressed: activeBeatIndex !== null && isHeading,
             },
           ]}
         />

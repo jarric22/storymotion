@@ -16,7 +16,7 @@ import { useTyper } from "@/hooks/useTyper";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { getMedia } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
-import { sceneTextPosition, type Story } from "@/lib/story/types";
+import { type Beat, sceneTextPosition, type Story } from "@/lib/story/types";
 
 type Phase = "cover" | "soundtrack" | "reading" | "end";
 
@@ -57,10 +57,14 @@ export function SlideReader({ story }: { story: Story }) {
 
   const lastScene = story.scenes.length - 1;
   const scene = story.scenes[shown.scene];
-  const beat = scene.beats[shown.beat];
+  // Undefined in a breather: a scene whose photo holds with no text.
+  const beat = scene.beats[shown.beat] as Beat | undefined;
   const pace = scene.settings.pace ?? story.settings.pace;
-  const typing = pace === "typer" && !shown.revisit && shown.visible;
-  const typer = useTyper(beat.text, beat.id, typing);
+  // A heading is a chapter card: it arrives whole, never typed out.
+  const heading = beat?.settings.style === "heading";
+  const typing =
+    !!beat && !heading && pace === "typer" && !shown.revisit && shown.visible;
+  const typer = useTyper(beat?.text ?? "", beat?.id ?? scene.id, typing);
 
   const coverMedia = getMedia(story, story.coverMediaId);
   const coverIsFirstPhoto = story.scenes[0].mediaId === story.coverMediaId;
@@ -183,7 +187,10 @@ export function SlideReader({ story }: { story: Story }) {
     } else if (place.scene > 0) {
       const prevScene = place.scene - 1;
       changeScene(
-        { scene: prevScene, beat: story.scenes[prevScene].beats.length - 1 },
+        {
+          scene: prevScene,
+          beat: Math.max(0, story.scenes[prevScene].beats.length - 1),
+        },
         true
       );
     } else {
@@ -247,16 +254,19 @@ export function SlideReader({ story }: { story: Story }) {
           });
         }}
       >
-        <BeatOverlay
-          beatId={beat.id}
-          text={beat.text}
-          revealed={typing ? typer.revealed : undefined}
-          visible={shown.visible && phase === "reading"}
-          rise={pace === "fade" || shown.revisit}
-          font={font}
-          position={sceneTextPosition(story, scene)}
-          align={story.settings.textAlign}
-        />
+        {beat && (
+          <BeatOverlay
+            beatId={beat.id}
+            text={beat.text}
+            revealed={typing ? typer.revealed : undefined}
+            visible={shown.visible && phase === "reading"}
+            rise={pace === "fade" || shown.revisit || heading}
+            font={font}
+            heading={heading}
+            position={sceneTextPosition(story, scene)}
+            align={story.settings.textAlign}
+          />
+        )}
         <StoryCover
           story={story}
           visible={phase === "cover"}

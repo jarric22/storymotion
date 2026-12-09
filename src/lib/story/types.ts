@@ -120,7 +120,11 @@ export interface SceneSettings {
 }
 
 export interface BeatSettings {
-  /** Scroll: a section title, set in the display face instead of body text. */
+  /**
+   * A section heading, set in the display face instead of the beat font.
+   * Scroll: a chapter title in the essay. Slide: a chapter card, its own
+   * beat, arriving whole (never typed out).
+   */
   style?: "heading";
   /** Slide only: keep this beat on screen at least this long, in ms. */
   holdMs?: number;

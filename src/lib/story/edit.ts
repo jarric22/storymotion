@@ -119,6 +119,27 @@ export function mergeBeat(
   return { draft: { ...draft, scenes }, focusBeatId: target.id, cursor };
 }
 
+/** Make a beat a section heading, or a normal beat again. */
+export function toggleHeading(draft: StoryDraft, beatId: string): StoryDraft {
+  return {
+    ...draft,
+    scenes: draft.scenes.map((scene) =>
+      scene.beats.some((b) => b.id === beatId)
+        ? {
+            ...scene,
+            beats: scene.beats.map((b) => {
+              if (b.id !== beatId) return b;
+              const settings = { ...b.settings };
+              if (settings.style === "heading") delete settings.style;
+              else settings.style = "heading";
+              return { ...b, settings };
+            }),
+          }
+        : scene
+    ),
+  };
+}
+
 /** Swap a scene's photo; its beats stay. */
 export function replacePhoto(
   draft: StoryDraft,

@@ -29,6 +29,12 @@ export const ChevronLeftIcon = () => (
   </Icon>
 );
 
+export const HeadingIcon = () => (
+  <Icon>
+    <path d="M6 5v14M18 5v14M6 12h12" />
+  </Icon>
+);
+
 export const SplitIcon = () => (
   <Icon>
     <path d="M4 6h16M4 18h16M2 12h4M10 12h4M18 12h4" />
@@ -53,13 +59,6 @@ export const FocalIcon = () => (
   <Icon>
     <circle cx="12" cy="12" r="3" />
     <path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4" />
-  </Icon>
-);
-
-export const DissolveIcon = () => (
-  <Icon>
-    <circle cx="9" cy="12" r="6" />
-    <circle cx="15" cy="12" r="6" />
   </Icon>
 );
 
