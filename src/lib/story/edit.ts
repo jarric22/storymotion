@@ -260,75 +260,10 @@ export function firstBeat(
   return { draft: { ...draft, scenes }, beatId: beat.id };
 }
 
-/** True when a scene break at the cursor would leave its scene empty. */
-export function atSceneStart(
-  draft: StoryDraft,
-  beatId: string,
-  at: number
-): boolean {
-  const where = findBeat(draft.scenes, beatId);
-  if (!where || where.beatIndex > 0) return false;
-  const beat = draft.scenes[where.sceneIndex].beats[0];
-  return beat.text.slice(0, at).trim() === "";
-}
-
-/**
- * A scene break at the cursor, like a page break: everything after it
- * moves into a new scene with this photo (splitting the beat if the cursor
- * is mid-way). At the end of a scene's text, the new scene starts empty.
- * Null at the very start of a scene, where there's nothing to break off.
- */
-export function sceneBreakAt(
-  draft: StoryDraft,
-  beatId: string,
-  at: number,
-  mediaId: string
-): { draft: StoryDraft; sceneId: string; focusBeatId: string | null } | null {
-  if (atSceneStart(draft, beatId, at)) return null;
+/** A beat's text, trimmed; null when it's blank or missing. */
+export function beatText(draft: StoryDraft, beatId: string): string | null {
   const where = findBeat(draft.scenes, beatId);
   if (!where) return null;
-  const scene = draft.scenes[where.sceneIndex];
-  const beat = scene.beats[where.beatIndex];
-  const before = beat.text.slice(0, at).trim();
-  const after = beat.text.slice(at).trim();
-
-  let startId: string | null;
-  let next = draft;
-  if (!before) {
-    startId = beat.id;
-  } else if (after) {
-    const split = splitBeat(draft, beat.id, at);
-    if (!split) return null;
-    next = split.draft;
-    startId = split.newBeatId;
-  } else {
-    startId = scene.beats[where.beatIndex + 1]?.id ?? null;
-  }
-
-  next = startId
-    ? newSceneAt(next, startId, mediaId)
-    : emptySceneAfter(next, scene.id, mediaId);
-  return {
-    draft: next,
-    sceneId: next.scenes[where.sceneIndex + 1].id,
-    focusBeatId: startId,
-  };
-}
-
-/** The text a scene break at the cursor would move, or null for none. */
-export function breakPreview(
-  draft: StoryDraft,
-  beatId: string,
-  at: number
-): string | null {
-  const where = findBeat(draft.scenes, beatId);
-  if (!where) return null;
-  const beats = draft.scenes[where.sceneIndex].beats;
-  const beat = beats[where.beatIndex];
-  const before = beat.text.slice(0, at).trim();
-  const after = beat.text.slice(at).trim();
-  const text = !before
-    ? beat.text.trim()
-    : after || beats[where.beatIndex + 1]?.text.trim();
-  return text || null;
+  const text = draft.scenes[where.sceneIndex].beats[where.beatIndex].text;
+  return text.trim() || null;
 }

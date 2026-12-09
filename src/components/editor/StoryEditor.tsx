@@ -56,11 +56,10 @@ import {
   sceneScrim,
 } from "@/lib/story/scrim";
 import {
-  atSceneStart,
-  breakPreview,
+  beatText,
   emptySceneAfter,
   firstBeat,
-  sceneBreakAt,
+  newSceneAt,
   findBeat,
   mergeBeat,
   removeScene,
@@ -93,7 +92,7 @@ type OpenSheet =
   // A scene break at the cursor, or an empty scene after a scene (the "+").
   | {
       kind: "new-scene";
-      where: { beatId: string; at: number } | { afterSceneId: string };
+      where: { beatId: string } | { afterSceneId: string };
     }
   // Opened from a scene's settings; closing returns there.
   | { kind: "swap"; sceneId: string }
@@ -222,10 +221,6 @@ export function StoryEditor({
   const [activeBeatId, setActiveBeatId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const cursor = useRef<{ beatId: string; at: number } | null>(null);
-  // The caret, as state too: New scene can't break at a scene's very start.
-  const [caret, setCaret] = useState<{ beatId: string; at: number } | null>(
-    null
-  );
   const fields = useRef(new Map<string, HTMLTextAreaElement>());
   const pendingFocus = useRef<{ beatId: string; at: number } | null>(null);
 
@@ -380,29 +375,21 @@ export function StoryEditor({
     draft.scenes[activeBeat.sceneIndex].beats[activeBeat.beatIndex].settings
       .style === "heading";
 
-  const caretAt =
-    caret && caret.beatId === activeBeatId
-      ? caret.at
-      : activeBeat
-        ? draft.scenes[activeBeat.sceneIndex].beats[activeBeat.beatIndex].text
-            .length
-        : 0;
-  const canBreak =
-    !!activeBeatId && !atSceneStart(draft, activeBeatId, caretAt);
-
-  /** The new scene from the photo sheet: a break at the cursor, or after a scene. */
+  /**
+   * The new scene from the photo sheet: starting at the beat being edited
+   * (it and the ones below move in), or empty after a scene (the "+").
+   */
   const addScene = (mediaId: string) => {
     if (sheet?.kind !== "new-scene") return;
     const where = sheet.where;
     if ("beatId" in where) {
-      const result = sceneBreakAt(draft, where.beatId, where.at, mediaId);
-      if (!result) return;
-      setDraft(result.draft);
-      setActiveSceneId(result.sceneId);
-      if (result.focusBeatId) {
-        pendingFocus.current = { beatId: result.focusBeatId, at: 0 };
-      }
-      setActiveBeatId(result.focusBeatId);
+      const from = findBeat(draft.scenes, where.beatId);
+      if (!from || from.beatIndex === 0) return;
+      const next = newSceneAt(draft, where.beatId, mediaId);
+      setDraft(next);
+      setActiveSceneId(next.scenes[from.sceneIndex + 1].id);
+      pendingFocus.current = { beatId: where.beatId, at: 0 };
+      setActiveBeatId(where.beatId);
     } else {
       const next = emptySceneAfter(draft, where.afterSceneId, mediaId);
       const index = next.scenes.findIndex((s) => s.id === where.afterSceneId);
@@ -696,9 +683,6 @@ export function StoryEditor({
                     }
                     onCursor={(beatId, at) => {
                       cursor.current = { beatId, at };
-                      setCaret((c) =>
-                        c?.beatId === beatId && c.at === at ? c : { beatId, at }
-                      );
                     }}
                     onRemoveBeat={(beatId) => merge(beatId)}
                     onAddAfter={() =>
@@ -741,9 +725,10 @@ export function StoryEditor({
                 activeBeatId &&
                 setSheet({
                   kind: "new-scene",
-                  where: { beatId: activeBeatId, at: caretAt },
+                  where: { beatId: activeBeatId },
                 }),
-              disabled: !canBreak,
+              // The beat and the ones below start it: not the first beat.
+              disabled: activeBeatIndex === 0,
             },
           ]}
         />
@@ -796,11 +781,7 @@ export function StoryEditor({
           {...("beatId" in sheet.where
             ? {
                 title: "New scene from here",
-                preview: breakPreview(
-                  draft,
-                  sheet.where.beatId,
-                  sheet.where.at
-                ),
+                preview: beatText(draft, sheet.where.beatId),
               }
             : { title: "Insert scene" })}
           media={story.media.map((m) => ({ ...m, focal: focalOf(m) }))}
