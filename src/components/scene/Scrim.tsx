@@ -1,8 +1,4 @@
-import {
-  SCRIM_GRADIENT,
-  type ScrimPlacement,
-  type ScrimStrength,
-} from "@/lib/story/scrim";
+import { SCRIM_GRADIENT, type ScrimStrength } from "@/lib/story/scrim";
 import { MOTION } from "@/lib/story/motion";
 import type { TextPosition } from "@/lib/story/types";
 
@@ -10,8 +6,6 @@ interface ScrimProps {
   strength: ScrimStrength;
   /** Where the text sits; the gradient follows it on phone and on desktop. */
   position: TextPosition;
-  /** Override the phone gradient's shape (e.g. "lower" for top photos). */
-  phoneShape?: ScrimPlacement;
   /**
    * How long a change of strength takes. Match the scene transition so the
    * scrim blends across a dissolve; 0 when something else (scroll) drives it.
@@ -24,12 +18,7 @@ interface ScrimProps {
  * a gradient behind the text. One scrim sits above both photos during a
  * dissolve, so it blends between strengths and never drops to zero.
  */
-export function Scrim({
-  strength,
-  position,
-  phoneShape,
-  transitionMs = 0,
-}: ScrimProps) {
+export function Scrim({ strength, position, transitionMs = 0 }: ScrimProps) {
   const transition =
     transitionMs > 0
       ? `opacity ${transitionMs}ms ${MOTION.ease.inOut}`
@@ -46,7 +35,7 @@ export function Scrim({
         className="absolute inset-0 md:hidden"
         style={{
           ...gradient,
-          backgroundImage: SCRIM_GRADIENT[phoneShape ?? position.phone],
+          backgroundImage: SCRIM_GRADIENT[position.phone],
         }}
       />
       <div

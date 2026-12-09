@@ -117,11 +117,6 @@ export interface SceneSettings {
   pace?: Pace;
   /** Overrides the story's text position, e.g. when the subject is at the bottom. */
   textPosition?: Partial<TextPosition>;
-  /** Scroll only. */
-  scroll?: {
-    /** Phone: image full screen (default), or the top half fading into the text. */
-    phoneImage?: "full" | "half";
-  };
 }
 
 export interface BeatSettings {

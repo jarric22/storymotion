@@ -45,9 +45,6 @@ const sceneSettings = z.object({
   scrimAdjust: z.number().min(0).max(1).optional(),
   pace: z.enum(["typer", "fade"]).optional(),
   textPosition: textPosition.partial().optional(),
-  scroll: z
-    .object({ phoneImage: z.enum(["full", "half"]).optional() })
-    .optional(),
 });
 
 const beatSettings = z.object({

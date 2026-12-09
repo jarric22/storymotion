@@ -17,8 +17,6 @@ export interface ReadableBand {
 
 /** Phone, full-screen photo: the lower part, where the bottom scrim is darkest. */
 export const PHONE_BAND: ReadableBand = { top: 0.3, bottom: 0.94 };
-/** Phone, half-screen photo: below the photo band, on plain background. */
-export const HALF_BAND: ReadableBand = { top: 0.52, bottom: 0.94 };
 /** Desktop: the side column, darkened its full height. */
 export const DESKTOP_BAND: ReadableBand = { top: 0.12, bottom: 0.9 };
 
@@ -124,7 +122,6 @@ export function useScrollScenes(
           rect: section.getBoundingClientRect(),
           // The first line of text, ignoring the space above a heading.
           firstTop: first.getBoundingClientRect().top,
-          still: section.dataset.still === "1",
         };
       });
       const beats = [...els.beats].map(([el, band]) => ({
@@ -137,9 +134,8 @@ export function useScrollScenes(
 
       // ---- Compute.
       const blends: number[] = [];
-      const stills: boolean[] = [];
       let top = 0;
-      for (const { i, firstTop, still } of sections) {
+      for (const { i, firstTop } of sections) {
         const blend =
           i === 0
             ? 1
@@ -150,7 +146,6 @@ export function useScrollScenes(
                 )
               : clamp01((vh - firstTop) / zone);
         blends[i] = blend;
-        stills[i] = still;
         if (blend > 0) top = Math.max(top, i);
       }
       let floor = top;
@@ -172,12 +167,8 @@ export function useScrollScenes(
         const blend = blends[i] ?? 0;
         photo.style.opacity = String(blend);
         // Parallax: rise into place while arriving, ease up while leaving.
-        // Changes to or from a photo at the top of a phone screen (data-still)
-        // plainly dissolve.
         const leaving = blends[i + 1] ?? 0;
-        const y =
-          (stills[i] ? 0 : (1 - blend) * shift) -
-          (stills[i + 1] ? 0 : leaving * shift);
+        const y = (1 - blend) * shift - leaving * shift;
         photo.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
         // Layers below the opaque floor are covered and needn't paint.
         photo.style.visibility =

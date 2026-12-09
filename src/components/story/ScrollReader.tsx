@@ -16,7 +16,6 @@ import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import {
   DESKTOP_BAND,
-  HALF_BAND,
   PHONE_BAND,
   useScrollScenes,
   type ScrollSceneEls,
@@ -35,10 +34,6 @@ type Phase = "cover" | "soundtrack" | "reading";
 /** Scenes mounted around the one on top: one behind, two ahead. */
 const BEHIND = 1;
 const AHEAD = 2;
-
-const phoneImage = (scene: Scene) =>
-  scene.settings.scroll?.phoneImage ?? "full";
-const isHalf = (scene: Scene) => phoneImage(scene) === "half";
 
 /**
  * The Scroll reader: an essay that unfolds as you scroll, its paragraphs
@@ -150,29 +145,14 @@ export function ScrollReader({ story }: { story: Story }) {
   /** The darkening for a scene on this screen. */
   const scrimFor = (scene: Scene) => {
     const media = getMedia(story, scene.mediaId);
-    const photoAtTop = !isDesktop && isHalf(scene);
-    const adjust = Math.min(1, Math.max(0, scene.settings.scrimAdjust ?? 0));
     return {
-      strength: photoAtTop
-        ? {
-            base: TOP_PHOTO_SCRIM.base,
-            // The writer's "darken more" applies here too.
-            text: Math.min(0.92, TOP_PHOTO_SCRIM.text + adjust),
-          }
-        : sceneScrim(media, scene),
+      strength: sceneScrim(media, scene),
       position: sceneTextPosition(story, scene),
-      phoneShape: photoAtTop ? ("lower" as const) : undefined,
     };
   };
   const scrimKey = (scene: Scene) => JSON.stringify(scrimFor(scene));
   const crossfade =
     prevScene !== null && scrimKey(prevScene) !== scrimKey(topScene);
-  /** Phone changes to or from a top photo (half screen) only dissolve. */
-  const stillBefore = (i: number) =>
-    !isDesktop &&
-    i > 0 &&
-    (phoneImage(story.scenes[i]) !== "full" ||
-      phoneImage(story.scenes[i - 1]) !== "full");
 
   // Mount from the opaque floor (never unmount the photo that's covering
   // the background), at least one scene behind the top.
@@ -180,10 +160,10 @@ export function ScrollReader({ story }: { story: Story }) {
   const last = current + AHEAD;
 
   /** Register a beat with the band it fades within. */
-  const beatRef = (scene: Scene) => (el: HTMLElement | null) => {
+  const beatRef = (el: HTMLElement | null) => {
     if (!el) return;
     els.current.beats.set(el, (onDesktop) =>
-      onDesktop ? DESKTOP_BAND : isHalf(scene) ? HALF_BAND : PHONE_BAND
+      onDesktop ? DESKTOP_BAND : PHONE_BAND
     );
     return () => {
       els.current.beats.delete(el);
@@ -204,7 +184,6 @@ export function ScrollReader({ story }: { story: Story }) {
         {story.scenes.map((scene, i) => {
           if (i < first || i > last) return null;
           const media = getMedia(story, scene.mediaId);
-          const half = isHalf(scene);
           return (
             <div
               key={scene.id}
@@ -215,7 +194,7 @@ export function ScrollReader({ story }: { story: Story }) {
                   els.current.photos.delete(i);
                 };
               }}
-              className={`absolute overflow-hidden ${half ? "inset-x-0 top-0 h-[55svh] md:-inset-y-[20svh] md:h-auto" : "inset-x-0 -inset-y-[20svh]"}`}
+              className="absolute inset-x-0 -inset-y-[20svh] overflow-hidden"
               style={{ opacity: i === 0 ? 1 : 0 }}
             >
               <div
@@ -231,10 +210,6 @@ export function ScrollReader({ story }: { story: Story }) {
               >
                 <ScenePhoto media={media} drift={{ kind: "none" }} />
               </div>
-              {half && (
-                // Half screen: the photo band fades into the page below.
-                <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-bg-sunken md:hidden" />
-              )}
             </div>
           );
         })}
@@ -305,8 +280,6 @@ export function ScrollReader({ story }: { story: Story }) {
                   els.current.sections.delete(i);
                 };
               }}
-              // A photo at the top of a phone screen doesn't slide.
-              data-still={stillBefore(i) ? "1" : undefined}
 
               // Phones break between scenes; desktop reads as one continuous essay.
               className={i === 0 ? "pt-[10svh]" : "pt-[50svh] md:pt-0"}
@@ -316,7 +289,7 @@ export function ScrollReader({ story }: { story: Story }) {
                   {scene.beats.map((beat) => (
                     <p
                       key={beat.id}
-                      ref={beatRef(scene)}
+                      ref={beatRef}
                       className={`whitespace-pre-line text-ink text-shadow-beat ${
                         beat.settings.style === "heading"
                           ? "mt-4 mb-6 type-display-section md:mt-[70svh] md:mb-8 md:type-display-section-wide"
@@ -387,10 +360,3 @@ export function ScrollReader({ story }: { story: Story }) {
     </main>
   );
 }
-
-/**
- * Half-screen scenes put the photo at the top and the text in the lower half,
- * over the page. So no dim over the photo, and the text darkening only in the
- * lower half (plus any "darken more" the writer set).
- */
-const TOP_PHOTO_SCRIM = { base: 0, text: 0.55 };

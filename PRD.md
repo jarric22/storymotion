@@ -110,7 +110,7 @@ Storymotion launches with two StoryModes, both built for the phone first and giv
 | StoryMode | Feels like | How it reads | Author settings | Phone | Desktop |
 | --- | --- | --- | --- | --- | --- |
 | Slide | A poem: short, punchy, emotional lines | The reader moves through the piece one line or passage at a time, with text over images, often at typer pace | Pace: typer (slow, animated) or fade | Full-screen image per beat, text over it | Full-bleed image per beat, text over it |
-| Scroll | An essay: longer paragraphs that unfold continuously | Text scrolls over images that dissolve into the next scene as the reader moves down | Image position per scene; column alignment on desktop | Image full screen, or half screen with a fade into the text | Text scrolls in columns aligned left, right or center over the images |
+| Scroll | An essay: longer paragraphs that unfold continuously | Text scrolls over images that dissolve into the next scene as the reader moves down | Image position per scene; column alignment on desktop | Image full screen, cropped by its focal point | Text scrolls in columns aligned left, right or center over the images |
 
 The recommendation leans on this: many short lines point to Slide, long paragraphs point to Scroll.
 
@@ -130,7 +130,7 @@ One editor serves both StoryModes. The writer edits a storyboard, and the StoryM
 | --- | --- | --- |
 | Scene | Image holds while its beats advance | Image pins while its beats scroll past |
 | Beat | One slide of text, at the story's pace | One block of scrolling text |
-| Scene settings | Pace override; hold on a beat; text position override | Phone: full screen or half with a fade. Text position override |
+| Scene settings | Pace override; hold on a beat; text position override | Text position override |
 | Story settings (both modes) | Text position: phone bottom, center or top; desktop column left, center or right. Text alignment: left, center or right | Same |
 
 **Storyboard requirements**
@@ -184,8 +184,7 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 - Within a scene, the image drifts slightly with scroll progress.
 - Beats fade in as they enter the readable band and fade out as they leave it, so text only appears where the scrim is strongest.
 - Native scroll speed and momentum are never hijacked.
-- **Phone, half screen:** the image fills the top half and fades into the page background where the text sits. At a scene change, only the image band dissolves; the text column keeps scrolling.
-- **Wide photos on phones:** full screen with the writer's focal-point crop, like every scene. (A "fit" treatment and a scroll-linked pan were tried and dropped. Paired photos are the planned answer for photos that need more room.)
+- **Wide photos on phones:** full screen with the writer's focal-point crop, like every scene. (A "fit" treatment, a scroll-linked pan and a half-screen photo band were tried and dropped. Paired photos are the planned answer for photos that need more room.)
 - **Desktop columns:** the image is full-bleed behind the text, and the scrim's gradient sits on the column's side: left, right or center.
 
 ### Text over images
@@ -328,7 +327,7 @@ Build the product first and launch once, at the end: the readers, then the datab
 3. ✅ Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
 4. ✅ Slide reader: typer and fade, cover with "tap to begin", Instagram-Stories taps, progress bars, end card, phone and desktop
 5. ✅ Song scoring: soundtrack page between the cover and the story, link resolution, Skip soundtrack. Tested on desktop; real-phone checks happen in step 10
-6. ✅ Scroll reader: scroll-linked dissolves that reverse on the way up, pinned full- or half-screen photos, scroll-linked drift, beats that fade within a readable band, section headings, desktop columns. Photo captions are stored with each photo but not shown in the reader. Built on "Someday, Somewhere in Baja"
+6. ✅ Scroll reader: scroll-linked dissolves that reverse on the way up, pinned full-screen photos, scroll-linked drift, beats that fade within a readable band, section headings, desktop columns. Photo captions are stored with each photo but not shown in the reader. Built on "Someday, Somewhere in Baja"
 7. ✅ Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later. Reconcile with the existing `essays` table. Move Baseball Love Letter from the seed file into the database, so story text no longer lives in the public repo. Done: story links are `storymotion.com/<username>/<slug>` (username picked at sign-up, slugs unique per writer); drafts open only for their owner; both stories are in the dev database, and copying them to prod comes with step 10
 8. Editor, in three parts:
    - 8a. Phone script view and story settings: reorder, split and merge beats, move scene breaks, swap photos, focal point, beat font picker, autosave
