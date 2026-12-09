@@ -101,10 +101,18 @@ export interface StorySettings {
   pace: Pace;
   beatFont: BeatFont;
   scoring: Scoring;
-  /** Default text position; a scene can override it. */
+  /**
+   * Default text position; a scene can override it. In Scroll only the
+   * desktop column applies: phone text always reads full width over the
+   * bottom darkening.
+   */
   textPosition: TextPosition;
   /** How lines align, for the whole story. */
   textAlign: TextAlign;
+  /** The title page. Left out: it follows the story's text position. */
+  cover?: {
+    textPosition?: Partial<TextPosition>;
+  };
 }
 
 /** Scene settings. Anything left out uses the story's or the default. */
@@ -171,7 +179,29 @@ export const DEFAULT_TEXT_POSITION: TextPosition = {
   desktop: "left",
 };
 
+/** The story's own text position, as each StoryMode uses it. */
+export function storyTextPosition(story: Pick<Story, "mode" | "settings">) {
+  const position = story.settings.textPosition;
+  // Scroll text on a phone always reads in the lower band, over the
+  // bottom darkening; there is no phone position to choose.
+  return story.mode === "scroll"
+    ? { ...position, phone: "bottom" as const }
+    : position;
+}
+
 /** A scene's text position: its own override, else the story's. */
 export function sceneTextPosition(story: Story, scene: Scene): TextPosition {
-  return { ...story.settings.textPosition, ...scene.settings.textPosition };
+  const override = { ...scene.settings.textPosition };
+  if (story.mode === "scroll") delete override.phone;
+  return { ...storyTextPosition(story), ...override };
+}
+
+/** Where the title sits on the cover: its own override, else the story's. */
+export function coverTextPosition(
+  story: Pick<Story, "mode" | "settings">
+): TextPosition {
+  return {
+    ...storyTextPosition(story),
+    ...story.settings.cover?.textPosition,
+  };
 }

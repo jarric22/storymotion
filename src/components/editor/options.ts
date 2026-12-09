@@ -37,6 +37,16 @@ export const ALIGN_OPTIONS: SegmentedOption<TextAlign>[] = [
   { value: "right", label: "Right" },
 ];
 
+/** Says what applies to an override: the story's setting, or this one. */
+export const overrideHint = (
+  override: string | undefined,
+  storyValue: string,
+  only: string
+) =>
+  override
+    ? `${only} only. Tap it again to go back to the story's (${storyValue}).`
+    : `Not set: the story's setting applies (${storyValue}).`;
+
 export const labelOf = <T extends string>(
   options: SegmentedOption<T>[],
   value: T

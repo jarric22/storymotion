@@ -38,6 +38,9 @@ const storySettings = z.object({
   scoring,
   textPosition,
   textAlign: z.enum(["left", "center", "right"]),
+  cover: z
+    .object({ textPosition: textPosition.partial().optional() })
+    .optional(),
 });
 
 const sceneSettings = z.object({

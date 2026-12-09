@@ -8,21 +8,25 @@ import {
   DESKTOP_OPTIONS,
   MODE_OPTIONS,
   PACE_OPTIONS,
+  labelOf,
+  overrideHint,
   PHONE_OPTIONS,
 } from "./options";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import type { StoryDraft } from "@/lib/story/draft";
 import { focalPosition } from "@/lib/story/focal";
 import { mediaUrl } from "@/lib/story/media";
-import type {
-  BeatFont,
-  DesktopTextPosition,
-  Media,
-  Pace,
-  PhoneTextPosition,
-  StoryMode,
-  StorySettings,
-  TextAlign,
+import {
+  type BeatFont,
+  type DesktopTextPosition,
+  type Media,
+  type Pace,
+  type PhoneTextPosition,
+  type StoryMode,
+  type StorySettings,
+  type TextAlign,
+  type TextPosition,
+  storyTextPosition,
 } from "@/lib/story/types";
 
 const FONT_ORDER = Object.keys(BEAT_FONTS) as BeatFont[];
@@ -56,6 +60,22 @@ export function StorySettingsSheet({
   const setSettings = (patch: Partial<StorySettings>) =>
     onChange({ settings: { ...settings, ...patch } });
   const scoring = settings.scoring;
+  const storyPosition = storyTextPosition(draft);
+  const cover = settings.cover?.textPosition ?? {};
+  /** Set or clear one of the title page's position overrides. */
+  const setCover = (patch: Partial<TextPosition>) => {
+    const next: Partial<TextPosition> = { ...cover, ...patch };
+    for (const key of ["phone", "desktop"] as const) {
+      if (next[key] === undefined) delete next[key];
+    }
+    const rest = { ...settings };
+    delete rest.cover;
+    onChange({
+      settings: Object.keys(next).length
+        ? { ...rest, cover: { textPosition: next } }
+        : rest,
+    });
+  };
   const focal = new Map(draft.focal.map((f) => [f.mediaId, f]));
 
   return (
@@ -125,14 +145,17 @@ export function StorySettingsSheet({
           </div>
         </fieldset>
 
-        <Segmented<PhoneTextPosition>
-          label="Text position · phone"
-          value={settings.textPosition.phone}
-          options={PHONE_OPTIONS}
-          onChange={(phone) =>
-            setSettings({ textPosition: { ...settings.textPosition, phone } })
-          }
-        />
+        {/* Scroll text on a phone always reads in the lower band. */}
+        {draft.mode === "slide" && (
+          <Segmented<PhoneTextPosition>
+            label="Text position · phone"
+            value={settings.textPosition.phone}
+            options={PHONE_OPTIONS}
+            onChange={(phone) =>
+              setSettings({ textPosition: { ...settings.textPosition, phone } })
+            }
+          />
+        )}
         <Segmented<DesktopTextPosition>
           label="Text position · desktop"
           value={settings.textPosition.desktop}
@@ -149,40 +172,67 @@ export function StorySettingsSheet({
           onChange={(textAlign) => setSettings({ textAlign })}
         />
 
-        <fieldset>
-          <legend className="mb-2 type-label text-ink-muted">
-            Cover photo
-          </legend>
-          <div className="grid grid-cols-5 gap-2">
-            {media.map((m) => {
-              const checked = draft.coverMediaId === m.id;
-              const f = focal.get(m.id) ?? m.focal;
-              return (
-                <label
-                  key={m.id}
-                  className={`relative aspect-[3/4] cursor-pointer overflow-hidden rounded-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${checked ? "ring-2 ring-accent" : ""}`}
-                >
-                  <input
-                    type="radio"
-                    name="cover"
-                    className="sr-only"
-                    checked={checked}
-                    onChange={() => onChange({ coverMediaId: m.id })}
-                    aria-label={m.alt}
-                  />
-                  <Image
-                    src={mediaUrl(m.storagePath)}
-                    alt=""
-                    fill
-                    sizes="72px"
-                    className="object-cover"
-                    style={{ objectPosition: focalPosition(f) }}
-                  />
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
+        <section className="flex flex-col gap-5 border-t border-control pt-5">
+          <h3 className="type-ui-button">Title page</h3>
+          <fieldset>
+            <legend className="mb-2 type-label text-ink-muted">
+              Cover photo
+            </legend>
+            <div className="grid grid-cols-5 gap-2">
+              {media.map((m) => {
+                const checked = draft.coverMediaId === m.id;
+                const f = focal.get(m.id) ?? m.focal;
+                return (
+                  <label
+                    key={m.id}
+                    className={`relative aspect-[3/4] cursor-pointer overflow-hidden rounded-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${checked ? "ring-2 ring-accent" : ""}`}
+                  >
+                    <input
+                      type="radio"
+                      name="cover"
+                      className="sr-only"
+                      checked={checked}
+                      onChange={() => onChange({ coverMediaId: m.id })}
+                      aria-label={m.alt}
+                    />
+                    <Image
+                      src={mediaUrl(m.storagePath)}
+                      alt=""
+                      fill
+                      sizes="72px"
+                      className="object-cover"
+                      style={{ objectPosition: focalPosition(f) }}
+                    />
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+          <Segmented<PhoneTextPosition>
+            label="Position override · phone"
+            allowNone
+            value={cover.phone}
+            options={PHONE_OPTIONS}
+            hint={overrideHint(
+              cover.phone,
+              labelOf(PHONE_OPTIONS, storyPosition.phone),
+              "The title page"
+            )}
+            onChange={(phone) => setCover({ phone })}
+          />
+          <Segmented<DesktopTextPosition>
+            label="Position override · desktop"
+            allowNone
+            value={cover.desktop}
+            options={DESKTOP_OPTIONS}
+            hint={overrideHint(
+              cover.desktop,
+              labelOf(DESKTOP_OPTIONS, storyPosition.desktop),
+              "The title page"
+            )}
+            onChange={(desktop) => setCover({ desktop })}
+          />
+        </section>
 
         <div>
           <p className="mb-1.5 type-label text-ink-muted">Soundtrack</p>

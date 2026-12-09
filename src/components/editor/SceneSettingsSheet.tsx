@@ -6,6 +6,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import {
   DESKTOP_OPTIONS,
   labelOf,
+  overrideHint,
   PACE_OPTIONS,
   PHONE_OPTIONS,
 } from "./options";
@@ -18,12 +19,6 @@ import type {
   StoryMode,
   StorySettings,
 } from "@/lib/story/types";
-
-/** Says what applies: the story's setting, or this scene's override. */
-const overrideHint = (override: string | undefined, storyValue: string) =>
-  override
-    ? `This scene only. Tap it again to go back to the story's (${storyValue}).`
-    : `Not set: the story's setting applies (${storyValue}).`;
 
 /**
  * A scene's settings, showing only the current StoryMode's controls
@@ -121,17 +116,21 @@ export function SceneSettingsSheet({
           </p>
         </div>
 
-        <Segmented<PhoneTextPosition>
-          label="Position override · phone"
-          allowNone
-          value={settings.textPosition?.phone}
-          options={PHONE_OPTIONS}
-          hint={overrideHint(
-            settings.textPosition?.phone,
-            labelOf(PHONE_OPTIONS, story.textPosition.phone)
-          )}
-          onChange={(phone) => setPosition({ phone })}
-        />
+        {/* Scroll text on a phone always reads in the lower band. */}
+        {mode === "slide" && (
+          <Segmented<PhoneTextPosition>
+            label="Position override · phone"
+            allowNone
+            value={settings.textPosition?.phone}
+            options={PHONE_OPTIONS}
+            hint={overrideHint(
+              settings.textPosition?.phone,
+              labelOf(PHONE_OPTIONS, story.textPosition.phone),
+              "This scene"
+            )}
+            onChange={(phone) => setPosition({ phone })}
+          />
+        )}
         <Segmented<DesktopTextPosition>
           label="Position override · desktop"
           allowNone
@@ -139,7 +138,8 @@ export function SceneSettingsSheet({
           options={DESKTOP_OPTIONS}
           hint={overrideHint(
             settings.textPosition?.desktop,
-            labelOf(DESKTOP_OPTIONS, story.textPosition.desktop)
+            labelOf(DESKTOP_OPTIONS, story.textPosition.desktop),
+            "This scene"
           )}
           onChange={(desktop) => setPosition({ desktop })}
         />
@@ -152,7 +152,8 @@ export function SceneSettingsSheet({
             options={PACE_OPTIONS}
             hint={overrideHint(
               settings.pace,
-              labelOf(PACE_OPTIONS, story.pace)
+              labelOf(PACE_OPTIONS, story.pace),
+              "This scene"
             )}
             onChange={(pace) => set({ pace })}
           />
