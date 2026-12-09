@@ -348,7 +348,7 @@ One scene in the script view: a header with its photo thumbnail and mono label, 
 
 ### Sheet
 
-Built: `src/components/ui/Sheet.tsx` — `open`, `onClose`, `title` (Gloock `display-title`), `eyebrow` (a `label` line), children. A bottom sheet on `surface` with a `control` top border and `radius-md` top corners, max 88% of the screen tall. A native modal dialog: focus stays inside, Escape and a tap on the dimmed area close it. The dialog covers the screen and a plain box inside it does the scrolling (touch scrolling on the dialog element itself is unreliable on phones), so the sheet scrolls wherever the finger or pointer is, beside the phone-width sheet on desktop too. Used for scene settings (which open with the scene's photo: Swap photo, Focal point), story settings, New scene, Swap photo and the focal point. Sheets opened from scene settings return to it when closed.
+Built: `src/components/ui/Sheet.tsx` — `open`, `onClose`, `title` (Gloock `display-title`), `eyebrow` (a `label` line), children. A bottom sheet on `surface` with a `control` top border and `radius-md` top corners, max 88% of the screen tall. A native modal dialog: focus stays inside, Escape and a tap on the dimmed area close it. The dialog covers the screen and a plain box inside it does the scrolling (touch scrolling on the dialog element itself is unreliable on phones), so the sheet scrolls wherever the finger or pointer is, beside the phone-width sheet on desktop too. Used for scene settings (which open with the scene's photo as a square, half the sheet's width, beside Swap photo and Focal point stacked to the same height), story settings, New scene, Swap photo and the focal point. Sheets opened from scene settings return to it when closed.
 
 ### Toolbar
 

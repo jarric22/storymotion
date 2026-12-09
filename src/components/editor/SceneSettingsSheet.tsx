@@ -108,10 +108,10 @@ export function SceneSettingsSheet({
             </span>
           </p>
         )}
-        {/* Photo and buttons split the width; the photo stretches to the
-            buttons' height. */}
+        {/* Photo and buttons split the width. The photo is square, so wide
+            and tall photos show alike; the buttons share its height. */}
         <div className="grid grid-cols-2 gap-3">
-          <span className="relative overflow-hidden rounded-sm bg-bg-sunken">
+          <span className="relative aspect-square overflow-hidden rounded-sm bg-bg-sunken">
             <Image
               src={photo.src}
               alt={photo.alt}
@@ -125,7 +125,7 @@ export function SceneSettingsSheet({
             <Button
               variant="secondary"
               size="compact"
-              className="w-full"
+              className="w-full flex-1"
               onClick={onSwapPhoto}
             >
               Swap photo
@@ -133,7 +133,7 @@ export function SceneSettingsSheet({
             <Button
               variant="secondary"
               size="compact"
-              className="w-full"
+              className="w-full flex-1"
               onClick={onFocal}
             >
               Focal point
