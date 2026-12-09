@@ -85,7 +85,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/story/motion.ts` | `MOTION` tokens, `transitionTiming()`, scene-length estimates for drift |
 | `src/lib/story/focal.ts` | Focal point → `object-position` / `transform-origin` |
 | `src/lib/story/scrim.ts` | Scrim strengths (`sceneScrim()`, 4.5:1 math) and gradient shapes |
-| `src/lib/story/text-layout.ts` | Classes that place story text: phone band (bottom/center/top), desktop column (left/center/right), alignment |
+| `src/lib/story/text-layout.ts` | Classes that place story text from a grid cell per screen: phone band and line alignment, desktop column (top/center/bottom × left/center/right) aligned to its side; Scroll's column |
 | `src/lib/music/links.ts` | Parse and clean Spotify / Apple Music links; Spotify search links |
 | `src/lib/music/resolve.ts` | Server-side song lookup from a link (Spotify page metadata + iTunes Search); `npm run song:resolve -- <link>` |
 | `src/lib/story/typer.ts` | Typer timing: 30 chars/s with comma and sentence pauses |
@@ -106,6 +106,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/components/editor/ScriptScene.tsx` | One scene in the script: SceneRow header and its beats (auto-growing text boxes, drag handles) |
 | `src/components/editor/PhotoSheet.tsx` · `FocalSheet.tsx` · `SceneSettingsSheet.tsx` · `StorySettingsSheet.tsx` | New scene (at the cursor, or a breather) and Swap photo, focal point with phone/desktop crops, scene settings (photo, darkness, overrides), story settings (font picker, title page) |
 | `src/hooks/useAutosave.ts` | Saves a value a second after it stops changing (and when the page hides); one save at a time; stops on conflict |
+| `src/components/ui/PositionGrid.tsx` | Screen-shaped 3 × 3 picker for where text sits (story default, scene and title-page overrides) |
 | `src/components/ui/Segmented.tsx` · `Sheet.tsx` · `Toolbar.tsx` · `SceneRow.tsx` · `ColorBars.tsx` · `icons.tsx` | Shared UI from the design-system catalog |
 | `src/components/ui/StatusDot.tsx` | Live / Draft / Attention dot with its label |
 | `src/hooks/useStoredValue.ts` | A value remembered in local or session storage (music service, ready to begin) |

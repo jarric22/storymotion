@@ -69,7 +69,7 @@ The product is dark only for now. Every colour is a token, so a light theme can 
 Text never sits on a raw photo.
 
 1. A base dim, `scrim-base`, over the whole image.
-2. A gradient behind the text, darkest (`scrim-text`) where the text sits and fading toward the open part of the photo. It follows the text position: from the bottom, top or a soft centre vignette on phone; from the column's side (or a centre vignette) on desktop.
+2. A gradient behind the text, darkest (`scrim-text`) where the text sits and fading toward the open part of the photo. It follows the text position: from the bottom, top or a soft centre vignette on phone; on desktop from the column's side, the top or bottom edge, a centre vignette, or for a corner cell a soft fade out from that corner (nine shapes in all).
 3. In product the darkening adapts to each photo so body text meets 4.5:1. Authors can set a scene darker or lighter on a 0–100 slider (`DarknessSlider`, starting at the automatic value, 78 until brightness is measured, with a tick there), never below that floor once the photo is measured. The whole-photo dim scales with it, so 0 means no darkening at all.
 4. Story text is `ink` with a soft shadow for edge definition. No outlined text.
 
@@ -268,7 +268,7 @@ Built: `src/components/story/ScrollReader.tsx` with `useScrollScenes()` (`src/ho
 Built: `src/components/story/`. Compose these for any Slide view (the reader, and later Preview).
 
 - **`SlideReader`** — `story`. Cover → beats → end card over a `SceneStage`. Instagram-Stories input: tap the right ~70% to go forward (finishes typing first, completes a dissolve), the left ~30% to go back (revisited beats show whole). Desktop: click either side, or keys → Space Enter forward and ← back. No on-screen arrows.
-- **`StoryCover`** — cover photo (or the first scene's, continuing seamlessly), title in `display-cover` / `display-cover-wide`, byline in `ui-body` `ink-soft`, placed by `coverTextPosition()`: the story's text position unless the title page overrides it (`settings.cover.textPosition`, per screen shape). On phones the title page uses a wider `space-8` side margin than story text (`space-4`), for its large title. "Tap to begin" (`label`, `ink`) sits apart at the bottom centre of the screen, never right under the byline.
+- **`StoryCover`** — cover photo (or the first scene's, continuing seamlessly), title in `display-cover` / `display-cover-wide`, byline in `ui-body` `ink-soft`, placed by `coverTextPosition()`: a phone band (top and bottom left-aligned, centre centred) and a desktop column (vertically centred, lines aligned to its side), from the title page's override (`settings.cover.textPosition`, `{ phone?: band, desktop?: column }`) or else the story's, snapped to those places. On phones the title page uses a wider `space-8` side margin than story text (`space-4`), for its large title. "Tap to begin" (`label`, `ink`) sits apart at the bottom centre of the screen, never right under the byline.
 - **`StoryProgress`** — one 2px bar per scene, `ink` fill on `ink`/30 track, `space-1` gaps; the current bar fills a step per beat (transform only).
 - **`StoryEnd`** — "The end" label, title, byline, the soundtrack credit for song-scored stories, and a primary `Button` ("Read again") over the darkened last photo. Sharing joins it when publishing lands (build step 10).
 - **`SoundtrackCard`** — the soundtrack page between cover and story (song-scored only), over the cover photo with an extra 50% `scrim`: 160px art (`rounded-sm`, `shadow-float`), `SOUNDTRACK` label, title (`ui-heading` `ink`), artist (`ui-body` `ink-soft`), "Put it on, then come back to begin.", Spotify and Apple Music as equal secondary `page` buttons (never one favoured), then "Skip soundtrack" as a quiet link set well apart below them (`space-12`), so it reads as an opt-out, not a third choice. Once the song is on: a full-width primary Begin, "Open … again" and "Choose a different app" (back to the two buttons). `SoundtrackCredit` is its one-line form for the end card.
@@ -278,7 +278,7 @@ Built: `src/components/story/`. Compose these for any Slide view (the reader, an
 
 Built: `src/components/scene/`. The layers under every story view; readers and the editor's preview compose these rather than animating photos themselves.
 
-- **`SceneStage`** — `story`, `index`, `textPosition` (optional override of `{ phone: bottom · center · top, desktop: left · center · right }`; defaults to each scene's own), optional `reducedMotion`, `onFirstBeat(index)`, `onSettled(index)`, `ref` → `finishTransition()`, `isTransitioning()`. Changing `index` dissolves to that scene (the only transition), waits for the photo to decode, keeps two scenes ahead loaded, and blends one scrim across the change. Children render above the scrim (story text, controls). Fills its positioned parent.
+- **`SceneStage`** — `story`, `index`, `textPosition` (optional override, `{ phone: {v, h}, desktop: {v, h} }`, one grid cell per screen; defaults to each scene's own), optional `reducedMotion`, `onFirstBeat(index)`, `onSettled(index)`, `ref` → `finishTransition()`, `isTransitioning()`. Changing `index` dissolves to that scene (the only transition), waits for the photo to decode, keeps two scenes ahead loaded, and blends one scrim across the change. Children render above the scrim (story text, controls). Fills its positioned parent.
 - **`ScenePhoto`** — one full-bleed photo cropped by its focal point. `drift`: `time` (Slide: starts on mount, never restarts, creeps on after the estimate so it never freezes), `progress` (Scroll: driven by scroll, 0–1) or `none`.
 - **`Scrim`** — base dim plus a placement-shaped gradient; `strength` from `sceneScrim()` (`src/lib/story/scrim.ts`), which meets 4.5:1 for `ink` once a photo's luminance is measured. `transitionMs` blends strengths; 0 when scroll drives it.
 
@@ -295,12 +295,21 @@ Ink-filled primary buttons, outline secondary buttons and square icon buttons, a
 - Heights: 52px for page CTAs, 44–50px in the tool, 38–40px in toolbars.
 - Never fill a button with `accent`, `attention` or `live`; those colours are states, not actions.
 
+### PositionGrid
+
+Built: `src/components/ui/PositionGrid.tsx` — `screen` (`phone` · `desktop`), `label`, `value` (a `{v, h}` cell), `onChange`, optional `cells` (limit the choice to a few places; the title page uses three per screen). Where text sits, drawn as the screen: a tall phone outline (`aspect-[9/16]`, 96px wide) or a wide desktop one (`aspect-[16/10]`, 192px), `surface-alt` with a `border-strong` edge, split into a 3 × 3 grid.
+
+- **Cells:** the chosen one shows a tiny block of three text lines in `accent`, aligned as the text would be, on a `control` fill; the others show a small `draft` dot.
+- **Required** (story default): radio buttons, so arrow keys and screen readers work.
+- **Override** (`allowNone` with a `fallback`): nothing chosen until a cell is tapped; the fallback cell shows its lines in `ink-faint`. Tap the chosen cell again to clear it. Toggle buttons underneath. Used for scene and title-page overrides.
+- Shown in pairs, phone then desktop, centred, with the screen name under each in `label-small`.
+
 ### Segmented
 
 Built: `src/components/ui/Segmented.tsx` — `label`, `options`, `value`, `onChange`, `hint`, `tone` (`setting` · `mode`). Radio buttons underneath, so arrow keys and screen readers work.
 
-- **Override** (`allowNone`): nothing is selected until the writer picks a choice, and the default applies (the hint says which). Tap the selected choice again to clear it. Toggle buttons underneath. Used for a scene's position and text-appears overrides.
-- **Labels:** say what the setting does in plain words ("Text position · phone", "Align text", "Position override · desktop"). The shared choices live in `src/components/editor/options.ts`.
+- **Override** (`allowNone`): nothing is selected until the writer picks a choice, and the default applies (the hint says which). Tap the selected choice again to clear it. Toggle buttons underneath. Used for a scene's pace and Scroll column overrides.
+- **Labels:** say what the setting does in plain words ("Text column · desktop", "Text column override · desktop"). The shared choices live in `src/components/editor/options.ts`.
 
 A row of mutually exclusive options on a `surface` track with 3px padding.
 

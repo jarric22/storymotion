@@ -130,8 +130,9 @@ One editor serves both StoryModes. The writer edits a storyboard, and the StoryM
 | --- | --- | --- |
 | Scene | Image holds while its beats advance | Image pins while its beats scroll past |
 | Beat | One slide of text, at the story's pace | One block of scrolling text |
-| Scene settings | Pace override; hold on a beat; text position override | Text position override |
-| Story settings (both modes) | Text position: phone bottom, center or top; desktop column left, center or right. Text alignment: left, center or right | Same |
+| Scene settings | Pace override; hold on a beat; text position override (a cell per screen) | Desktop column override |
+| Story settings | Text position: one cell of a 3 × 3 grid per screen (phone and desktop) | Desktop column: left, center or right |
+| Title page (both modes) | Override: phone band top, center or bottom; desktop column left, center or right | Same |
 
 **Storyboard requirements**
 
@@ -192,7 +193,7 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 ### Text over images
 
 - **Two layers.** A base dim over the whole image, plus a gradient concentrated behind the text that is darkest where the text sits and fades toward the open part of the image.
-- **Placement follows the text.** Text position is per screen shape: on a phone a full-width band at the bottom, center or top (never a half-width column); on desktop a column on the left, center or right. The story sets a default and a scene can override it (for a photo whose subject is where the text would sit); the title page has its own override too. In Scroll only the desktop column is a choice: on a phone the essay always reads full width in the lower band, over the bottom darkening. Alignment (left, center or right) is a separate, per-story choice. Bottom and top text get a gradient from that edge, center text a soft radial vignette, and column text a side gradient.
+- **Placement follows the text.** In Slide, text position is one cell of a 3 × 3 grid per screen shape. On a phone, up/down places a full-width band (top, center or bottom; never a half-width column) and left/right aligns its lines. On desktop, up/down places a column (top, center or bottom) and left/right picks its side, with lines aligned to match; the center cell is dead center. The story sets a default and a scene can override it (for a photo whose subject is where the text would sit). In Scroll only the desktop column (left, center or right) is a choice and lines are always left-aligned; on a phone the essay always reads full width in the lower band, over the bottom darkening. The title page has fewer places, in both modes: a phone band (top and bottom left-aligned, center centered) and a desktop column, vertically centered, aligned to its side. Bottom and top text get a gradient from that edge, center text a soft radial vignette, column text a side gradient, and a desktop corner a soft fade out from that corner.
 - **Adaptive strength.** At import, Storymotion measures each image's brightness and busyness in the text area and sets the scrim so body text meets a 4.5:1 contrast ratio. Authors set a scene's darkness on a 0–100 slider that starts at the automatic value (78 until brightness is measured), with a tick marking it; they can go darker or lighter, but once the image is measured, never below that floor.
 - **Steady through transitions.** When two scenes' scrims differ, the scrim interpolates between them. It never drops to zero mid-dissolve, so the text area never flashes bright.
 - **Type treatment.** Warm off-white text rather than pure white, with a soft shadow for edge definition. No outlined text.

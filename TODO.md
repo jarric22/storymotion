@@ -27,7 +27,6 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 
 ## Soon
 
-- [ ] 🔨 @jarric — Slide text position grid (next, before 8b): replace "Text position" + "Align text" with one 3 × 3 grid per screen. Phone: up/down = band (top, center, bottom), left/right = line alignment. Desktop: up/down = where the column sits (new; today it's always vertically centered), left/right = column side with lines aligned to match. Center = fully centered. Needs 4 corner darkening shapes; applies to story default, scene overrides and the title page; convert Baseball and Baja to the closest match (settings JSON, no schema change). Scroll keeps its desktop column picker and left-aligned text
 - [ ] Slide auto-play (before 8b, so Preview and "Play from here" can use it): beats advance on their own at Typer pace, no tapping. Decide: per-story setting (Tap or Auto-play); how long a beat lingers after typing (`BeatSettings.holdMs` exists, unused); longer holds for headings and breathers; pause/play control and what a tap does; Typer only or Beat (fade) too. Reverses the PRD's "no auto-advance for the MVP": update it
 - [ ] Google sign-in (email + password is enough to start)
 - [ ] Update Supabase auth redirect URLs when the custom domain lands (step 10)
