@@ -54,7 +54,7 @@ export function StoryCover({
           <Scrim strength={DEFAULT_SCRIM} position={position} />
         </>
       )}
-      <div className={textFrameClasses(position)}>
+      <div className={textFrameClasses(position, { wide: true })}>
         <div
           className={`${textBlockClasses(position, story.settings.textAlign)} text-shadow-beat`}
         >

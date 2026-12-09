@@ -38,11 +38,15 @@ const ALIGN: Record<TextAlign, string> = {
 
 /**
  * Fills the stage and positions the block. Phone padding keeps text clear of
- * the edges, the status bar and the home indicator.
+ * the edges, the status bar and the home indicator. `wide` gives the title
+ * page a roomier phone margin (`space-8`) for its large title.
  */
-export function textFrameClasses(position: TextPosition): string {
+export function textFrameClasses(
+  position: TextPosition,
+  { wide = false }: { wide?: boolean } = {}
+): string {
   return [
-    "absolute inset-0 flex justify-center px-4",
+    `absolute inset-0 flex justify-center ${wide ? "px-8" : "px-4"}`,
     // Clear the progress bars and status bar above, the home indicator below.
     "pt-[calc(env(safe-area-inset-top)+4rem)] pb-[calc(env(safe-area-inset-bottom)+3rem)]",
     "md:items-center md:px-16 md:py-16",
