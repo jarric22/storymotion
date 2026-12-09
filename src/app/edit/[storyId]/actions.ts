@@ -1,11 +1,20 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { getUser } from "@/lib/auth";
+import {
+  prepareArtwork,
+  preparePhoto,
+  removeFile,
+  storeJpeg,
+  storyFolder,
+} from "@/lib/media/store";
+import { resolveSong } from "@/lib/music/resolve";
 import { prisma } from "@/lib/prisma";
 import { getEditableStory } from "@/lib/story/db";
 import { type SaveResult, storyDraftSchema } from "@/lib/story/draft";
-import type { Story } from "@/lib/story/types";
+import type { Media, Scoring, Story } from "@/lib/story/types";
 
 const json = (value: object) => value as Prisma.InputJsonValue;
 
@@ -209,4 +218,163 @@ export async function saveStory(
   return saved
     ? { ok: true, savedAt: now.toISOString() }
     : { ok: false, reason: "conflict" };
+}
+
+/** True when `storyId` is one of `userId`'s stories. */
+async function owns(userId: string, storyId: string): Promise<boolean> {
+  const story = await prisma.story.findFirst({
+    where: { id: storyId, authorId: userId },
+    select: { id: true },
+  });
+  return !!story;
+}
+
+/** Larger than any photo the editor sends after resizing on the device. */
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+export type AddPhotoResult =
+  | { ok: true; media: Media }
+  | {
+      ok: false;
+      reason: "signed-out" | "not-found" | "unreadable" | "too-big" | "failed";
+    };
+
+/**
+ * Add a photo to one of your stories: made upright, resized, re-encoded
+ * without metadata (no GPS location), stored in the `media` bucket and
+ * listed with the story's photos. `formData` holds it as `photo`.
+ */
+export async function addPhoto(
+  storyId: string,
+  formData: FormData
+): Promise<AddPhotoResult> {
+  if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
+  const user = await getUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  if (!(await owns(user.id, storyId))) {
+    return { ok: false, reason: "not-found" };
+  }
+
+  const file = formData.get("photo");
+  if (!(file instanceof File) || !file.type.startsWith("image/")) {
+    return { ok: false, reason: "unreadable" };
+  }
+  if (file.size > MAX_UPLOAD_BYTES) return { ok: false, reason: "too-big" };
+
+  let photo: Awaited<ReturnType<typeof preparePhoto>>;
+  try {
+    photo = await preparePhoto(Buffer.from(await file.arrayBuffer()));
+  } catch {
+    return { ok: false, reason: "unreadable" };
+  }
+
+  const id = randomUUID();
+  const storagePath = `${storyFolder(storyId)}/${id}.jpg`;
+  if (!(await storeJpeg(storagePath, photo.data))) {
+    return { ok: false, reason: "failed" };
+  }
+  try {
+    await prisma.media.create({
+      data: {
+        id,
+        storyId,
+        kind: "image",
+        storagePath,
+        width: photo.width,
+        height: photo.height,
+        // Descriptions come with the import step (build step 9).
+        alt: "Photo",
+      },
+    });
+  } catch {
+    await removeFile(storagePath);
+    return { ok: false, reason: "failed" };
+  }
+  return {
+    ok: true,
+    media: {
+      id,
+      kind: "image",
+      storagePath,
+      width: photo.width,
+      height: photo.height,
+      alt: "Photo",
+      focal: { x: 0.5, y: 0.5 },
+    },
+  };
+}
+
+/** Cover art only ever comes from the music services' own image hosts. */
+const ARTWORK_HOST = /(^|\.)(scdn\.co|spotifycdn\.com|mzstatic\.com)$/;
+const MAX_ARTWORK_BYTES = 5 * 1024 * 1024;
+
+/** Fetch cover art and store our own copy; its path, or undefined. */
+async function copyArtwork(
+  storyId: string,
+  url: string
+): Promise<string | undefined> {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || !ARTWORK_HOST.test(parsed.hostname)) {
+      return undefined;
+    }
+    const res = await fetch(parsed, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return undefined;
+    const bytes = Buffer.from(await res.arrayBuffer());
+    if (bytes.length > MAX_ARTWORK_BYTES) return undefined;
+    const path = `${storyFolder(storyId)}/soundtrack-${randomUUID()}.jpg`;
+    return (await storeJpeg(path, await prepareArtwork(bytes)))
+      ? path
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export type FindSongResult =
+  | {
+      ok: true;
+      scoring: Extract<Scoring, { kind: "song" }>;
+      /** What couldn't be found, in plain words, for the writer. */
+      missing: string[];
+    }
+  | { ok: false; reason: "signed-out" | "not-found" | "not-a-link" };
+
+/**
+ * Look a song up from a Spotify or Apple Music link for one of your
+ * stories: title, artist, both links, and its cover art copied into the
+ * `media` bucket (never hotlinked). Whatever can't be found is listed so the
+ * writer can fill it in.
+ */
+export async function findSong(
+  storyId: string,
+  link: string
+): Promise<FindSongResult> {
+  if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
+  const user = await getUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  if (!(await owns(user.id, storyId))) {
+    return { ok: false, reason: "not-found" };
+  }
+
+  const song = await resolveSong(link.trim().slice(0, 500));
+  if (!song) return { ok: false, reason: "not-a-link" };
+  const missing = [...song.missing];
+  const artworkPath = song.artworkUrl
+    ? await copyArtwork(storyId, song.artworkUrl)
+    : undefined;
+  if (song.artworkUrl && !artworkPath) missing.push("the cover art");
+
+  return {
+    ok: true,
+    scoring: {
+      kind: "song",
+      title: (song.title ?? "").slice(0, 300),
+      artist: (song.artist ?? "").slice(0, 300),
+      ...(song.spotifyUrl && { spotifyUrl: song.spotifyUrl }),
+      ...(song.appleMusicUrl && { appleMusicUrl: song.appleMusicUrl }),
+      ...(artworkPath && { artworkPath }),
+    },
+    missing: [...new Set(missing)],
+  };
 }
