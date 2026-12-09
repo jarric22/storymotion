@@ -199,7 +199,6 @@ export function StoryEditor({
   );
   const focalOf = (m: Media): FocalPoint => focalById.get(m.id) ?? m.focal;
 
-  const beatCount = draft.scenes.reduce((n, s) => n + s.beats.length, 0);
   const font = BEAT_FONTS[draft.settings.beatFont];
   const longBeatWarning = font.shortBeatsOnly
     ? `LONG FOR ${font.label.split(" ")[0].toUpperCase()}`
@@ -391,8 +390,7 @@ export function StoryEditor({
             </h1>
             <p className="truncate type-label-small text-ink-muted">
               {draft.scenes.length}{" "}
-              {draft.scenes.length === 1 ? "scene" : "scenes"} · {beatCount}{" "}
-              {beatCount === 1 ? "beat" : "beats"} ·{" "}
+              {draft.scenes.length === 1 ? "scene" : "scenes"} ·{" "}
               <SaveStatusLabel status={status} onRetry={retry} />
             </p>
           </div>
