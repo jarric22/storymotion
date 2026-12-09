@@ -28,7 +28,7 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 ## Soon
 
 - [x] Slide text position grid: one 3 × 3 grid per screen for Slide (story default and scene overrides), with corner darkening; a title position for the title page; Scroll keeps its desktop column
-- [ ] 🔨 @jarric — Slide auto-play (before 8b, so Preview and "Play from here" can use it): beats advance on their own at Typer pace, no tapping. Decide: per-story setting (Tap or Auto-play); how long a beat lingers after typing (`BeatSettings.holdMs` exists, unused); longer holds for headings and breathers; pause/play control and what a tap does; Typer only or Beat (fade) too. Reverses the PRD's "no auto-advance for the MVP": update it
+- [x] Slide auto-play: Typer stories advance on their own (on by default, author can turn off, reader can pause); holds after typed lines, headings and breathers (Short / Medium / Long); 150ms more at line breaks
 - [ ] Type size review: audit every font size across the app (landing, auth, dashboard, editor, sheets, readers) against the type styles in DESIGN-SYSTEM.md. Replace one-off sizes (`text-[Npx]`) with a type style, or add a named style if a size is genuinely needed, so the scale stays consistent as more gets built
 - [ ] Google sign-in (email + password is enough to start)
 - [ ] Update Supabase auth redirect URLs when the custom domain lands (step 10)
