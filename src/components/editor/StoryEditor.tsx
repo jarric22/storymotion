@@ -452,7 +452,7 @@ export function StoryEditor({
     setSheet(null);
   };
 
-  /** Which "+" has its Scene · Section · Song choice open (null: title's). */
+  /** Which "+" has its Scene · Section · Song choice open. */
   const [adding, setAdding] = useState<string | null | undefined>(undefined);
 
   /** The photo a new page starts with: the item before it (or the cover). */
@@ -753,7 +753,6 @@ export function StoryEditor({
                   onOpen={() => setSheet({ kind: "title" })}
                 />
               )}
-              {addAfter(null, "Add after the title page")}
             </div>
             <ol className="flex flex-col gap-2">
               {draft.scenes.map((scene, index) => {
