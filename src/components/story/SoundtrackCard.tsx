@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Button, buttonClasses } from "@/components/ui/Button";
+import { MusicServiceLogo } from "@/components/ui/MusicServiceLogo";
 import { SERVICE_NAME, type MusicService } from "@/lib/music/links";
 import { mediaUrl } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
@@ -134,10 +135,11 @@ export function SoundtrackCard({
                   href={url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`flex-1 ${buttonClasses("secondary", "page")}`}
+                  className={`flex-1 gap-2 ${buttonClasses("secondary", "page")}`}
                   tabIndex={visible ? 0 : -1}
                   onClick={() => onPutItOn(service)}
                 >
+                  <MusicServiceLogo service={service} />
                   {SERVICE_NAME[service]}
                 </a>
               ))}
@@ -209,9 +211,10 @@ export function SongInline({
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className={`flex-1 ${buttonClasses("secondary", "tool")}`}
+              className={`flex-1 gap-2 ${buttonClasses("secondary", "tool")}`}
               onClick={() => putItOn(service)}
             >
+              <MusicServiceLogo service={service} />
               {SERVICE_NAME[service]}
             </a>
           ))}

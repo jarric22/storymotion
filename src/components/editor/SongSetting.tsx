@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useState } from "react";
 import { findSong } from "@/app/edit/[storyId]/actions";
 import { Button, buttonClasses } from "@/components/ui/Button";
+import { MusicServiceLogo } from "@/components/ui/MusicServiceLogo";
+import { SERVICE_NAME } from "@/lib/music/links";
 import { mediaUrl } from "@/lib/story/media";
 import type { Song } from "@/lib/story/types";
 import { inputClasses } from "./field";
@@ -94,20 +96,21 @@ export function SongSetting({
           <div className="flex w-full gap-2">
             {(
               [
-                ["Spotify", song.spotifyUrl],
-                ["Apple Music", song.appleMusicUrl],
+                ["spotify", song.spotifyUrl],
+                ["apple", song.appleMusicUrl],
               ] as const
             ).map(
-              ([name, url]) =>
+              ([service, url]) =>
                 url && (
                   <a
-                    key={name}
+                    key={service}
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`flex-1 ${buttonClasses("secondary", "tool")}`}
+                    className={`flex-1 gap-2 ${buttonClasses("secondary", "tool")}`}
                   >
-                    {name}
+                    <MusicServiceLogo service={service} />
+                    {SERVICE_NAME[service]}
                   </a>
                 )
             )}

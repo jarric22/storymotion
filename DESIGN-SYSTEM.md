@@ -360,6 +360,10 @@ One scene in the script view: a header with its photo thumbnail and mono label, 
 - A scene with no beats is a breather; its label says so (`breather 3s`).
 - A scene that needs attention adds an `attention` StatusDot to its header.
 
+### MusicServiceLogo
+
+Built: `src/components/ui/MusicServiceLogo.tsx` — `service` (`spotify` · `apple`). The service's mark, 20px, single-colour in `currentColor` (so `ink` on our buttons; no brand colours), from the CC0 `simple-icons` set. Always beside the name on Spotify / Apple Music buttons (song page, Scroll's inline song card, the editor's Song sheet), never alone; decorative, since the button carries the name.
+
 ### Adding photos, sections and songs (editor)
 
 - **Photo sheets** (`PhotoSheet`, New scene and Swap photo) — lead with **Add from camera roll**, a full-width secondary `tool` button with `PlusIcon` (several photos at once; "Adding 2 of 5…" while uploading). Below it, **Not in a scene yet**: the story's photos no scene uses (swapped out, or extras from a multi-add), newest first, hidden when there are none. Each has a small ✕ (24px round `bg`/80 chip, top-right) to delete it: tapping it arms the photo (darkened with `scrim`/60, a 44px `ink` `TrashIcon` centred on it, focused); tapping the trash can deletes, and a tap anywhere else (or Escape) cancels. No red: `live` is reserved for LIVE. The sheet only picks the photo: where the scene goes comes from how it opened. From the toolbar it's titled **New scene from here**, with the opening words of the beat that starts it quoted under the title (`ui-body`, `ink-muted`, two lines at most); from the "+" it's **Insert scene**. Swap photo also shows **In scenes** (legend in `ink-faint`), with this scene's photo marked Now. One photo added from the camera roll is used straight away (the scene is added or the photo swapped, and the sheet closes); several wait under Not in a scene yet to be picked; a file that can't be read is named in a `ui-small` `ink-muted` line.
