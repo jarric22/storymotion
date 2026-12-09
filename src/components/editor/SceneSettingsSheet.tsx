@@ -4,41 +4,55 @@ import Image from "next/image";
 import { useState } from "react";
 import { Scrim } from "@/components/scene/Scrim";
 import { Button } from "@/components/ui/Button";
-import { Segmented } from "@/components/ui/Segmented";
+import { PositionGrid } from "@/components/ui/PositionGrid";
+import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
 import type { ScrimStrength } from "@/lib/story/scrim";
 import { DarknessSlider } from "./DarknessSlider";
 import { SHORT_SCENE_WORDS, wordsLabel } from "@/lib/story/words";
-import { DESKTOP_OPTIONS, PACE_OPTIONS, PHONE_OPTIONS } from "./options";
+import { COLUMN_OPTIONS, PACE_OPTIONS } from "./options";
 import type {
   BeatFont,
-  DesktopTextPosition,
   FocalPoint,
+  Horizontal,
   Pace,
-  PhoneTextPosition,
   SceneSettings,
   StoryMode,
-  TextAlign,
   TextPosition,
+  Vertical,
 } from "@/lib/story/types";
 
-/** The preview's text placement: phone band, or desktop column (md+). */
-const PREVIEW_PHONE: Record<PhoneTextPosition, string> = {
-  bottom: "items-end",
-  center: "items-center",
+type Screen = "phone" | "desktop";
+
+const SCREEN_OPTIONS: SegmentedOption<Screen>[] = [
+  { value: "phone", label: "Phone" },
+  { value: "desktop", label: "Desktop" },
+];
+
+/** The preview's text placement, for the screen it shows. */
+const PREVIEW_V: Record<Vertical, string> = {
   top: "items-start",
+  center: "items-center",
+  bottom: "items-end",
 };
-const PREVIEW_DESKTOP: Record<DesktopTextPosition, string> = {
-  left: "md:items-center md:justify-start",
-  center: "md:items-center md:justify-center",
-  right: "md:items-center md:justify-end",
+const PREVIEW_H: Record<Horizontal, string> = {
+  left: "justify-start",
+  center: "justify-center",
+  right: "justify-end",
 };
-const ALIGN_CLASS: Record<TextAlign, string> = {
+const ALIGN_CLASS: Record<Horizontal, string> = {
   left: "text-left",
   center: "text-center",
   right: "text-right",
+};
+/** The desktop column's share of the width, as in the reader. */
+const COLUMN_WIDTH: Record<Horizontal, string> = {
+  left: "w-[42%]",
+  center: "w-3/5",
+  right: "w-[42%]",
 };
 
 /**
@@ -56,9 +70,9 @@ export function SceneSettingsSheet({
   photo,
   scrim,
   textPosition,
+  storyPosition,
   sample,
   font,
-  align,
   onSwapPhoto,
   onFocal,
   autoDarkness,
@@ -82,10 +96,11 @@ export function SceneSettingsSheet({
   scrim: ScrimStrength;
   /** Where the scene's text sits, which shapes the darkening. */
   textPosition: TextPosition;
+  /** The story's own text position: what applies without an override. */
+  storyPosition: TextPosition;
   /** The scene's first beat, shown over the preview; none for a breather. */
   sample?: { text: string; heading: boolean };
   font: BeatFont;
-  align: TextAlign;
   onSwapPhoto: () => void;
   onFocal: () => void;
   /** The photo's automatic darkness behind the text, 0–100. */
@@ -101,13 +116,18 @@ export function SceneSettingsSheet({
 }) {
   // Removing a scene asks once, in the sheet.
   const [confirmingRemove, setConfirmingRemove] = useState(false);
+  // The preview shows one screen: the one in use, until the writer picks
+  // (or changes a screen's position, which shows that screen).
+  const isDesktop = useIsDesktop();
+  const [pickedScreen, setPickedScreen] = useState<Screen>();
+  const screen: Screen = pickedScreen ?? (isDesktop ? "desktop" : "phone");
+  const cell = textPosition[screen];
 
   const set = (patch: Partial<SceneSettings>) =>
     onChange({ ...settings, ...patch });
 
-  const setPosition = (
-    patch: Partial<{ phone?: PhoneTextPosition; desktop?: DesktopTextPosition }>
-  ) => {
+  /** Set or clear one screen's override (a whole grid cell). */
+  const setPosition = (patch: Partial<TextPosition>) => {
     const next = { ...settings.textPosition, ...patch };
     for (const key of ["phone", "desktop"] as const) {
       if (next[key] === undefined) delete next[key];
@@ -148,10 +168,22 @@ export function SceneSettingsSheet({
             </span>
           </p>
         )}
-        {/* The photo full width and square, so wide and tall photos show
-            alike, with its two buttons side by side underneath. */}
+        {/* The photo as the chosen screen shows it, with its two buttons
+            side by side underneath. */}
         <div className="flex flex-col gap-2">
-          <span className="relative aspect-square w-full overflow-hidden rounded-sm bg-bg-sunken">
+          <Segmented<Screen>
+            label="Preview"
+            quiet
+            value={screen}
+            options={SCREEN_OPTIONS}
+            onChange={setPickedScreen}
+          />
+          {/* Shaped like the screen it shows: a phone (9:16, narrower and
+              centred) or a laptop (16:10, full width). Cropped around the
+              focal point, as the reader crops it. */}
+          <span
+            className={`relative self-center overflow-hidden rounded-sm bg-bg-sunken ${screen === "phone" ? "aspect-[9/16] w-3/5" : "aspect-[16/10] w-full"}`}
+          >
             <Image
               src={photo.src}
               alt={photo.alt}
@@ -161,14 +193,14 @@ export function SceneSettingsSheet({
               style={{ objectPosition: focalPosition(photo.focal) }}
             />
             {/* Live: follows the darkness slider as it moves. */}
-            <Scrim strength={scrim} position={textPosition} />
+            <Scrim strength={scrim} position={textPosition} screen={screen} />
             {/* The scene's first beat, to judge readability over the shade. */}
             {sample && (
               <span
-                className={`absolute inset-0 flex p-4 ${PREVIEW_PHONE[textPosition.phone]} ${PREVIEW_DESKTOP[textPosition.desktop]}`}
+                className={`absolute inset-0 flex p-4 ${PREVIEW_V[cell.v]} ${PREVIEW_H[screen === "desktop" ? cell.h : "center"]}`}
               >
                 <span
-                  className={`line-clamp-3 text-ink text-shadow-beat md:w-3/5 ${ALIGN_CLASS[align]} ${
+                  className={`line-clamp-3 text-ink text-shadow-beat ${screen === "desktop" ? COLUMN_WIDTH[cell.h] : "w-full"} ${mode === "scroll" ? "text-left" : ALIGN_CLASS[cell.h]} ${
                     sample.heading
                       ? "font-display text-[19px] leading-tight"
                       : `${BEAT_FONTS[font].variable} ${BEAT_FONTS[font].family} text-[15px] leading-snug`
@@ -202,23 +234,55 @@ export function SceneSettingsSheet({
           }
         />
 
-        {/* Scroll text on a phone always reads in the lower band. */}
-        {mode === "slide" && (
-          <Segmented<PhoneTextPosition>
-            label="Text position override · phone"
+        {mode === "slide" ? (
+          <div>
+            <p className="mb-2 type-label text-ink-muted">
+              Text position override
+            </p>
+            <div className="flex flex-wrap items-end justify-center gap-6">
+              <PositionGrid
+                screen="phone"
+                label="Phone"
+                allowNone
+                value={settings.textPosition?.phone}
+                fallback={storyPosition.phone}
+                onChange={(phone) => {
+                  setPosition({ phone });
+                  setPickedScreen("phone");
+                }}
+              />
+              <PositionGrid
+                screen="desktop"
+                label="Desktop"
+                allowNone
+                value={settings.textPosition?.desktop}
+                fallback={storyPosition.desktop}
+                onChange={(desktop) => {
+                  setPosition({ desktop });
+                  setPickedScreen("desktop");
+                }}
+              />
+            </div>
+          </div>
+        ) : (
+          // Scroll: only the desktop column's side is a choice.
+          <Segmented<Horizontal>
+            label="Text column override · desktop"
             allowNone
-            value={settings.textPosition?.phone}
-            options={PHONE_OPTIONS}
-            onChange={(phone) => setPosition({ phone })}
+            value={settings.textPosition?.desktop?.h}
+            options={COLUMN_OPTIONS}
+            onChange={(h) => {
+              // Keep a vertical placement set in Slide, in case the story
+              // switches back.
+              setPosition({
+                desktop: h
+                  ? { v: settings.textPosition?.desktop?.v ?? "center", h }
+                  : undefined,
+              });
+              setPickedScreen("desktop");
+            }}
           />
         )}
-        <Segmented<DesktopTextPosition>
-          label="Text position override · desktop"
-          allowNone
-          value={settings.textPosition?.desktop}
-          options={DESKTOP_OPTIONS}
-          onChange={(desktop) => setPosition({ desktop })}
-        />
 
         {mode === "slide" && (
           <Segmented<Pace>

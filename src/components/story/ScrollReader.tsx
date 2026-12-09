@@ -26,7 +26,10 @@ import { focalPosition } from "@/lib/story/focal";
 import { getMedia } from "@/lib/story/media";
 import { preloadPhoto } from "@/lib/story/preload";
 import { sceneScrim } from "@/lib/story/scrim";
-import { scrollColumnClasses, textBlockClasses } from "@/lib/story/text-layout";
+import {
+  scrollBlockClasses,
+  scrollColumnClasses,
+} from "@/lib/story/text-layout";
 import { sceneTextPosition, type Scene, type Story } from "@/lib/story/types";
 
 type Phase = "cover" | "soundtrack" | "reading";
@@ -138,7 +141,6 @@ export function ScrollReader({ story }: { story: Story }) {
   const font = BEAT_FONTS[story.settings.beatFont];
   const coverIsFirstPhoto = story.scenes[0].mediaId === story.coverMediaId;
   const coverMedia = getMedia(story, story.coverMediaId);
-  const align = story.settings.textAlign;
   const topScene = story.scenes[current];
   const prevScene = current > 0 ? story.scenes[current - 1] : null;
 
@@ -285,7 +287,7 @@ export function ScrollReader({ story }: { story: Story }) {
               className={i === 0 ? "pt-[10svh]" : "pt-[50svh] md:pt-0"}
             >
               <div className={scrollColumnClasses(scenePosition)}>
-                <div className={textBlockClasses(scenePosition, align)}>
+                <div className={scrollBlockClasses(scenePosition)}>
                   {scene.beats.map((beat) => (
                     <p
                       key={beat.id}

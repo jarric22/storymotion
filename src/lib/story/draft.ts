@@ -7,10 +7,13 @@ import type { Story } from "./types";
  * Mirrors the settings types in ./types.ts.
  */
 
-const textPosition = z.object({
-  phone: z.enum(["bottom", "center", "top"]),
-  desktop: z.enum(["left", "center", "right"]),
-});
+const vertical = z.enum(["top", "center", "bottom"]);
+const horizontal = z.enum(["left", "center", "right"]);
+
+/** One cell of the 3 × 3 text position grid. */
+const placement = z.object({ v: vertical, h: horizontal });
+
+const textPosition = z.object({ phone: placement, desktop: placement });
 
 const scoring = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("silent") }),
@@ -37,9 +40,13 @@ const storySettings = z.object({
   ]),
   scoring,
   textPosition,
-  textAlign: z.enum(["left", "center", "right"]),
   cover: z
-    .object({ textPosition: textPosition.partial().optional() })
+    .object({
+      textPosition: z
+        .object({ phone: vertical, desktop: horizontal })
+        .partial()
+        .optional(),
+    })
     .optional(),
 });
 

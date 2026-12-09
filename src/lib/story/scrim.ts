@@ -1,4 +1,4 @@
-import type { Media, Scene } from "./types";
+import type { Media, Placement, Scene } from "./types";
 
 /**
  * Scrims keep story text readable over any photo (PRD → Text over images,
@@ -11,10 +11,34 @@ import type { Media, Scene } from "./types";
  */
 
 /**
- * The gradient's shape, from where the text sits: bottom, center or top on a
- * phone; left, center or right column on desktop.
+ * The gradient's shape, from where the text sits: an edge, the center, or
+ * (desktop) a corner.
  */
-export type ScrimPlacement = "bottom" | "top" | "center" | "left" | "right";
+export type ScrimPlacement =
+  | "bottom"
+  | "top"
+  | "center"
+  | "left"
+  | "right"
+  | "top-left"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-right";
+
+/**
+ * The phone gradient for a cell: the text band spans the width, so only
+ * up/down shapes it.
+ */
+export function phoneScrimShape(cell: Placement): ScrimPlacement {
+  return cell.v;
+}
+
+/** The desktop gradient for a cell: an edge, a corner or the center. */
+export function desktopScrimShape(cell: Placement): ScrimPlacement {
+  if (cell.v === "center") return cell.h;
+  if (cell.h === "center") return cell.v;
+  return `${cell.v}-${cell.h}`;
+}
 
 export interface ScrimStrength {
   /** Opacity of the whole-photo dim. */
@@ -125,4 +149,9 @@ export const SCRIM_GRADIENT: Record<ScrimPlacement, string> = {
   left: `linear-gradient(to right, ${black(100)} 0%, ${black(92)} 25%, ${black(55)} 45%, transparent 70%)`,
   right: `linear-gradient(to left, ${black(100)} 0%, ${black(92)} 25%, ${black(55)} 45%, transparent 70%)`,
   center: `radial-gradient(ellipse 75% 60% at 50% 50%, ${black(100)} 0%, ${black(80)} 40%, transparent 100%)`,
+  // Corners (desktop): a soft fade out from the corner the column sits in.
+  "top-left": `radial-gradient(ellipse 90% 95% at 0% 0%, ${black(100)} 0%, ${black(88)} 30%, ${black(50)} 55%, transparent 80%)`,
+  "top-right": `radial-gradient(ellipse 90% 95% at 100% 0%, ${black(100)} 0%, ${black(88)} 30%, ${black(50)} 55%, transparent 80%)`,
+  "bottom-left": `radial-gradient(ellipse 90% 95% at 0% 100%, ${black(100)} 0%, ${black(88)} 30%, ${black(50)} 55%, transparent 80%)`,
+  "bottom-right": `radial-gradient(ellipse 90% 95% at 100% 100%, ${black(100)} 0%, ${black(88)} 30%, ${black(50)} 55%, transparent 80%)`,
 };

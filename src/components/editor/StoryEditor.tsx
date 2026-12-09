@@ -68,6 +68,7 @@ import {
   type Media,
   sceneTextPosition,
   type Story,
+  storyTextPosition,
 } from "@/lib/story/types";
 import { sceneWords, shortForDesktop, wordsLabel } from "@/lib/story/words";
 import { FocalSheet } from "./FocalSheet";
@@ -253,7 +254,7 @@ export function StoryEditor({
         ? { text: first.text, heading: first.settings.style === "heading" }
         : undefined,
       font: draft.settings.beatFont,
-      align: draft.settings.textAlign,
+      storyPosition: storyTextPosition(draft),
     };
   };
   /** The darkness slider's default and floor for a scene's photo, 0–100. */

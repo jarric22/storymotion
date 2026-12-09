@@ -1,32 +1,26 @@
 "use client";
 
 import Image from "next/image";
+import { PositionGrid } from "@/components/ui/PositionGrid";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
-import {
-  ALIGN_OPTIONS,
-  DESKTOP_OPTIONS,
-  MODE_OPTIONS,
-  PACE_OPTIONS,
-  labelOf,
-  overrideHint,
-  PHONE_OPTIONS,
-} from "./options";
+import { COLUMN_OPTIONS, MODE_OPTIONS, PACE_OPTIONS } from "./options";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import type { StoryDraft } from "@/lib/story/draft";
 import { focalPosition } from "@/lib/story/focal";
 import { mediaUrl } from "@/lib/story/media";
 import {
   type BeatFont,
-  type DesktopTextPosition,
+  type CoverPosition,
+  type Horizontal,
   type Media,
   type Pace,
-  type PhoneTextPosition,
   type StoryMode,
   type StorySettings,
-  type TextAlign,
-  type TextPosition,
-  storyTextPosition,
+  coverDesktopAlign,
+  coverDesktopCell,
+  coverPhoneCell,
+  coverPosition,
 } from "@/lib/story/types";
 
 const FONT_ORDER = Object.keys(BEAT_FONTS) as BeatFont[];
@@ -35,12 +29,20 @@ const ALL_FONT_VARIABLES = FONT_ORDER.map((f) => BEAT_FONTS[f].variable).join(
   " "
 );
 
+/** The title page's places: three bands on phones, three columns on desktop. */
+const COVER_PHONE_CELLS = (["top", "center", "bottom"] as const).map(
+  coverPhoneCell
+);
+const COVER_DESKTOP_CELLS = (["left", "center", "right"] as const).map(
+  coverDesktopCell
+);
+
 const inputClasses =
   "h-11 w-full rounded-md border border-border-strong bg-surface-alt px-3 type-ui-body text-ink focus:border-accent focus:outline-none";
 
 /**
- * Story settings: title, StoryMode, pace, font, text
- * position and alignment, cover.
+ * Story settings: title, StoryMode, pace, text position, font, and the
+ * title page (cover photo and title position).
  * The soundtrack shows here read-only until song editing lands.
  */
 export function StorySettingsSheet({
@@ -60,22 +62,9 @@ export function StorySettingsSheet({
   const setSettings = (patch: Partial<StorySettings>) =>
     onChange({ settings: { ...settings, ...patch } });
   const scoring = settings.scoring;
-  const storyPosition = storyTextPosition(draft);
-  const cover = settings.cover?.textPosition ?? {};
-  /** Set or clear one of the title page's position overrides. */
-  const setCover = (patch: Partial<TextPosition>) => {
-    const next: Partial<TextPosition> = { ...cover, ...patch };
-    for (const key of ["phone", "desktop"] as const) {
-      if (next[key] === undefined) delete next[key];
-    }
-    const rest = { ...settings };
-    delete rest.cover;
-    onChange({
-      settings: Object.keys(next).length
-        ? { ...rest, cover: { textPosition: next } }
-        : rest,
-    });
-  };
+  const cover = coverPosition(draft);
+  const setCover = (patch: Partial<CoverPosition>) =>
+    setSettings({ cover: { textPosition: { ...cover, ...patch } } });
   const focal = new Map(draft.focal.map((f) => [f.mediaId, f]));
 
   return (
@@ -116,6 +105,50 @@ export function StorySettingsSheet({
           />
         )}
 
+        {draft.mode === "slide" ? (
+          <div>
+            <p className="mb-2 type-label text-ink-muted">Text position</p>
+            <div className="flex flex-wrap items-end justify-center gap-6">
+              <PositionGrid
+                screen="phone"
+                label="Phone"
+                value={settings.textPosition.phone}
+                onChange={(phone) =>
+                  setSettings({
+                    textPosition: { ...settings.textPosition, phone },
+                  })
+                }
+              />
+              <PositionGrid
+                screen="desktop"
+                label="Desktop"
+                value={settings.textPosition.desktop}
+                onChange={(desktop) =>
+                  setSettings({
+                    textPosition: { ...settings.textPosition, desktop },
+                  })
+                }
+              />
+            </div>
+          </div>
+        ) : (
+          // Scroll: text flows down the screen, left-aligned; only the
+          // desktop column's side is a choice.
+          <Segmented<Horizontal>
+            label="Text column · desktop"
+            value={settings.textPosition.desktop.h}
+            options={COLUMN_OPTIONS}
+            onChange={(h) =>
+              setSettings({
+                textPosition: {
+                  ...settings.textPosition,
+                  desktop: { ...settings.textPosition.desktop, h },
+                },
+              })
+            }
+          />
+        )}
+
         <fieldset>
           <legend className="mb-2 type-label text-ink-muted">Font</legend>
           <div className="flex flex-col gap-1.5">
@@ -135,7 +168,7 @@ export function StorySettingsSheet({
                     onChange={() => setSettings({ beatFont: font })}
                   />
                   <span
-                    className={`${style.family} text-[22px] leading-tight text-ink`}
+                    className={`${style.family} text-[18px] leading-tight text-ink`}
                   >
                     {style.label}
                   </span>
@@ -144,33 +177,6 @@ export function StorySettingsSheet({
             })}
           </div>
         </fieldset>
-
-        {/* Scroll text on a phone always reads in the lower band. */}
-        {draft.mode === "slide" && (
-          <Segmented<PhoneTextPosition>
-            label="Text position · phone"
-            value={settings.textPosition.phone}
-            options={PHONE_OPTIONS}
-            onChange={(phone) =>
-              setSettings({ textPosition: { ...settings.textPosition, phone } })
-            }
-          />
-        )}
-        <Segmented<DesktopTextPosition>
-          label="Text position · desktop"
-          value={settings.textPosition.desktop}
-          options={DESKTOP_OPTIONS}
-          hint="Where the text sits on screen. A scene can override it in its own settings."
-          onChange={(desktop) =>
-            setSettings({ textPosition: { ...settings.textPosition, desktop } })
-          }
-        />
-        <Segmented<TextAlign>
-          label="Align text"
-          value={settings.textAlign}
-          options={ALIGN_OPTIONS}
-          onChange={(textAlign) => setSettings({ textAlign })}
-        />
 
         <section className="flex flex-col gap-5 border-t border-control pt-5">
           <h3 className="type-ui-button">Title page</h3>
@@ -208,30 +214,26 @@ export function StorySettingsSheet({
               })}
             </div>
           </fieldset>
-          <Segmented<PhoneTextPosition>
-            label="Text position override · phone"
-            allowNone
-            value={cover.phone}
-            options={PHONE_OPTIONS}
-            hint={overrideHint(
-              cover.phone,
-              labelOf(PHONE_OPTIONS, storyPosition.phone),
-              "The title page"
-            )}
-            onChange={(phone) => setCover({ phone })}
-          />
-          <Segmented<DesktopTextPosition>
-            label="Text position override · desktop"
-            allowNone
-            value={cover.desktop}
-            options={DESKTOP_OPTIONS}
-            hint={overrideHint(
-              cover.desktop,
-              labelOf(DESKTOP_OPTIONS, storyPosition.desktop),
-              "The title page"
-            )}
-            onChange={(desktop) => setCover({ desktop })}
-          />
+          <div>
+            <p className="mb-2 type-label text-ink-muted">Title position</p>
+            <div className="flex flex-wrap items-end justify-center gap-6">
+              <PositionGrid
+                screen="phone"
+                label="Phone"
+                cells={COVER_PHONE_CELLS}
+                value={coverPhoneCell(cover.phone)}
+                onChange={(cell) => setCover({ phone: cell.v })}
+              />
+              <PositionGrid
+                screen="desktop"
+                label="Desktop"
+                cells={COVER_DESKTOP_CELLS}
+                lineAlign={(cell) => coverDesktopAlign(cell.h)}
+                value={coverDesktopCell(cover.desktop)}
+                onChange={(cell) => setCover({ desktop: cell.h })}
+              />
+            </div>
+          </div>
         </section>
 
         <div>

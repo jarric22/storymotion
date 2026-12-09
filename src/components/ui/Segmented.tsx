@@ -13,6 +13,12 @@ interface Common<T extends string> {
   /** A line under the control, e.g. what applies when nothing is chosen. */
   hint?: string;
   tone?: "setting" | "mode";
+  /**
+   * Words only, no track: the choice in `ink`, the rest `ink-muted`, in the
+   * `label` style. The label is for screen readers. For a light switch that
+   * sits beside what it changes, like the scene preview's Phone · Desktop.
+   */
+  quiet?: boolean;
 }
 
 type Props<T extends string> = Common<T> &
@@ -37,18 +43,26 @@ type Props<T extends string> = Common<T> &
  * (control fill) picks a setting.
  */
 export function Segmented<T extends string>(props: Props<T>) {
-  const { label, options, hint, tone = "setting" } = props;
+  const { label, options, hint, tone = "setting", quiet = false } = props;
   const name = useId();
   const hintId = `${name}-hint`;
   const selected =
     tone === "mode" ? "bg-ink text-on-ink" : "bg-control text-ink";
   const segment = (checked: boolean) =>
-    `relative flex min-h-9 flex-1 cursor-pointer items-center justify-center rounded-sm px-2 text-center type-ui-small transition-colors ${checked ? selected : "text-ink-muted hover:text-ink"}`;
+    quiet
+      ? `relative flex min-h-8 cursor-pointer items-center rounded-sm type-label transition-colors ${checked ? "text-ink" : "text-ink-muted hover:text-ink"}`
+      : `relative flex min-h-9 flex-1 cursor-pointer items-center justify-center rounded-sm px-2 text-center type-ui-small transition-colors ${checked ? selected : "text-ink-muted hover:text-ink"}`;
 
   return (
     <fieldset className="min-w-0" aria-describedby={hint ? hintId : undefined}>
-      <legend className="mb-2 type-label text-ink-muted">{label}</legend>
-      <div className="flex rounded-sm bg-surface-alt p-[3px]">
+      <legend className={quiet ? "sr-only" : "mb-2 type-label text-ink-muted"}>
+        {label}
+      </legend>
+      <div
+        className={
+          quiet ? "flex gap-4" : "flex rounded-sm bg-surface-alt p-[3px]"
+        }
+      >
         {options.map((option) => {
           const checked = option.value === props.value;
           if (props.allowNone) {

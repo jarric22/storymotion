@@ -34,20 +34,38 @@ export type BeatFont =
   | "anton"
   | "caveat";
 
-/** Where story text sits on a phone (portrait): a band across the screen. */
-export type PhoneTextPosition = "bottom" | "center" | "top";
+/** Up/down in the 3 × 3 text position grid. */
+export type Vertical = "top" | "center" | "bottom";
 
-/** Where story text sits on desktop (landscape): a column. */
-export type DesktopTextPosition = "left" | "center" | "right";
+/** Left/right in the 3 × 3 text position grid. */
+export type Horizontal = "left" | "center" | "right";
 
-/** Where the text block sits, per screen shape. The scrim follows it. */
-export interface TextPosition {
-  phone: PhoneTextPosition;
-  desktop: DesktopTextPosition;
+/**
+ * One cell of the 3 × 3 grid. On a phone the text is a full-width band:
+ * `v` is where it sits, `h` how its lines align. On desktop it's a column:
+ * `v` is where it sits, `h` which side it's on, and its lines align to
+ * that side.
+ */
+export interface Placement {
+  v: Vertical;
+  h: Horizontal;
 }
 
-/** How the lines of a beat line up inside the text block. */
-export type TextAlign = "left" | "center" | "right";
+/** Where the text sits, per screen shape. The scrim follows it. */
+export interface TextPosition {
+  phone: Placement;
+  desktop: Placement;
+}
+
+/**
+ * The title page has fewer places than a scene: a band on phones (top and
+ * bottom left-aligned, center centered) and a column on desktop, vertically
+ * centered, its lines centered in the middle and left-aligned on either side.
+ */
+export interface CoverPosition {
+  phone: Vertical;
+  desktop: Horizontal;
+}
 
 /**
  * The soundtrack. Song-scored stories only link out to the reader's own music
@@ -100,15 +118,13 @@ export interface StorySettings {
   scoring: Scoring;
   /**
    * Default text position; a scene can override it. In Scroll only the
-   * desktop column applies: phone text always reads full width over the
-   * bottom darkening.
+   * desktop column's side applies: text is left-aligned, and on a phone it
+   * reads full width over the bottom darkening.
    */
   textPosition: TextPosition;
-  /** How lines align, for the whole story. */
-  textAlign: TextAlign;
-  /** The title page. Left out: it follows the story's text position. */
+  /** The title page. Left out: the title is centered on both screens. */
   cover?: {
-    textPosition?: Partial<TextPosition>;
+    textPosition?: Partial<CoverPosition>;
   };
 }
 
@@ -173,36 +189,76 @@ export interface Story {
 export const DEFAULT_FOCAL: FocalPoint = { x: 0.5, y: 0.5 };
 
 export const DEFAULT_TEXT_POSITION: TextPosition = {
-  phone: "bottom",
-  desktop: "left",
+  phone: { v: "bottom", h: "left" },
+  desktop: { v: "center", h: "left" },
 };
 
-/** The story's own text position, as each StoryMode uses it. */
-export function storyTextPosition(story: Pick<Story, "mode" | "settings">) {
-  const position = story.settings.textPosition;
-  // Scroll text on a phone always reads in the lower band, over the
-  // bottom darkening; there is no phone position to choose.
-  return story.mode === "scroll"
-    ? { ...position, phone: "bottom" as const }
-    : position;
+/**
+ * Scroll text flows down the whole screen, so only the desktop column's side
+ * is a choice: on a phone it reads full width in the lower band (over the
+ * bottom darkening), and lines are always left-aligned.
+ */
+function forScroll(position: TextPosition): TextPosition {
+  return {
+    phone: { v: "bottom", h: "left" },
+    desktop: { v: "center", h: position.desktop.h },
+  };
 }
 
-/** A scene's text position: its own override, else the story's. */
+/** The story's own text position, as each StoryMode uses it. */
+export function storyTextPosition(
+  story: Pick<Story, "mode" | "settings">
+): TextPosition {
+  const position = story.settings.textPosition;
+  return story.mode === "scroll" ? forScroll(position) : position;
+}
+
+/** A scene's text position: its own override (per screen), else the story's. */
 export function sceneTextPosition(
   story: Pick<Story, "mode" | "settings">,
   scene: Pick<Scene, "settings">
 ): TextPosition {
-  const override = { ...scene.settings.textPosition };
-  if (story.mode === "scroll") delete override.phone;
-  return { ...storyTextPosition(story), ...override };
+  const position = {
+    ...story.settings.textPosition,
+    ...scene.settings.textPosition,
+  };
+  return story.mode === "scroll" ? forScroll(position) : position;
 }
 
-/** Where the title sits on the cover: its own override, else the story's. */
+/** The title page's phone cell for a band. */
+export function coverPhoneCell(v: Vertical): Placement {
+  return { v, h: v === "center" ? "center" : "left" };
+}
+
+/** The title page's desktop cell for a column. */
+export function coverDesktopCell(h: Horizontal): Placement {
+  return { v: "center", h };
+}
+
+/**
+ * How the title's lines align on desktop: centered in the center column,
+ * else left-aligned (a right-hand title reads like a caption, ragged edge
+ * toward the margin).
+ */
+export function coverDesktopAlign(h: Horizontal): Horizontal {
+  return h === "center" ? "center" : "left";
+}
+
+/** The title page's position when the writer hasn't chosen one. */
+export const DEFAULT_COVER_POSITION: CoverPosition = {
+  phone: "center",
+  desktop: "center",
+};
+
+/** The title page's position, as saved or the centered default. */
+export function coverPosition(story: Pick<Story, "settings">): CoverPosition {
+  return { ...DEFAULT_COVER_POSITION, ...story.settings.cover?.textPosition };
+}
+
+/** Where the title sits on the cover, in either mode (see CoverPosition). */
 export function coverTextPosition(
-  story: Pick<Story, "mode" | "settings">
+  story: Pick<Story, "settings">
 ): TextPosition {
-  return {
-    ...storyTextPosition(story),
-    ...story.settings.cover?.textPosition,
-  };
+  const { phone, desktop } = coverPosition(story);
+  return { phone: coverPhoneCell(phone), desktop: coverDesktopCell(desktop) };
 }

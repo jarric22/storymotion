@@ -14,25 +14,19 @@ import {
 import { MOTION } from "@/lib/story/motion";
 import { BeatOverlay } from "@/components/story/BeatOverlay";
 import {
-  type DesktopTextPosition,
-  type PhoneTextPosition,
+  type Horizontal,
   type Story,
-  type TextAlign,
+  type TextPosition,
+  type Vertical,
 } from "@/lib/story/types";
 
-const PHONE_POSITIONS: { value: PhoneTextPosition; label: string }[] = [
+const VERTICALS: { value: Vertical; label: string }[] = [
   { value: "top", label: "Top" },
   { value: "center", label: "Center" },
   { value: "bottom", label: "Bottom" },
 ];
 
-const DESKTOP_POSITIONS: { value: DesktopTextPosition; label: string }[] = [
-  { value: "left", label: "Left" },
-  { value: "center", label: "Center" },
-  { value: "right", label: "Right" },
-];
-
-const ALIGNS: { value: TextAlign; label: string }[] = [
+const HORIZONTALS: { value: Horizontal; label: string }[] = [
   { value: "left", label: "Left" },
   { value: "center", label: "Center" },
   { value: "right", label: "Right" },
@@ -44,14 +38,13 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export function SceneEngineSandbox({ story }: { story: Story }) {
   const stage = useRef<SceneStageHandle>(null);
   const [index, setIndex] = useState(0);
-  const [phonePosition, setPhonePosition] = useState<PhoneTextPosition>(
-    story.settings.textPosition.phone
+  const [textPosition, setTextPosition] = useState<TextPosition>(
+    story.settings.textPosition
   );
-  const [desktopPosition, setDesktopPosition] = useState<DesktopTextPosition>(
-    story.settings.textPosition.desktop
-  );
-  const [align, setAlign] = useState<TextAlign>(story.settings.textAlign);
-  const textPosition = { phone: phonePosition, desktop: desktopPosition };
+  const setCell = (
+    screen: keyof TextPosition,
+    patch: Partial<TextPosition["phone"]>
+  ) => setTextPosition((p) => ({ ...p, [screen]: { ...p[screen], ...patch } }));
   const [reduced, setReduced] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
   /** The beat on screen: which scene and beat, and whether it's faded in. */
@@ -134,7 +127,6 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
           rise
           font={story.settings.beatFont}
           position={textPosition}
-          align={align}
         />
 
         <div
@@ -151,36 +143,47 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
                 </span>
                 <Chip onClick={() => setPanelOpen(false)}>Hide</Chip>
               </div>
-              <Row label="Phone">
-                {PHONE_POSITIONS.map((p) => (
+              <Row label="Phone ↕">
+                {VERTICALS.map((o) => (
                   <Chip
-                    key={p.value}
-                    selected={phonePosition === p.value}
-                    onClick={() => setPhonePosition(p.value)}
+                    key={o.value}
+                    selected={textPosition.phone.v === o.value}
+                    onClick={() => setCell("phone", { v: o.value })}
                   >
-                    {p.label}
+                    {o.label}
                   </Chip>
                 ))}
               </Row>
-              <Row label="Desktop">
-                {DESKTOP_POSITIONS.map((p) => (
+              <Row label="Phone ↔">
+                {HORIZONTALS.map((o) => (
                   <Chip
-                    key={p.value}
-                    selected={desktopPosition === p.value}
-                    onClick={() => setDesktopPosition(p.value)}
+                    key={o.value}
+                    selected={textPosition.phone.h === o.value}
+                    onClick={() => setCell("phone", { h: o.value })}
                   >
-                    {p.label}
+                    {o.label}
                   </Chip>
                 ))}
               </Row>
-              <Row label="Align">
-                {ALIGNS.map((a) => (
+              <Row label="Desktop ↕">
+                {VERTICALS.map((o) => (
                   <Chip
-                    key={a.value}
-                    selected={align === a.value}
-                    onClick={() => setAlign(a.value)}
+                    key={o.value}
+                    selected={textPosition.desktop.v === o.value}
+                    onClick={() => setCell("desktop", { v: o.value })}
                   >
-                    {a.label}
+                    {o.label}
+                  </Chip>
+                ))}
+              </Row>
+              <Row label="Desktop ↔">
+                {HORIZONTALS.map((o) => (
+                  <Chip
+                    key={o.value}
+                    selected={textPosition.desktop.h === o.value}
+                    onClick={() => setCell("desktop", { h: o.value })}
+                  >
+                    {o.label}
                   </Chip>
                 ))}
               </Row>
