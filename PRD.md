@@ -110,7 +110,7 @@ Storymotion launches with two StoryModes, both built for the phone first and giv
 | StoryMode | Feels like | How it reads | Author settings | Phone | Desktop |
 | --- | --- | --- | --- | --- | --- |
 | Slide | A poem: short, punchy, emotional lines | The reader moves through the piece one line or passage at a time, with text over images, often at typer pace | Pace: typer (slow, animated) or fade | Full-screen image per beat, text over it | Full-bleed image per beat, text over it |
-| Scroll | An essay: longer paragraphs that unfold continuously | Text scrolls over images that dissolve into the next scene as the reader moves down | Image position per scene; column alignment on desktop | Image full screen, or half screen with a fade into the text | Text scrolls in columns aligned left, right or center over the images |
+| Scroll | An essay: longer paragraphs that unfold continuously | Text scrolls over images that dissolve into the next scene as the reader moves down | Image position per scene; column alignment on desktop | Image full screen, cropped by its focal point | Text scrolls in columns aligned left, right or center over the images |
 
 The recommendation leans on this: many short lines point to Slide, long paragraphs point to Scroll.
 
@@ -130,13 +130,14 @@ One editor serves both StoryModes. The writer edits a storyboard, and the StoryM
 | --- | --- | --- |
 | Scene | Image holds while its beats advance | Image pins while its beats scroll past |
 | Beat | One slide of text, at the story's pace | One block of scrolling text |
-| Scene settings | Pace override; hold on a beat; text position override | Phone: full screen or half with a fade. Text position override |
+| Scene settings | Pace override; hold on a beat; text position override | Text position override |
 | Story settings (both modes) | Text position: phone bottom, center or top; desktop column left, center or right. Text alignment: left, center or right | Same |
 
 **Storyboard requirements**
 
 - A vertical stack of scene cards, each showing the image thumbnail with its beats listed underneath.
 - Drag a beat between scenes, split a beat at the cursor, merge two beats, and drag scenes to reorder.
+- Mark any beat as a section heading (both modes): a chapter title in Scroll, a chapter card in Slide.
 - Tap an image to swap it from the camera roll; add or delete scenes.
 - Tapping a scene opens a settings sheet that shows only the current mode's controls.
 - "Play from here" on every scene.
@@ -149,7 +150,7 @@ A new StoryMode must fit this model with a new renderer and a few settings. If i
 
 A Storymotion piece should feel like a film unfolding, not slides changing. Both StoryModes share one scene engine built on four rules:
 
-1. **Something is always on screen.** No hard cuts and no flashes to black, unless the author chooses a dip to black for a chapter break.
+1. **Something is always on screen.** No hard cuts and no flashes to black.
 2. **Images and text run on separate clocks.** Text changes many times while its image holds. Image changes are slower and overlap their neighbors.
 3. **Images are always alive.** Every image drifts slowly, so a still photo never reads as a frozen slide.
 4. **Text never sits on a raw photo.** Every text overlay has a scrim, and the scrim holds steady through transitions.
@@ -160,6 +161,7 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 
 - The outgoing beat fades out. The incoming beat fades in with a slight upward rise, or types in at typer pace.
 - The image's drift (slow scale and pan toward its focal point) runs continuously across all of the scene's beats and never restarts between them.
+- A heading beat is a chapter card: the heading on its own, set in the display face, arriving whole rather than typed. A scene with no beats is a breather: the photo holds on its own until the reader taps on.
 
 **Between scenes**, a scene change is a dissolve:
 
@@ -168,7 +170,7 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 3. The new scene's first beat starts fading in when the dissolve is about 60% complete.
 4. The new image begins its own drift.
 
-**Transition choices per scene:** dissolve (default) and dip to black for chapter breaks or jumps in time. The set stays deliberately small. (A slow dissolve was tried in the scene engine sandbox and cut: it didn't read as different enough from a dissolve.)
+**One transition:** every scene change is a dissolve. Chapter breaks are headings (a chapter card in Slide, a chapter title in Scroll), and time jumps read through the words. (A slow dissolve was tried in the scene engine sandbox and cut: it didn't read as different enough. A dip to black was built and then removed: headings mark chapters better, and it broke "something is always on screen".)
 
 **Input:**
 
@@ -184,15 +186,14 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 - Within a scene, the image drifts slightly with scroll progress.
 - Beats fade in as they enter the readable band and fade out as they leave it, so text only appears where the scrim is strongest.
 - Native scroll speed and momentum are never hijacked.
-- **Phone, half screen:** the image fills the top half and fades into the page background where the text sits. At a scene change, only the image band dissolves; the text column keeps scrolling.
-- **Wide photos on phones:** full screen with the writer's focal-point crop, like every scene. (A "fit" treatment and a scroll-linked pan were tried and dropped. Paired photos are the planned answer for photos that need more room.)
+- **Wide photos on phones:** full screen with the writer's focal-point crop, like every scene. (A "fit" treatment, a scroll-linked pan and a half-screen photo band were tried and dropped. Paired photos are the planned answer for photos that need more room.)
 - **Desktop columns:** the image is full-bleed behind the text, and the scrim's gradient sits on the column's side: left, right or center.
 
 ### Text over images
 
 - **Two layers.** A base dim over the whole image, plus a gradient concentrated behind the text that is darkest where the text sits and fades toward the open part of the image.
-- **Placement follows the text.** Text position is per screen shape: on a phone a full-width band at the bottom, center or top (never a half-width column); on desktop a column on the left, center or right. The story sets a default and a scene can override it (for a photo whose subject is where the text would sit). Alignment (left, center or right) is a separate, per-story choice. Bottom and top text get a gradient from that edge, center text a soft radial vignette, and column text a side gradient.
-- **Adaptive strength.** At import, Storymotion measures each image's brightness and busyness in the text area and sets the scrim so body text meets a 4.5:1 contrast ratio. Authors can make a scrim darker or lighter, but never below that floor.
+- **Placement follows the text.** Text position is per screen shape: on a phone a full-width band at the bottom, center or top (never a half-width column); on desktop a column on the left, center or right. The story sets a default and a scene can override it (for a photo whose subject is where the text would sit); the title page has its own override too. In Scroll only the desktop column is a choice: on a phone the essay always reads full width in the lower band, over the bottom darkening. Alignment (left, center or right) is a separate, per-story choice. Bottom and top text get a gradient from that edge, center text a soft radial vignette, and column text a side gradient.
+- **Adaptive strength.** At import, Storymotion measures each image's brightness and busyness in the text area and sets the scrim so body text meets a 4.5:1 contrast ratio. Authors set a scene's darkness on a 0–100 slider that starts at the automatic value (78 until brightness is measured), with a tick marking it; they can go darker or lighter, but once the image is measured, never below that floor.
 - **Steady through transitions.** When two scenes' scrims differ, the scrim interpolates between them. It never drops to zero mid-dissolve, so the text area never flashes bright.
 - **Type treatment.** Warm off-white text rather than pure white, with a soft shadow for edge definition. No outlined text.
 - **Focal point.** Each image stores a focal point (author-adjustable, center by default). It drives cropping across phone portrait and desktop landscape, and the direction of the drift.
@@ -204,7 +205,6 @@ These are starting values to tune by eye on real photos, then lock in the design
 | Token | Starting value |
 | --- | --- |
 | Scene dissolve | 1,400 ms, ease-in-out |
-| Dip to black | 600 ms out, 400 ms hold, 600 ms in |
 | Beat text out | 350 ms, ease-in |
 | Beat text in | 500 ms, ease-out, 8 px rise |
 | First beat after a scene change | Starts at 60% of the dissolve |
@@ -300,13 +300,13 @@ The MVP builds in the existing repo `jarric22/storymotion`: Next.js 16 (App Rout
 | Table | Key fields |
 | --- | --- |
 | stories | id, author\_id, title, byline, slug, status (draft, published), mode (slide, scroll), pace (typer, fade), scoring (silent, song), soundtrack\_spotify\_url, soundtrack\_apple\_url, soundtrack\_title, soundtrack\_artist, soundtrack\_artwork\_url, story\_font, cover\_media\_id, source\_url, published\_at |
-| scenes | id, story\_id, position, media\_id, transition (dissolve, dip\_to\_black), scrim\_adjust, settings (JSON: text position override, Scroll image position, Slide pace override) |
+| scenes | id, story\_id, position, media\_id, settings (JSON: darkness, text position override, Slide pace override) |
 | beats | id, scene\_id, position, text, settings (JSON: hold) |
 | media | id, story\_id, storage\_path, kind (image, video), width, height, caption, alt, focal\_x, focal\_y, luminance (measured at import), source\_url |
 
 Reconcile this with the existing `essays` table (rename or migrate) rather than keeping both.
 
-Settings are not a column each. Columns hold what is queried or filtered (owner, status, slug, mode, position); everything that only the reader uses (pace, transitions, scrim adjustment, image position, hold) lives in a typed JSON `settings` field per story, scene and beat, defined by the same TypeScript types the reader uses. New settings then need no migration.
+Settings are not a column each. Columns hold what is queried or filtered (owner, status, slug, mode, position); everything that only the reader uses (pace, darkness, text position, hold) lives in a typed JSON `settings` field per story, scene and beat, defined by the same TypeScript types the reader uses. New settings then need no migration.
 
 **Import pipeline**
 
@@ -328,7 +328,7 @@ Build the product first and launch once, at the end: the readers, then the datab
 3. ✅ Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
 4. ✅ Slide reader: typer and fade, cover with "tap to begin", Instagram-Stories taps, progress bars, end card, phone and desktop
 5. ✅ Song scoring: soundtrack page between the cover and the story, link resolution, Skip soundtrack. Tested on desktop; real-phone checks happen in step 10
-6. ✅ Scroll reader: scroll-linked dissolves that reverse on the way up, pinned full- or half-screen photos, scroll-linked drift, beats that fade within a readable band, section headings, desktop columns. Photo captions are stored with each photo but not shown in the reader. Built on "Someday, Somewhere in Baja"
+6. ✅ Scroll reader: scroll-linked dissolves that reverse on the way up, pinned full-screen photos, scroll-linked drift, beats that fade within a readable band, section headings, desktop columns. Photo captions are stored with each photo but not shown in the reader. Built on "Someday, Somewhere in Baja"
 7. ✅ Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later. Reconcile with the existing `essays` table. Move Baseball Love Letter from the seed file into the database, so story text no longer lives in the public repo. Done: story links are `storymotion.com/<username>/<slug>` (username picked at sign-up, slugs unique per writer); drafts open only for their owner; both stories are in the dev database, and copying them to prod comes with step 10
 8. Editor, in three parts:
    - 8a. Phone script view and story settings: reorder, split and merge beats, move scene breaks, swap photos, focal point, beat font picker, autosave

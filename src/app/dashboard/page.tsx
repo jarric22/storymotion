@@ -34,10 +34,14 @@ export default async function DashboardPage() {
       ) : (
         <ul className="flex flex-col gap-2">
           {stories.map((story) => (
-            <li key={story.id}>
+            <li
+              key={story.id}
+              className="flex items-stretch rounded-md border border-border bg-surface transition-colors hover:border-border-strong"
+            >
               <Link
-                href={storyPath(profile.username, story.slug)}
-                className="flex items-center justify-between gap-4 rounded-md border border-border bg-surface px-4 py-3 transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                href={`/edit/${story.id}`}
+                aria-label={`Edit ${story.title}`}
+                className="flex min-w-0 flex-1 items-center justify-between gap-4 rounded-l-md px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="truncate type-ui-body text-ink">
@@ -51,6 +55,13 @@ export default async function DashboardPage() {
                   status={story.status === "published" ? "live" : "draft"}
                   label={story.status === "published" ? "Live" : "Draft"}
                 />
+              </Link>
+              <Link
+                href={storyPath(profile.username, story.slug)}
+                aria-label={`Read ${story.title}`}
+                className="flex items-center border-l border-border px-4 type-ui-small text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                Read
               </Link>
             </li>
           ))}

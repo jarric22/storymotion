@@ -49,9 +49,6 @@ export interface TextPosition {
 /** How the lines of a beat line up inside the text block. */
 export type TextAlign = "left" | "center" | "right";
 
-/** How the scene's image arrives. Dissolve is the default. */
-export type SceneTransition = "dissolve" | "dip-to-black";
-
 /**
  * The soundtrack. Song-scored stories only link out to the reader's own music
  * app; Storymotion never plays the song (PRD → Pillar 2). Mood scores come
@@ -101,31 +98,40 @@ export interface StorySettings {
   pace: Pace;
   beatFont: BeatFont;
   scoring: Scoring;
-  /** Default text position; a scene can override it. */
+  /**
+   * Default text position; a scene can override it. In Scroll only the
+   * desktop column applies: phone text always reads full width over the
+   * bottom darkening.
+   */
   textPosition: TextPosition;
   /** How lines align, for the whole story. */
   textAlign: TextAlign;
+  /** The title page. Left out: it follows the story's text position. */
+  cover?: {
+    textPosition?: Partial<TextPosition>;
+  };
 }
 
 /** Scene settings. Anything left out uses the story's or the default. */
 export interface SceneSettings {
-  /** Defaults to "dissolve". */
-  transition?: SceneTransition;
-  /** Extra darkening on top of the measured scrim, 0–1. Never lighter. */
-  scrimAdjust?: number;
+  /**
+   * Darkness behind the text, 0–1 (the slider shows 0–100). Left out: the
+   * automatic darkness for the photo. Lighter or darker are both allowed,
+   * down to the contrast floor once the photo's brightness is measured.
+   */
+  scrim?: number;
   /** Slide only: overrides the story's pace for this scene. */
   pace?: Pace;
   /** Overrides the story's text position, e.g. when the subject is at the bottom. */
   textPosition?: Partial<TextPosition>;
-  /** Scroll only. */
-  scroll?: {
-    /** Phone: image full screen (default), or the top half fading into the text. */
-    phoneImage?: "full" | "half";
-  };
 }
 
 export interface BeatSettings {
-  /** Scroll: a section title, set in the display face instead of body text. */
+  /**
+   * A section heading, set in the display face instead of the beat font.
+   * Scroll: a chapter title in the essay. Slide: a chapter card, its own
+   * beat, arriving whole (never typed out).
+   */
   style?: "heading";
   /** Slide only: keep this beat on screen at least this long, in ms. */
   holdMs?: number;
@@ -164,7 +170,6 @@ export interface Story {
   media: Media[];
 }
 
-export const DEFAULT_TRANSITION: SceneTransition = "dissolve";
 export const DEFAULT_FOCAL: FocalPoint = { x: 0.5, y: 0.5 };
 
 export const DEFAULT_TEXT_POSITION: TextPosition = {
@@ -172,7 +177,32 @@ export const DEFAULT_TEXT_POSITION: TextPosition = {
   desktop: "left",
 };
 
+/** The story's own text position, as each StoryMode uses it. */
+export function storyTextPosition(story: Pick<Story, "mode" | "settings">) {
+  const position = story.settings.textPosition;
+  // Scroll text on a phone always reads in the lower band, over the
+  // bottom darkening; there is no phone position to choose.
+  return story.mode === "scroll"
+    ? { ...position, phone: "bottom" as const }
+    : position;
+}
+
 /** A scene's text position: its own override, else the story's. */
-export function sceneTextPosition(story: Story, scene: Scene): TextPosition {
-  return { ...story.settings.textPosition, ...scene.settings.textPosition };
+export function sceneTextPosition(
+  story: Pick<Story, "mode" | "settings">,
+  scene: Pick<Scene, "settings">
+): TextPosition {
+  const override = { ...scene.settings.textPosition };
+  if (story.mode === "scroll") delete override.phone;
+  return { ...storyTextPosition(story), ...override };
+}
+
+/** Where the title sits on the cover: its own override, else the story's. */
+export function coverTextPosition(
+  story: Pick<Story, "mode" | "settings">
+): TextPosition {
+  return {
+    ...storyTextPosition(story),
+    ...story.settings.cover?.textPosition,
+  };
 }

@@ -75,6 +75,9 @@ interface BeatFontStyle {
   shortBeatsOnly: boolean;
 }
 
+/** Beats longer than this get a warning with a short-beats-only font. */
+export const SHORT_BEAT_MAX_CHARS = 60;
+
 export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
   "plex-sans": {
     family: "font-beat",

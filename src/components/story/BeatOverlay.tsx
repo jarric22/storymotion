@@ -17,6 +17,8 @@ interface BeatOverlayProps {
   /** Rise in on arrival (fade pace, or a beat revisited by going back). */
   rise: boolean;
   font: BeatFont;
+  /** A chapter heading: set in the display face (Gloock), not the beat font. */
+  heading?: boolean;
   position: TextPosition;
   align: TextAlign;
 }
@@ -36,12 +38,18 @@ export function BeatOverlay({
   visible,
   rise,
   font,
+  heading = false,
   position,
   align,
 }: BeatOverlayProps) {
   const risen = useRef<HTMLParagraphElement | null>(null);
   const shown = revealed ?? text.length;
-  const { className, wideClassName } = BEAT_FONTS[font];
+  const { className, wideClassName } = heading
+    ? {
+        className: "type-display-section",
+        wideClassName: "md:type-display-section-wide",
+      }
+    : BEAT_FONTS[font];
 
   return (
     <div className={textFrameClasses(position)}>
@@ -60,7 +68,7 @@ export function BeatOverlay({
             { duration: MOTION.beatInMs, easing: MOTION.ease.out }
           );
         }}
-        className={`${textBlockClasses(position, align)} ${className} ${wideClassName} text-ink text-shadow-beat`}
+        className={`${textBlockClasses(position, align)} ${className} ${wideClassName} whitespace-pre-line text-ink text-shadow-beat`}
         style={
           visible
             ? undefined

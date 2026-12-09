@@ -1,0 +1,89 @@
+import type { SVGProps } from "react";
+
+/**
+ * Line icons on a 24px grid, 1.8px stroke, round caps, `currentColor`
+ * (DESIGN-SYSTEM.md → Iconography). Decorative: label the control instead.
+ */
+function Icon({ children, ...props }: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      {...props}
+    >
+      {children}
+    </svg>
+  );
+}
+
+export const ChevronLeftIcon = () => (
+  <Icon width="24" height="24">
+    <path d="M15 5l-7 7 7 7" />
+  </Icon>
+);
+
+export const HeadingIcon = () => (
+  <Icon>
+    <path d="M6 5v14M18 5v14M6 12h12" />
+  </Icon>
+);
+
+export const SplitIcon = () => (
+  <Icon>
+    <path d="M4 6h16M4 18h16M2 12h4M10 12h4M18 12h4" />
+  </Icon>
+);
+
+export const MergeIcon = () => (
+  <Icon>
+    <path d="M4 6h16M4 18h16M12 9v6M9 12h6" />
+  </Icon>
+);
+
+/** A photo; in the toolbar, NEW SCENE (a scene is a photo). */
+export const PhotoIcon = () => (
+  <Icon>
+    <rect x="3" y="5" width="18" height="14" rx="1" />
+    <circle cx="9" cy="10" r="1.6" />
+    <path d="M21 16l-5-5-8 8" />
+  </Icon>
+);
+
+export const HandleIcon = () => (
+  <Icon width="18" height="18" fill="currentColor" stroke="none">
+    <circle cx="9" cy="6" r="1.6" />
+    <circle cx="15" cy="6" r="1.6" />
+    <circle cx="9" cy="12" r="1.6" />
+    <circle cx="15" cy="12" r="1.6" />
+    <circle cx="9" cy="18" r="1.6" />
+    <circle cx="15" cy="18" r="1.6" />
+  </Icon>
+);
+
+/** Play: one of the few filled icons. Used to read (play) a story. */
+export const PlayIcon = () => (
+  <Icon fill="currentColor" stroke="none">
+    <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" />
+  </Icon>
+);
+
+export const SettingsIcon = () => (
+  <Icon>
+    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+    <circle cx="16" cy="7" r="2" />
+    <circle cx="10" cy="17" r="2" />
+  </Icon>
+);
+
+export const CloseIcon = () => (
+  <Icon>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Icon>
+);

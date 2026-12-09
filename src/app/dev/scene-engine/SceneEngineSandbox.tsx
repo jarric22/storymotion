@@ -14,21 +14,11 @@ import {
 import { MOTION } from "@/lib/story/motion";
 import { BeatOverlay } from "@/components/story/BeatOverlay";
 import {
-  DEFAULT_TRANSITION,
   type DesktopTextPosition,
   type PhoneTextPosition,
-  type SceneTransition,
   type Story,
   type TextAlign,
 } from "@/lib/story/types";
-
-type TransitionChoice = "scene" | SceneTransition;
-
-const TRANSITIONS: { value: TransitionChoice; label: string }[] = [
-  { value: "scene", label: "Story's own" },
-  { value: "dissolve", label: "Dissolve" },
-  { value: "dip-to-black", label: "Dip" },
-];
 
 const PHONE_POSITIONS: { value: PhoneTextPosition; label: string }[] = [
   { value: "top", label: "Top" },
@@ -54,7 +44,6 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export function SceneEngineSandbox({ story }: { story: Story }) {
   const stage = useRef<SceneStageHandle>(null);
   const [index, setIndex] = useState(0);
-  const [transition, setTransition] = useState<TransitionChoice>("scene");
   const [phonePosition, setPhonePosition] = useState<PhoneTextPosition>(
     story.settings.textPosition.phone
   );
@@ -120,7 +109,6 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
   }, [go]);
 
   const scene = story.scenes[index];
-  const ownTransition = scene.settings.transition ?? DEFAULT_TRANSITION;
   const shownScene = story.scenes[text.scene];
   const shownBeat = shownScene.beats[text.beat];
 
@@ -135,7 +123,6 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
         index={index}
         textPosition={textPosition}
         reducedMotion={reduced}
-        transitionOverride={transition === "scene" ? undefined : transition}
         onFirstBeat={(i) =>
           setText({ scene: i, beat: incomingBeat.current, visible: true })
         }
@@ -160,22 +147,10 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
                 <span className="type-label text-ink">
                   SC {pad(index + 1)} / {pad(last + 1)} · BT{" "}
                   {pad(text.scene === index ? text.beat + 1 : 1)} /{" "}
-                  {pad(scene.beats.length)} ·{" "}
-                  {ownTransition.replaceAll("-", " ")}
+                  {pad(scene.beats.length)}
                 </span>
                 <Chip onClick={() => setPanelOpen(false)}>Hide</Chip>
               </div>
-              <Row label="Transition">
-                {TRANSITIONS.map((t) => (
-                  <Chip
-                    key={t.value}
-                    selected={transition === t.value}
-                    onClick={() => setTransition(t.value)}
-                  >
-                    {t.label}
-                  </Chip>
-                ))}
-              </Row>
               <Row label="Phone">
                 {PHONE_POSITIONS.map((p) => (
                   <Chip

@@ -3,7 +3,7 @@ import { Scrim } from "@/components/scene/Scrim";
 import { DEFAULT_SCRIM } from "@/lib/story/scrim";
 import { MOTION } from "@/lib/story/motion";
 import { textBlockClasses, textFrameClasses } from "@/lib/story/text-layout";
-import type { Media, Story } from "@/lib/story/types";
+import { coverTextPosition, type Media, type Story } from "@/lib/story/types";
 
 interface StoryCoverProps {
   story: Story;
@@ -27,7 +27,7 @@ export function StoryCover({
   coverMedia,
   reducedMotion,
 }: StoryCoverProps) {
-  const position = story.settings.textPosition;
+  const position = coverTextPosition(story);
   const fadeMs = coverMedia ? MOTION.dissolveMs : MOTION.beatOutMs;
   return (
     <div
@@ -54,7 +54,7 @@ export function StoryCover({
           <Scrim strength={DEFAULT_SCRIM} position={position} />
         </>
       )}
-      <div className={textFrameClasses(position)}>
+      <div className={textFrameClasses(position, { wide: true })}>
         <div
           className={`${textBlockClasses(position, story.settings.textAlign)} text-shadow-beat`}
         >

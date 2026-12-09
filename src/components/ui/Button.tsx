@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from "react";
 
 type Variant = "primary" | "secondary";
-type Size = "page" | "tool";
+type Size = "page" | "tool" | "compact";
 
 const VARIANT: Record<Variant, string> = {
   primary: "bg-ink text-on-ink hover:bg-ink-soft",
@@ -13,6 +13,8 @@ const SIZE: Record<Size, string> = {
   page: "h-13 px-6",
   /** 44px: buttons in the tool. */
   tool: "h-11 px-5",
+  /** 40px: stacked or toolbar buttons (DESIGN-SYSTEM.md → Button heights). */
+  compact: "h-10 px-4",
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

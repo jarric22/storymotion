@@ -1,0 +1,730 @@
+"use client";
+
+import {
+  closestCenter,
+  type CollisionDetection,
+  DndContext,
+  type DragEndEvent,
+  type DragOverEvent,
+  type KeyboardCoordinateGetter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import Link from "next/link";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { loadStoryIfChanged, saveStory } from "@/app/edit/[storyId]/actions";
+import { buttonClasses } from "@/components/ui/Button";
+import { ColorBars } from "@/components/ui/ColorBars";
+import {
+  ChevronLeftIcon,
+  HeadingIcon,
+  MergeIcon,
+  PhotoIcon,
+  PlayIcon,
+  SettingsIcon,
+  SplitIcon,
+} from "@/components/ui/icons";
+import { Toolbar } from "@/components/ui/Toolbar";
+import { useAutosave } from "@/hooks/useAutosave";
+import { BEAT_FONTS, SHORT_BEAT_MAX_CHARS } from "@/lib/story/beat-fonts";
+import { draftFromStory, type StoryDraft } from "@/lib/story/draft";
+import { mediaUrl } from "@/lib/story/media";
+import {
+  autoScrim,
+  DEFAULT_SCRIM,
+  minScrim,
+  sceneScrim,
+} from "@/lib/story/scrim";
+import {
+  breatherAfter,
+  findBeat,
+  mergeBeat,
+  newSceneAt,
+  removeScene,
+  replacePhoto,
+  setBeatText,
+  setFocal,
+  setSceneSettings,
+  splitBeat,
+  toggleHeading,
+} from "@/lib/story/edit";
+import {
+  type FocalPoint,
+  type Media,
+  sceneTextPosition,
+  type Story,
+} from "@/lib/story/types";
+import { sceneWords, shortForDesktop, wordsLabel } from "@/lib/story/words";
+import { FocalSheet } from "./FocalSheet";
+import { type NewScenePlacement, PhotoSheet } from "./PhotoSheet";
+import { SaveStatusLabel } from "./SaveStatusLabel";
+import { SceneSettingsSheet } from "./SceneSettingsSheet";
+import { ScriptScene } from "./ScriptScene";
+import { StorySettingsSheet } from "./StorySettingsSheet";
+
+type OpenSheet =
+  | { kind: "story" }
+  | { kind: "scene"; sceneId: string }
+  | { kind: "new-scene" }
+  // Opened from a scene's settings; closing returns there.
+  | { kind: "swap"; sceneId: string }
+  | { kind: "focal"; sceneId: string }
+  | null;
+
+const kindOf = (id: string | number) => String(id).split(":")[0];
+const idOf = (id: string | number) =>
+  String(id).slice(String(id).indexOf(":") + 1);
+
+/** Scenes drag among scenes; beats among beats and empty (breather) scenes. */
+const collisionDetection: CollisionDetection = (args) => {
+  return closestCenter({
+    ...args,
+    droppableContainers: args.droppableContainers.filter((c) =>
+      accepts(args.active.id, c.id)
+    ),
+  });
+};
+
+const accepts = (activeId: string | number, overId: string | number) =>
+  kindOf(activeId) === "scene"
+    ? kindOf(overId) === "scene"
+    : kindOf(overId) === "beat" || kindOf(overId) === "drop";
+
+/**
+ * Arrow keys move a scene past whole scenes and a beat past beats, instead
+ * of stopping on the nearest item of the other kind.
+ */
+const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
+  const { active, droppableContainers } = args.context;
+  if (!active) return undefined;
+  const only = {
+    getEnabled: () =>
+      droppableContainers.getEnabled().filter((c) => accepts(active.id, c.id)),
+    get: (id: string | number) => droppableContainers.get(id),
+  } as typeof droppableContainers;
+  return sortableKeyboardCoordinates(event, {
+    ...args,
+    context: { ...args.context, droppableContainers: only },
+  });
+};
+
+/**
+ * The phone script view (PRD → Storyboard requirements; Broadcast → Script
+ * view): scenes with their beats, a floating beat toolbar, settings sheets,
+ * and autosave.
+ */
+export function StoryEditor({
+  story: initialStory,
+  savedAt,
+  readHref,
+}: {
+  story: Story;
+  savedAt: string;
+  readHref: string;
+}) {
+  // Sheets rise to just below this header: share its height with them.
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty(
+        "--sheet-top",
+        `${header.getBoundingClientRect().height}px`
+      );
+    });
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--sheet-top");
+    };
+  }, []);
+
+  // A stable id keeps the drag library's labels the same on server and client.
+  const dndId = useId();
+  const [story, setStory] = useState(initialStory);
+  const [draft, setDraft] = useState<StoryDraft>(() =>
+    draftFromStory(initialStory)
+  );
+
+  const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
+  const [activeBeatId, setActiveBeatId] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<OpenSheet>(null);
+  const cursor = useRef<{ beatId: string; at: number } | null>(null);
+  const fields = useRef(new Map<string, HTMLTextAreaElement>());
+  const pendingFocus = useRef<{ beatId: string; at: number } | null>(null);
+
+  const save = useCallback(
+    (value: StoryDraft, at: string) => saveStory(story.id, value, at),
+    [story.id]
+  );
+  const { status, retry, isClean, getSavedAt, reset } = useAutosave(
+    draft,
+    savedAt,
+    save
+  );
+
+  // Coming back to this window: if the story was saved elsewhere since (say
+  // a second window for the phone view) and nothing here is unsaved, quietly
+  // catch up, so two windows can take turns without a conflict.
+  useEffect(() => {
+    let checking = false;
+    const catchUp = async () => {
+      if (checking || document.visibilityState !== "visible" || !isClean()) {
+        return;
+      }
+      checking = true;
+      try {
+        const latest = await loadStoryIfChanged(story.id, getSavedAt());
+        if (latest && isClean()) {
+          const next = draftFromStory(latest.story);
+          reset(next, latest.savedAt);
+          setStory(latest.story);
+          setDraft(next);
+        }
+      } catch {
+        // Offline or signed out: the next save will say so.
+      } finally {
+        checking = false;
+      }
+    };
+    window.addEventListener("focus", catchUp);
+    document.addEventListener("visibilitychange", catchUp);
+    return () => {
+      window.removeEventListener("focus", catchUp);
+      document.removeEventListener("visibilitychange", catchUp);
+    };
+  }, [story.id, isClean, getSavedAt, reset]);
+
+  // Put the cursor where a split or merge left it, once the beat renders.
+  useEffect(() => {
+    const focus = pendingFocus.current;
+    const field = focus && fields.current.get(focus.beatId);
+    if (!focus || !field) return;
+    pendingFocus.current = null;
+    field.focus();
+    field.setSelectionRange(focus.at, focus.at);
+  }, [draft]);
+
+  const focalById = useMemo(
+    () => new Map(draft.focal.map((f) => [f.mediaId, { x: f.x, y: f.y }])),
+    [draft.focal]
+  );
+  const mediaById = useMemo(
+    () => new Map(story.media.map((m) => [m.id, m])),
+    [story.media]
+  );
+  const focalOf = (m: Media): FocalPoint => focalById.get(m.id) ?? m.focal;
+  /** A scene's photo for the top of its settings sheet. */
+  const photoProps = (mediaId: string) => {
+    const media = mediaById.get(mediaId);
+    return media
+      ? {
+          src: mediaUrl(media.storagePath),
+          alt: media.alt,
+          focal: focalOf(media),
+        }
+      : { src: "", alt: "", focal: { x: 0.5, y: 0.5 } };
+  };
+  /** A scene's darkening and text position, for the live photo preview. */
+  const previewFor = (scene: StoryDraft["scenes"][number]) => {
+    const media = mediaById.get(scene.mediaId);
+    const first = scene.beats[0];
+    return {
+      scrim: media ? sceneScrim(media, scene) : DEFAULT_SCRIM,
+      textPosition: sceneTextPosition(draft, scene),
+      sample: first?.text.trim()
+        ? { text: first.text, heading: first.settings.style === "heading" }
+        : undefined,
+      font: draft.settings.beatFont,
+      align: draft.settings.textAlign,
+    };
+  };
+  /** The darkness slider's default and floor for a scene's photo, 0–100. */
+  const darknessFor = (mediaId: string) => {
+    const media = mediaById.get(mediaId);
+    return {
+      autoDarkness: media ? Math.round(autoScrim(media) * 100) : 78,
+      minDarkness: media ? Math.round(minScrim(media) * 100) : 0,
+    };
+  };
+
+  const font = BEAT_FONTS[draft.settings.beatFont];
+  const longBeatWarning = font.shortBeatsOnly
+    ? `LONG FOR ${font.label.split(" ")[0].toUpperCase()}`
+    : undefined;
+
+  const activeSceneIndex = draft.scenes.findIndex(
+    (s) => s.id === activeSceneId
+  );
+  const activeScene =
+    activeSceneIndex >= 0 ? draft.scenes[activeSceneIndex] : null;
+  const activeBeat = activeBeatId ? findBeat(draft.scenes, activeBeatId) : null;
+  const activeBeatIndex =
+    activeBeat && activeBeat.sceneIndex === activeSceneIndex
+      ? activeBeat.beatIndex
+      : null;
+  const isFirstBeat =
+    !activeBeat ||
+    (draft.scenes
+      .slice(0, activeBeat.sceneIndex)
+      .every((s) => s.beats.length === 0) &&
+      activeBeat.beatIndex === 0);
+
+  const onBeatFocus = (sceneId: string, beatId: string) => {
+    setActiveSceneId(sceneId);
+    setActiveBeatId(beatId);
+  };
+
+  const split = () => {
+    if (!activeBeatId || !activeBeat) return;
+    const text =
+      draft.scenes[activeBeat.sceneIndex].beats[activeBeat.beatIndex].text;
+    const at =
+      cursor.current?.beatId === activeBeatId ? cursor.current.at : text.length;
+    const result = splitBeat(draft, activeBeatId, at);
+    if (!result) return;
+    pendingFocus.current = { beatId: result.newBeatId, at: 0 };
+    setActiveBeatId(result.newBeatId);
+    setDraft(result.draft);
+  };
+
+  const merge = () => {
+    if (!activeBeatId) return;
+    const result = mergeBeat(draft, activeBeatId);
+    if (!result) return;
+    pendingFocus.current = { beatId: result.focusBeatId, at: result.cursor };
+    const where = findBeat(result.draft.scenes, result.focusBeatId);
+    if (where) setActiveSceneId(result.draft.scenes[where.sceneIndex].id);
+    setActiveBeatId(result.focusBeatId);
+    setDraft(result.draft);
+  };
+
+  const isHeading =
+    !!activeBeat &&
+    draft.scenes[activeBeat.sceneIndex].beats[activeBeat.beatIndex].settings
+      .style === "heading";
+
+  const addScene = (mediaId: string, placement: NewScenePlacement) => {
+    if (!activeScene) return;
+    if (placement === "here" && activeBeatId) {
+      const next = newSceneAt(draft, activeBeatId, mediaId);
+      setDraft(next);
+      setActiveSceneId(next.scenes[activeSceneIndex + 1]?.id ?? activeScene.id);
+    } else {
+      const next = breatherAfter(draft, activeScene.id, mediaId);
+      setDraft(next);
+      setActiveSceneId(next.scenes[activeSceneIndex + 1].id);
+      setActiveBeatId(null);
+    }
+    setSheet(null);
+  };
+
+  // Drag and drop: beats move between scenes while dragging; scenes and
+  // beats within a scene settle on drop.
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: keyboardCoordinates })
+  );
+
+  // A keyboard move into another scene is already placed; the drop mustn't
+  // reorder it again within that scene.
+  const crossedByKeyboard = useRef(false);
+
+  const onDragOver = ({ active, over, activatorEvent }: DragOverEvent) => {
+    if (!over || kindOf(active.id) !== "beat") return;
+    const beatId = idOf(active.id);
+    setDraft((current) => {
+      const from = findBeat(current.scenes, beatId);
+      if (!from) return current;
+      let toScene: number;
+      let toIndex: number;
+      if (kindOf(over.id) === "drop") {
+        toScene = current.scenes.findIndex((s) => s.id === idOf(over.id));
+        toIndex = 0;
+      } else {
+        const to = findBeat(current.scenes, idOf(over.id));
+        if (!to || to.sceneIndex === from.sceneIndex) return current;
+        toScene = to.sceneIndex;
+        if (activatorEvent instanceof KeyboardEvent) {
+          crossedByKeyboard.current = true;
+          // One arrow press crosses the scene break by one place.
+          toIndex =
+            to.sceneIndex < from.sceneIndex
+              ? current.scenes[to.sceneIndex].beats.length
+              : 0;
+        } else {
+          const translated = active.rect.current.translated;
+          const below =
+            translated && translated.top > over.rect.top + over.rect.height / 2;
+          toIndex = to.beatIndex + (below ? 1 : 0);
+        }
+      }
+      if (toScene < 0 || toScene === from.sceneIndex) return current;
+      const beat = current.scenes[from.sceneIndex].beats[from.beatIndex];
+      const scenes = current.scenes.map((scene, i) => {
+        if (i === from.sceneIndex) {
+          return {
+            ...scene,
+            beats: scene.beats.filter((b) => b.id !== beatId),
+          };
+        }
+        if (i === toScene) {
+          const beats = [...scene.beats];
+          beats.splice(toIndex, 0, beat);
+          return { ...scene, beats };
+        }
+        return scene;
+      });
+      return { ...current, scenes };
+    });
+  };
+
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    const crossed = crossedByKeyboard.current;
+    crossedByKeyboard.current = false;
+    if (!over || active.id === over.id) return;
+    if (kindOf(active.id) === "scene") {
+      setDraft((current) => {
+        const from = current.scenes.findIndex((s) => s.id === idOf(active.id));
+        const to = current.scenes.findIndex((s) => s.id === idOf(over.id));
+        if (from < 0 || to < 0) return current;
+        return { ...current, scenes: arrayMove(current.scenes, from, to) };
+      });
+      return;
+    }
+    if (kindOf(over.id) !== "beat" || crossed) return;
+    setDraft((current) => {
+      const from = findBeat(current.scenes, idOf(active.id));
+      const to = findBeat(current.scenes, idOf(over.id));
+      if (!from || !to || from.sceneIndex !== to.sceneIndex) return current;
+      const scenes = current.scenes.map((scene, i) =>
+        i === from.sceneIndex
+          ? {
+              ...scene,
+              beats: arrayMove(scene.beats, from.beatIndex, to.beatIndex),
+            }
+          : scene
+      );
+      return { ...current, scenes };
+    });
+  };
+
+  const sheetScene =
+    sheet?.kind === "scene"
+      ? draft.scenes.findIndex((s) => s.id === sheet.sceneId)
+      : -1;
+  /** The scene a swap or focal sheet is for, and its photo. */
+  const photoSceneIndex =
+    sheet?.kind === "swap" || sheet?.kind === "focal"
+      ? draft.scenes.findIndex((s) => s.id === sheet.sceneId)
+      : -1;
+  const photoScene =
+    photoSceneIndex >= 0 ? draft.scenes[photoSceneIndex] : null;
+  const photoMedia = photoScene ? mediaById.get(photoScene.mediaId) : undefined;
+  const backToScene = () =>
+    setSheet(photoScene ? { kind: "scene", sceneId: photoScene.id } : null);
+
+  return (
+    <div className="min-h-svh bg-bg">
+      <header
+        ref={headerRef}
+        className="sticky top-0 z-10 border-b border-border bg-bg/95 backdrop-blur-sm"
+      >
+        <ColorBars />
+        {/* The back chevron's drawn shape sits on the page's 16px edge; the
+            play button keeps the full 16px margin beside it. */}
+        <div className="mx-auto flex max-w-md items-center gap-1 py-2">
+          <Link
+            href="/dashboard"
+            aria-label="Back to your stories"
+            className="-ml-0.5 flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <ChevronLeftIcon />
+          </Link>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate type-display-header">
+              {draft.title || "Untitled"}
+            </h1>
+            <p className="truncate type-label-small text-ink-muted">
+              {draft.scenes.length}{" "}
+              {draft.scenes.length === 1 ? "scene" : "scenes"} ·{" "}
+              {draft.mode === "scroll" && (
+                <>
+                  {wordsLabel(
+                    draft.scenes.reduce((n, scene) => n + sceneWords(scene), 0)
+                  )}{" "}
+                  ·{" "}
+                </>
+              )}
+              <SaveStatusLabel status={status} onRetry={retry} />
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSheet({ kind: "story" })}
+            aria-label="Story settings"
+            className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <SettingsIcon />
+          </button>
+          <a
+            href={readHref}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Read the story (opens in a new tab)"
+            className="mr-4 flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <PlayIcon />
+          </a>
+        </div>
+      </header>
+
+      {status === "signed-out" && (
+        <div
+          role="alert"
+          className="mx-4 mt-3 flex max-w-md items-center gap-3 rounded-md border border-attention/60 bg-surface px-4 py-3 md:mx-auto"
+        >
+          <span
+            aria-hidden
+            className="size-2 shrink-0 rounded-full bg-attention"
+          />
+          <p className="flex-1 type-ui-small text-ink">
+            Signed out, so changes aren&apos;t saving.{" "}
+            <a
+              href="/login"
+              target="_blank"
+              rel="noreferrer"
+              className="text-accent underline"
+            >
+              Sign in
+            </a>{" "}
+            in a new tab, then retry. Your changes are still here.
+          </p>
+          <button
+            type="button"
+            onClick={() => void retry()}
+            className={buttonClasses("secondary", "tool") + " shrink-0 px-3"}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      {status === "conflict" && (
+        <div
+          role="alert"
+          className="mx-4 mt-3 flex max-w-md items-center gap-3 rounded-md border border-attention/60 md:mx-auto bg-surface px-4 py-3"
+        >
+          <span
+            aria-hidden
+            className="size-2 shrink-0 rounded-full bg-attention"
+          />
+          <p className="flex-1 type-ui-small text-ink">
+            Changed in another window. Reload to keep editing.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className={buttonClasses("secondary", "tool") + " shrink-0 px-3"}
+          >
+            Reload
+          </button>
+        </div>
+      )}
+
+      <main className="mx-auto max-w-md px-4 pt-3 pb-36">
+        <DndContext
+          id={dndId}
+          sensors={sensors}
+          collisionDetection={collisionDetection}
+          onDragOver={onDragOver}
+          onDragEnd={onDragEnd}
+          onDragCancel={() => {
+            crossedByKeyboard.current = false;
+          }}
+        >
+          <SortableContext
+            items={draft.scenes.map((s) => `scene:${s.id}`)}
+            strategy={verticalListSortingStrategy}
+          >
+            <ol className="flex flex-col gap-2">
+              {draft.scenes.map((scene, index) => {
+                const media = mediaById.get(scene.mediaId);
+                if (!media) return null;
+                const tooLong =
+                  longBeatWarning &&
+                  scene.beats.some((b) => b.text.length > SHORT_BEAT_MAX_CHARS);
+                // Scroll: a scene too short for its photo to land on desktop
+                // turns its word count (or BREATHER) yellow.
+                const short =
+                  draft.mode === "scroll" &&
+                  shortForDesktop(draft.scenes, index);
+                return (
+                  <ScriptScene
+                    key={scene.id}
+                    scene={scene}
+                    mode={draft.mode}
+                    number={index + 1}
+                    media={media}
+                    focal={focalOf(media)}
+                    attention={
+                      tooLong
+                        ? longBeatWarning
+                        : short
+                          ? scene.beats.length
+                            ? wordsLabel(sceneWords(scene))
+                            : "BREATHER"
+                          : undefined
+                    }
+                    attentionDescription={
+                      !tooLong && short ? "short for desktop" : undefined
+                    }
+                    selected={scene.id === activeSceneId}
+                    activeBeatId={activeBeatId}
+                    registerField={(beatId, el) => {
+                      if (el) fields.current.set(beatId, el);
+                      else fields.current.delete(beatId);
+                    }}
+                    onOpenSettings={() => {
+                      setActiveSceneId(scene.id);
+                      setSheet({ kind: "scene", sceneId: scene.id });
+                    }}
+                    onBeatFocus={(beatId) => onBeatFocus(scene.id, beatId)}
+                    onBeatChange={(beatId, text) =>
+                      setDraft((d) => setBeatText(d, beatId, text))
+                    }
+                    onCursor={(beatId, at) => {
+                      cursor.current = { beatId, at };
+                    }}
+                  />
+                );
+              })}
+            </ol>
+          </SortableContext>
+        </DndContext>
+      </main>
+
+      {/* Beat tools: only while a beat is being edited. */}
+      {activeScene && activeBeatIndex !== null && (
+        <Toolbar
+          label="Beat tools"
+          actions={[
+            { label: "Split", icon: <SplitIcon />, onClick: split },
+            {
+              label: "Merge",
+              icon: <MergeIcon />,
+              onClick: merge,
+              disabled: isFirstBeat,
+            },
+            {
+              label: "Heading",
+              icon: <HeadingIcon />,
+              onClick: () =>
+                activeBeatId && setDraft(toggleHeading(draft, activeBeatId)),
+              pressed: isHeading,
+            },
+            {
+              label: "New scene",
+              icon: <PhotoIcon />,
+              onClick: () => setSheet({ kind: "new-scene" }),
+            },
+          ]}
+        />
+      )}
+
+      {sheet?.kind === "story" && (
+        <StorySettingsSheet
+          open
+          onClose={() => setSheet(null)}
+          draft={draft}
+          media={story.media}
+          onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+        />
+      )}
+      {sheet?.kind === "scene" && sheetScene >= 0 && (
+        <SceneSettingsSheet
+          open
+          onClose={() => setSheet(null)}
+          mode={draft.mode}
+          sceneNumber={sheetScene + 1}
+          beatCount={draft.scenes[sheetScene].beats.length}
+          words={sceneWords(draft.scenes[sheetScene])}
+          {...darknessFor(draft.scenes[sheetScene].mediaId)}
+          photo={photoProps(draft.scenes[sheetScene].mediaId)}
+          {...previewFor(draft.scenes[sheetScene])}
+          onSwapPhoto={() => setSheet({ kind: "swap", sceneId: sheet.sceneId })}
+          onFocal={() => setSheet({ kind: "focal", sceneId: sheet.sceneId })}
+          shortForDesktop={
+            draft.mode === "scroll" && shortForDesktop(draft.scenes, sheetScene)
+          }
+          settings={draft.scenes[sheetScene].settings}
+          canRemove={draft.scenes.length > 1}
+          onChange={(settings) =>
+            setDraft((d) => setSceneSettings(d, sheet.sceneId, settings))
+          }
+          onRemove={() => {
+            setDraft((d) => removeScene(d, sheet.sceneId));
+            setSheet(null);
+            setActiveSceneId(null);
+          }}
+        />
+      )}
+      {sheet?.kind === "new-scene" && activeScene && (
+        <PhotoSheet
+          open
+          onClose={() => setSheet(null)}
+          mode="new-scene"
+          media={story.media.map((m) => ({ ...m, focal: focalOf(m) }))}
+          sceneNumber={activeSceneIndex + 1}
+          currentMediaId={activeScene.mediaId}
+          beatCount={activeScene.beats.length}
+          beatIndex={activeBeatIndex}
+          onNewScene={addScene}
+        />
+      )}
+      {sheet?.kind === "swap" && photoScene && (
+        <PhotoSheet
+          open
+          onClose={backToScene}
+          mode="swap"
+          media={story.media.map((m) => ({ ...m, focal: focalOf(m) }))}
+          sceneNumber={photoSceneIndex + 1}
+          currentMediaId={photoScene.mediaId}
+          beatCount={photoScene.beats.length}
+          onSwap={(mediaId) => {
+            setDraft(replacePhoto(draft, photoScene.id, mediaId));
+            backToScene();
+          }}
+        />
+      )}
+      {sheet?.kind === "focal" && photoMedia && (
+        <FocalSheet
+          open
+          onClose={backToScene}
+          media={photoMedia}
+          focal={focalOf(photoMedia)}
+          sceneNumber={photoSceneIndex + 1}
+          onChange={({ x, y }) =>
+            setDraft((d) => setFocal(d, photoMedia.id, x, y))
+          }
+        />
+      )}
+    </div>
+  );
+}

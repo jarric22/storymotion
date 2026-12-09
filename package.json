@@ -16,17 +16,23 @@
     "song:resolve": "node --no-warnings scripts/resolve-song.mts",
     "story:import:dev": "dotenv -e .env.local -- node --no-warnings scripts/import-story.mts",
     "story:import:prod": "dotenv -e .env.production.local -- node --no-warnings scripts/import-story.mts",
+    "story:export:dev": "dotenv -e .env.local -- node --no-warnings scripts/export-story.mts",
+    "story:export:prod": "dotenv -e .env.production.local -- node --no-warnings scripts/export-story.mts",
     "env:pull": "npx vercel env pull .env.local --environment=development",
     "env:pull:prod": "npx vercel env pull .env.production.local --environment=production",
     "prepare": "husky"
   },
   "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
     "@prisma/client": "^6.19.3",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

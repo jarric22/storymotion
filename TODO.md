@@ -16,9 +16,10 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [x] 3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
 - [x] 4. Slide reader: cover, typer and fade, Instagram-Stories taps, progress bars, end card, phone and desktop
 - [x] 5. Song scoring: soundtrack page between cover and story, link resolution (`npm run song:resolve`), Skip soundtrack. Tested on desktop
-- [x] 6. Scroll reader: pinned photos (full or half screen), scroll-linked dissolves and drift, beats fading within a readable band, headings, captions, desktop columns. Built on "Someday, Somewhere in Baja"
+- [x] 6. Scroll reader: pinned full-screen photos, scroll-linked dissolves and drift, beats fading within a readable band, headings, captions, desktop columns. Built on "Someday, Somewhere in Baja"
 - [x] 7. Database tables + migrations from the refined types, tied to Supabase Auth (owner, RLS, live stories public). Reconcile with `essays`; move Baseball Love Letter out of the repo into the database
-- [ ] 8a. Editor: phone script view + story settings (reorder, split/merge, scene breaks, photo swap, focal point, font picker, autosave)
+- [x] 8a (part 1). Editor: phone script view + story settings (reorder, split/merge, scene breaks, photo swap among the story's photos, focal point with phone/desktop crops, font picker, autosave)
+- [ ] 8a (part 2). Editor: add new photos from the camera roll (resize, upload to `media`, storage permissions) and change the song (resolve link, copy cover art into storage)
 - [ ] 8b. Editor: edit in the reader + Preview
 - [ ] 8c. Editor: desktop three-panel layout
 - [ ] 9. New story sheet: Word upload first, then paste/blank, then Google Docs and Substack; photos before or after text; luminance at import; mode recommendation, fit check
@@ -26,6 +27,8 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 
 ## Soon
 
+- [ ] Slide text position grid (next, before 8b): replace "Text position" + "Align text" with one 3 × 3 grid per screen. Phone: up/down = band (top, center, bottom), left/right = line alignment. Desktop: up/down = where the column sits (new; today it's always vertically centered), left/right = column side with lines aligned to match. Center = fully centered. Needs 4 corner darkening shapes; applies to story default, scene overrides and the title page; convert Baseball and Baja to the closest match (settings JSON, no schema change). Scroll keeps its desktop column picker and left-aligned text
+- [ ] Slide auto-play (before 8b, so Preview and "Play from here" can use it): beats advance on their own at Typer pace, no tapping. Decide: per-story setting (Tap or Auto-play); how long a beat lingers after typing (`BeatSettings.holdMs` exists, unused); longer holds for headings and breathers; pause/play control and what a tap does; Typer only or Beat (fade) too. Reverses the PRD's "no auto-advance for the MVP": update it
 - [ ] Google sign-in (email + password is enough to start)
 - [ ] Update Supabase auth redirect URLs when the custom domain lands (step 10)
 
