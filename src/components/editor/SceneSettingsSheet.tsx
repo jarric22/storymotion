@@ -108,13 +108,14 @@ export function SceneSettingsSheet({
             </span>
           </p>
         )}
-        <div className="flex items-center gap-3">
-          <span className="relative h-16 w-24 shrink-0 overflow-hidden rounded-sm bg-bg-sunken">
+        {/* The thumbnail stretches to the two buttons' height. */}
+        <div className="flex items-stretch gap-3">
+          <span className="relative w-32 shrink-0 overflow-hidden rounded-sm bg-bg-sunken">
             <Image
               src={photo.src}
               alt={photo.alt}
               fill
-              sizes="96px"
+              sizes="128px"
               className="object-cover"
               style={{ objectPosition: focalPosition(photo.focal) }}
             />
@@ -122,12 +123,18 @@ export function SceneSettingsSheet({
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <Button
               variant="secondary"
+              size="compact"
               className="w-full"
               onClick={onSwapPhoto}
             >
               Swap photo
             </Button>
-            <Button variant="secondary" className="w-full" onClick={onFocal}>
+            <Button
+              variant="secondary"
+              size="compact"
+              className="w-full"
+              onClick={onFocal}
+            >
               Focal point
             </Button>
           </div>

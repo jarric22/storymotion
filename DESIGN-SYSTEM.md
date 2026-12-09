@@ -101,7 +101,7 @@ In code these live in `MOTION` (`src/lib/story/motion.ts`); never hardcode a dur
 ## Iconography
 
 - Line icons on a 24px grid, 1.8px stroke, round caps, `currentColor`. Filled only for the play triangle (Read in the editor header; Preview and "Play from here" later), the overflow dots and the drag handle (a grip of six dots).
-- Toolbar icons always carry a `label-small` caption (SPLIT, MERGE, NEW SCENE, HEADING).
+- Toolbar icons always carry a `label-small` caption (SPLIT, MERGE, HEADING, NEW SCENE).
 - No emoji, no illustrated icons.
 
 ## Photos
@@ -285,7 +285,7 @@ Built: `src/components/scene/`. The layers under every story view; readers and t
 
 ### Button
 
-Built: `src/components/ui/Button.tsx` — `variant` (`primary` · `secondary`), `size` (`page` 52px · `tool` 44px), plus any button attributes. For a link that should look like a button, use `buttonClasses(variant, size)` on the `<a>`.
+Built: `src/components/ui/Button.tsx` — `variant` (`primary` · `secondary`), `size` (`page` 52px · `tool` 44px · `compact` 40px, for stacked pairs such as Swap photo / Focal point), plus any button attributes. For a link that should look like a button, use `buttonClasses(variant, size)` on the `<a>`.
 
 Ink-filled primary buttons, outline secondary buttons and square icon buttons, all with 4px corners.
 
@@ -356,7 +356,7 @@ Built (phone): `src/components/ui/Toolbar.tsx` — `label`, `actions` (`label`, 
 
 The floating bar of beat tools at the bottom of the phone editor, and its text-only desktop version under the preview.
 
-- Phone: `surface` at about 94% opacity over the photo, 1px `control` border, `radius-md`, `shadow-float`. Shown only while a beat is being edited. Four 48px-tall buttons, each an icon over a `label-small` caption: SPLIT, MERGE, NEW SCENE (start a scene at the cursor, or a breather after this one), HEADING (a toggle, `accent` while the beat is a heading). The scene's photo (swap, focal point) lives in its settings sheet, not here.
+- Phone: `surface` at about 94% opacity over the photo, 1px `control` border, `radius-md`, `shadow-float`. Shown only while a beat is being edited. Four 48px-tall buttons, each an icon over a `label-small` caption: SPLIT, MERGE, HEADING (a toggle, `accent` while the beat is a heading), and NEW SCENE at the far right with the photo icon (start a scene at the cursor, or a breather after this one). The scene's photo (swap, focal point) lives in its settings sheet, not here.
 - Desktop: the same bar with captions only (SPLIT, MERGE, NEW SCENE HERE, SWAP PHOTO), 36px tall.
 - Sits `space-3` from the screen edges and above the home indicator.
 - Actions act on the active beat; scene settings live in the settings sheet, not here.

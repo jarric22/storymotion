@@ -47,11 +47,12 @@ export const MergeIcon = () => (
   </Icon>
 );
 
-/** A new scene: a photo frame with a plus. */
-export const NewSceneIcon = () => (
+/** A photo; in the toolbar, NEW SCENE (a scene is a photo). */
+export const PhotoIcon = () => (
   <Icon>
-    <rect x="3" y="5" width="14" height="12" rx="1" />
-    <path d="M7 13l3-3 3 3M20 14v6M17 17h6" />
+    <rect x="3" y="5" width="18" height="14" rx="1" />
+    <circle cx="9" cy="10" r="1.6" />
+    <path d="M21 16l-5-5-8 8" />
   </Icon>
 );
 

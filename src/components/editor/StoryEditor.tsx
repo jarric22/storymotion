@@ -34,7 +34,7 @@ import {
   ChevronLeftIcon,
   HeadingIcon,
   MergeIcon,
-  NewSceneIcon,
+  PhotoIcon,
   PlayIcon,
   SettingsIcon,
   SplitIcon,
@@ -557,16 +557,16 @@ export function StoryEditor({
               disabled: isFirstBeat,
             },
             {
-              label: "New scene",
-              icon: <NewSceneIcon />,
-              onClick: () => setSheet({ kind: "new-scene" }),
-            },
-            {
               label: "Heading",
               icon: <HeadingIcon />,
               onClick: () =>
                 activeBeatId && setDraft(toggleHeading(draft, activeBeatId)),
               pressed: isHeading,
+            },
+            {
+              label: "New scene",
+              icon: <PhotoIcon />,
+              onClick: () => setSheet({ kind: "new-scene" }),
             },
           ]}
         />
