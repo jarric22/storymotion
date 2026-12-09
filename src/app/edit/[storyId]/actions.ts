@@ -3,11 +3,33 @@
 import type { Prisma } from "@prisma/client";
 import { getUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getEditableStory } from "@/lib/story/db";
 import { type SaveResult, storyDraftSchema } from "@/lib/story/draft";
+import type { Story } from "@/lib/story/types";
 
 const json = (value: object) => value as Prisma.InputJsonValue;
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * The latest version of one of your stories, if it was saved since
+ * `savedAt` (e.g. in another window); null when nothing changed. A cheap
+ * timestamp check first, so an editor can ask every time it regains focus.
+ */
+export async function loadStoryIfChanged(
+  storyId: string,
+  savedAt: string
+): Promise<{ story: Story; savedAt: string } | null> {
+  const user = await getUser();
+  if (!user) return null;
+  const current = await prisma.story.findFirst({
+    where: { id: storyId, authorId: user.id },
+    select: { updatedAt: true },
+  });
+  if (!current || current.updatedAt.toISOString() === savedAt) return null;
+  const editable = await getEditableStory(user.id, storyId);
+  return editable ? { story: editable.story, savedAt: editable.savedAt } : null;
+}
 
 /**
  * Save the editor's storyboard. Owner only. Refused as a conflict when the

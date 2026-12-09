@@ -88,5 +88,25 @@ export function useAutosave<T>(
     };
   }, [flush]);
 
-  return { status, retry: flush };
+  /** Nothing unsaved, nothing saving, saving not stopped by a conflict. */
+  const isClean = useCallback(
+    () => !inFlight.current && !stopped.current && !isDirty(),
+    []
+  );
+  /** When the value was last saved (the baseline for the next save). */
+  const getSavedAt = useCallback(() => savedAt.current, []);
+  /**
+   * Adopt a newer saved version (e.g. loaded after another window saved):
+   * it becomes the baseline, so it isn't saved straight back.
+   */
+  const reset = useCallback((next: T, nextSavedAt: string) => {
+    clearTimeout(timer.current);
+    latest.current = next;
+    savedJson.current = JSON.stringify(next);
+    savedAt.current = nextSavedAt;
+    stopped.current = false;
+    setStatus("saved");
+  }, []);
+
+  return { status, retry: flush, isClean, getSavedAt, reset };
 }

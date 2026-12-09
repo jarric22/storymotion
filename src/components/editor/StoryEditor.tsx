@@ -27,7 +27,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { saveStory } from "@/app/edit/[storyId]/actions";
+import { loadStoryIfChanged, saveStory } from "@/app/edit/[storyId]/actions";
 import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
 import {
@@ -114,7 +114,7 @@ const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
  * and autosave.
  */
 export function StoryEditor({
-  story,
+  story: initialStory,
   savedAt,
   readHref,
 }: {
@@ -124,7 +124,10 @@ export function StoryEditor({
 }) {
   // A stable id keeps the drag library's labels the same on server and client.
   const dndId = useId();
-  const [draft, setDraft] = useState<StoryDraft>(() => draftFromStory(story));
+  const [story, setStory] = useState(initialStory);
+  const [draft, setDraft] = useState<StoryDraft>(() =>
+    draftFromStory(initialStory)
+  );
 
   const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
   const [activeBeatId, setActiveBeatId] = useState<string | null>(null);
@@ -137,7 +140,43 @@ export function StoryEditor({
     (value: StoryDraft, at: string) => saveStory(story.id, value, at),
     [story.id]
   );
-  const { status, retry } = useAutosave(draft, savedAt, save);
+  const { status, retry, isClean, getSavedAt, reset } = useAutosave(
+    draft,
+    savedAt,
+    save
+  );
+
+  // Coming back to this window: if the story was saved elsewhere since (say
+  // a second window for the phone view) and nothing here is unsaved, quietly
+  // catch up, so two windows can take turns without a conflict.
+  useEffect(() => {
+    let checking = false;
+    const catchUp = async () => {
+      if (checking || document.visibilityState !== "visible" || !isClean()) {
+        return;
+      }
+      checking = true;
+      try {
+        const latest = await loadStoryIfChanged(story.id, getSavedAt());
+        if (latest && isClean()) {
+          const next = draftFromStory(latest.story);
+          reset(next, latest.savedAt);
+          setStory(latest.story);
+          setDraft(next);
+        }
+      } catch {
+        // Offline or signed out: the next save will say so.
+      } finally {
+        checking = false;
+      }
+    };
+    window.addEventListener("focus", catchUp);
+    document.addEventListener("visibilitychange", catchUp);
+    return () => {
+      window.removeEventListener("focus", catchUp);
+      document.removeEventListener("visibilitychange", catchUp);
+    };
+  }, [story.id, isClean, getSavedAt, reset]);
 
   // Put the cursor where a split or merge left it, once the beat renders.
   useEffect(() => {
@@ -372,6 +411,28 @@ export function StoryEditor({
           </a>
         </div>
       </header>
+
+      {status === "conflict" && (
+        <div
+          role="alert"
+          className="mx-4 mt-3 flex max-w-md items-center gap-3 rounded-md border border-attention/60 md:mx-auto bg-surface px-4 py-3"
+        >
+          <span
+            aria-hidden
+            className="size-2 shrink-0 rounded-full bg-attention"
+          />
+          <p className="flex-1 type-ui-small text-ink">
+            Changed in another window. Reload to keep editing.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className={buttonClasses("secondary", "tool") + " shrink-0 px-3"}
+          >
+            Reload
+          </button>
+        </div>
+      )}
 
       <main className="mx-auto max-w-md px-4 pt-3 pb-36">
         <DndContext
