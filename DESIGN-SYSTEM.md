@@ -86,7 +86,7 @@ Images and text run on separate clocks. Nothing hard-cuts; images always drift s
 | Scroll drift | scale 1.00 → 1.05 across the scene's scroll distance |
 | Scroll transition zone | 35% of the viewport height (tuned from 60%) |
 | Scroll parallax | During a dissolve the outgoing photo eases up 15% of the viewport height while the incoming one rises 15% into place (`MOTION.scrollParallax`; none with reduced motion). Phones only: desktop always plainly dissolves |
-| Typer | 30 characters/s; 250 ms pause at commas, 600 ms at sentence ends |
+| Typer | 30 characters/s; 250 ms pause at commas, 600 ms at sentence ends, 150 ms more at a line break (750 ms after a sentence) |
 | Auto-play hold (`MOTION.autoPlay`) | Once a beat is fully on screen: a typed line 1.6 s + 30 ms a word (up to 3.2 s); a heading 3 s; a beat revisited by going back reading time at 250 wpm + 1.6 s (up to 8 s); a breather Short 2.5 s, Medium 4.5 s or Long 8 s after its photo dissolves in |
 
 With reduced motion on, drift stops and dissolves shorten to 400 ms. Text and scrims do not change.

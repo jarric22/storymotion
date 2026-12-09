@@ -24,7 +24,13 @@ export const MOTION = {
    * place. 0 turns the parallax off.
    */
   scrollParallax: 0.15,
-  typer: { charsPerSecond: 30, commaPauseMs: 250, sentencePauseMs: 600 },
+  typer: {
+    charsPerSecond: 30,
+    commaPauseMs: 250,
+    sentencePauseMs: 600,
+    /** Extra at a line break (or blank line), on top of any punctuation pause. */
+    lineBreakPauseMs: 150,
+  },
   /**
    * Slide auto-play: how long a beat holds once it is fully on screen before
    * the next one. Typing already paces the reading, so a typed line holds
@@ -104,13 +110,16 @@ export function breatherMs(length: BreatherLength = "medium"): number {
  */
 export function estimateBeatMs(text: string, pace: Pace): number {
   if (pace === "typer") {
-    const { charsPerSecond, commaPauseMs, sentencePauseMs } = MOTION.typer;
+    const { charsPerSecond, commaPauseMs, sentencePauseMs, lineBreakPauseMs } =
+      MOTION.typer;
     const commas = (text.match(/[,;:]/g) ?? []).length;
     const stops = (text.match(/[.!?](\s|$)/g) ?? []).length;
+    const breaks = (text.match(/\n+/g) ?? []).length;
     return (
       (text.length / charsPerSecond) * 1000 +
       commas * commaPauseMs +
       stops * sentencePauseMs +
+      breaks * lineBreakPauseMs +
       beatHoldMs(text, "typed")
     );
   }

@@ -212,7 +212,7 @@ These are starting values to tune by eye on real photos, then lock in the design
 | Slide drift | Scale 1.00 to 1.08 across the whole scene, linear, never faster than over 20 s (tuned) |
 | Scroll drift | Scale 1.00 to 1.05 across the scene's scroll distance |
 | Scroll transition zone | 35% of the viewport height (tuned from 60%) |
-| Typer speed | 30 characters per second; 250 ms pause at commas, 600 ms at sentence ends |
+| Typer speed | 30 characters per second; 250 ms pause at commas, 600 ms at sentence ends, 150 ms more at a line break (750 ms after a sentence) |
 | Auto-play hold | Once a beat is fully on screen: a typed line 1.6 s + 30 ms a word (up to 3.2 s); a heading 3 s; a beat revisited by going back reading time at 250 wpm + 1.6 s (up to 8 s); a breather Short 2.5 s, Medium 4.5 s or Long 8 s after its photo dissolves in |
 | Scrim base dim | 30% black |
 | Scrim text gradient | Up to 75% black behind the text |
