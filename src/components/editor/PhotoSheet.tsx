@@ -134,7 +134,8 @@ export function PhotoSheet({
     >
       {preview && (
         <p className="-mt-2 mb-4 line-clamp-2 type-ui-body text-ink-muted">
-          “{preview}”
+          {/* Quoted, unless the beat already opens with a quote. */}
+          {/^["“'‘]/.test(preview) ? preview : `“${preview}”`}
         </p>
       )}
       {/* The usual start: a photo from the camera roll. */}
