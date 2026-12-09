@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
@@ -62,6 +63,9 @@ export function SceneSettingsSheet({
   onChange: (settings: SceneSettings) => void;
   onRemove: () => void;
 }) {
+  // Removing a scene asks once, in the sheet.
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
+
   const set = (patch: Partial<SceneSettings>) =>
     onChange({ ...settings, ...patch });
 
@@ -183,14 +187,35 @@ export function SceneSettingsSheet({
         )}
 
         <div className="border-t border-control pt-5">
-          <Button
-            variant="secondary"
-            className="w-full"
-            disabled={!canRemove}
-            onClick={onRemove}
-          >
-            Remove scene
-          </Button>
+          {confirmingRemove ? (
+            <div role="group" aria-label="Remove this scene?">
+              {beatCount > 0 && (
+                <p className="mb-3 type-ui-small text-ink-muted">
+                  Its text moves to scene{" "}
+                  {sceneNumber === 1 ? 2 : sceneNumber - 1}.
+                </p>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={() => setConfirmingRemove(false)}
+                  autoFocus
+                >
+                  Cancel
+                </Button>
+                <Button onClick={onRemove}>Remove scene {sceneNumber}</Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              variant="secondary"
+              className="w-full"
+              disabled={!canRemove}
+              onClick={() => setConfirmingRemove(true)}
+            >
+              Remove scene
+            </Button>
+          )}
         </div>
       </div>
     </Sheet>
