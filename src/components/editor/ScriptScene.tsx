@@ -35,6 +35,7 @@ export function ScriptScene({
   media,
   focal,
   attention,
+  attentionDescription,
   selected,
   activeBeatId,
   registerField,
@@ -49,6 +50,7 @@ export function ScriptScene({
   media: Media;
   focal: FocalPoint;
   attention?: string;
+  attentionDescription?: string;
   selected: boolean;
   activeBeatId: string | null;
   registerField: (beatId: string, el: HTMLTextAreaElement | null) => void;
@@ -91,6 +93,7 @@ export function ScriptScene({
               : wordsLabel(sceneWords(scene))
         }
         attention={attention}
+        attentionDescription={attentionDescription}
         selected={selected}
         onOpen={onOpenSettings}
         handle={

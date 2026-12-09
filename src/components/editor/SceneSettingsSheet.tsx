@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
-import { wordsLabel } from "@/lib/story/words";
+import { SHORT_SCENE_WORDS, wordsLabel } from "@/lib/story/words";
 import {
   DESKTOP_OPTIONS,
   labelOf,
@@ -34,6 +34,7 @@ export function SceneSettingsSheet({
   sceneNumber,
   beatCount,
   words,
+  shortForDesktop = false,
   settings,
   canRemove,
   onChange,
@@ -48,6 +49,8 @@ export function SceneSettingsSheet({
   beatCount: number;
   /** Words in the scene, shown for Scroll. */
   words: number;
+  /** Scroll: too short for its photo to fully land on desktop. */
+  shortForDesktop?: boolean;
   settings: SceneSettings;
   canRemove: boolean;
   onChange: (settings: SceneSettings) => void;
@@ -86,6 +89,21 @@ export function SceneSettingsSheet({
         .join(" · ")}
     >
       <div className="flex flex-col gap-5">
+        {shortForDesktop && (
+          <p className="flex gap-2 rounded-md bg-surface-alt p-3 type-ui-small text-ink">
+            <span
+              aria-hidden
+              className="mt-1.5 size-2 shrink-0 rounded-full bg-attention"
+            />
+            <span>
+              Short for desktop. On a computer the essay reads without breaks,
+              so a scene needs about {SHORT_SCENE_WORDS} words for its photo to
+              fully appear before the next one. Add words, merge it with a
+              neighbour, or start the next scene with a heading. Phones are fine
+              either way.
+            </span>
+          </p>
+        )}
         <Segmented<SceneTransition>
           label="Transition"
           value={settings.transition ?? "dissolve"}

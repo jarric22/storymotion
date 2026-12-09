@@ -58,7 +58,7 @@ import {
   toggleHeading,
 } from "@/lib/story/edit";
 import type { FocalPoint, Media, Story } from "@/lib/story/types";
-import { sceneWords, wordsLabel } from "@/lib/story/words";
+import { sceneWords, shortForDesktop, wordsLabel } from "@/lib/story/words";
 import { FocalSheet } from "./FocalSheet";
 import { type PhotoPlacement, PhotoSheet } from "./PhotoSheet";
 import { SaveStatusLabel } from "./SaveStatusLabel";
@@ -467,6 +467,11 @@ export function StoryEditor({
                 const tooLong =
                   longBeatWarning &&
                   scene.beats.some((b) => b.text.length > SHORT_BEAT_MAX_CHARS);
+                // Scroll: a scene too short for its photo to land on desktop
+                // turns its word count (or BREATHER) yellow.
+                const short =
+                  draft.mode === "scroll" &&
+                  shortForDesktop(draft.scenes, index);
                 return (
                   <ScriptScene
                     key={scene.id}
@@ -475,7 +480,18 @@ export function StoryEditor({
                     number={index + 1}
                     media={media}
                     focal={focalOf(media)}
-                    attention={tooLong ? longBeatWarning : undefined}
+                    attention={
+                      tooLong
+                        ? longBeatWarning
+                        : short
+                          ? scene.beats.length
+                            ? wordsLabel(sceneWords(scene))
+                            : "BREATHER"
+                          : undefined
+                    }
+                    attentionDescription={
+                      !tooLong && short ? "short for desktop" : undefined
+                    }
                     selected={scene.id === activeSceneId}
                     activeBeatId={activeBeatId}
                     registerField={(beatId, el) => {
@@ -557,6 +573,9 @@ export function StoryEditor({
           sceneNumber={sheetScene + 1}
           beatCount={draft.scenes[sheetScene].beats.length}
           words={sceneWords(draft.scenes[sheetScene])}
+          shortForDesktop={
+            draft.mode === "scroll" && shortForDesktop(draft.scenes, sheetScene)
+          }
           settings={draft.scenes[sheetScene].settings}
           canRemove={draft.scenes.length > 1}
           onChange={(settings) =>

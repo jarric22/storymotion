@@ -337,7 +337,7 @@ A beat of the story set over its photo, with the scrim that keeps it readable, i
 
 ### SceneRow
 
-Built: `src/components/ui/SceneRow.tsx` — `number`, `photoSrc`/`photoAlt`/`focal`, `note` (optional: the beat count in Slide, the word count in Scroll via `wordsLabel()` in `src/lib/story/words.ts`, `breather` for a scene with no beats), `attention`, `selected`, `onOpen` (scene settings), `handle` (the drag handle, owned by the sorting list). Used by the script view (`src/components/editor/ScriptScene.tsx`).
+Built: `src/components/ui/SceneRow.tsx` — `number`, `photoSrc`/`photoAlt`/`focal`, `note` (optional: the beat count in Slide, the word count in Scroll via `wordsLabel()` in `src/lib/story/words.ts`, `breather` for a scene with no beats). In Scroll the count (or `breather`) turns `attention` yellow with its dot when the scene is short for desktop: under 100 words (`SHORT_SCENE_WORDS`), unless it's the last scene or the next scene opens with a heading (`shortForDesktop()`); its settings sheet explains why, `attention`, `selected`, `onOpen` (scene settings), `handle` (the drag handle, owned by the sorting list). Used by the script view (`src/components/editor/ScriptScene.tsx`).
 
 One scene in the script view: a header with its photo thumbnail and mono label, and its beats indented beneath on a hairline.
 

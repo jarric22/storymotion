@@ -16,6 +16,7 @@ export function SceneRow({
   focal,
   note,
   attention,
+  attentionDescription,
   selected,
   onOpen,
   handle,
@@ -28,6 +29,8 @@ export function SceneRow({
   note?: string;
   /** A short yellow warning, e.g. "LONG FOR ANTON". */
   attention?: string;
+  /** What the warning means, for screen readers (e.g. "short for desktop"). */
+  attentionDescription?: string;
   selected?: boolean;
   onOpen: () => void;
   handle?: ReactNode;
@@ -40,7 +43,7 @@ export function SceneRow({
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`${[label, note, attention].filter(Boolean).join(", ")}. Scene settings`}
+        aria-label={`${[...new Set([label, note, attention, attentionDescription])].filter(Boolean).join(", ")}. Scene settings`}
         className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-accent"
       >
         <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-sm bg-bg-sunken">
