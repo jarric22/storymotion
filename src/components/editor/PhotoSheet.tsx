@@ -1,10 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
-import { CloseIcon, PlusIcon } from "@/components/ui/icons";
+import { CloseIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
 import { focalPosition } from "@/lib/story/focal";
 import { mediaUrl } from "@/lib/story/media";
 import type { Media } from "@/lib/story/types";
@@ -101,6 +101,17 @@ export function PhotoSheet({
   const unused = newestFirst.filter((m) => !usedMediaIds.has(m.id));
   const used = newestFirst.filter((m) => usedMediaIds.has(m.id));
 
+  // Armed for delete: a tap anywhere but its trash can cancels.
+  useEffect(() => {
+    if (!confirmDelete) return;
+    const cancel = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (!target?.closest("[data-confirm-delete]")) setConfirmDelete(null);
+    };
+    document.addEventListener("pointerdown", cancel, true);
+    return () => document.removeEventListener("pointerdown", cancel, true);
+  }, [confirmDelete]);
+
   const deleting = media.find((m) => m.id === confirmDelete);
   const deletePhoto = async () => {
     if (!deleting || removing) return;
@@ -122,14 +133,17 @@ export function PhotoSheet({
     }
   };
 
-  /** A photo to pick; unused ones can be deleted (the ✕, then confirm). */
+  /**
+   * A photo to pick. Unused ones can be deleted: the ✕ arms it (darkened,
+   * a trash can in the middle), the trash can deletes, anything else cancels.
+   */
   const tile = (m: Media, deletable = false) => {
     const checked = m.id === mediaId;
     const marked = m.id === confirmDelete;
     return (
       <div key={m.id} className="relative">
         <label
-          className={`relative block aspect-square cursor-pointer overflow-hidden rounded-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${marked ? "ring-2 ring-ink" : checked ? "ring-2 ring-accent" : ""}`}
+          className={`relative block aspect-square cursor-pointer overflow-hidden rounded-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${checked && !marked ? "ring-2 ring-accent" : ""}`}
         >
           <input
             type="radio"
@@ -153,18 +167,42 @@ export function PhotoSheet({
             </span>
           )}
         </label>
-        {deletable && (
-          <button
-            type="button"
-            aria-label="Delete photo"
-            onClick={() => {
-              setAddNote(undefined);
-              setConfirmDelete(m.id);
-            }}
-            className="absolute top-1 right-1 flex size-6 cursor-pointer items-center justify-center rounded-full bg-bg/80 text-ink hover:bg-bg focus-visible:outline-2 focus-visible:outline-accent [&_svg]:size-3.5"
+        {marked ? (
+          <div
+            data-confirm-delete
+            className="absolute inset-0 flex items-center justify-center rounded-sm bg-scrim/60"
           >
-            <CloseIcon />
-          </button>
+            <button
+              type="button"
+              aria-label="Delete this photo"
+              autoFocus
+              disabled={removing}
+              onClick={deletePhoto}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  setConfirmDelete(null);
+                }
+              }}
+              className="flex size-11 cursor-pointer items-center justify-center rounded-full text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+            >
+              <TrashIcon />
+            </button>
+          </div>
+        ) : (
+          deletable && (
+            <button
+              type="button"
+              aria-label="Delete photo"
+              onClick={() => {
+                setAddNote(undefined);
+                setConfirmDelete(m.id);
+              }}
+              className="absolute top-1 right-1 flex size-6 cursor-pointer items-center justify-center rounded-full bg-bg/80 text-ink hover:bg-bg focus-visible:outline-2 focus-visible:outline-accent [&_svg]:size-3.5"
+            >
+              <CloseIcon />
+            </button>
+          )
         )}
       </div>
     );
@@ -226,25 +264,6 @@ export function PhotoSheet({
           <div className="grid grid-cols-4 gap-2">
             {unused.map((m) => tile(m, true))}
           </div>
-          {deleting && (
-            <div
-              role="group"
-              aria-label="Delete this photo?"
-              className="mt-3 grid grid-cols-2 gap-2"
-            >
-              <Button
-                variant="secondary"
-                size="compact"
-                onClick={() => setConfirmDelete(null)}
-                autoFocus
-              >
-                Cancel
-              </Button>
-              <Button size="compact" disabled={removing} onClick={deletePhoto}>
-                {removing ? "Deleting…" : "Delete photo"}
-              </Button>
-            </div>
-          )}
         </fieldset>
       )}
       {/* Swap only: photos the scenes use (this one marked Now), quieter. */}
