@@ -31,10 +31,11 @@ The product is dark only for now. Every colour is a token, so a light theme can 
 | `attention` (TV yellow) | Check this | A scene with too many beats, a photo too bright for its text. Always a dot plus a short label | Errors that block work |
 | `live` (TV red) | Live | The record dot labelled LIVE on a published story | Errors, deletes, decoration |
 | `draft` | Draft | The grey dot on an unpublished story | Disabled states |
+| `saved` (TV green) | Saved | The editor's `SAVED` status, once the server confirms a change. Saving is `ink-muted`; problems (not saved, changed elsewhere) are `attention` | Success messages, buttons, decoration |
 
 - **Buttons are ink.** The primary button is an `ink` fill with `on-ink` text. Secondary buttons are an outline in `border-strong`. Selected toggles use an `ink` fill when they choose a mode (Edit / Preview), `control` when they pick a setting.
 - **Surfaces step up in lightness:** `bg-sunken` < `bg` < `surface-alt` < `surface` < `control`. Divide with `border` hairlines, not shadows. Shadows (`shadow-float`, `shadow-stage`) are only for things that float over a photo or present a screen.
-- **The colour bars** (`bar-*`) appear in one place: a 3–4px strip across the top edge of a screen (and the bottom of the landing page). In order: white, yellow, cyan, green, magenta, red, blue, equal widths. Green, magenta and blue carry no UI meaning anywhere else.
+- **The colour bars** (`bar-*`) appear in one place: a 3–4px strip across the top edge of a screen (and the bottom of the landing page). In order: white, yellow, cyan, green, magenta, red, blue, equal widths. Magenta and blue carry no UI meaning anywhere else; green appears once more, as `saved`.
 
 ## Type
 
@@ -135,6 +136,7 @@ The author's photos are the only imagery. Marketing uses real Storymotion pieces
 | `attention` | `#f2d23c` | TV yellow. Needs attention: a scene with too many beats, a photo too bright for its text. Dot plus a short label. |
 | `live` | `#e5483d` | Live (published) stories only, as the red record dot labelled LIVE. Never an error colour or decoration. |
 | `draft` | `#5c5964` | The grey dot for a draft story. |
+| `saved` | `#5cc46b` (= `bar-green`) | The editor's SAVED status. Nothing else. |
 | `scrim` | `#000000` | Scrim colour. Its layers set their own opacity (the `scrim-base` and `scrim-text` strengths). |
 | `scrim-base` | `rgba(0, 0, 0, 0.30)` | Base dim over the whole photo whenever text sits on it. |
 | `scrim-text` | `rgba(0, 0, 0, 0.78)` | Darkest point of the gradient behind text. Adaptive in product: never lighter than 4.5:1 for the text. |

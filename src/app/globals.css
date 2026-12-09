@@ -32,6 +32,7 @@
   --color-attention: #f2d23c;
   --color-live: #e5483d;
   --color-draft: #5c5964;
+  --color-saved: var(--color-bar-green);
   --color-scrim: #000000;
   --color-scrim-base: rgba(0, 0, 0, 0.3);
   --color-scrim-text: rgba(0, 0, 0, 0.78);

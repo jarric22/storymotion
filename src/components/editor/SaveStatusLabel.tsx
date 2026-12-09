@@ -10,7 +10,7 @@ export function SaveStatusLabel({
 }) {
   return (
     <span role="status" aria-live="polite">
-      {status === "saved" && "SAVED"}
+      {status === "saved" && <span className="text-saved">SAVED</span>}
       {status === "saving" && "SAVING…"}
       {status === "error" && (
         <button
