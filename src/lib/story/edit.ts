@@ -230,14 +230,16 @@ export function insertPageAfter(
   draft: StoryDraft,
   afterSceneId: string | null,
   page: Omit<Scene, "id">
-): { draft: StoryDraft; sceneId: string } {
+): { draft: StoryDraft; sceneId: string } | null {
   const at =
     afterSceneId === null
       ? 0
       : draft.scenes.findIndex((s) => s.id === afterSceneId) + 1;
+  // The item it was to follow is gone (e.g. removed in another window).
+  if (afterSceneId !== null && at === 0) return null;
   const created: Scene = { ...page, id: newId() };
   const scenes = [...draft.scenes];
-  scenes.splice(Math.max(0, at), 0, created);
+  scenes.splice(at, 0, created);
   return { draft: { ...draft, scenes }, sceneId: created.id };
 }
 

@@ -113,6 +113,27 @@ export async function saveStory(
   ) {
     return { ok: false, reason: "invalid" };
   }
+  // Cover art is this story's own (stored by Find song), or art it already
+  // had (e.g. seed files): never another story's file.
+  const savedArt = new Set(
+    story.scenes.flatMap((s) => {
+      const path = (s.settings as SceneSettings).song?.artworkPath;
+      return path ? [path] : [];
+    })
+  );
+  if (
+    draft.scenes.some((s) => {
+      const path = s.settings.song?.artworkPath;
+      return (
+        path !== undefined &&
+        !savedArt.has(path) &&
+        !path.startsWith(`${storyFolder(storyId)}/soundtrack-`)
+      );
+    })
+  ) {
+    return { ok: false, reason: "invalid" };
+  }
+
   // A focal point for a photo deleted meanwhile is simply dropped.
   const focal = draft.focal.filter((f) => mediaIds.has(f.mediaId));
 
@@ -249,8 +270,12 @@ async function owns(userId: string, storyId: string): Promise<boolean> {
   return !!story;
 }
 
-/** Larger than any photo the editor sends after resizing on the device. */
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+/**
+ * Under the server actions' 5MB body limit (next.config.ts), so a photo
+ * that's too big gets "too-big" rather than a failed request. The editor's
+ * 2048px JPEGs come in well under it.
+ */
+const MAX_UPLOAD_BYTES = 4.5 * 1024 * 1024;
 
 export type AddPhotoResult =
   | { ok: true; media: Media }

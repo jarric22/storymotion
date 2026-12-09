@@ -15,11 +15,21 @@ const placement = z.object({ v: vertical, h: horizontal });
 
 const textPosition = z.object({ phone: placement, desktop: placement });
 
+/** A secure link on one host: the song buttons only open the music apps. */
+const linkOn = (host: string) =>
+  z
+    .url({
+      protocol: /^https$/,
+      hostname: new RegExp(`^${host.replaceAll(".", "\\.")}$`),
+    })
+    .max(500);
+
 const song = z.object({
   title: z.string().max(300),
   artist: z.string().max(300),
-  spotifyUrl: z.url().max(500).optional(),
-  appleMusicUrl: z.url().max(500).optional(),
+  spotifyUrl: linkOn("open.spotify.com").optional(),
+  appleMusicUrl: linkOn("music.apple.com").optional(),
+  // Which paths are allowed is checked on save (this story's own art).
   artworkPath: z.string().max(500).optional(),
 });
 

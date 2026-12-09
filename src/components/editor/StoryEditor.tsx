@@ -451,9 +451,11 @@ export function StoryEditor({
         settings: {},
         beats: [],
       });
-      setDraft(next.draft);
-      setActiveSceneId(next.sceneId);
-      setActiveBeatId(null);
+      if (next) {
+        setDraft(next.draft);
+        setActiveSceneId(next.sceneId);
+        setActiveBeatId(null);
+      }
     }
     setSheet(null);
   };
@@ -486,6 +488,7 @@ export function StoryEditor({
       settings: { kind: "song", song },
       beats: [],
     });
+    if (!next) return setSheet(null);
     setDraft(next.draft);
     setActiveSceneId(next.sceneId);
     setActiveBeatId(null);
@@ -511,6 +514,7 @@ export function StoryEditor({
       settings: { kind: "section", section: { title: "" } },
       beats: [],
     });
+    if (!next) return setSheet(null);
     setDraft(next.draft);
     setActiveSceneId(next.sceneId);
     setActiveBeatId(null);
