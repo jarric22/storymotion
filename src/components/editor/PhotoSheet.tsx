@@ -75,6 +75,8 @@ export function PhotoSheet({
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
 
+  const swap = mode === "swap";
+
   const addFromCameraRoll = async (files: File[]) => {
     if (!files.length) return;
     setAddNote(undefined);
@@ -83,8 +85,14 @@ export function PhotoSheet({
       setAdding({ done, total: files.length })
     );
     setAdding(undefined);
-    // One photo: use it. Several: they wait in the grid to be picked.
-    if (result.added.length === 1) setMediaId(result.added[0].id);
+    // One photo picked: use it right away (new scene or swap) and close.
+    // Several: they wait under "Not in a scene yet" to be picked.
+    if (files.length === 1 && result.added.length === 1) {
+      const id = result.added[0].id;
+      if (swap) onSwap?.(id);
+      else onNewScene?.(id);
+      return;
+    }
     if (result.signedOut) {
       setAddNote("You're signed out. Sign in again to add photos.");
     } else if (result.skipped.length) {
@@ -94,8 +102,6 @@ export function PhotoSheet({
       );
     }
   };
-  const swap = mode === "swap";
-
   // Newest first, like a camera roll.
   const newestFirst = [...media].reverse();
   const unused = newestFirst.filter((m) => !usedMediaIds.has(m.id));
