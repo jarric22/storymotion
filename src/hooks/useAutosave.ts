@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SaveResult } from "@/lib/story/draft";
 
-export type SaveStatus = "saved" | "saving" | "error" | "conflict";
+export type SaveStatus =
+  "saved" | "saving" | "error" | "conflict" | "signed-out";
 
 const DEBOUNCE_MS = 1000;
 
@@ -52,6 +53,11 @@ export function useAutosave<T>(
         ) {
           stopped.current = true;
           setStatus("conflict");
+          return;
+        } else if (result.reason === "signed-out") {
+          // Not stopped: the edits stay unsaved (the leave-page warning stays
+          // on) and the next change or Retry saves once signed in again.
+          setStatus("signed-out");
           return;
         } else {
           setStatus("error");

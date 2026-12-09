@@ -60,7 +60,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 |------|------|-------|
 | sign in / sign up | `src/app/login/actions.ts` | Server actions |
 | `GET /auth/callback` | `src/app/auth/callback/route.ts` | Exchanges the email-confirmation code for a session |
-| `saveStory` | `src/app/edit/[storyId]/actions.ts` | Server action: validates the editor's draft (zod), owner only, refuses if saved elsewhere since (conflict), writes only changed rows in one transaction |
+| `saveStory` · `loadStoryIfChanged` | `src/app/edit/[storyId]/actions.ts` | Server actions: validate the editor's draft (zod), owner only, refuse if saved elsewhere since (conflict), write only changed rows in one transaction; catch up a window that fell behind. They use `getUser()`, not `requireUser()`: a redirect mid-autosave would lose edits, so signed-out returns a typed `signed-out` result and the editor keeps the edits and says so |
 | `POST /auth/signout` | `src/app/auth/signout/route.ts` | Signs out, redirects home |
 
 ### Lib

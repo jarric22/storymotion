@@ -21,6 +21,15 @@ export function SaveStatusLabel({
           NOT SAVED · RETRY
         </button>
       )}
+      {status === "signed-out" && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="text-attention underline"
+        >
+          SIGNED OUT · RETRY
+        </button>
+      )}
       {status === "conflict" && (
         <button
           type="button"

@@ -8,8 +8,31 @@ import { type SaveResult, storyDraftSchema } from "@/lib/story/draft";
 import type { Story } from "@/lib/story/types";
 
 const json = (value: object) => value as Prisma.InputJsonValue;
-const same = (a: unknown, b: unknown) =>
-  JSON.stringify(a) === JSON.stringify(b);
+
+/** JSON with object keys sorted, so key order never reads as a change. */
+function stable(value: unknown): string {
+  return JSON.stringify(value, (_key, v) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.keys(v as object)
+            .sort()
+            .map((k) => [k, (v as Record<string, unknown>)[k]])
+        )
+      : v
+  );
+}
+/** Settings as stored (jsonb reorders keys) vs as sent: same content? */
+const same = (a: unknown, b: unknown) => stable(a) === stable(b);
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/*
+ * Auth: these actions use getUser() rather than requireUser(), deliberately.
+ * requireUser() redirects to /login, which would navigate the editor away
+ * mid-autosave and lose unsaved edits. Instead a signed-out call returns a
+ * typed result (null / "signed-out") and the editor says so and keeps the
+ * edits on screen. Ownership is still checked on every query.
+ */
 
 /**
  * The latest version of one of your stories, if it was saved since
@@ -20,6 +43,7 @@ export async function loadStoryIfChanged(
   storyId: string,
   savedAt: string
 ): Promise<{ story: Story; savedAt: string } | null> {
+  if (!UUID.test(storyId)) return null;
   const user = await getUser();
   if (!user) return null;
   const current = await prisma.story.findFirst({
@@ -41,8 +65,9 @@ export async function saveStory(
   input: unknown,
   savedAt: string
 ): Promise<SaveResult> {
+  if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
   const user = await getUser();
-  if (!user) return { ok: false, reason: "not-found" };
+  if (!user) return { ok: false, reason: "signed-out" };
 
   const parsed = storyDraftSchema.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "invalid" };
@@ -94,7 +119,7 @@ export async function saveStory(
         const claimed = await tx.story.updateMany({
           where: { id: story.id, updatedAt: story.updatedAt },
           data: {
-            title: draft.title,
+            title: draft.title || "Untitled",
             byline: draft.byline,
             mode: draft.mode,
             coverMediaId: draft.coverMediaId,

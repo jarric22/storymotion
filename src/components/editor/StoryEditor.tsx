@@ -496,6 +496,36 @@ export function StoryEditor({
         </div>
       </header>
 
+      {status === "signed-out" && (
+        <div
+          role="alert"
+          className="mx-4 mt-3 flex max-w-md items-center gap-3 rounded-md border border-attention/60 bg-surface px-4 py-3 md:mx-auto"
+        >
+          <span
+            aria-hidden
+            className="size-2 shrink-0 rounded-full bg-attention"
+          />
+          <p className="flex-1 type-ui-small text-ink">
+            Signed out, so changes aren&apos;t saving.{" "}
+            <a
+              href="/login"
+              target="_blank"
+              rel="noreferrer"
+              className="text-accent underline"
+            >
+              Sign in
+            </a>{" "}
+            in a new tab, then retry. Your changes are still here.
+          </p>
+          <button
+            type="button"
+            onClick={() => void retry()}
+            className={buttonClasses("secondary", "tool") + " shrink-0 px-3"}
+          >
+            Retry
+          </button>
+        </div>
+      )}
       {status === "conflict" && (
         <div
           role="alert"

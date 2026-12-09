@@ -55,7 +55,8 @@ const beatSettings = z.object({
 });
 
 export const storyDraftSchema = z.object({
-  title: z.string().trim().min(1).max(200),
+  // May be blank while the writer retypes it; the save stores "Untitled".
+  title: z.string().trim().max(200),
   byline: z.string().trim().max(200),
   mode: z.enum(["slide", "scroll"]),
   coverMediaId: z.uuid(),
@@ -125,4 +126,7 @@ export function storyWithDraft(story: Story, draft: StoryDraft): Story {
 
 export type SaveResult =
   | { ok: true; savedAt: string }
-  | { ok: false; reason: "conflict" | "invalid" | "not-found" };
+  | {
+      ok: false;
+      reason: "conflict" | "invalid" | "not-found" | "signed-out";
+    };

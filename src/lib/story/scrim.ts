@@ -74,7 +74,9 @@ export function autoScrim(media: Media): number {
     MIN_TEXT,
     minTextScrim(media.luminance, DEFAULT_SCRIM.base)
   );
-  return clamp(needed, MIN_TEXT, MAX_TEXT);
+  // Never below the floor `minScrim` works out with the moving base dim, so
+  // the slider's default always matches what the reader draws.
+  return Math.max(clamp(needed, MIN_TEXT, MAX_TEXT), minScrim(media));
 }
 
 /**
