@@ -44,13 +44,18 @@ export function Sheet({
       }}
       // The dialog covers the whole screen and its inner box scrolls, so the
       // sheet scrolls wherever the pointer or finger is, even beside it.
-      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-ink backdrop:bg-bg-sunken/70"
+      // `overflow-clip`, not hidden: a hidden box can still be scrolled by
+      // the browser (bringing a focused control into view), which would push
+      // the whole sheet off screen.
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-clip bg-transparent p-0 text-ink backdrop:bg-bg-sunken/70"
     >
       {/* A plain box does the scrolling, not the dialog itself: touch
           scrolling on a dialog element is unreliable on phones. */}
       <div
         data-sheet-outside="1"
-        className="flex h-full touch-pan-y flex-col overflow-y-auto overscroll-contain"
+        // `relative` keeps visually hidden inputs (radios) inside the box
+        // that scrolls, so focusing one scrolls the sheet, not the dialog.
+        className="relative flex h-full touch-pan-y flex-col overflow-y-auto overscroll-contain"
         // Rises to just below the page's header when it says how tall it is
         // (`--sheet-top`), else leaves a little of the page showing.
         style={{ paddingTop: "var(--sheet-top, 12svh)" }}
