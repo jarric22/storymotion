@@ -209,7 +209,7 @@ export function StorySettingsSheet({
             </div>
           </fieldset>
           <Segmented<PhoneTextPosition>
-            label="Position override · phone"
+            label="Text position override · phone"
             allowNone
             value={cover.phone}
             options={PHONE_OPTIONS}
@@ -221,7 +221,7 @@ export function StorySettingsSheet({
             onChange={(phone) => setCover({ phone })}
           />
           <Segmented<DesktopTextPosition>
-            label="Position override · desktop"
+            label="Text position override · desktop"
             allowNone
             value={cover.desktop}
             options={DESKTOP_OPTIONS}

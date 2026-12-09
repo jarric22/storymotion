@@ -108,19 +108,20 @@ export function SceneSettingsSheet({
             </span>
           </p>
         )}
-        {/* The thumbnail stretches to the two buttons' height. */}
-        <div className="flex items-stretch gap-3">
-          <span className="relative w-32 shrink-0 overflow-hidden rounded-sm bg-bg-sunken">
+        {/* Photo and buttons split the width; the photo stretches to the
+            buttons' height. */}
+        <div className="grid grid-cols-2 gap-3">
+          <span className="relative overflow-hidden rounded-sm bg-bg-sunken">
             <Image
               src={photo.src}
               alt={photo.alt}
               fill
-              sizes="128px"
+              sizes="(max-width: 448px) 50vw, 224px"
               className="object-cover"
               style={{ objectPosition: focalPosition(photo.focal) }}
             />
           </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <Button
               variant="secondary"
               size="compact"
@@ -156,7 +157,7 @@ export function SceneSettingsSheet({
         {/* Scroll text on a phone always reads in the lower band. */}
         {mode === "slide" && (
           <Segmented<PhoneTextPosition>
-            label="Position override · phone"
+            label="Text position override · phone"
             allowNone
             value={settings.textPosition?.phone}
             options={PHONE_OPTIONS}
@@ -164,7 +165,7 @@ export function SceneSettingsSheet({
           />
         )}
         <Segmented<DesktopTextPosition>
-          label="Position override · desktop"
+          label="Text position override · desktop"
           allowNone
           value={settings.textPosition?.desktop}
           options={DESKTOP_OPTIONS}
