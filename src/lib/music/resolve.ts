@@ -56,6 +56,7 @@ function meta(html: string, key: string): string | undefined {
 }
 
 interface ItunesTrack {
+  trackId: number;
   trackName: string;
   artistName: string;
   trackViewUrl: string;
@@ -65,8 +66,21 @@ interface ItunesTrack {
 /** Ask iTunes for bigger art than its default 100px thumbnail. */
 const bigArt = (url?: string) => url?.replace(/\/\d+x\d+bb\./, "/600x600bb.");
 
-/** Drop Apple's affiliate tag from a track link. */
-const cleanApple = (url: string) => url.replace(/[?&]uo=\d+/, "");
+/**
+ * The song's own page on Apple Music (`/song/<name>/<id>`), not the album
+ * page with the track picked out (`/album/…?i=<id>`): on the web an album
+ * page's Preview plays its first track. Both open the song in the Music app.
+ */
+function appleSongUrl(track: ItunesTrack): string {
+  const country = new URL(track.trackViewUrl).pathname.split("/")[1] || "us";
+  const slug =
+    track.trackName
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "song";
+  return `https://music.apple.com/${country}/song/${slug}/${track.trackId}`;
+}
 
 async function itunes(path: string): Promise<ItunesTrack[]> {
   const res = await get(`https://itunes.apple.com/${path}`);
@@ -107,7 +121,7 @@ export async function resolveSong(link: string): Promise<ResolvedSong | null> {
           (r) =>
             same(r.trackName, song.title!) && same(r.artistName, song.artist!)
         ) ?? results.find((r) => same(r.artistName, song.artist!));
-      if (match) song.appleMusicUrl = cleanApple(match.trackViewUrl);
+      if (match) song.appleMusicUrl = appleSongUrl(match);
     }
   } else {
     song.appleMusicUrl = parsed.url;
@@ -116,7 +130,7 @@ export async function resolveSong(link: string): Promise<ResolvedSong | null> {
       song.title = track.trackName;
       song.artist = track.artistName;
       song.artworkUrl = bigArt(track.artworkUrl100);
-      song.appleMusicUrl = cleanApple(track.trackViewUrl);
+      song.appleMusicUrl = appleSongUrl(track);
       // No keyless way to find the exact Spotify track: link to a search.
       song.spotifyUrl = spotifySearchUrl(track.trackName, track.artistName);
     }

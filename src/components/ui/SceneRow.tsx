@@ -11,6 +11,8 @@ import type { FocalPoint } from "@/lib/story/types";
  */
 export function SceneRow({
   number,
+  label: name,
+  opens = "Scene settings",
   photoSrc,
   photoAlt,
   focal,
@@ -21,7 +23,12 @@ export function SceneRow({
   onOpen,
   handle,
 }: {
-  number: number;
+  /** The scene's number; or give `label` for another kind of page. */
+  number?: number;
+  /** In place of "SC 03", e.g. "TITLE PAGE", "SONG" or "SECTION". */
+  label?: string;
+  /** What tapping opens, for screen readers. */
+  opens?: string;
   photoSrc: string;
   photoAlt: string;
   focal: FocalPoint;
@@ -35,7 +42,7 @@ export function SceneRow({
   onOpen: () => void;
   handle?: ReactNode;
 }) {
-  const label = `SC ${String(number).padStart(2, "0")}`;
+  const label = name ?? `SC ${String(number ?? 0).padStart(2, "0")}`;
   return (
     <div
       className={`flex items-center gap-1 rounded-sm bg-surface p-[5px] ${selected ? "ring-1 ring-accent ring-inset" : ""}`}
@@ -43,7 +50,7 @@ export function SceneRow({
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`${[...new Set([label, note, attention, attentionDescription])].filter(Boolean).join(", ")}. Scene settings`}
+        aria-label={`${[...new Set([label, note, attention, attentionDescription])].filter(Boolean).join(", ")}. ${opens}`}
         className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-accent"
       >
         <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-sm bg-bg-sunken">

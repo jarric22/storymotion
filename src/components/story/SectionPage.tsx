@@ -1,0 +1,58 @@
+import { Scrim } from "@/components/scene/Scrim";
+import { getMedia } from "@/lib/story/media";
+import { MOTION } from "@/lib/story/motion";
+import { sceneScrim } from "@/lib/story/scrim";
+import { textBlockClasses, textFrameClasses } from "@/lib/story/text-layout";
+import {
+  coverDesktopAlign,
+  type Scene,
+  sectionTextPosition,
+  type Story,
+} from "@/lib/story/types";
+
+/**
+ * A section page: a title page that opens a part of the story ("PART 2",
+ * then its title) over its photo, placed like the story's own title page
+ * and darkened for the title. The scenes' darkening hides under it.
+ */
+export function SectionPage({
+  story,
+  scene,
+  visible,
+}: {
+  story: Story;
+  scene: Scene;
+  visible: boolean;
+}) {
+  const position = sectionTextPosition(scene);
+  const section = scene.settings.section;
+  return (
+    <div
+      aria-hidden={!visible}
+      className="pointer-events-none absolute inset-0"
+      style={{
+        opacity: visible ? 1 : 0,
+        transition: `opacity ${MOTION.beatInMs}ms ${MOTION.ease.inOut}`,
+      }}
+    >
+      <Scrim
+        strength={sceneScrim(getMedia(story, scene.mediaId), scene)}
+        position={position}
+      />
+      <div className={textFrameClasses(position, { wide: true })}>
+        <div
+          className={`${textBlockClasses(position, {
+            desktopAlign: coverDesktopAlign(position.desktop.h),
+          })} text-shadow-beat`}
+        >
+          {section?.label && (
+            <p className="mb-3 type-label text-ink-soft">{section.label}</p>
+          )}
+          <h2 className="type-display-cover text-ink md:type-display-cover-wide">
+            {section?.title}
+          </h2>
+        </div>
+      </div>
+    </div>
+  );
+}

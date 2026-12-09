@@ -99,6 +99,13 @@ export function SceneStage({
   const activeRef = useRef<ActiveTransition | null>(null);
   /** The scene on top once any running transition ends. */
   const displayed = useRef(index);
+  /**
+   * The scene whose photo layer is on top. Usually the displayed scene, but
+   * moving to a page with the same photo keeps the layer (and its drift).
+   */
+  const owner = useRef(index);
+  /** The scene shown, for its darkening (it can share another's photo). */
+  const [current, setCurrent] = useState(index);
   const nextId = useRef(0);
   const beatTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const beatPending = useRef<number | null>(null);
@@ -151,10 +158,19 @@ export function SceneStage({
     finishTransition();
     if (index === displayed.current) return;
     const media = getMedia(story, story.scenes[index].mediaId);
+    // The same photo: no transition at all. The photo stays (still drifting)
+    // and the new scene's text can come straight in.
+    if (story.scenes[owner.current].mediaId === media.id) {
+      displayed.current = index;
+      setCurrent(index);
+      callbacks.current.onFirstBeat?.(index);
+      callbacks.current.onSettled?.(index);
+      return;
+    }
     let cancelled = false;
     preloadPhoto(media).then(() => {
       if (cancelled) return;
-      const from = displayed.current;
+      const from = owner.current;
       const next: ActiveTransition = {
         id: ++nextId.current,
         from,
@@ -162,8 +178,10 @@ export function SceneStage({
         timing: transitionTiming(reduced),
       };
       displayed.current = index;
+      owner.current = index;
       activeRef.current = next;
       setLayers([from, index]);
+      setCurrent(index);
       setActive(next);
     });
     return () => {
@@ -215,8 +233,7 @@ export function SceneStage({
     };
   }, []);
 
-  const scrimScene =
-    story.scenes[active ? active.to : layers[layers.length - 1]];
+  const scrimScene = story.scenes[active ? active.to : current];
   const scrim = sceneScrim(getMedia(story, scrimScene.mediaId), scrimScene);
 
   return (
@@ -257,7 +274,9 @@ export function SceneStage({
         <Scrim
           strength={scrim}
           position={textPosition ?? sceneTextPosition(story, scrimScene)}
-          transitionMs={active?.timing.inMs ?? 0}
+          // Across a dissolve the darkening blends with it; between pages
+          // on one photo it eases over a beat change.
+          transitionMs={active?.timing.inMs ?? MOTION.beatOutMs}
         />
       </div>
       {children}

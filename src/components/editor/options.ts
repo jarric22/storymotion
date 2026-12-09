@@ -37,9 +37,3 @@ export const BREATHER_OPTIONS: SegmentedOption<BreatherLength>[] = [
   { value: "medium", label: "Medium" },
   { value: "long", label: "Long" },
 ];
-
-/** Story scoring: silent, or the reader's own song. */
-export const SCORING_OPTIONS: SegmentedOption<"silent" | "song">[] = [
-  { value: "silent", label: "Silent" },
-  { value: "song", label: "Song" },
-];

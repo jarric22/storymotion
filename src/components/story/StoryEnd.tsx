@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/Button";
 import { MOTION } from "@/lib/story/motion";
-import type { Story } from "@/lib/story/types";
+import { storySongs, type Story } from "@/lib/story/types";
 import { SoundtrackCredit } from "./SoundtrackCard";
 
 interface StoryEndContentProps {
@@ -13,8 +13,8 @@ interface StoryEndContentProps {
 }
 
 /**
- * The closing card's content: "The end", title, author, the soundtrack
- * credit and one action. Sharing is added here when publishing lands (build
+ * The closing card's content: "The end", title, author, a credit for each
+ * song and one action. Sharing is added here when publishing lands (build
  * step 10). Slide shows it as an overlay; Scroll places it after the last
  * scene.
  */
@@ -31,9 +31,11 @@ export function StoryEndContent({
         {story.title}
       </h2>
       <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
-      {story.settings.scoring.kind === "song" && (
-        <div className="mt-6">
-          <SoundtrackCredit song={story.settings.scoring} />
+      {storySongs(story).length > 0 && (
+        <div className="mt-6 flex flex-col gap-1">
+          {storySongs(story).map((song, i) => (
+            <SoundtrackCredit key={i} song={song} />
+          ))}
         </div>
       )}
       <Button

@@ -15,17 +15,23 @@ const placement = z.object({ v: vertical, h: horizontal });
 
 const textPosition = z.object({ phone: placement, desktop: placement });
 
-const scoring = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("silent") }),
-  z.object({
-    kind: z.literal("song"),
-    title: z.string().max(300),
-    artist: z.string().max(300),
-    spotifyUrl: z.url().max(500).optional(),
-    appleMusicUrl: z.url().max(500).optional(),
-    artworkPath: z.string().max(500).optional(),
-  }),
-]);
+/** A secure link on one host: the song buttons only open the music apps. */
+const linkOn = (host: string) =>
+  z
+    .url({
+      protocol: /^https$/,
+      hostname: new RegExp(`^${host.replaceAll(".", "\\.")}$`),
+    })
+    .max(500);
+
+const song = z.object({
+  title: z.string().max(300),
+  artist: z.string().max(300),
+  spotifyUrl: linkOn("open.spotify.com").optional(),
+  appleMusicUrl: linkOn("music.apple.com").optional(),
+  // Which paths are allowed is checked on save (this story's own art).
+  artworkPath: z.string().max(500).optional(),
+});
 
 const storySettings = z.object({
   pace: z.enum(["typer", "fade"]),
@@ -39,7 +45,6 @@ const storySettings = z.object({
     "anton",
     "caveat",
   ]),
-  scoring,
   textPosition,
   cover: z
     .object({
@@ -55,6 +60,18 @@ const sceneSettings = z.object({
   scrim: z.number().min(0).max(1).optional(),
   pace: z.enum(["typer", "fade"]).optional(),
   breather: z.enum(["short", "medium", "long"]).optional(),
+  kind: z.enum(["section", "song"]).optional(),
+  section: z
+    .object({
+      label: z.string().max(100).optional(),
+      title: z.string().max(300),
+    })
+    .optional(),
+  titlePosition: z
+    .object({ phone: vertical, desktop: horizontal })
+    .partial()
+    .optional(),
+  song: song.optional(),
   textPosition: textPosition.partial().optional(),
 });
 

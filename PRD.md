@@ -52,7 +52,7 @@ Storymotion ships as a phone-first web app on the existing stack (Next.js, Supab
 
 Every essay is either mood-scored, song-scored or silent. The difference is who owns the audio, which decides what Storymotion is allowed to control.
 
-**MVP ships silent and song-scored essays.** Mood scores and music timing cues come after the MVP.
+**MVP ships silent and song-scored essays.** A song-scored story has one or more **song pages** in its sequence; a story with none is silent (there's no separate setting). Mood scores and music timing cues come after the MVP.
 
 |  | Mood-scored | Song-scored |
 | --- | --- | --- |
@@ -67,6 +67,7 @@ Every essay is either mood-scored, song-scored or silent. The difference is who 
 ### The soundtrack card (song-scored)
 
 - The author pastes a Spotify or Apple Music link. Storymotion fills in the title, artist and cover art and finds the matching link on the other service, using public, keyless sources: the Spotify track page's link-preview metadata and Apple's iTunes Search and Lookup API. (Odesli, the link-matching service first planned, shut down its public API.) From an Apple link the Spotify side is a search link, since there's no keyless exact match. Cover art is copied into the `media` bucket.
+- A song is a **song page** in the story's sequence, so a story can change songs between parts. The first usually comes right after the title page ("Soundtrack", then Begin); a later one says "Next song" and Continue (Skip song to pass). Each is placed, moved or removed in the script like any page; auto-play waits at it; the end card credits every song. In Scroll, a first song stays a page before the essay and later songs sit inline as a small card with the two links, without stopping the scroll.
 - The order is cover → soundtrack page → story. Tapping the cover of a song-scored story opens the soundtrack page over the same photo: art, song, artist, "Put it on" with Spotify and Apple Music buttons styled the same (Spotify first unless the reader last used Apple Music; the choice is remembered on their device), and "Skip soundtrack". After "Put it on" the page shows Begin. Stray taps don't skip the page; ← returns to the cover. Silent stories go straight from cover to story.
 - Before the first beat, the reader sees the card: song title, artist, cover art, "Put it on", and "Begin".
 - "Put it on" opens the track in the reader's music app through a plain link. No Spotify or Apple developer SDK is used.
@@ -95,7 +96,7 @@ The writer starts from a finished essay with its photos already in place, not a 
 2. **Build the storyboard.** Storymotion turns the essay into a storyboard of scenes and beats (see Editor). Each photo starts a scene, and the paragraphs after it become that scene's beats. The writer merges or splits beats with a tap.
 3. **Adjust media.** Imported photos are already placed. The writer can swap, reorder or remove them, and add more photos or short video from the camera roll.
 4. **Get a recommended StoryMode.** Storymotion reads length, tone and image count, then recommends Slide or Scroll with a starting pace or layout and a one-line reason, such as "Short, lyrical, lots of photos: Slide at typer pace." If the essay has too few photos to carry the visuals, Storymotion says so before going further. It previews the piece in that mode using the writer's own words and photos. The other modes are one tap away, and the recommendation never locks.
-5. **Score it.** Choose silent or song-scored (Pillar 2). Mood scores come after the MVP. A song-scored piece gets its soundtrack card.
+5. **Score it.** Add song pages where the music should start or change (Pillar 2); none means silent. Mood scores come after the MVP.
 6. **Preview as a reader.** The editor is the reader with a quiet edit layer. Tapping a beat edits it in place. Preview switches between phone and desktop.
 7. **Publish and share.** A public link with a share preview (title, cover image, author), plus a short snippet to paste into a newsletter: "Read this one in Storymotion."
 
@@ -122,7 +123,7 @@ One editor serves both StoryModes. The writer edits a storyboard, and the StoryM
 
 **The model**
 
-- A **story** has one StoryMode, one scoring choice and an ordered list of scenes.
+- A **story** has one StoryMode, a title page, and an ordered sequence of pages: **scenes**, **sections** and **songs**. The title page is always first. A section opens a part with its own title page (an optional small label like "PART 2" and a title, over its photo, placed like the title page). A song asks the reader to put a song on. In the editor's script they read in this order, and the "+" under any item adds a Scene, Section or Song.
 - A **scene** is one photo or short video, with an ordered list of beats.
 - A **beat** is a chunk of text shown over its scene's image.
 
@@ -249,7 +250,7 @@ Build against the [Storymotion Design System](https://claude.ai/artifact/GACgHrE
 
 **Story font picker**
 
-- The author picks the beat font in story settings, next to StoryMode and soundtrack. Titles stay in Gloock.
+- The author picks the beat font in story settings, next to StoryMode and pace. Titles stay in Gloock.
 - The default plus six alternates, each tested over busy photos, with the text-darkening scrim and at typer speed.
 - The font applies only where the story is shown. The script view always uses IBM Plex Sans, so structure work focuses on the words, not their styling.
 

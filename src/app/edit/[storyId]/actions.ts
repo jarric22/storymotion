@@ -15,7 +15,13 @@ import { resolveSong } from "@/lib/music/resolve";
 import { prisma } from "@/lib/prisma";
 import { getEditableStory } from "@/lib/story/db";
 import { type SaveResult, storyDraftSchema } from "@/lib/story/draft";
-import type { Media, Scoring, Story } from "@/lib/story/types";
+import {
+  type Media,
+  type SceneSettings,
+  type Song,
+  type Story,
+  withSongPhotos,
+} from "@/lib/story/types";
 
 const json = (value: object) => value as Prisma.InputJsonValue;
 
@@ -81,7 +87,11 @@ export async function saveStory(
 
   const parsed = storyDraftSchema.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "invalid" };
-  const draft = parsed.data;
+  // Song pages always sit on the photo before them.
+  const draft = {
+    ...parsed.data,
+    scenes: withSongPhotos(parsed.data.scenes, parsed.data.coverMediaId),
+  };
 
   const story = await prisma.story.findFirst({
     where: { id: storyId, authorId: user.id },
@@ -103,6 +113,27 @@ export async function saveStory(
   ) {
     return { ok: false, reason: "invalid" };
   }
+  // Cover art is this story's own (stored by Find song), or art it already
+  // had (e.g. seed files): never another story's file.
+  const savedArt = new Set(
+    story.scenes.flatMap((s) => {
+      const path = (s.settings as SceneSettings).song?.artworkPath;
+      return path ? [path] : [];
+    })
+  );
+  if (
+    draft.scenes.some((s) => {
+      const path = s.settings.song?.artworkPath;
+      return (
+        path !== undefined &&
+        !savedArt.has(path) &&
+        !path.startsWith(`${storyFolder(storyId)}/soundtrack-`)
+      );
+    })
+  ) {
+    return { ok: false, reason: "invalid" };
+  }
+
   // A focal point for a photo deleted meanwhile is simply dropped.
   const focal = draft.focal.filter((f) => mediaIds.has(f.mediaId));
 
@@ -219,16 +250,13 @@ export async function saveStory(
 
   if (!saved) return { ok: false, reason: "conflict" };
 
-  // A different song saved: its cover art is the one copy to keep. Not on
-  // Silent, which the editor can switch back from to the same song.
-  const oldScoring = (story.settings as { scoring?: Scoring }).scoring;
-  const scoring = draft.settings.scoring;
-  if (scoring.kind === "song" && !same(oldScoring, scoring)) {
-    await removeOldArtwork(
-      story.id,
-      scoring.artworkPath,
-      oldScoring?.kind === "song" ? oldScoring.artworkPath : undefined
-    ).catch(() => {});
+  // The songs changed: clear cover art no song page uses any more.
+  const artOf = (settings: SceneSettings[]) =>
+    settings.flatMap((s) => (s.song?.artworkPath ? [s.song.artworkPath] : []));
+  const before = artOf(story.scenes.map((s) => s.settings as SceneSettings));
+  const after = artOf(draft.scenes.map((s) => s.settings));
+  if (!same([...before].sort(), [...after].sort())) {
+    await removeOldArtwork(story.id, after, before).catch(() => {});
   }
   return { ok: true, savedAt: now.toISOString() };
 }
@@ -242,8 +270,12 @@ async function owns(userId: string, storyId: string): Promise<boolean> {
   return !!story;
 }
 
-/** Larger than any photo the editor sends after resizing on the device. */
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+/**
+ * Under the server actions' 5MB body limit (next.config.ts), so a photo
+ * that's too big gets "too-big" rather than a failed request. The editor's
+ * 2048px JPEGs come in well under it.
+ */
+const MAX_UPLOAD_BYTES = 4.5 * 1024 * 1024;
 
 export type AddPhotoResult =
   | { ok: true; media: Media }
@@ -358,7 +390,7 @@ async function copyArtwork(
 export type FindSongResult =
   | {
       ok: true;
-      scoring: Extract<Scoring, { kind: "song" }>;
+      song: Song;
       /** What couldn't be found, in plain words, for the writer. */
       missing: string[];
     }
@@ -391,8 +423,7 @@ export async function findSong(
 
   return {
     ok: true,
-    scoring: {
-      kind: "song",
+    song: {
       title: (song.title ?? "").slice(0, 300),
       artist: (song.artist ?? "").slice(0, 300),
       ...(song.spotifyUrl && { spotifyUrl: song.spotifyUrl }),

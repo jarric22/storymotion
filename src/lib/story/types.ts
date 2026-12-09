@@ -71,21 +71,26 @@ export interface CoverPosition {
 }
 
 /**
- * The soundtrack. Song-scored stories only link out to the reader's own music
- * app; Storymotion never plays the song (PRD → Pillar 2). Mood scores come
- * after the MVP.
+ * A song the reader puts on in their own music app; Storymotion only links
+ * out and never plays it (PRD → Pillar 2). Each lives on a Song page in the
+ * story's sequence; a story with none is silent.
  */
-export type Scoring =
-  | { kind: "silent" }
-  | {
-      kind: "song";
-      title: string;
-      artist: string;
-      spotifyUrl?: string;
-      appleMusicUrl?: string;
-      /** Cover art in the `media` bucket (copied in, never hotlinked). */
-      artworkPath?: string;
-    };
+export interface Song {
+  title: string;
+  artist: string;
+  spotifyUrl?: string;
+  appleMusicUrl?: string;
+  /** Cover art in the `media` bucket (copied in, never hotlinked). */
+  artworkPath?: string;
+}
+
+/**
+ * What a page in the story's sequence is. A scene is a photo with beats (or
+ * none: a breather). A section opens a part with a title page; a song asks
+ * the reader to put a song on. The story's own title page always comes
+ * first and isn't one of these.
+ */
+export type SceneKind = "scene" | "section" | "song";
 
 /** A point in an image, 0–1 from the left and from the top. */
 export interface FocalPoint {
@@ -123,7 +128,6 @@ export interface StorySettings {
    */
   autoPlay?: boolean;
   beatFont: BeatFont;
-  scoring: Scoring;
   /**
    * Default text position; a scene can override it. In Scroll only the
    * desktop column's side applies: text is left-aligned, and on a phone it
@@ -153,6 +157,14 @@ export interface SceneSettings {
   breather?: BreatherLength;
   /** Overrides the story's text position, e.g. when the subject is at the bottom. */
   textPosition?: Partial<TextPosition>;
+  /** A section or song page rather than a scene. Left out: a scene. */
+  kind?: "section" | "song";
+  /** A section page's words: a big title, with an optional small label. */
+  section?: { label?: string; title: string };
+  /** A section page's title position. Left out: centered. */
+  titlePosition?: Partial<CoverPosition>;
+  /** A song page's song. */
+  song?: Song;
 }
 
 export interface BeatSettings {
@@ -295,4 +307,48 @@ export function scenePace(
 ): Pace {
   if (autoPlays(story)) return "typer";
   return scene.settings.pace ?? story.settings.pace;
+}
+
+/** What a page in the sequence is (see SceneKind). */
+export function sceneKind(scene: Pick<Scene, "settings">): SceneKind {
+  return scene.settings.kind ?? "scene";
+}
+
+/** Every song in the story, in reading order. */
+export function storySongs(story: Pick<Story, "scenes">): Song[] {
+  return story.scenes.flatMap((scene) =>
+    sceneKind(scene) === "song" && scene.settings.song
+      ? [scene.settings.song]
+      : []
+  );
+}
+
+/** A section page's title position: its own, else centered. */
+export function sectionTextPosition(
+  scene: Pick<Scene, "settings">
+): TextPosition {
+  const { phone, desktop } = {
+    ...DEFAULT_COVER_POSITION,
+    ...scene.settings.titlePosition,
+  };
+  return { phone: coverPhoneCell(phone), desktop: coverDesktopCell(desktop) };
+}
+
+/**
+ * Song pages sit on the photo before them (the cover for one that comes
+ * first), so switching to the music app never changes the picture. Applied
+ * on every save, so a moved song or a swapped photo before it stays right.
+ */
+export function withSongPhotos<S extends Pick<Scene, "mediaId" | "settings">>(
+  scenes: S[],
+  coverMediaId: string
+): S[] {
+  let before = coverMediaId;
+  return scenes.map((scene) => {
+    if (sceneKind(scene) !== "song") {
+      before = scene.mediaId;
+      return scene;
+    }
+    return scene.mediaId === before ? scene : { ...scene, mediaId: before };
+  });
 }
