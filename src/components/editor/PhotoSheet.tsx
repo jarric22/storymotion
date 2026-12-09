@@ -4,9 +4,18 @@ import Image from "next/image";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
+import { PlusIcon } from "@/components/ui/icons";
 import { focalPosition } from "@/lib/story/focal";
 import { mediaUrl } from "@/lib/story/media";
 import type { Media } from "@/lib/story/types";
+
+/** What came of adding camera-roll photos. */
+export interface AddPhotosResult {
+  added: Media[];
+  /** File names that couldn't be read or stored. */
+  skipped: string[];
+  signedOut: boolean;
+}
 
 /** Where a new scene goes: starting at the cursor, or a breather after. */
 export type NewScenePlacement = "here" | "breather";
@@ -29,6 +38,7 @@ export function PhotoSheet({
   currentMediaId,
   beatCount,
   beatIndex = null,
+  onAddPhotos,
   onSwap,
   onNewScene,
 }: {
@@ -41,10 +51,38 @@ export function PhotoSheet({
   beatCount: number;
   /** New scene: the cursor's beat index in the scene. */
   beatIndex?: number | null;
+  /** Upload camera-roll photos; `onProgress` gets how many are done. */
+  onAddPhotos: (
+    files: File[],
+    onProgress: (done: number) => void
+  ) => Promise<AddPhotosResult>;
   onSwap?: (mediaId: string) => void;
   onNewScene?: (mediaId: string, placement: NewScenePlacement) => void;
 }) {
   const [mediaId, setMediaId] = useState<string | null>(null);
+  /** While adding: how many are done, of how many. */
+  const [adding, setAdding] = useState<{ done: number; total: number }>();
+  const [addNote, setAddNote] = useState<string>();
+
+  const addFromCameraRoll = async (files: File[]) => {
+    if (!files.length) return;
+    setAddNote(undefined);
+    setAdding({ done: 0, total: files.length });
+    const result = await onAddPhotos(files, (done) =>
+      setAdding({ done, total: files.length })
+    );
+    setAdding(undefined);
+    // One photo: use it. Several: they wait in the grid to be picked.
+    if (result.added.length === 1) setMediaId(result.added[0].id);
+    if (result.signedOut) {
+      setAddNote("You're signed out. Sign in again to add photos.");
+    } else if (result.skipped.length) {
+      const names = result.skipped.join(", ");
+      setAddNote(
+        `Couldn't add ${names}. Try a JPEG or PNG, or pick it on your phone.`
+      );
+    }
+  };
   const canCut = beatIndex !== null && beatIndex > 0;
   const [placement, setPlacement] = useState<NewScenePlacement>(
     canCut ? "here" : "breather"
@@ -89,7 +127,35 @@ export function PhotoSheet({
           The story&apos;s photos
         </legend>
         <div className="grid grid-cols-4 gap-2">
-          {media.map((m) => {
+          <label
+            className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-sm border border-border-strong bg-surface-alt px-1 text-center text-ink-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress" : "cursor-pointer hover:text-ink"}`}
+          >
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              disabled={!!adding}
+              aria-label="Add photos from your camera roll"
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []);
+                event.target.value = "";
+                void addFromCameraRoll(files);
+              }}
+            />
+            {adding ? (
+              <span aria-live="polite" className="type-label-small">
+                Adding {adding.done + 1} of {adding.total}
+              </span>
+            ) : (
+              <>
+                <PlusIcon />
+                <span className="type-label-small">Add</span>
+              </>
+            )}
+          </label>
+          {/* Newest first, like a camera roll. */}
+          {[...media].reverse().map((m) => {
             const checked = m.id === mediaId;
             return (
               <label
@@ -121,6 +187,11 @@ export function PhotoSheet({
             );
           })}
         </div>
+        {addNote && (
+          <p role="status" className="mt-2 type-ui-small text-ink-muted">
+            {addNote}
+          </p>
+        )}
       </fieldset>
 
       {!swap && (

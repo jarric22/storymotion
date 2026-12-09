@@ -27,7 +27,11 @@ import {
   useRef,
   useState,
 } from "react";
-import { loadStoryIfChanged, saveStory } from "@/app/edit/[storyId]/actions";
+import {
+  addPhoto,
+  loadStoryIfChanged,
+  saveStory,
+} from "@/app/edit/[storyId]/actions";
 import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
 import {
@@ -44,6 +48,7 @@ import { useAutosave } from "@/hooks/useAutosave";
 import { BEAT_FONTS, SHORT_BEAT_MAX_CHARS } from "@/lib/story/beat-fonts";
 import { draftFromStory, type StoryDraft } from "@/lib/story/draft";
 import { mediaUrl } from "@/lib/story/media";
+import { resizePhoto } from "@/lib/story/resize-photo";
 import {
   autoScrim,
   DEFAULT_SCRIM,
@@ -73,7 +78,11 @@ import {
 } from "@/lib/story/types";
 import { sceneWords, shortForDesktop, wordsLabel } from "@/lib/story/words";
 import { FocalSheet } from "./FocalSheet";
-import { type NewScenePlacement, PhotoSheet } from "./PhotoSheet";
+import {
+  type AddPhotosResult,
+  type NewScenePlacement,
+  PhotoSheet,
+} from "./PhotoSheet";
 import { SaveStatusLabel } from "./SaveStatusLabel";
 import { SceneSettingsSheet } from "./SceneSettingsSheet";
 import { ScriptScene } from "./ScriptScene";
@@ -163,6 +172,42 @@ export function StoryEditor({
   const [story, setStory] = useState(initialStory);
   const [draft, setDraft] = useState<StoryDraft>(() =>
     draftFromStory(initialStory)
+  );
+
+  /**
+   * Add camera-roll photos to the story, one at a time: shrunk on the
+   * device, then stored by the server (which strips their metadata).
+   * Each joins the story's photos as soon as it lands.
+   */
+  const addPhotos = useCallback(
+    async (
+      files: File[],
+      onProgress: (done: number) => void
+    ): Promise<AddPhotosResult> => {
+      const added: Media[] = [];
+      const skipped: string[] = [];
+      for (const [i, file] of files.entries()) {
+        onProgress(i);
+        const blob = await resizePhoto(file);
+        if (!blob) {
+          skipped.push(file.name);
+          continue;
+        }
+        const form = new FormData();
+        form.append("photo", blob, "photo.jpg");
+        const result = await addPhoto(story.id, form).catch(() => null);
+        if (result?.ok) {
+          added.push(result.media);
+          setStory((s) => ({ ...s, media: [...s.media, result.media] }));
+        } else if (result?.reason === "signed-out") {
+          return { added, skipped, signedOut: true };
+        } else {
+          skipped.push(file.name);
+        }
+      }
+      return { added, skipped, signedOut: false };
+    },
+    [story.id]
   );
 
   const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
@@ -654,6 +699,7 @@ export function StoryEditor({
         <StorySettingsSheet
           open
           onClose={() => setSheet(null)}
+          storyId={story.id}
           draft={draft}
           media={story.media}
           onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
@@ -698,6 +744,7 @@ export function StoryEditor({
           currentMediaId={activeScene.mediaId}
           beatCount={activeScene.beats.length}
           beatIndex={activeBeatIndex}
+          onAddPhotos={addPhotos}
           onNewScene={addScene}
         />
       )}
@@ -710,6 +757,7 @@ export function StoryEditor({
           sceneNumber={photoSceneIndex + 1}
           currentMediaId={photoScene.mediaId}
           beatCount={photoScene.beats.length}
+          onAddPhotos={addPhotos}
           onSwap={(mediaId) => {
             setDraft(replacePhoto(draft, photoScene.id, mediaId));
             backToScene();
