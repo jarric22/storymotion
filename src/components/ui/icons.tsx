@@ -56,6 +56,15 @@ export const PhotoIcon = () => (
   </Icon>
 );
 
+/** A song: a pair of notes. */
+export const MusicIcon = () => (
+  <Icon>
+    <path d="M9 18V6l11-2v12" />
+    <circle cx="6.5" cy="18" r="2.5" />
+    <circle cx="17.5" cy="16" r="2.5" />
+  </Icon>
+);
+
 export const HandleIcon = () => (
   <Icon width="18" height="18" fill="currentColor" stroke="none">
     <circle cx="9" cy="6" r="1.6" />

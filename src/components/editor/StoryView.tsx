@@ -8,6 +8,7 @@ import { StoryCover } from "@/components/story/StoryCover";
 import {
   ContrastIcon,
   FocalIcon,
+  MusicIcon,
   PhotoIcon,
   PlayIcon,
   ScriptViewIcon,
@@ -113,7 +114,6 @@ export function StoryView({
   at,
   onMove,
   onBeatText,
-  onOpenTitle,
   onOpenPage,
   onPlay,
   onScenePosition,
@@ -128,7 +128,6 @@ export function StoryView({
   at: StoryPlace;
   onMove: (at: StoryPlace) => void;
   onBeatText: (beatId: string, text: string) => void;
-  onOpenTitle: () => void;
   /** Settings for a page in the sequence (scene, section or song). */
   onOpenPage: (sceneId: string) => void;
   /** Preview from here (`null`: from the title page). */
@@ -151,7 +150,8 @@ export function StoryView({
       min: number;
     };
     onDarkness: (sceneId: string, value: number | undefined) => void;
-    /** Swap the photo, or set its focal point. */
+    /** Swap the photo, or set its focal point: a scene's or section's
+     * (by id), or the title page's cover ("cover"). */
     onPhoto: (sceneId: string) => void;
     onFocal: (sceneId: string) => void;
     /** The Script's own long-beat rule (fonts for short lines). */
@@ -239,10 +239,13 @@ export function StoryView({
   const long =
     !!beat && kind === "scene" && (crowded || look.tooLongForFont(beat.text));
 
-  const openSettings = () => {
-    if (scene) onOpenPage(scene.id);
-    else onOpenTitle();
-  };
+  // The toolbar's photo tools: a scene's or section's photo, the title
+  // page's cover; on a song page the photo button picks the song instead.
+  const photoTarget = onTitle
+    ? "cover"
+    : scene && (kind === "scene" || kind === "section")
+      ? scene.id
+      : null;
   const savedPosition = scene ? sceneTextPosition(story, scene) : null;
   // While dragging, this screen's place is the cell under the finger.
   const placed = (base: TextPosition, target: DragTarget) =>
@@ -435,12 +438,13 @@ export function StoryView({
           </div>
         )}
 
-        {/* Title, section and song pages: tapping them opens their sheet;
-          dragging a title moves it between its three places. */}
+        {/* Title, section and song pages: a tap shows or hides the tools,
+          as on a scene's photo; dragging a title moves it between its
+          three places. Their settings are in the toolbar (and the Script). */}
         {(onTitle || kind === "section" || kind === "song") && (
           <button
             type="button"
-            onClick={() => afterTap(openSettings)}
+            onClick={() => afterTap(() => setChrome((c) => !c))}
             {...(kind === "song"
               ? {}
               : {
@@ -450,8 +454,8 @@ export function StoryView({
                   onPointerUp: () => dragUp("title"),
                   onPointerCancel: dragCancel,
                 })}
-            aria-label={`${label.toLowerCase()} settings`}
-            className={`absolute inset-0 z-10 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent ${kind === "song" ? "" : "touch-none"}`}
+            aria-label={`${label.toLowerCase()}: show or hide the tools`}
+            className={`absolute inset-0 z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent ${kind === "song" ? "" : "touch-none"}`}
           />
         )}
 
@@ -570,20 +574,31 @@ export function StoryView({
               >
                 <ContrastIcon />
               </button>
-              <button
-                type="button"
-                aria-label="Swap photo"
-                disabled={!onScene}
-                onClick={() => onScene && look.onPhoto(onScene.id)}
-                className={barButton}
-              >
-                <PhotoIcon />
-              </button>
+              {scene && kind === "song" ? (
+                <button
+                  type="button"
+                  aria-label="Swap song"
+                  onClick={() => onOpenPage(scene.id)}
+                  className={barButton}
+                >
+                  <MusicIcon />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={onTitle ? "Swap cover photo" : "Swap photo"}
+                  disabled={!photoTarget}
+                  onClick={() => photoTarget && look.onPhoto(photoTarget)}
+                  className={barButton}
+                >
+                  <PhotoIcon />
+                </button>
+              )}
               <button
                 type="button"
                 aria-label="Focal point"
-                disabled={!onScene}
-                onClick={() => onScene && look.onFocal(onScene.id)}
+                disabled={!photoTarget}
+                onClick={() => photoTarget && look.onFocal(photoTarget)}
                 className={barButton}
               >
                 <FocalIcon />

@@ -20,13 +20,16 @@ export function FocalSheet({
   media,
   focal,
   sceneNumber,
+  place,
   onChange,
 }: {
   open: boolean;
   onClose: () => void;
   media: Media;
   focal: FocalPoint;
-  sceneNumber: number;
+  sceneNumber?: number;
+  /** In place of "SC 01": where this photo is, e.g. "TITLE PAGE". */
+  place?: string;
   onChange: (focal: FocalPoint) => void;
 }) {
   const frame = useRef<HTMLDivElement>(null);
@@ -60,7 +63,7 @@ export function FocalSheet({
       open={open}
       onClose={onClose}
       title="Focal point"
-      eyebrow={`SC ${String(sceneNumber).padStart(2, "0")} · WHAT STAYS IN VIEW`}
+      eyebrow={`${place ?? `SC ${String(sceneNumber ?? 1).padStart(2, "0")}`} · WHAT STAYS IN VIEW`}
     >
       <div
         ref={frame}

@@ -124,6 +124,9 @@ type OpenSheet =
   | { kind: "new-song"; afterSceneId: string | null }
   // Opened from a scene's settings; closing returns there.
   | { kind: "swap"; sceneId: string }
+  // The title page's cover photo, from Story view's toolbar.
+  | { kind: "cover-swap" }
+  | { kind: "cover-focal" }
   | { kind: "focal"; sceneId: string }
   | null;
 
@@ -873,7 +876,6 @@ export function StoryEditor({
           onBeatText={(beatId, text) =>
             setDraft((d) => setBeatText(d, beatId, text))
           }
-          onOpenTitle={() => setSheet({ kind: "title" })}
           onOpenPage={(sceneId) => setSheet({ kind: "scene", sceneId })}
           onPlay={(from) => setPreview(from ?? "start")}
           onBack={() => switchView("script")}
@@ -902,8 +904,18 @@ export function StoryEditor({
                     })
                   : d;
               }),
-            onPhoto: (sceneId) => setSheet({ kind: "swap", sceneId }),
-            onFocal: (sceneId) => setSheet({ kind: "focal", sceneId }),
+            onPhoto: (sceneId) =>
+              setSheet(
+                sceneId === "cover"
+                  ? { kind: "cover-swap" }
+                  : { kind: "swap", sceneId }
+              ),
+            onFocal: (sceneId) =>
+              setSheet(
+                sceneId === "cover"
+                  ? { kind: "cover-focal" }
+                  : { kind: "focal", sceneId }
+              ),
             tooLongForFont: (text) =>
               !!longBeatWarning && text.length > SHORT_BEAT_MAX_CHARS,
           }}
@@ -1255,6 +1267,35 @@ export function StoryEditor({
             setDraft((d) => replacePhoto(d, photoScene.id, mediaId));
             backToScene();
           }}
+        />
+      )}
+      {sheet?.kind === "cover-swap" && (
+        <PhotoSheet
+          open
+          onClose={() => setSheet(null)}
+          mode="swap"
+          media={story.media.map((m) => ({ ...m, focal: focalOf(m) }))}
+          place="TITLE PAGE"
+          currentMediaId={draft.coverMediaId}
+          usedMediaIds={usedMediaIds}
+          onAddPhotos={addPhotos}
+          onRemovePhoto={deletePhoto}
+          onSwap={(mediaId) => {
+            setDraft((d) => ({ ...d, coverMediaId: mediaId }));
+            setSheet(null);
+          }}
+        />
+      )}
+      {sheet?.kind === "cover-focal" && coverMedia && (
+        <FocalSheet
+          open
+          onClose={() => setSheet(null)}
+          media={coverMedia}
+          focal={focalOf(coverMedia)}
+          place="TITLE PAGE"
+          onChange={({ x, y }) =>
+            setDraft((d) => setFocal(d, coverMedia.id, x, y))
+          }
         />
       )}
       {sheet?.kind === "focal" && photoScene && photoMedia && (
