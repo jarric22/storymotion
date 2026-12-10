@@ -51,13 +51,17 @@ export async function signUp(formData: FormData) {
     },
   });
   if (error) {
-    // Someone took the username between the check above and sign-up: the
-    // profile trigger then fails on the unique username.
-    signUpError(
-      error.message.includes("Database error saving new user")
-        ? "That username is taken."
-        : error.message
-    );
+    // The profile trigger failed: say "taken" only if someone really took
+    // the username between the check above and sign-up.
+    if (error.message.includes("Database error saving new user")) {
+      const taken = await prisma.profile.findUnique({ where: { username } });
+      signUpError(
+        taken
+          ? "That username is taken."
+          : "Couldn't create your account. Try again."
+      );
+    }
+    signUpError(error.message);
   }
   // If email confirmation is on, there is no session yet.
   if (!data.session) {

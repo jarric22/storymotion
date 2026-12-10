@@ -31,7 +31,12 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  if (!user && PROTECTED_PREFIXES.some((p) => path.startsWith(p))) {
+  // Whole path segments only: /edit/… is protected, /edith/… (a writer's
+  // story link) is not.
+  const isProtected = PROTECTED_PREFIXES.some(
+    (p) => path === p || path.startsWith(`${p}/`)
+  );
+  if (!user && isProtected) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", path);

@@ -80,7 +80,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/story/draft.ts` | The editor's save shape: zod `storyDraftSchema`, `draftFromStory()`, `storyWithDraft()` |
 | `src/lib/story/words.ts` | Word counts for Scroll: `countWords()`, `sceneWords()`, `wordsLabel()` |
 | `src/lib/story/edit.ts` | Pure storyboard edits: split/merge beats, new scene at a beat, breather, replace photo, remove scene (keeps its beats), settings, focal |
-| `src/lib/username.ts` | Username rules (format, reserved words that are or may become app pages) |
+| `src/lib/username.ts` | Username rules (format, reserved words that are or may become app pages; mirrored by `is_reserved_username()` in the database) |
 | `src/lib/fonts.ts` | Core fonts (Gloock, Space Grotesk, IBM Plex Sans/Mono) loaded in the root layout |
 | `src/lib/story/beat-fonts.ts` | The author's beat font: the six alternates and `BEAT_FONTS` (classes per `BeatFont`) |
 | `src/lib/story/media.ts` | `mediaUrl()` for files in the `media` bucket, `getMedia()` |
@@ -134,7 +134,9 @@ Deleting a story deletes its scenes, beats and media rows.
 
 **Adding photos and songs.** The editor's server actions (`src/app/edit/[storyId]/actions.ts`) check the signed-in user owns the story, then write to storage with the admin client: `addPhoto` re-encodes each photo with sharp (2048px, JPEG, no GPS or other metadata) and adds its media row; `removePhoto` deletes a photo nothing uses (no scene, not the title page), row and file; `findSong` resolves a Spotify or Apple Music link and copies the cover art from the services' own image hosts, and when a save changes which songs the story's song pages use, `saveStory` removes cover art no song page uses any more (and any copy over an hour old that was never kept). Storage budget: the free tier's 1 GB holds a few thousand photos at ~300–700 KB each. The browser never writes to storage, so the bucket needs no upload policy. Reader-only settings live in the JSON `settings` columns, typed by `src/lib/story/types.ts`, so a new setting needs no migration.
 
-RLS is on for every public table. Policies (migration `20261208000000_stories`) let a signed-in writer reach only their own profile and stories (with their scenes, beats and media) and let anyone read published stories. The app itself reads and writes through Prisma on the server, which bypasses RLS, so server code checks ownership too (`canRead()`).
+RLS is on for every public table. The policies are **read-only** (migration `20261209231447_security_access`): a signed-in writer can read their own profile and stories (with their scenes, beats and media) through Supabase's public API, and anyone can read published stories, but nobody can write through it. Every write goes through the app's server: Prisma, which bypasses RLS, behind server code that validates input and checks ownership (`canRead()`, the editor's actions). A new client-side write would need a policy added on purpose.
+
+Usernames: the database enforces the format and the reserved words too (`is_reserved_username()`, the same list as `RESERVED` in `src/lib/username.ts`: keep them in step), and the sign-up trigger falls back to an email-based name for a reserved one.
 
 **Story files.** `npm run story:import:dev -- <story.json> --owner <email>` (or `:prod`) loads a `Story` JSON into a database under an owner, with fresh ids. `npm run story:export:dev -- <username>/<slug> <out.json>` (or `:prod`) saves one back out, for backups. Story files are personal writing: keep them out of git (backups of the two seed stories are in the git-ignored `docs/story-backups/`).
 
