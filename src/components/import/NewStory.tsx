@@ -24,6 +24,7 @@ import {
 import {
   type ImportBeat,
   importTitle,
+  markFrontMatter,
   type Pairing,
   pairScenes,
   suggestMode,
@@ -192,8 +193,11 @@ export function NewStory({ byline }: { byline: string }) {
   const read = async (file: File) => {
     setStep({ kind: "reading" });
     try {
-      const doc = await readDocx(file);
-      keep(doc.photos);
+      const read = await readDocx(file);
+      keep(read.photos);
+      // Opening lines (a title, a date, "Chapter 1") aren't the story's
+      // first paragraph.
+      const doc = { ...read, blocks: markFrontMatter(read.blocks) };
       setContent(doc);
       setTitle(importTitle(doc.blocks, file.name));
       setMode(suggestMode(doc.blocks));

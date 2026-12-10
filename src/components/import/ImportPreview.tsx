@@ -16,7 +16,7 @@ import {
 import { Segmented } from "@/components/ui/Segmented";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useIsWide } from "@/hooks/useIsWide";
-import type { Pairing } from "@/lib/import/scenes";
+import { type Pairing, PROSE_WORDS, wordCount } from "@/lib/import/scenes";
 import type { Screen, Story, StoryMode } from "@/lib/story/types";
 import { ImportScreen } from "./ImportScreen";
 
@@ -39,6 +39,24 @@ const SCREEN_OPTIONS = [
 ];
 
 const noop = () => {};
+
+/**
+ * Where the preview opens: the first beat that's the writing itself (a
+ * paragraph of PROSE_WORDS or more, not a heading), so a title, date or
+ * "Chapter 1" at the top doesn't stand in for the story. Scroll shows a
+ * whole scene, so only the scene counts there.
+ */
+function firstWriting(story: Story): StoryPlace {
+  for (const [scene, s] of story.scenes.entries()) {
+    const beat = s.beats.findIndex(
+      (b) => b.settings.style !== "heading" && wordCount(b.text) >= PROSE_WORDS
+    );
+    if (beat >= 0) {
+      return { scene, beat: story.mode === "slide" ? beat : 0 };
+    }
+  }
+  return { scene: 0, beat: 0 };
+}
 /** The Story view's look tools, unused in a preview. */
 const LOOK = {
   darkness: () => ({ value: undefined, auto: 0, min: 0 }),
@@ -51,7 +69,7 @@ const LOOK = {
 /**
  * The import's first full-screen step (DESIGN-SYSTEM.md → New story →
  * How it reads): the story as readers will see it, on the real stage in a
- * device frame, opening on scene 1. Slide · Scroll starts on the suggested
+ * device frame, opening on the first real paragraph. Slide · Scroll starts on the suggested
  * mode; the Words switch re-pairs words and photos live. Taps move through
  * it as in the reader, nothing is editable.
  */
@@ -76,9 +94,12 @@ export function ImportPreview({
   const [chosenScreen, setScreen] = useState<Screen | null>(null);
   // The device in use, until the switch (wide screens) picks the other.
   const screen: Screen = chosenScreen ?? (isDesktop ? "desktop" : "phone");
-  const [at, setAt] = useState<StoryPlace>({ scene: 0, beat: 0 });
-  // A change of mode or pairing starts again on scene 1.
-  const restart = () => setAt({ scene: 0, beat: 0 });
+  // A change of mode or pairing starts again at the first real paragraph
+  // of the story as it now reads.
+  const key = `${story.mode}:${pairing}`;
+  const [place, setPlace] = useState(() => ({ key, at: firstWriting(story) }));
+  if (place.key !== key) setPlace({ key, at: firstWriting(story) });
+  const at = place.key === key ? place.at : firstWriting(story);
 
   return (
     <ImportScreen
@@ -109,7 +130,6 @@ export function ImportPreview({
             options={MODE_OPTIONS}
             onChange={(mode) => {
               onMode(mode);
-              restart();
             }}
           />
         </div>
@@ -121,7 +141,6 @@ export function ImportPreview({
               options={PAIRING_OPTIONS}
               onChange={(next) => {
                 onPairing(next);
-                restart();
               }}
             />
           </div>
@@ -132,7 +151,7 @@ export function ImportPreview({
           <StoryView
             story={story}
             at={at}
-            onMove={setAt}
+            onMove={(next) => setPlace({ key, at: next })}
             onBeatText={noop}
             onOpenPage={noop}
             onPlay={noop}

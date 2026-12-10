@@ -77,8 +77,80 @@ export function importTitle(blocks: ImportBlock[], fileName: string): string {
 }
 
 /** Words in a paragraph. */
-function wordCount(text: string): number {
+export function wordCount(text: string): number {
   return text.split(/\s+/).filter(Boolean).length;
+}
+
+/** At least this many words (and not a heading) reads as the writing itself. */
+export const PROSE_WORDS = 12;
+/** Front matter is a few short lines: up to this many words each… */
+const FRONT_WORDS = 8;
+/** …and only this many lines are looked at before the writing must start. */
+const FRONT_LINES = 4;
+
+const MONTH =
+  "(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)";
+/** A date: "March 14, 2024", "14 March", "3/14/24", "2024-03-14", "Spring 1998", "1998". */
+const DATE = new RegExp(
+  `^(${MONTH}\\.?\\s+\\d{1,2}(st|nd|rd|th)?,?(\\s+\\d{2,4})?|\\d{1,2}(st|nd|rd|th)?\\s+${MONTH}\\.?,?(\\s+\\d{2,4})?|${MONTH}\\.?,?\\s+\\d{4}|(spring|summer|fall|autumn|winter)\\s+\\d{4}|\\d{1,4}[/.-]\\d{1,2}[/.-]\\d{1,4}|\\d{4})$`,
+  "i"
+);
+/** A part marker: "Chapter 1", "Part One", "IV.", "3". */
+const MARKER =
+  /^((chapter|part|book|section|act|prologue|epilogue|introduction|preface)\b.*|[ivxlc]+\.?|\d{1,3}\.?)$/i;
+
+/** A line that reads as a date or a chapter marker, not writing. */
+function isMarker(text: string): boolean {
+  const t = text.trim();
+  return DATE.test(t) || MARKER.test(t);
+}
+
+/** A short line with no sentence ending: a title, date or marker. */
+function isFrontLine(text: string): boolean {
+  const t = text.trim();
+  if (t.includes("\n")) return false;
+  if (isMarker(t)) return true;
+  return wordCount(t) <= FRONT_WORDS && !/[.!?…:;,"”]$/.test(t);
+}
+
+/**
+ * The document's opening lines (a title, a date, "Chapter 1") before its
+ * first real paragraph: the first that isn't a date or marker becomes the
+ * title when Word has no Title-styled one; the others become heading
+ * beats, kept (a date is sometimes meant to be read) but not the story's
+ * first paragraph. Only at the very top, and only when real writing
+ * follows within a few lines, so a poem's short lines are left alone.
+ */
+export function markFrontMatter(blocks: ImportBlock[]): ImportBlock[] {
+  const text = blocks
+    .map((block, at) => ({ block, at }))
+    .filter(
+      (x): x is { block: Extract<ImportBlock, { kind: "text" }>; at: number } =>
+        x.block.kind === "text" && !x.block.title
+    );
+  const front: number[] = [];
+  let found = false;
+  for (const { block, at } of text.slice(0, FRONT_LINES + 1)) {
+    if (!block.heading && !isFrontLine(block.text)) {
+      found = true;
+      break;
+    }
+    front.push(at);
+  }
+  if (!found || !front.length) return blocks;
+
+  const hasTitle = blocks.some((b) => b.kind === "text" && b.title);
+  const titleAt = hasTitle
+    ? -1
+    : (front.find((at) => {
+        const b = blocks[at];
+        return b.kind === "text" && !isMarker(b.text);
+      }) ?? -1);
+  return blocks.map((block, at) => {
+    if (block.kind !== "text" || !front.includes(at)) return block;
+    if (at === titleAt) return { ...block, heading: true, title: true };
+    return { ...block, heading: true };
+  });
 }
 
 /**
