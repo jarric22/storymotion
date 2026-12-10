@@ -20,6 +20,7 @@ import { StoryEnd } from "./StoryEnd";
 import { StoryProgress } from "./StoryProgress";
 import { SoundtrackCard } from "./SoundtrackCard";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { useNoOverscroll } from "@/hooks/useNoOverscroll";
 import { useSoundtrack } from "@/hooks/useSoundtrack";
 import { useTyper } from "@/hooks/useTyper";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
@@ -75,6 +76,7 @@ export function SlideReader({
   /** Shows a close button (top left) that calls this (the editor's Preview). */
   onExit?: () => void;
 }) {
+  useNoOverscroll();
   const stage = useRef<SceneStageHandle>(null);
   const reduced = usePrefersReducedMotion();
 

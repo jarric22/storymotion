@@ -735,11 +735,11 @@ export function StoryEditor({
   }
 
   return (
-    <div className="min-h-svh bg-bg">
+    <div className="min-h-svh bg-bg pb-[env(safe-area-inset-bottom)]">
       <header
         ref={headerRef}
         hidden={view === "story"}
-        className="sticky top-0 z-10 border-b border-border bg-bg/95 backdrop-blur-sm"
+        className="sticky top-0 z-10 border-b border-border bg-bg/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm"
       >
         <ColorBars />
         {/* The back chevron's and play button's drawn shapes both sit on

@@ -41,6 +41,7 @@ import {
   type Vertical,
 } from "@/lib/story/types";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
+import { useNoOverscroll } from "@/hooks/useNoOverscroll";
 
 /**
  * Where the Story view is: the title page (`scene` -1), or a page in the
@@ -164,6 +165,7 @@ export function StoryView({
   /** The beat on screen fills most of the room for words on this screen. */
   const [crowded, setCrowded] = useState(false);
   /** The overlay bars: tap the photo to hide or show them. */
+  useNoOverscroll();
   const [chrome, setChrome] = useState(true);
   const screen: Screen = useIsDesktop() ? "desktop" : "phone";
   const root = useRef<HTMLDivElement>(null);
@@ -324,7 +326,7 @@ export function StoryView({
 
   return (
     <div
-      className={`${BEAT_FONTS[font].variable} fixed inset-0 z-40 bg-bg-sunken select-none`}
+      className={`${BEAT_FONTS[font].variable} fixed inset-0 z-40 touch-manipulation overflow-hidden overscroll-none bg-bg-sunken select-none`}
     >
       {/* The stage: the whole screen, as readers see it. */}
       <div
