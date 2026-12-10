@@ -21,7 +21,7 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [x] 8a (part 1). Editor: phone script view + story settings (reorder, split/merge, scene breaks, photo swap among the story's photos, focal point with phone/desktop crops, font picker, autosave)
 - [x] 8a (part 2). Editor: add photos from the camera roll (resized, metadata stripped, stored per story; delete unused), change the song (Find song from a link, cover art copied in, old art cleaned up), new scene from a beat or the "+" between scenes
 - [x] 8b. Editor: edit in the reader + Preview
-- [ ] 🔨 @jarric — 8c. Editor: desktop three-panel layout
+- [x] 8c. Editor: desktop three-panel layout
 - [ ] 9. New story sheet: Word upload first, then paste/blank, then Google Docs and Substack; photos before or after text; luminance at import; mode recommendation, fit check
 - [ ] 10. Publish and pilot: real-phone + in-app browser soundtrack tests first; slugs, Live status, public route, share previews, newsletter snippet, reading events, custom domain + SMTP; then invite outside writers
 
