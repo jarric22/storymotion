@@ -17,6 +17,7 @@ import { DarknessSlider } from "./DarknessSlider";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
 import { getMedia, mediaUrl } from "@/lib/story/media";
+import { ColorBars } from "@/components/ui/ColorBars";
 import {
   scrollBlockClasses,
   scrollColumnClasses,
@@ -523,6 +524,12 @@ export function StoryView({
           setDarkening(false);
           onMove({ scene, beat: 0 });
         }}
+      />
+
+      {/* The Storymotion colour bars along the top, as in the Script's
+          header; they fade with the other bars. */}
+      <ColorBars
+        className={`absolute inset-x-0 top-0 z-30 transition-opacity duration-300 ${barsShown && !editing ? "" : "opacity-0"}`}
       />
 
       {/* Script view: a floating button, top left, the size of a page in
