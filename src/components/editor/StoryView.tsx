@@ -1,11 +1,26 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { SceneStage } from "@/components/scene/SceneStage";
 import { SectionPage } from "@/components/story/SectionPage";
 import { SoundtrackCard } from "@/components/story/SoundtrackCard";
 import { StoryCover } from "@/components/story/StoryCover";
-import { ChevronLeftIcon, PlayIcon, SettingsIcon } from "@/components/ui/icons";
+import {
+  ChevronLeftIcon,
+  HeadingIcon,
+  MergeIcon,
+  PhotoIcon,
+  PlayIcon,
+  SettingsIcon,
+  SplitIcon,
+} from "@/components/ui/icons";
+import { Toolbar } from "@/components/ui/Toolbar";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { getMedia } from "@/lib/story/media";
 import {
@@ -38,6 +53,12 @@ import { useIsDesktop } from "@/hooks/useIsDesktop";
 export interface StoryPlace {
   scene: number;
   beat: number;
+}
+
+/** A place to go after a beat tool, and where the cursor lands there. */
+export interface StoryCursor {
+  at: StoryPlace;
+  caret: number;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -104,6 +125,8 @@ export function StoryView({
   onScenePosition,
   onTitlePosition,
   onSectionPosition,
+  topBar,
+  beatTools,
 }: {
   /** The story as drafted. */
   story: Story;
@@ -121,8 +144,28 @@ export function StoryView({
   onTitlePosition: (patch: Partial<CoverPosition>) => void;
   /** A section's title dropped on one of its places. */
   onSectionPosition: (sceneId: string, patch: Partial<CoverPosition>) => void;
+  /** The top overlay bar's content (back, Script | Story, settings). */
+  topBar: ReactNode;
+  /**
+   * The Script's beat tools, for the beat being edited. Each returns where
+   * the view goes next and where the cursor lands, or null for no move.
+   */
+  beatTools: {
+    split: (beatId: string, at: number) => StoryCursor | null;
+    merge: (beatId: string) => StoryCursor | null;
+    heading: (beatId: string) => void;
+    newScene: (beatId: string) => void;
+    /** The very first beat can't merge into anything. */
+    canMerge: (beatId: string) => boolean;
+  };
 }) {
   const [editing, setEditing] = useState(false);
+  /** Where the cursor goes when editing starts (end of the text by default). */
+  const [caret, setCaret] = useState<number | "end">("end");
+  /** The cursor in the beat being edited, for Split. */
+  const cursor = useRef(0);
+  /** The overlay bars: tap the photo to hide or show them. */
+  const [chrome, setChrome] = useState(true);
   const screen: Screen = useIsDesktop() ? "desktop" : "phone";
   const root = useRef<HTMLDivElement>(null);
 
@@ -141,6 +184,8 @@ export function StoryView({
   } | null>(null);
   /** A drag just ended: swallow the click (and swipe) it would make. */
   const justDragged = useRef(false);
+  /** The bars show unless hidden by a tap or a drag in progress. */
+  const barsShown = chrome && !drag;
   const onTitle = at.scene < 0;
   const scene = onTitle ? null : story.scenes[at.scene];
   const kind = scene ? sceneKind(scene) : null;
@@ -152,6 +197,12 @@ export function StoryView({
   const go = (by: 1 | -1) => {
     setEditing(false);
     onMove(step(story, at, by));
+  };
+  /** After a beat tool: go there and keep editing, cursor where it lands. */
+  const moveTo = ({ at: next, caret: to }: StoryCursor) => {
+    setCaret(to);
+    onMove(next);
+    setEditing(true);
   };
 
   // ← → move between pages, unless the words are being edited.
@@ -259,13 +310,22 @@ export function StoryView({
 
   return (
     <div
-      className={`${BEAT_FONTS[font].variable} fixed inset-x-0 bottom-0 flex flex-col bg-bg-sunken select-none`}
-      style={{ top: "var(--sheet-top, 0px)" }}
+      className={`${BEAT_FONTS[font].variable} fixed inset-0 z-40 bg-bg-sunken select-none`}
     >
-      {/* The stage: above the bar, so words placed at the bottom clear it. */}
+      {/* The stage: the whole screen, as readers see it. */}
       <div
-        className="relative min-h-0 flex-1 overflow-hidden"
+        className="absolute inset-0 overflow-hidden"
         ref={root}
+        // Tapping the photo itself hides or shows the bars.
+        onClick={(e) => {
+          if (justDragged.current) return;
+          if (
+            (e.target as Element).closest("button, textarea, a, [role=button]")
+          ) {
+            return;
+          }
+          setChrome((c) => !c);
+        }}
         onTouchStart={(e) => {
           swipeFrom.current = editing ? null : e.touches[0].clientX;
         }}
@@ -316,13 +376,22 @@ export function StoryView({
               font={font}
               position={position}
               editing={editing}
+              caret={caret}
+              onCursor={(at) => {
+                cursor.current = at;
+              }}
               drag={{
                 onPointerDown: dragDown,
                 onPointerMove: (e) => dragMove("beat", e),
                 onPointerUp: () => dragUp("beat"),
                 onPointerCancel: dragCancel,
               }}
-              onEdit={() => afterTap(() => setEditing(true))}
+              onEdit={() =>
+                afterTap(() => {
+                  setCaret("end");
+                  setEditing(true);
+                })
+              }
               onDone={() => setEditing(false)}
               onText={(text) => onBeatText(beat.id, text)}
             />
@@ -437,9 +506,58 @@ export function StoryView({
         )}
       </div>
 
+      {/* The top bar: over the photo, translucent; hidden on a tap, while
+          dragging and while editing. */}
+      <div
+        className={`absolute inset-x-0 top-0 z-30 bg-bg/60 pt-[env(safe-area-inset-top)] backdrop-blur-sm transition-opacity duration-300 ${barsShown && !editing ? "" : "pointer-events-none opacity-0"}`}
+      >
+        {topBar}
+      </div>
+
+      {/* Editing a beat: the Script's beat tools, above the keyboard. */}
+      {editing && beat && slide && (
+        <Toolbar
+          label="Beat tools"
+          actions={[
+            {
+              label: "Split",
+              icon: <SplitIcon />,
+              onClick: () => {
+                const next = beatTools.split(beat.id, cursor.current);
+                if (next) moveTo(next);
+              },
+            },
+            {
+              label: "Merge",
+              icon: <MergeIcon />,
+              disabled: !beatTools.canMerge(beat.id),
+              onClick: () => {
+                const next = beatTools.merge(beat.id);
+                if (next) moveTo(next);
+              },
+            },
+            {
+              label: "Heading",
+              icon: <HeadingIcon />,
+              pressed: beat.settings.style === "heading",
+              onClick: () => beatTools.heading(beat.id),
+            },
+            {
+              label: "New scene",
+              icon: <PhotoIcon />,
+              // The beat and the ones below start it: not the first beat.
+              disabled: at.beat === 0,
+              onClick: () => beatTools.newScene(beat.id),
+            },
+          ]}
+        />
+      )}
+
       {/* Where you are, and what you can do here. */}
-      <div className="flex justify-center px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
-        <div className="flex w-full max-w-md items-center gap-1 rounded-md border border-control bg-surface/90 p-1 shadow-float backdrop-blur-sm">
+      <div
+        className={`absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] transition-opacity duration-300 ${barsShown && !editing ? "" : "pointer-events-none opacity-0"}`}
+      >
+        <div className="flex w-full max-w-md items-center gap-1 rounded-md border border-control bg-bg/60 p-1 shadow-float backdrop-blur-sm">
           <button
             type="button"
             aria-label="Previous page"
@@ -505,6 +623,8 @@ function EditableBeat({
   font,
   position,
   editing,
+  caret,
+  onCursor,
   drag,
   onEdit,
   onDone,
@@ -514,6 +634,9 @@ function EditableBeat({
   font: Story["settings"]["beatFont"];
   position: ReturnType<typeof sceneTextPosition>;
   editing: boolean;
+  /** Where the cursor starts when editing begins. */
+  caret: number | "end";
+  onCursor: (at: number) => void;
   /** Pointer handlers for dragging the words to another place. */
   drag: React.HTMLAttributes<HTMLElement>;
   onEdit: () => void;
@@ -522,12 +645,21 @@ function EditableBeat({
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
   useAutoHeight(field, beat.text, editing);
+  // Read when editing starts, not on every change: the cursor is placed
+  // once (after a tool, or at the end), then the writer moves it.
+  const start = useRef({ caret, onCursor });
+  useEffect(() => {
+    start.current = { caret, onCursor };
+  });
   useEffect(() => {
     if (!editing) return;
     const el = field.current;
     if (!el) return;
     el.focus();
-    el.setSelectionRange(el.value.length, el.value.length);
+    const { caret: from, onCursor: report } = start.current;
+    const at = from === "end" ? el.value.length : from;
+    el.setSelectionRange(at, at);
+    report(at);
   }, [editing]);
 
   const heading = beat.settings.style === "heading";
@@ -547,7 +679,11 @@ function EditableBeat({
           aria-label="Beat text"
           value={beat.text}
           rows={1}
-          onChange={(e) => onText(e.target.value)}
+          onChange={(e) => {
+            onText(e.target.value);
+            onCursor(e.target.selectionStart);
+          }}
+          onSelect={(e) => onCursor(e.currentTarget.selectionStart)}
           onBlur={onDone}
           onKeyDown={(e) => {
             if (e.key === "Escape") field.current?.blur();

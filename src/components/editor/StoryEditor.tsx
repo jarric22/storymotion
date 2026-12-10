@@ -190,10 +190,10 @@ export function StoryEditor({
     if (!header) return;
     const root = document.documentElement;
     const observer = new ResizeObserver(() => {
-      root.style.setProperty(
-        "--sheet-top",
-        `${header.getBoundingClientRect().height}px`
-      );
+      const height = header.getBoundingClientRect().height;
+      // Hidden (Story view is full screen): sheets keep their usual gap.
+      if (height) root.style.setProperty("--sheet-top", `${height}px`);
+      else root.style.removeProperty("--sheet-top");
     });
     observer.observe(header);
     return () => {
@@ -461,6 +461,8 @@ export function StoryEditor({
       const next = newSceneAt(current, where.beatId, mediaId);
       setDraft(next);
       setActiveSceneId(next.scenes[from.sceneIndex + 1].id);
+      // Story view: on to the new scene (it dissolves to the new photo).
+      setStoryAt({ scene: from.sceneIndex + 1, beat: 0 });
       pendingFocus.current = { beatId: where.beatId, at: 0 };
       setActiveBeatId(where.beatId);
     } else {
@@ -727,6 +729,7 @@ export function StoryEditor({
     <div className="min-h-svh bg-bg">
       <header
         ref={headerRef}
+        hidden={view === "story"}
         className="sticky top-0 z-10 border-b border-border bg-bg/95 backdrop-blur-sm"
       >
         <ColorBars />
@@ -850,6 +853,74 @@ export function StoryEditor({
           onOpenTitle={() => setSheet({ kind: "title" })}
           onOpenPage={(sceneId) => setSheet({ kind: "scene", sceneId })}
           onPlay={(from) => setPreview(from ?? "start")}
+          topBar={
+            <div className="mx-auto flex max-w-md items-center gap-2 px-2 py-2">
+              <Link
+                href="/dashboard"
+                aria-label="Back to your stories"
+                className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <ChevronLeftIcon />
+              </Link>
+              <div className="min-w-0 flex-1">
+                <Segmented<"script" | "story">
+                  label="View"
+                  hideLabel
+                  tone="mode"
+                  value={view}
+                  options={VIEW_OPTIONS}
+                  onChange={switchView}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setSheet({ kind: "story" })}
+                aria-label="Story settings"
+                className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <SettingsIcon />
+              </button>
+            </div>
+          }
+          beatTools={{
+            split: (beatId, at) => {
+              const where = findBeat(draft.scenes, beatId);
+              const result = splitBeat(draft, beatId, at);
+              if (!where || !result) return null;
+              setDraft(result.draft);
+              return {
+                at: { scene: where.sceneIndex, beat: where.beatIndex + 1 },
+                caret: 0,
+              };
+            },
+            merge: (beatId) => {
+              const result = mergeBeat(draft, beatId);
+              if (!result) return null;
+              const where = findBeat(result.draft.scenes, result.focusBeatId);
+              setDraft(result.draft);
+              return where
+                ? {
+                    at: { scene: where.sceneIndex, beat: where.beatIndex },
+                    caret: result.cursor,
+                  }
+                : null;
+            },
+            heading: (beatId) => setDraft((d) => toggleHeading(d, beatId)),
+            newScene: (beatId) =>
+              setSheet({ kind: "new-scene", where: { beatId } }),
+            canMerge: (beatId) => {
+              const where = findBeat(draft.scenes, beatId);
+              return (
+                !!where &&
+                !(
+                  where.beatIndex === 0 &&
+                  draft.scenes
+                    .slice(0, where.sceneIndex)
+                    .every((s) => s.beats.length === 0)
+                )
+              );
+            },
+          }}
           onScenePosition={(sceneId, screen, cell) =>
             setDraft((d) => {
               const page = d.scenes.find((s) => s.id === sceneId);
