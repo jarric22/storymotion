@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { StoryEditor } from "@/components/editor/StoryEditor";
 import { requireUser } from "@/lib/auth";
-import { getEditableStory, storyPath } from "@/lib/story/db";
+import { getEditableStory } from "@/lib/story/db";
 
 export const metadata: Metadata = {
   title: "Edit · Storymotion",
@@ -29,11 +29,5 @@ export default async function EditPage({
   if (!UUID.test(storyId)) notFound();
   const editable = await getEditableStory(user.id, storyId);
   if (!editable) notFound();
-  return (
-    <StoryEditor
-      story={editable.story}
-      savedAt={editable.savedAt}
-      readHref={storyPath(editable.username, editable.story.slug)}
-    />
-  );
+  return <StoryEditor story={editable.story} savedAt={editable.savedAt} />;
 }

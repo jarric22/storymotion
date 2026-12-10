@@ -189,11 +189,9 @@ const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
 export function StoryEditor({
   story: initialStory,
   savedAt,
-  readHref,
 }: {
   story: Story;
   savedAt: string;
-  readHref: string;
 }) {
   /** Preview: the real reader from this page and beat, over the editor. */
   // `start`: from the title page, as readers begin.
@@ -902,29 +900,25 @@ export function StoryEditor({
           >
             <SettingsIcon />
           </button>
-          {draft.mode === "scroll" ? (
-            // Scroll: Preview from the scene you're in, in the editor.
-            <button
-              type="button"
-              onClick={() =>
-                openPreview({ scene: Math.max(0, activeSceneIndex), beat: 0 })
-              }
-              aria-label="Preview from this scene"
-              className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <PlayIcon />
-            </button>
-          ) : (
-            <a
-              href={readHref}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Read the story (opens in a new tab)"
-              className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <PlayIcon />
-            </a>
-          )}
+          {/* Preview from the selected page (the title page when none is). */}
+          <button
+            type="button"
+            onClick={() =>
+              openPreview(
+                activeSceneIndex >= 0
+                  ? { scene: activeSceneIndex, beat: 0 }
+                  : "start"
+              )
+            }
+            aria-label={
+              activeSceneIndex >= 0
+                ? "Preview from the selected page"
+                : "Preview from the beginning"
+            }
+            className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <PlayIcon />
+          </button>
         </div>
       </div>
     </header>
@@ -1307,10 +1301,6 @@ export function StoryEditor({
               {...previewFor(draft.scenes[index])}
               onSwapPhoto={() => setSheet({ kind: "swap", sceneId: sceneId })}
               onFocal={() => setSheet({ kind: "focal", sceneId: sceneId })}
-              onPlayFromHere={() => {
-                setSheet(null);
-                openPreview({ scene: index, beat: 0 });
-              }}
               shortForDesktop={
                 draft.mode === "scroll" && shortForDesktop(draft.scenes, index)
               }

@@ -4,7 +4,6 @@ import Image from "next/image";
 import { useState } from "react";
 import { Scrim } from "@/components/scene/Scrim";
 import { Button } from "@/components/ui/Button";
-import { PlayIcon } from "@/components/ui/icons";
 import { PositionGrid } from "@/components/ui/PositionGrid";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { useSheetInline } from "@/components/ui/Sheet";
@@ -78,7 +77,6 @@ export function SceneSettingsSheet({
   font,
   onSwapPhoto,
   onFocal,
-  onPlayFromHere,
   autoDarkness,
   minDarkness,
   shortForDesktop = false,
@@ -109,8 +107,6 @@ export function SceneSettingsSheet({
   font: BeatFont;
   onSwapPhoto: () => void;
   onFocal: () => void;
-  /** Preview the story from this scene's first beat. */
-  onPlayFromHere: () => void;
   /** The photo's automatic darkness behind the text, 0–100. */
   autoDarkness: number;
   /** The lightest allowed (the contrast floor once measured), 0–100. */
@@ -237,15 +233,6 @@ export function SceneSettingsSheet({
               Focal point
             </Button>
           </div>
-          <Button
-            variant="secondary"
-            size="compact"
-            className="gap-2"
-            onClick={onPlayFromHere}
-          >
-            <PlayIcon />
-            Play from here
-          </Button>
         </div>
 
         <DarknessSlider

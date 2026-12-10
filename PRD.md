@@ -142,7 +142,7 @@ One editor serves both StoryModes. The writer edits a storyboard, and the StoryM
 - Mark any beat as a section heading (both modes): a chapter title in Scroll, a chapter card in Slide.
 - Tap an image to swap it from the camera roll; add or delete scenes.
 - Tapping a scene opens a settings sheet that shows only the current mode's controls.
-- "Play from here" on every scene.
+- Play previews from the selected scene (from the beginning when none is selected).
 - Phone: toggle between storyboard and preview. Desktop: storyboard and preview side by side, with a phone/desktop toggle on the preview.
 - Every change autosaves. Drafts are private until published; changes to a published story go live as they save.
 
@@ -335,7 +335,7 @@ Build the product first and launch once, at the end: the readers, then the datab
 7. ✅ Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later. Reconcile with the existing `essays` table. Move Baseball Love Letter from the seed file into the database, so story text no longer lives in the public repo. Done: story links are `storymotion.com/<username>/<slug>` (username picked at sign-up, slugs unique per writer); drafts open only for their owner; both stories are in the dev database, and copying them to prod comes with step 10
 8. Editor, in three parts:
    - 8a. Phone script view and story settings: reorder, split and merge beats, move scene breaks, swap photos, focal point, beat font picker, autosave
-   - 8b. ✅ Edit in the reader: Story view and Script view buttons switch between the two. Story is the real stage, page by page, with beats edited in place in the story's font (Slide beat by beat, Scroll scene by scene); title, section and song pages open their sheets. Preview plays the real reader from the page on screen; "Play from here" in every scene's sheet
+   - 8b. ✅ Edit in the reader: Story view and Script view buttons switch between the two. Story is the real stage, page by page, with beats edited in place in the story's font (Slide beat by beat, Scroll scene by scene); title, section and song pages open their sheets. Preview plays the real reader from the page on screen; the header's Play previews from the selected page
    - 8c. ✅ Desktop three-panel layout (1024px and up): the Script, Story view in a phone or desktop device frame drawn at real size, and the selected page's settings inline (can be hidden). Selection follows both ways
 9. New story sheet: Word upload first (Baseball Love Letter's source is a .docx), then paste text and start blank, then Google Docs and Substack link import. Photos may sit before or after their text (see Import pipeline). Measure each photo's luminance and focal-area brightness at import so text meets the 4.5:1 floor. Mode recommendation and fit check
 10. Publish and pilot:

@@ -101,7 +101,7 @@ In code these live in `MOTION` (`src/lib/story/motion.ts`); never hardcode a dur
 
 ## Iconography
 
-- Line icons on a 24px grid, 1.8px stroke, round caps, `currentColor`. Filled only for the play triangle (Read in the editor header; Preview and "Play from here" later), the overflow dots and the drag handle (a grip of six dots).
+- Line icons on a 24px grid, 1.8px stroke, round caps, `currentColor`. Filled only for the play triangle (Play in the editor header and Story view), the overflow dots and the drag handle (a grip of six dots).
 - Toolbar icons always carry a `label-small` caption (SPLIT, MERGE, HEADING, NEW SCENE).
 - No emoji, no illustrated icons.
 
@@ -390,13 +390,13 @@ Built: `src/components/editor/StoryView.tsx`. The editor's second view, beside t
 - **Scroll:** Story view is on desktop only. On a phone, Scroll's reading is the scroll itself, so the header's play opens Preview from the scene you're in.
 - **Pages open their sheets:** tapping a title, section or song page opens its sheet; scenes use the bar's settings button. Splitting, merging and new scenes stay in the Script.
 - **Your place carries across views:** Script → Story opens on the beat you were in; Story → Script puts the cursor back on the beat you were on.
-- **Preview:** the real reader (`SlideReader` / `ScrollReader` with `start` and `onExit`) on the draft (`storyWithDraft()`), in place of the editor until closed. It starts on the chosen page with no title page first (the title page when played from there). A close button sits top left (44px, translucent `bg` chip, like the pause button opposite), and Escape also closes it. **Play from here** in a scene's sheet opens it at that scene.
+- **Preview:** the real reader (`SlideReader` / `ScrollReader` with `start` and `onExit`) on the draft (`storyWithDraft()`), in place of the editor until closed. It starts on the chosen page with no title page first (the title page when played from there). A close button sits top left (44px, translucent `bg` chip, like the pause button opposite), and Escape also closes it. The editor header's **Play** opens it at the selected page (the title page when none is selected).
 
 ### Desktop editor
 
 Built: `StoryEditor.tsx` (at 1024px and up, `useIsWide`) with `src/components/editor/DeviceFrame.tsx`. Three panels under a one-row header, following the Claude Design "Broadcast · Desktop editor" mock-up:
 
-- **Header:** back, the title (`display-header`) with the scene count and save status, then on the right a quiet **Phone · Desktop** `Segmented` (the preview's screen; starts on Phone), the **settings panel** toggle (`PanelIcon`, `accent` while shown), Story settings and Play (Preview from the page in the frame). No Story view button: the frame is Story view.
+- **Header:** back, the title (`display-header`) with the scene count and save status, then on the right a quiet **Phone · Desktop** `Segmented` (the preview's screen; starts on Phone), the **settings panel** toggle (`PanelIcon`, `accent` while shown), Story settings and Play (Preview from the selected page). No Story view button: the frame is Story view.
 - **Script** (360px, left, its own scroll, `border` on the right): the Script as on phones. The beat tools float at the bottom of this column. Putting the cursor in a beat, or opening a page's settings, selects it; the preview and the settings panel follow.
 - **Preview** (the rest, `bg-sunken`, 24px padding): Story view (`embedded`) in a **`DeviceFrame`**: the screen drawn at its real size (phone 390 × 844, desktop 1280 × 800) and scaled to fit, centred, `radius-md`, `shadow-float`. Inside, the story lays itself out for that screen (`data-screen` and the `desktop:` variant), so type, crops and places are exactly a reader's, and dragging words sets that screen's position. Taps move pages as in the reader and select the page in the Script, scrolled into view without taking the cursor. No strip, toolbar or back button in the frame: the panels around it do those jobs.
 - **Settings panel** (340px, right, its own scroll, `border` on the left): the selected page's sheet shown inline (`SheetPanel`): title, eyebrow and contents, no close button. Scene settings leave out their small Phone · Desktop preview (the frame shows it). Swap photo, Focal point, photo pickers and Story settings still open as sheets. The toggle hides it (remembered on this device) and the preview takes the room.
