@@ -16,21 +16,21 @@ const PHONE_V: Record<Vertical, string> = {
 };
 
 const DESKTOP_V: Record<Vertical, string> = {
-  top: "md:items-start",
-  center: "md:items-center",
-  bottom: "md:items-end",
+  top: "desktop:items-start",
+  center: "desktop:items-center",
+  bottom: "desktop:items-end",
 };
 
 const DESKTOP_H: Record<Horizontal, string> = {
-  left: "md:justify-start",
-  center: "md:justify-center",
-  right: "md:justify-end",
+  left: "desktop:justify-start",
+  center: "desktop:justify-center",
+  right: "desktop:justify-end",
 };
 
 const DESKTOP_WIDTH: Record<Horizontal, string> = {
-  left: "md:w-[min(42%,560px)]",
-  center: "md:w-[min(60%,720px)]",
-  right: "md:w-[min(42%,560px)]",
+  left: "desktop:w-[min(42%,560px)]",
+  center: "desktop:w-[min(60%,720px)]",
+  right: "desktop:w-[min(42%,560px)]",
 };
 
 const PHONE_ALIGN: Record<Horizontal, string> = {
@@ -40,9 +40,9 @@ const PHONE_ALIGN: Record<Horizontal, string> = {
 };
 
 const DESKTOP_ALIGN: Record<Horizontal, string> = {
-  left: "md:text-left",
-  center: "md:text-center",
-  right: "md:text-right",
+  left: "desktop:text-left",
+  center: "desktop:text-center",
+  right: "desktop:text-right",
 };
 
 /**
@@ -60,7 +60,7 @@ export function textFrameClasses(
     // Clear the status bar, progress bars and auto-play button above (12px
     // under the button); keep bottom text up off the very edge of the screen.
     "pt-[calc(env(safe-area-inset-top)+5rem)] pb-[calc(env(safe-area-inset-bottom)+4rem)]",
-    "md:px-16 md:py-16",
+    "desktop:px-16 desktop:py-16",
     PHONE_V[position.phone.v],
     DESKTOP_V[position.desktop.v],
     DESKTOP_H[position.desktop.h],
@@ -90,7 +90,7 @@ export function textBlockClasses(
  */
 export function scrollColumnClasses(position: TextPosition): string {
   return [
-    "flex justify-center px-4 md:px-16",
+    "flex justify-center px-4 desktop:px-16",
     DESKTOP_H[position.desktop.h],
   ].join(" ");
 }

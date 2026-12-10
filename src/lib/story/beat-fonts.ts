@@ -69,7 +69,7 @@ interface BeatFontStyle {
   family: string;
   /** Type style utility for phone (from globals.css). */
   className: string;
-  /** Desktop (`md:`) type style, if it differs from the phone one. */
+  /** Desktop (`desktop:`) type style, if it differs from the phone one. */
   wideClassName: string;
   /** Anton and Caveat only suit short beats; warn the author on long ones. */
   shortBeatsOnly: boolean;
@@ -84,7 +84,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     label: "IBM Plex Sans",
     variable: "",
     className: "type-beat",
-    wideClassName: "md:type-beat-wide",
+    wideClassName: "desktop:type-beat-wide",
     shortBeatsOnly: false,
   },
   newsreader: {

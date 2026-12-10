@@ -45,13 +45,13 @@ export function Scrim({
       />
       {/* Phone (portrait) and desktop (landscape) gradients; one shows. */}
       <Gradient
-        className={`absolute inset-0 ${screen === "desktop" ? "hidden" : screen === "phone" ? "" : "md:hidden"}`}
+        className={`absolute inset-0 ${screen === "desktop" ? "hidden" : screen === "phone" ? "" : "desktop:hidden"}`}
         image={SCRIM_GRADIENT[phoneScrimShape(position.phone)]}
         style={gradient}
         fadeMs={transitionMs}
       />
       <Gradient
-        className={`absolute inset-0 ${screen === "desktop" ? "" : screen === "phone" ? "hidden" : "hidden md:block"}`}
+        className={`absolute inset-0 ${screen === "desktop" ? "" : screen === "phone" ? "hidden" : "hidden desktop:block"}`}
         image={SCRIM_GRADIENT[desktopScrimShape(position.desktop)]}
         style={gradient}
         fadeMs={transitionMs}

@@ -360,7 +360,7 @@ export function ScrollReader({
               }}
 
               // Phones break between scenes; desktop reads as one continuous essay.
-              className={i === 0 ? "pt-[10svh]" : "pt-[50svh] md:pt-0"}
+              className={i === 0 ? "pt-[10svh]" : "pt-[50svh] desktop:pt-0"}
             >
               <div className={scrollColumnClasses(scenePosition)}>
                 <div className={scrollBlockClasses(scenePosition)}>
@@ -368,7 +368,7 @@ export function ScrollReader({
                     // A section opens with its title over its photo.
                     <div
                       ref={beatRef}
-                      className="mb-6 text-shadow-beat md:mt-[70svh]"
+                      className="mb-6 text-shadow-beat desktop:mt-[70svh]"
                       style={{ opacity: 0 }}
                     >
                       {scene.settings.section?.label && (
@@ -376,7 +376,7 @@ export function ScrollReader({
                           {scene.settings.section.label}
                         </p>
                       )}
-                      <h2 className="type-display-cover text-ink md:type-display-cover-wide">
+                      <h2 className="type-display-cover text-ink desktop:type-display-cover-wide">
                         {scene.settings.section?.title}
                       </h2>
                     </div>
@@ -396,8 +396,8 @@ export function ScrollReader({
                       ref={beatRef}
                       className={`whitespace-pre-line text-ink text-shadow-beat ${
                         beat.settings.style === "heading"
-                          ? "mt-4 mb-6 type-display-section md:mt-[70svh] md:mb-8 md:type-display-section-wide"
-                          : `mb-6 ${font.family} type-essay md:type-essay-wide`
+                          ? "mt-4 mb-6 type-display-section desktop:mt-[70svh] desktop:mb-8 desktop:type-display-section-wide"
+                          : `mb-6 ${font.family} type-essay desktop:type-essay-wide`
                       }`}
                       style={{ opacity: 0 }}
                     >
@@ -466,7 +466,7 @@ export function ScrollReader({
           type="button"
           onClick={onExit}
           aria-label="Close preview"
-          className="fixed top-[calc(env(safe-area-inset-top)+1.5rem)] left-3 z-20 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent md:top-8 md:left-6"
+          className="fixed top-[calc(env(safe-area-inset-top)+1.5rem)] left-3 z-20 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent desktop:top-8 desktop:left-6"
         >
           <CloseIcon />
         </button>

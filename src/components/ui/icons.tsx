@@ -126,6 +126,30 @@ export const StoryViewIcon = () => (
   </Icon>
 );
 
+/** A side panel: a window with its right-hand column. */
+export const PanelIcon = () => (
+  <Icon>
+    <rect x="3" y="5" width="18" height="14" rx="1" />
+    <path d="M15 5v14" />
+  </Icon>
+);
+
+/** A phone screen. */
+export const PhoneIcon = () => (
+  <Icon>
+    <rect x="7" y="3" width="10" height="18" rx="1.5" />
+    <path d="M11 18h2" />
+  </Icon>
+);
+
+/** A desktop screen on its stand. */
+export const DesktopIcon = () => (
+  <Icon>
+    <rect x="3" y="4" width="18" height="12" rx="1" />
+    <path d="M9 20h6M12 16v4" />
+  </Icon>
+);
+
 export const PlusIcon = () => (
   <Icon>
     <path d="M12 5v14M5 12h14" />

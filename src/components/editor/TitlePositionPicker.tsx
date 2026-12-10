@@ -1,6 +1,7 @@
 "use client";
 
 import { PositionGrid } from "@/components/ui/PositionGrid";
+import { useSheetInline } from "@/components/ui/Sheet";
 import {
   type CoverPosition,
   coverDesktopAlign,
@@ -25,6 +26,8 @@ export function TitlePositionPicker({
   value: CoverPosition;
   onChange: (patch: Partial<CoverPosition>) => void;
 }) {
+  // In the desktop editor's settings panel: smaller, side by side.
+  const compact = useSheetInline();
   return (
     <div>
       <p className="mb-2 type-label text-ink-muted">Title position</p>
@@ -32,6 +35,7 @@ export function TitlePositionPicker({
         <PositionGrid
           screen="phone"
           label="Phone"
+          compact={compact}
           cells={PHONE_CELLS}
           value={coverPhoneCell(value.phone)}
           onChange={(cell) => onChange({ phone: cell.v })}
@@ -39,6 +43,7 @@ export function TitlePositionPicker({
         <PositionGrid
           screen="desktop"
           label="Desktop"
+          compact={compact}
           cells={DESKTOP_CELLS}
           lineAlign={(cell) => coverDesktopAlign(cell.h)}
           value={coverDesktopCell(value.desktop)}

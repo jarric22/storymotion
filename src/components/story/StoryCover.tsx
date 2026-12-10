@@ -80,17 +80,17 @@ export function StoryCover({
             desktopAlign: coverDesktopAlign(position.desktop.h),
           })} text-shadow-beat`}
         >
-          <h1 className="type-display-cover text-ink md:type-display-cover-wide">
+          <h1 className="type-display-cover text-ink desktop:type-display-cover-wide">
             {story.title}
           </h1>
           <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
           {/* Room for the begin prompt below, so it never crowds the byline. */}
-          <div aria-hidden className="h-10 md:h-0" />
+          <div aria-hidden className="h-10 desktop:h-0" />
         </div>
       </div>
       {/* The begin prompt sits apart from the title, at the bottom centre. */}
       {prompt && (
-        <p className="absolute inset-x-0 bottom-0 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] text-center type-label text-ink text-shadow-beat md:pb-10">
+        <p className="absolute inset-x-0 bottom-0 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] text-center type-label text-ink text-shadow-beat desktop:pb-10">
           <span className="pointer-fine:hidden">Tap to begin</span>
           <span className="hidden pointer-fine:inline">
             Click or press space to begin

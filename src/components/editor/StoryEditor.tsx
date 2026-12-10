@@ -41,6 +41,9 @@ import {
   HeadingIcon,
   MergeIcon,
   PhotoIcon,
+  DesktopIcon,
+  PanelIcon,
+  PhoneIcon,
   PlayIcon,
   SettingsIcon,
   StoryViewIcon,
@@ -94,6 +97,7 @@ import {
   type Song,
   storyTextPosition,
   withSongPhotos,
+  type Screen,
 } from "@/lib/story/types";
 import { sceneWords, shortForDesktop, wordsLabel } from "@/lib/story/words";
 import { FocalSheet } from "./FocalSheet";
@@ -109,6 +113,16 @@ import { SceneSettingsSheet } from "./SceneSettingsSheet";
 import { ScriptScene } from "./ScriptScene";
 import { StorySettingsSheet } from "./StorySettingsSheet";
 import { type StoryPlace, StoryView } from "./StoryView";
+import { DeviceFrame } from "./DeviceFrame";
+import { Segmented } from "@/components/ui/Segmented";
+import { SheetPanel } from "@/components/ui/Sheet";
+import { useIsWide } from "@/hooks/useIsWide";
+
+/** The desktop editor's preview: the screen its frame shows. */
+const SCREEN_OPTIONS = [
+  { value: "phone" as const, label: "Phone", icon: <PhoneIcon /> },
+  { value: "desktop" as const, label: "Desktop", icon: <DesktopIcon /> },
+];
 
 type OpenSheet =
   | { kind: "story" }
@@ -176,11 +190,9 @@ const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
 export function StoryEditor({
   story: initialStory,
   savedAt,
-  readHref,
 }: {
   story: Story;
   savedAt: string;
-  readHref: string;
 }) {
   /** Preview: the real reader from this page and beat, over the editor. */
   // `start`: from the title page, as readers begin.
@@ -305,7 +317,26 @@ export function StoryEditor({
   // Scroll's Story view is for desktop: on a phone, Scroll's reading is the
   // scroll itself, which Preview shows (the header's play).
   const isDesktop = useIsDesktop();
-  const storyViewOffered = draft.mode === "slide" || isDesktop;
+  // Wide screens get the desktop editor (three panels) instead.
+  const isWide = useIsWide();
+  const storyViewOffered = !isWide && (draft.mode === "slide" || isDesktop);
+  /**
+   * The desktop editor: the preview's screen (desktop first, the screen in
+   * use) and the settings panel. The panel starts hidden beside the wide
+   * desktop frame and shown beside the narrow phone one, where there's
+   * room; switching screens resets it, the toggle overrides it.
+   */
+  const [previewScreen, setScreen] = useState<Screen>("desktop");
+  const [panelOpen, setPanelOpen] = useState(false);
+  // Widened past the phone layout with a page's sheet open: the settings
+  // panel shows that page now, so the sheet closes (no second copy).
+  if (isWide && (sheet?.kind === "title" || sheet?.kind === "scene")) {
+    setSheet(null);
+  }
+  const setPreviewScreen = (screen: Screen) => {
+    setScreen(screen);
+    setPanelOpen(screen === "phone");
+  };
   // Story view went away (a phone-sized window for Scroll): back to the
   // Script for good, so it doesn't reappear by itself later.
   if (!storyViewOffered && chosenView === "story") setView("script");
@@ -339,7 +370,16 @@ export function StoryEditor({
         if (latest && isClean()) {
           const next = draftFromStory(latest.story);
           reset(next, latest.savedAt);
-          setStory(latest.story);
+          // Keep photos added here while it was loading (not in its copy).
+          setStory((current) => ({
+            ...latest.story,
+            media: [
+              ...latest.story.media,
+              ...current.media.filter(
+                (m) => !latest.story.media.some((x) => x.id === m.id)
+              ),
+            ],
+          }));
           setDraft(next);
         }
       } catch {
@@ -513,6 +553,53 @@ export function StoryEditor({
   // Pages can be removed while Story view is on them: stay in range.
   const storyAt = clampPlace(rawStoryAt, draft.scenes);
 
+  // The desktop editor's preview follows the Script's selection (the beat
+  // with the cursor, else the page picked), and moving in it selects there.
+  const wideAt = ((): StoryPlace => {
+    const where = activeBeatId ? findBeat(draft.scenes, activeBeatId) : null;
+    if (
+      where &&
+      (!activeSceneId || draft.scenes[where.sceneIndex].id === activeSceneId)
+    ) {
+      return { scene: where.sceneIndex, beat: where.beatIndex };
+    }
+    const index = activeSceneId
+      ? draft.scenes.findIndex((s) => s.id === activeSceneId)
+      : -1;
+    return { scene: index, beat: 0 };
+  })();
+  const moveWide = (at: StoryPlace) => {
+    const page = at.scene >= 0 ? draft.scenes[at.scene] : undefined;
+    const beat = page?.beats[at.beat];
+    setActiveSceneId(page?.id ?? null);
+    setActiveBeatId(beat?.id ?? null);
+    // Into view in the Script, without taking the cursor from the preview.
+    if (beat) {
+      fields.current
+        .get(beat.id)
+        ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  };
+
+  /**
+   * Open a page's settings: its sheet on phones; in the desktop editor,
+   * select the page (the preview and settings panel follow).
+   */
+  const openPage = (
+    page: { kind: "title" } | { kind: "scene"; sceneId: string }
+  ) => {
+    if (!isWide) return setSheet(page);
+    const picked =
+      page.kind === "scene"
+        ? draft.scenes.find((s) => s.id === page.sceneId)
+        : undefined;
+    setActiveSceneId(picked?.id ?? null);
+    setActiveBeatId((id) =>
+      picked?.beats.some((b) => b.id === id) ? id : null
+    );
+    setPanelOpen(true);
+  };
+
   /** Switch views, keeping your place across them. */
   const switchView = (next: "script" | "story") => {
     if (next === view) return;
@@ -571,7 +658,7 @@ export function StoryEditor({
     setDraft(next.draft);
     setActiveSceneId(next.sceneId);
     setActiveBeatId(null);
-    setSheet({ kind: "scene", sceneId: next.sceneId });
+    openPage({ kind: "scene", sceneId: next.sceneId });
   };
 
   /** A section closed with no words at all isn't kept. */
@@ -597,7 +684,7 @@ export function StoryEditor({
     setDraft(next.draft);
     setActiveSceneId(next.sceneId);
     setActiveBeatId(null);
-    setSheet({ kind: "scene", sceneId: next.sceneId });
+    openPage({ kind: "scene", sceneId: next.sceneId });
   };
 
   /** "+" under an item: AddAfter, wired to this editor. */
@@ -721,10 +808,6 @@ export function StoryEditor({
     });
   };
 
-  const sheetScene =
-    sheet?.kind === "scene"
-      ? draft.scenes.findIndex((s) => s.id === sheet.sceneId)
-      : -1;
   /** The scene a swap or focal sheet is for, and its photo. */
   const photoSceneIndex =
     sheet?.kind === "swap" || sheet?.kind === "focal"
@@ -737,7 +820,7 @@ export function StoryEditor({
   // view (opened from its bar) they close back to the stage.
   const backToScene = () =>
     setSheet(
-      photoScene && view === "script"
+      photoScene && view === "script" && !isWide
         ? { kind: "scene", sceneId: photoScene.id }
         : null
     );
@@ -755,88 +838,112 @@ export function StoryEditor({
     );
   }
 
-  return (
-    <div className="min-h-svh bg-bg pb-[env(safe-area-inset-bottom)]">
-      <header
-        ref={headerRef}
-        hidden={view === "story"}
-        className="sticky top-0 z-10 border-b border-border bg-bg/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm"
-      >
-        <ColorBars />
-        {/* The back chevron's and play button's drawn shapes both sit on
+  const header = (
+    <header
+      ref={headerRef}
+      hidden={view === "story"}
+      className="sticky top-0 z-10 border-b border-border bg-bg/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm"
+    >
+      <ColorBars />
+      {/* The back chevron's and play button's drawn shapes both sit on
             the page's 16px edge; the icon buttons sit flush, so the title
             gets the room. */}
-        <div className="mx-auto flex max-w-md items-center gap-1 py-2">
-          <Link
-            href="/dashboard"
-            aria-label="Back to your stories"
-            className="-ml-0.5 flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <ChevronLeftIcon />
-          </Link>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate type-display-header">
-              {draft.title || "Untitled"}
-            </h1>
-            <p className="truncate type-label-small text-ink-muted">
-              {sceneCount} {sceneCount === 1 ? "scene" : "scenes"} ·{" "}
-              {draft.mode === "scroll" && (
-                <>
-                  {wordsLabel(
-                    draft.scenes.reduce((n, scene) => n + sceneWords(scene), 0)
-                  )}{" "}
-                  ·{" "}
-                </>
-              )}
-              <SaveStatusLabel status={status} onRetry={retry} />
-            </p>
-          </div>
-          <div className="flex shrink-0">
-            {storyViewOffered && (
-              <button
-                type="button"
-                onClick={() => switchView("story")}
-                aria-label="Story view"
-                className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                <StoryViewIcon />
-              </button>
+      <div
+        className={`flex items-center gap-1 py-2 ${isWide ? "px-3" : "mx-auto max-w-md"}`}
+      >
+        <Link
+          href="/dashboard"
+          aria-label="Back to your stories"
+          className="-ml-0.5 flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          <ChevronLeftIcon />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate type-display-header">
+            {draft.title || "Untitled"}
+          </h1>
+          <p className="truncate type-label-small text-ink-muted">
+            {sceneCount} {sceneCount === 1 ? "scene" : "scenes"} ·{" "}
+            {draft.mode === "scroll" && (
+              <>
+                {wordsLabel(
+                  draft.scenes.reduce((n, scene) => n + sceneWords(scene), 0)
+                )}{" "}
+                ·{" "}
+              </>
             )}
+            <SaveStatusLabel status={status} onRetry={retry} />
+          </p>
+        </div>
+        <div className="flex shrink-0">
+          {storyViewOffered && (
             <button
               type="button"
-              onClick={() => setSheet({ kind: "story" })}
-              aria-label="Story settings"
+              onClick={() => switchView("story")}
+              aria-label="Story view"
               className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
             >
-              <SettingsIcon />
+              <StoryViewIcon />
             </button>
-            {draft.mode === "scroll" ? (
-              // Scroll: Preview from the scene you're in, in the editor.
+          )}
+          {isWide && (
+            <>
+              <div className="mr-3 flex items-center">
+                <Segmented<Screen>
+                  label="Preview on"
+                  quiet
+                  value={previewScreen}
+                  options={SCREEN_OPTIONS}
+                  onChange={setPreviewScreen}
+                />
+              </div>
               <button
                 type="button"
-                onClick={() =>
-                  openPreview({ scene: Math.max(0, activeSceneIndex), beat: 0 })
+                onClick={() => setPanelOpen(!panelOpen)}
+                aria-label={
+                  panelOpen ? "Hide page settings" : "Show page settings"
                 }
-                aria-label="Preview from this scene"
-                className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+                aria-pressed={panelOpen}
+                className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-accent"
               >
-                <PlayIcon />
+                <PanelIcon />
               </button>
-            ) : (
-              <a
-                href={readHref}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Read the story (opens in a new tab)"
-                className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                <PlayIcon />
-              </a>
-            )}
-          </div>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => setSheet({ kind: "story" })}
+            aria-label="Story settings"
+            className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <SettingsIcon />
+          </button>
+          {/* Preview from the selected page (the title page when none is). */}
+          <button
+            type="button"
+            onClick={() =>
+              openPreview(
+                activeSceneIndex >= 0
+                  ? { scene: activeSceneIndex, beat: 0 }
+                  : "start"
+              )
+            }
+            aria-label={
+              activeSceneIndex >= 0
+                ? "Preview from the selected page"
+                : "Preview from the beginning"
+            }
+            className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <PlayIcon />
+          </button>
         </div>
-      </header>
+      </div>
+    </header>
+  );
 
+  const alerts = (
+    <>
       {status === "signed-out" && (
         <div
           role="alert"
@@ -888,248 +995,354 @@ export function StoryEditor({
           </button>
         </div>
       )}
+    </>
+  );
 
-      {view === "story" && (
-        <StoryView
-          story={draftStory}
-          at={storyAt}
-          onMove={setStoryAt}
-          onBeatText={(beatId, text) =>
-            setDraft((d) => setBeatText(d, beatId, text))
+  /** Story view: full screen, or in the desktop editor's frame. */
+  const renderStoryView = (embedded: boolean) => (
+    <StoryView
+      story={draftStory}
+      at={embedded ? wideAt : storyAt}
+      onMove={embedded ? moveWide : setStoryAt}
+      embedded={embedded}
+      screen={embedded ? previewScreen : undefined}
+      onBeatText={(beatId, text) =>
+        setDraft((d) => setBeatText(d, beatId, text))
+      }
+      onOpenPage={(sceneId) => openPage({ kind: "scene", sceneId })}
+      onPlay={(from) => openPreview(from ?? "start")}
+      onBack={() => switchView("script")}
+      onStorySettings={() => setSheet({ kind: "story" })}
+      look={{
+        darkness: (sceneId) => {
+          const page = draft.scenes.find((x) => x.id === sceneId);
+          const { autoDarkness, minDarkness } = darknessFor(
+            page?.mediaId ?? ""
+          );
+          const scrim = page?.settings.scrim;
+          return {
+            value: scrim === undefined ? undefined : Math.round(scrim * 100),
+            auto: autoDarkness,
+            min: minDarkness,
+          };
+        },
+        onDarkness: (sceneId, value) =>
+          setDraft((d) => {
+            const page = d.scenes.find((x) => x.id === sceneId);
+            return page
+              ? setSceneSettings(d, sceneId, {
+                  ...page.settings,
+                  scrim: value === undefined ? undefined : value / 100,
+                })
+              : d;
+          }),
+        onPhoto: (sceneId) =>
+          setSheet(
+            sceneId === "cover"
+              ? { kind: "cover-swap" }
+              : { kind: "swap", sceneId }
+          ),
+        onFocal: (sceneId) =>
+          setSheet(
+            sceneId === "cover"
+              ? { kind: "cover-focal" }
+              : { kind: "focal", sceneId }
+          ),
+        tooLongForFont: (text) =>
+          !!longBeatWarning && text.length > SHORT_BEAT_MAX_CHARS,
+      }}
+      onScenePosition={(sceneId, screen, cell) =>
+        setDraft((d) => {
+          const page = d.scenes.find((s) => s.id === sceneId);
+          if (!page) return d;
+          // Back on the story's own place: no override for this screen.
+          const story = storyTextPosition(d)[screen];
+          const override = { ...page.settings.textPosition };
+          if (story.v === cell.v && story.h === cell.h) {
+            delete override[screen];
+          } else {
+            override[screen] = cell;
           }
-          onOpenPage={(sceneId) => setSheet({ kind: "scene", sceneId })}
-          onPlay={(from) => openPreview(from ?? "start")}
-          onBack={() => switchView("script")}
-          onStorySettings={() => setSheet({ kind: "story" })}
-          look={{
-            darkness: (sceneId) => {
-              const page = draft.scenes.find((x) => x.id === sceneId);
-              const { autoDarkness, minDarkness } = darknessFor(
-                page?.mediaId ?? ""
-              );
-              const scrim = page?.settings.scrim;
-              return {
-                value:
-                  scrim === undefined ? undefined : Math.round(scrim * 100),
-                auto: autoDarkness,
-                min: minDarkness,
-              };
-            },
-            onDarkness: (sceneId, value) =>
-              setDraft((d) => {
-                const page = d.scenes.find((x) => x.id === sceneId);
-                return page
-                  ? setSceneSettings(d, sceneId, {
-                      ...page.settings,
-                      scrim: value === undefined ? undefined : value / 100,
-                    })
-                  : d;
-              }),
-            onPhoto: (sceneId) =>
-              setSheet(
-                sceneId === "cover"
-                  ? { kind: "cover-swap" }
-                  : { kind: "swap", sceneId }
-              ),
-            onFocal: (sceneId) =>
-              setSheet(
-                sceneId === "cover"
-                  ? { kind: "cover-focal" }
-                  : { kind: "focal", sceneId }
-              ),
-            tooLongForFont: (text) =>
-              !!longBeatWarning && text.length > SHORT_BEAT_MAX_CHARS,
-          }}
-          onScenePosition={(sceneId, screen, cell) =>
-            setDraft((d) => {
-              const page = d.scenes.find((s) => s.id === sceneId);
-              if (!page) return d;
-              // Back on the story's own place: no override for this screen.
-              const story = storyTextPosition(d)[screen];
-              const override = { ...page.settings.textPosition };
-              if (story.v === cell.v && story.h === cell.h) {
-                delete override[screen];
-              } else {
-                override[screen] = cell;
-              }
-              return setSceneSettings(d, sceneId, {
+          return setSceneSettings(d, sceneId, {
+            ...page.settings,
+            textPosition: Object.keys(override).length ? override : undefined,
+          });
+        })
+      }
+      onTitlePosition={(patch) =>
+        setDraft((d) => ({
+          ...d,
+          settings: {
+            ...d.settings,
+            cover: { textPosition: { ...coverPosition(d), ...patch } },
+          },
+        }))
+      }
+      onSectionPosition={(sceneId, patch) =>
+        setDraft((d) => {
+          const page = d.scenes.find((s) => s.id === sceneId);
+          return page
+            ? setSceneSettings(d, sceneId, {
                 ...page.settings,
-                textPosition: Object.keys(override).length
-                  ? override
-                  : undefined,
-              });
-            })
-          }
-          onTitlePosition={(patch) =>
-            setDraft((d) => ({
-              ...d,
-              settings: {
-                ...d.settings,
-                cover: { textPosition: { ...coverPosition(d), ...patch } },
-              },
-            }))
-          }
-          onSectionPosition={(sceneId, patch) =>
-            setDraft((d) => {
-              const page = d.scenes.find((s) => s.id === sceneId);
-              return page
-                ? setSceneSettings(d, sceneId, {
-                    ...page.settings,
-                    titlePosition: {
-                      ...DEFAULT_COVER_POSITION,
-                      ...page.settings.titlePosition,
-                      ...patch,
-                    },
-                  })
-                : d;
-            })
-          }
-        />
-      )}
+                titlePosition: {
+                  ...DEFAULT_COVER_POSITION,
+                  ...page.settings.titlePosition,
+                  ...patch,
+                },
+              })
+            : d;
+        })
+      }
+    />
+  );
 
-      <main
-        className="mx-auto max-w-md px-4 pt-3 pb-36"
-        hidden={view === "story"}
+  /** The Script itself: the title page and every page, in order. */
+  const scriptContent = (
+    <>
+      <DndContext
+        id={dndId}
+        sensors={sensors}
+        collisionDetection={collisionDetection}
+        onDragOver={onDragOver}
+        onDragEnd={onDragEnd}
+        onDragCancel={() => {
+          crossedByKeyboard.current = false;
+        }}
       >
-        <DndContext
-          id={dndId}
-          sensors={sensors}
-          collisionDetection={collisionDetection}
-          onDragOver={onDragOver}
-          onDragEnd={onDragEnd}
-          onDragCancel={() => {
-            crossedByKeyboard.current = false;
-          }}
+        <SortableContext
+          items={draft.scenes.map((s) => `scene:${s.id}`)}
+          strategy={verticalListSortingStrategy}
         >
-          <SortableContext
-            items={draft.scenes.map((s) => `scene:${s.id}`)}
-            strategy={verticalListSortingStrategy}
-          >
-            {/* The title page: always first, never moves. */}
-            <div className="mb-2 flex flex-col gap-0.5">
-              {coverMedia && (
-                <SceneRow
-                  label="TITLE PAGE"
-                  opens="Title page"
-                  note={draft.title}
-                  photoSrc={mediaUrl(coverMedia.storagePath)}
-                  photoAlt=""
-                  focal={focalOf(coverMedia)}
-                  onOpen={() => setSheet({ kind: "title" })}
-                />
-              )}
-              {/* Only when the story doesn't open with a song: a way to put
+          {/* The title page: always first, never moves. */}
+          <div className="mb-2 flex flex-col gap-0.5">
+            {coverMedia && (
+              <SceneRow
+                label="TITLE PAGE"
+                opens="Title page"
+                note={draft.title}
+                photoSrc={mediaUrl(coverMedia.storagePath)}
+                photoAlt=""
+                focal={focalOf(coverMedia)}
+                onOpen={() => openPage({ kind: "title" })}
+              />
+            )}
+            {/* Only when the story doesn't open with a song: a way to put
                   one (or anything) back right after the title page. */}
-              {(!draft.scenes[0] || sceneKind(draft.scenes[0]) !== "song") &&
-                addAfter(null, "Add after the title page")}
-            </div>
-            <ol className="flex flex-col gap-2">
-              {draft.scenes.map((scene, index) => {
-                const media = mediaById.get(scene.mediaId);
-                if (!media) return null;
-                const tooLong =
-                  longBeatWarning &&
-                  scene.beats.some((b) => b.text.length > SHORT_BEAT_MAX_CHARS);
-                // Scroll: a scene too short for its photo to land on desktop
-                // turns its word count (or BREATHER) yellow.
-                const short =
-                  draft.mode === "scroll" &&
-                  shortForDesktop(draft.scenes, index);
-                return (
-                  <ScriptScene
-                    key={scene.id}
-                    scene={scene}
-                    mode={draft.mode}
-                    number={sceneNumbers.get(scene.id) ?? 0}
-                    media={media}
-                    focal={focalOf(media)}
-                    attention={
-                      tooLong
-                        ? longBeatWarning
-                        : short
-                          ? scene.beats.length
-                            ? wordsLabel(sceneWords(scene))
-                            : "BREATHER"
-                          : undefined
-                    }
-                    attentionDescription={
-                      !tooLong && short ? "short for desktop" : undefined
-                    }
-                    selected={scene.id === activeSceneId}
-                    activeBeatId={activeBeatId}
-                    registerField={(beatId, el) => {
-                      if (el) fields.current.set(beatId, el);
-                      else fields.current.delete(beatId);
-                    }}
-                    onOpenSettings={() => {
-                      setActiveSceneId(scene.id);
-                      setSheet({ kind: "scene", sceneId: scene.id });
-                    }}
-                    onBeatFocus={(beatId) => onBeatFocus(scene.id, beatId)}
-                    onWrite={() => {
-                      const result = firstBeat(draft, scene.id);
-                      if (!result) return;
-                      pendingFocus.current = { beatId: result.beatId, at: 0 };
-                      setActiveSceneId(scene.id);
-                      setActiveBeatId(result.beatId);
-                      setDraft(result.draft);
-                    }}
-                    onBeatChange={(beatId, text) =>
-                      setDraft((d) => setBeatText(d, beatId, text))
-                    }
-                    onCursor={(beatId, at) => {
-                      cursor.current = { beatId, at };
-                    }}
-                    onRemoveBeat={(beatId) => merge(beatId)}
-                    addAfter={addAfter(
-                      scene.id,
-                      sceneKind(scene) === "scene"
-                        ? `Add after scene ${sceneNumbers.get(scene.id)}`
-                        : `Add after this ${sceneKind(scene)}`
-                    )}
-                  />
-                );
-              })}
-            </ol>
-          </SortableContext>
-        </DndContext>
-      </main>
+            {(!draft.scenes[0] || sceneKind(draft.scenes[0]) !== "song") &&
+              addAfter(null, "Add after the title page")}
+          </div>
+          <ol className="flex flex-col gap-2">
+            {draft.scenes.map((scene, index) => {
+              const media = mediaById.get(scene.mediaId);
+              if (!media) return null;
+              const tooLong =
+                longBeatWarning &&
+                scene.beats.some((b) => b.text.length > SHORT_BEAT_MAX_CHARS);
+              // Scroll: a scene too short for its photo to land on desktop
+              // turns its word count (or BREATHER) yellow.
+              const short =
+                draft.mode === "scroll" && shortForDesktop(draft.scenes, index);
+              return (
+                <ScriptScene
+                  key={scene.id}
+                  scene={scene}
+                  mode={draft.mode}
+                  number={sceneNumbers.get(scene.id) ?? 0}
+                  media={media}
+                  focal={focalOf(media)}
+                  attention={
+                    tooLong
+                      ? longBeatWarning
+                      : short
+                        ? scene.beats.length
+                          ? wordsLabel(sceneWords(scene))
+                          : "BREATHER"
+                        : undefined
+                  }
+                  attentionDescription={
+                    !tooLong && short ? "short for desktop" : undefined
+                  }
+                  selected={scene.id === activeSceneId}
+                  activeBeatId={activeBeatId}
+                  registerField={(beatId, el) => {
+                    if (el) fields.current.set(beatId, el);
+                    else fields.current.delete(beatId);
+                  }}
+                  onOpenSettings={() => {
+                    setActiveSceneId(scene.id);
+                    openPage({ kind: "scene", sceneId: scene.id });
+                  }}
+                  onBeatFocus={(beatId) => onBeatFocus(scene.id, beatId)}
+                  onWrite={() => {
+                    const result = firstBeat(draft, scene.id);
+                    if (!result) return;
+                    pendingFocus.current = { beatId: result.beatId, at: 0 };
+                    setActiveSceneId(scene.id);
+                    setActiveBeatId(result.beatId);
+                    setDraft(result.draft);
+                  }}
+                  onBeatChange={(beatId, text) =>
+                    setDraft((d) => setBeatText(d, beatId, text))
+                  }
+                  onCursor={(beatId, at) => {
+                    cursor.current = { beatId, at };
+                  }}
+                  onRemoveBeat={(beatId) => merge(beatId)}
+                  addAfter={addAfter(
+                    scene.id,
+                    sceneKind(scene) === "scene"
+                      ? `Add after scene ${sceneNumbers.get(scene.id)}`
+                      : `Add after this ${sceneKind(scene)}`
+                  )}
+                />
+              );
+            })}
+          </ol>
+        </SortableContext>
+      </DndContext>
+    </>
+  );
 
-      {/* Beat tools: only while a beat is being edited, in the Script. */}
-      {view === "script" && activeScene && activeBeatIndex !== null && (
-        <Toolbar
-          label="Beat tools"
-          actions={[
-            { label: "Split", icon: <SplitIcon />, onClick: split },
-            {
-              label: "Merge",
-              icon: <MergeIcon />,
-              onClick: () => merge(),
-              disabled: isFirstBeat,
-            },
-            {
-              label: "Heading",
-              icon: <HeadingIcon />,
-              onClick: () =>
-                activeBeatId && setDraft(toggleHeading(draft, activeBeatId)),
-              pressed: isHeading,
-            },
-            {
-              label: "New scene",
-              icon: <PhotoIcon />,
-              onClick: () =>
-                activeBeatId &&
-                setSheet({
-                  kind: "new-scene",
-                  where: { beatId: activeBeatId },
-                }),
-              // The beat and the ones below start it: not the first beat.
-              disabled: activeBeatIndex === 0,
-            },
-          ]}
-        />
-      )}
+  /** Beat tools: while a beat is being edited, in the Script. */
+  const beatTools = (placement?: string) =>
+    activeScene && activeBeatIndex !== null ? (
+      <Toolbar
+        label="Beat tools"
+        placement={placement}
+        actions={[
+          { label: "Split", icon: <SplitIcon />, onClick: split },
+          {
+            label: "Merge",
+            icon: <MergeIcon />,
+            onClick: () => merge(),
+            disabled: isFirstBeat,
+          },
+          {
+            label: "Heading",
+            icon: <HeadingIcon />,
+            onClick: () =>
+              activeBeatId && setDraft(toggleHeading(draft, activeBeatId)),
+            pressed: isHeading,
+          },
+          {
+            label: "New scene",
+            icon: <PhotoIcon />,
+            onClick: () =>
+              activeBeatId &&
+              setSheet({
+                kind: "new-scene",
+                where: { beatId: activeBeatId },
+              }),
+            // The beat and the ones below start it: not the first beat.
+            disabled: activeBeatIndex === 0,
+          },
+        ]}
+      />
+    ) : null;
 
+  /**
+   * A page's settings: a sheet on phones, the settings panel (inline) in
+   * the desktop editor. The title page, or a scene, section or song.
+   */
+  const pageSettings = (
+    page: { kind: "title" } | { kind: "scene"; sceneId: string }
+  ) => {
+    const sceneId = page.kind === "scene" ? page.sceneId : "";
+    const index = draft.scenes.findIndex((s) => s.id === sceneId);
+    return (
+      <>
+        {page.kind === "title" && (
+          <TitlePageSheet
+            open
+            onClose={() => setSheet(null)}
+            draft={draft}
+            media={story.media}
+            focalOf={focalOf}
+            onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+          />
+        )}
+        {page.kind === "scene" &&
+          index >= 0 &&
+          sceneKind(draft.scenes[index]) === "section" && (
+            <SectionSheet
+              open
+              onClose={() => closeSection(sceneId)}
+              settings={draft.scenes[index].settings}
+              photo={photoProps(draft.scenes[index].mediaId)}
+              onChange={(settings) =>
+                setDraft((d) => setSceneSettings(d, sceneId, settings))
+              }
+              onSwapPhoto={() => setSheet({ kind: "swap", sceneId: sceneId })}
+              onRemove={() => {
+                setDraft((d) => removeScene(d, sceneId));
+                setSheet(null);
+                setActiveSceneId(null);
+              }}
+            />
+          )}
+        {page.kind === "scene" &&
+          index >= 0 &&
+          sceneKind(draft.scenes[index]) === "song" && (
+            <SongSheet
+              open
+              onClose={() => setSheet(null)}
+              storyId={story.id}
+              song={draft.scenes[index].settings.song}
+              onSong={(song) =>
+                setDraft((d) => {
+                  const page = d.scenes.find((s) => s.id === sceneId);
+                  return page
+                    ? setSceneSettings(d, page.id, { ...page.settings, song })
+                    : d;
+                })
+              }
+              onRemove={() => {
+                setDraft((d) => removeScene(d, sceneId));
+                setSheet(null);
+                setActiveSceneId(null);
+              }}
+            />
+          )}
+        {page.kind === "scene" &&
+          index >= 0 &&
+          sceneKind(draft.scenes[index]) === "scene" && (
+            <SceneSettingsSheet
+              open
+              onClose={() => setSheet(null)}
+              mode={draft.mode}
+              autoPlay={autoPlays(draft)}
+              sceneNumber={sceneNumbers.get(sceneId) ?? 1}
+              beatCount={draft.scenes[index].beats.length}
+              words={sceneWords(draft.scenes[index])}
+              {...darknessFor(draft.scenes[index].mediaId)}
+              photo={photoProps(draft.scenes[index].mediaId)}
+              {...previewFor(draft.scenes[index])}
+              onSwapPhoto={() => setSheet({ kind: "swap", sceneId: sceneId })}
+              onFocal={() => setSheet({ kind: "focal", sceneId: sceneId })}
+              shortForDesktop={
+                draft.mode === "scroll" && shortForDesktop(draft.scenes, index)
+              }
+              settings={draft.scenes[index].settings}
+              // The last scene can't go (its words would have nowhere to go).
+              canRemove={
+                sceneCount > 1 || draft.scenes[index].beats.length === 0
+              }
+              onChange={(settings) =>
+                setDraft((d) => setSceneSettings(d, sceneId, settings))
+              }
+              onRemove={() => {
+                setDraft((d) => removeScene(d, sceneId));
+                setSheet(null);
+                setActiveSceneId(null);
+              }}
+            />
+          )}
+      </>
+    );
+  };
+
+  const sheets = (
+    <>
       {sheet?.kind === "story" && (
         <StorySettingsSheet
           open
@@ -1138,101 +1351,8 @@ export function StoryEditor({
           onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
         />
       )}
-      {sheet?.kind === "title" && (
-        <TitlePageSheet
-          open
-          onClose={() => setSheet(null)}
-          draft={draft}
-          media={story.media}
-          focalOf={focalOf}
-          onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
-        />
-      )}
-      {sheet?.kind === "scene" &&
-        sheetScene >= 0 &&
-        sceneKind(draft.scenes[sheetScene]) === "section" && (
-          <SectionSheet
-            open
-            onClose={() => closeSection(sheet.sceneId)}
-            settings={draft.scenes[sheetScene].settings}
-            photo={photoProps(draft.scenes[sheetScene].mediaId)}
-            onChange={(settings) =>
-              setDraft((d) => setSceneSettings(d, sheet.sceneId, settings))
-            }
-            onSwapPhoto={() =>
-              setSheet({ kind: "swap", sceneId: sheet.sceneId })
-            }
-            onRemove={() => {
-              setDraft((d) => removeScene(d, sheet.sceneId));
-              setSheet(null);
-              setActiveSceneId(null);
-            }}
-          />
-        )}
-      {sheet?.kind === "scene" &&
-        sheetScene >= 0 &&
-        sceneKind(draft.scenes[sheetScene]) === "song" && (
-          <SongSheet
-            open
-            onClose={() => setSheet(null)}
-            storyId={story.id}
-            song={draft.scenes[sheetScene].settings.song}
-            onSong={(song) =>
-              setDraft((d) => {
-                const page = d.scenes.find((s) => s.id === sheet.sceneId);
-                return page
-                  ? setSceneSettings(d, page.id, { ...page.settings, song })
-                  : d;
-              })
-            }
-            onRemove={() => {
-              setDraft((d) => removeScene(d, sheet.sceneId));
-              setSheet(null);
-              setActiveSceneId(null);
-            }}
-          />
-        )}
-      {sheet?.kind === "scene" &&
-        sheetScene >= 0 &&
-        sceneKind(draft.scenes[sheetScene]) === "scene" && (
-          <SceneSettingsSheet
-            open
-            onClose={() => setSheet(null)}
-            mode={draft.mode}
-            autoPlay={autoPlays(draft)}
-            sceneNumber={sceneNumbers.get(sheet.sceneId) ?? 1}
-            beatCount={draft.scenes[sheetScene].beats.length}
-            words={sceneWords(draft.scenes[sheetScene])}
-            {...darknessFor(draft.scenes[sheetScene].mediaId)}
-            photo={photoProps(draft.scenes[sheetScene].mediaId)}
-            {...previewFor(draft.scenes[sheetScene])}
-            onSwapPhoto={() =>
-              setSheet({ kind: "swap", sceneId: sheet.sceneId })
-            }
-            onFocal={() => setSheet({ kind: "focal", sceneId: sheet.sceneId })}
-            onPlayFromHere={() => {
-              setSheet(null);
-              openPreview({ scene: sheetScene, beat: 0 });
-            }}
-            shortForDesktop={
-              draft.mode === "scroll" &&
-              shortForDesktop(draft.scenes, sheetScene)
-            }
-            settings={draft.scenes[sheetScene].settings}
-            // The last scene can't go (its words would have nowhere to go).
-            canRemove={
-              sceneCount > 1 || draft.scenes[sheetScene].beats.length === 0
-            }
-            onChange={(settings) =>
-              setDraft((d) => setSceneSettings(d, sheet.sceneId, settings))
-            }
-            onRemove={() => {
-              setDraft((d) => removeScene(d, sheet.sceneId));
-              setSheet(null);
-              setActiveSceneId(null);
-            }}
-          />
-        )}
+      {(sheet?.kind === "title" || sheet?.kind === "scene") &&
+        pageSettings(sheet)}
       {sheet?.kind === "new-scene" && (
         <PhotoSheet
           open
@@ -1331,6 +1451,65 @@ export function StoryEditor({
           }
         />
       )}
+    </>
+  );
+
+  // The desktop editor: Script, the story in a device frame, and the page's
+  // settings (DESIGN-SYSTEM.md → Desktop editor).
+  if (isWide) {
+    return (
+      <div className="flex h-svh flex-col bg-bg">
+        {header}
+        {alerts}
+        <div className="flex min-h-0 flex-1">
+          <main
+            aria-label="Script"
+            className="w-[360px] shrink-0 overflow-y-auto border-r border-border px-4 pt-3 pb-36"
+          >
+            {scriptContent}
+          </main>
+          <section
+            aria-label="Preview"
+            className="relative min-w-0 flex-1 bg-bg-sunken p-6"
+          >
+            <DeviceFrame screen={previewScreen}>
+              {renderStoryView(true)}
+            </DeviceFrame>
+          </section>
+          {panelOpen && (
+            <aside
+              aria-label="Page settings"
+              className="w-[340px] shrink-0 overflow-y-auto border-l border-border"
+            >
+              <SheetPanel>
+                {pageSettings(
+                  wideAt.scene < 0 || !draft.scenes[wideAt.scene]
+                    ? { kind: "title" }
+                    : { kind: "scene", sceneId: draft.scenes[wideAt.scene].id }
+                )}
+              </SheetPanel>
+            </aside>
+          )}
+        </div>
+        {beatTools("left-3 w-[336px]")}
+        {sheets}
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-svh bg-bg pb-[env(safe-area-inset-bottom)]">
+      {header}
+      {alerts}
+      {view === "story" && renderStoryView(false)}
+      <main
+        className="mx-auto max-w-md px-4 pt-3 pb-36"
+        hidden={view === "story"}
+      >
+        {scriptContent}
+      </main>
+      {view === "script" && beatTools()}
+      {sheets}
     </div>
   );
 }

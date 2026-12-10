@@ -1,6 +1,22 @@
 @import "tailwindcss";
 
 /*
+ * `desktop:` — the story's desktop layout. Readers: from Tailwind's `md`
+ * (768px). Inside a device frame (the desktop editor's preview), the frame
+ * decides: `data-screen="desktop"` or `"phone"`, whatever the window's size.
+ */
+@custom-variant desktop {
+  @media (width >= 48rem) {
+    &:where(:not([data-screen="phone"] *)) {
+      @slot;
+    }
+  }
+  &:where([data-screen="desktop"] *) {
+    @slot;
+  }
+}
+
+/*
  * Storymotion design tokens: the Broadcast dark theme.
  * Source of truth: design-system/tokens.json and DESIGN-SYSTEM.md.
  * Add a token there first, then here. Never hardcode a value in a component.

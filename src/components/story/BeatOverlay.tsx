@@ -45,7 +45,7 @@ export function BeatOverlay({
   const { className, wideClassName } = heading
     ? {
         className: "type-display-section",
-        wideClassName: "md:type-display-section-wide",
+        wideClassName: "desktop:type-display-section-wide",
       }
     : BEAT_FONTS[font];
 

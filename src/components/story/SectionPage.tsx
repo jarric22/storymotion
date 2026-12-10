@@ -52,7 +52,7 @@ export function SectionPage({
           {section?.label && (
             <p className="mb-3 type-label text-ink-soft">{section.label}</p>
           )}
-          <h2 className="type-display-cover text-ink md:type-display-cover-wide">
+          <h2 className="type-display-cover text-ink desktop:type-display-cover-wide">
             {section?.title}
           </h2>
         </div>

@@ -50,11 +50,18 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * edits on screen. Ownership is still checked on every query.
  */
 
+/** Cover art copied in by findSong: exactly this story's soundtrack files. */
+function soundtrackPath(storyId: string): RegExp {
+  const folder = storyFolder(storyId).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^${folder}/soundtrack-[0-9a-f-]{36}\\.jpg$`);
+}
+
 /**
  * The latest version of one of your stories, if it was saved since
  * `savedAt` (e.g. in another window); null when nothing changed. A cheap
  * timestamp check first, so an editor can ask every time it regains focus.
  */
+
 export async function loadStoryIfChanged(
   storyId: string,
   savedAt: string
@@ -127,7 +134,7 @@ export async function saveStory(
       return (
         path !== undefined &&
         !savedArt.has(path) &&
-        !path.startsWith(`${storyFolder(storyId)}/soundtrack-`)
+        !soundtrackPath(storyId).test(path)
       );
     })
   ) {
@@ -271,11 +278,11 @@ async function owns(userId: string, storyId: string): Promise<boolean> {
 }
 
 /**
- * Under the server actions' 5MB body limit (next.config.ts), so a photo
- * that's too big gets "too-big" rather than a failed request. The editor's
- * 2048px JPEGs come in well under it.
+ * Under Vercel's 4.5MB request limit (with room for the form around it), so
+ * a photo that's too big gets "too-big" rather than a refused request. The
+ * editor's 2048px JPEGs come in well under it.
  */
-const MAX_UPLOAD_BYTES = 4.5 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 export type AddPhotoResult =
   | { ok: true; media: Media }

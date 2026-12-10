@@ -43,7 +43,9 @@ export function parseMusicLink(input: string): MusicLink | null {
     const song = url.pathname.match(/\/song\/(?:[^/]+\/)?(\d+)$/);
     const id = song?.[1] ?? url.searchParams.get("i");
     if (!id || !/^\d+$/.test(id)) return null;
-    const country = url.pathname.split("/")[1] || "us";
+    // A country code leads the path when there is one (/us/song/…).
+    const first = url.pathname.split("/")[1];
+    const country = /^[a-z]{2}$/.test(first) ? first : "us";
     return {
       service: "apple",
       id,

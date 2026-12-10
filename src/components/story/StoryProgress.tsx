@@ -21,7 +21,7 @@ export function StoryProgress({
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-0 flex gap-1 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] transition-opacity duration-500 md:px-6"
+      className="pointer-events-none absolute inset-x-0 top-0 flex gap-1 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] transition-opacity duration-500 desktop:px-6"
       style={{ opacity: visible ? 1 : 0 }}
     >
       {story.scenes.map((s, i) => {

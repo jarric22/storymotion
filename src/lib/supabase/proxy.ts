@@ -36,7 +36,11 @@ export async function updateSession(request: NextRequest) {
   const isProtected = PROTECTED_PREFIXES.some(
     (p) => path === p || path.startsWith(`${p}/`)
   );
-  if (!user && isProtected) {
+  // Pages only: the editor's server actions (POSTs to its own path) run
+  // and answer "signed-out" themselves, so a writer mid-edit sees the
+  // sign-in banner rather than a failed save.
+  const isPage = request.method === "GET" || request.method === "HEAD";
+  if (!user && isProtected && isPage) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", path);

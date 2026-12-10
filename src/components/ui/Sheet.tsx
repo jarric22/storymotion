@@ -1,7 +1,30 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+} from "react";
 import { CloseIcon } from "./icons";
+
+/** Inside the desktop editor's settings panel: sheets render in place. */
+const InlineSheets = createContext(false);
+
+/**
+ * Sheets inside this render inline, as a plain panel section with the same
+ * title and eyebrow (no dialog, no close button): the desktop editor's
+ * settings panel (DESIGN-SYSTEM.md → Desktop editor).
+ */
+export function SheetPanel({ children }: { children: ReactNode }) {
+  return <InlineSheets.Provider value={true}>{children}</InlineSheets.Provider>;
+}
+
+/** True inside a `SheetPanel`: the sheet is shown inline. */
+export function useSheetInline(): boolean {
+  return useContext(InlineSheets);
+}
 
 /**
  * A bottom sheet over the editor (a native modal dialog, so focus stays
@@ -23,6 +46,7 @@ export function Sheet({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const inline = useSheetInline();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -30,6 +54,20 @@ export function Sheet({
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   }, [open]);
+
+  if (inline) {
+    return (
+      <section aria-label={title} className="px-4 pt-4 pb-8 text-ink">
+        <div className="mb-4">
+          <h2 className="type-display-title">{title}</h2>
+          {eyebrow && (
+            <p className="mt-1 type-label text-ink-muted">{eyebrow}</p>
+          )}
+        </div>
+        {children}
+      </section>
+    );
+  }
 
   return (
     <dialog

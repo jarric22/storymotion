@@ -55,6 +55,9 @@ export interface Placement {
 }
 
 /** Where the text sits, per screen shape. The scrim follows it. */
+/** The two screens a story lays itself out for. */
+export type Screen = "phone" | "desktop";
+
 export interface TextPosition {
   phone: Placement;
   desktop: Placement;

@@ -101,7 +101,7 @@ In code these live in `MOTION` (`src/lib/story/motion.ts`); never hardcode a dur
 
 ## Iconography
 
-- Line icons on a 24px grid, 1.8px stroke, round caps, `currentColor`. Filled only for the play triangle (Read in the editor header; Preview and "Play from here" later), the overflow dots and the drag handle (a grip of six dots).
+- Line icons on a 24px grid, 1.8px stroke, round caps, `currentColor`. Filled only for the play triangle (Play in the editor header and Story view), the overflow dots and the drag handle (a grip of six dots).
 - Toolbar icons always carry a `label-small` caption (SPLIT, MERGE, HEADING, NEW SCENE).
 - No emoji, no illustrated icons.
 
@@ -305,7 +305,7 @@ Ink-filled primary buttons, outline secondary buttons and square icon buttons, a
 
 ### PositionGrid
 
-Built: `src/components/ui/PositionGrid.tsx` — `screen` (`phone` · `desktop`), `label`, `value` (a `{v, h}` cell), `onChange`, optional `cells` (limit the choice to a few places; the title position uses three per screen), optional `lineAlign` (draw a cell's lines aligned other than to its side, as the title does). Where text sits, drawn as the screen: a tall phone outline (`aspect-[9/16]`, 96px wide) or a wide desktop one (`aspect-[16/10]`, 192px), `surface-alt` with a `border-strong` edge, split into a 3 × 3 grid.
+Built: `src/components/ui/PositionGrid.tsx` — `screen` (`phone` · `desktop`), `label`, `value` (a `{v, h}` cell), `onChange`, optional `cells` (limit the choice to a few places; the title position uses three per screen), optional `lineAlign` (draw a cell's lines aligned other than to its side, as the title does). Where text sits, drawn as the screen: a tall phone outline (`aspect-[9/16]`, 96px wide) or a wide desktop one (`aspect-[16/10]`, 192px), `surface-alt` with a `border-strong` edge, split into a 3 × 3 grid. `compact` draws it smaller (phone 64px wide, desktop 128px), side by side in the desktop editor's settings panel (scene overrides, and the title position of the title page and sections).
 
 - **Cells:** the chosen one shows a tiny block of three text lines in `accent`, aligned as the text would be, on a `control` fill; the others show a small `draft` dot.
 - **Required** (story default): radio buttons, so arrow keys and screen readers work.
@@ -316,7 +316,7 @@ Built: `src/components/ui/PositionGrid.tsx` — `screen` (`phone` · `desktop`),
 
 Built: `src/components/ui/Segmented.tsx` — `label`, `options`, `value`, `onChange`, `hint`, `tone` (`setting` · `mode`). Radio buttons underneath, so arrow keys and screen readers work.
 
-- **Quiet** (`quiet`): words only, no track, in the `label` style: the choice `ink`, the rest `ink-muted`; the label is for screen readers. For a light switch beside what it changes (the scene preview's Phone · Desktop).
+- **Quiet** (`quiet`): words only, no track, in the `label` style: the choice `ink`, the rest `ink-muted`; the label is for screen readers. For a light switch beside what it changes (the scene preview's Phone · Desktop). Options can carry an `icon` (`PhoneIcon`, `DesktopIcon`): each becomes a 44px icon segment (the label kept for screen readers), the choice on a `control` chip so it stands apart from icon buttons beside it.
 - **Override** (`allowNone`): nothing is selected until the writer picks a choice, and the default applies (an optional `hint` can say which; scene settings show none). Tap the selected choice again to clear it. Toggle buttons underneath. Used for a scene's pace and Scroll column overrides.
 - **Labels:** say what the setting does in plain words ("Text column · desktop", "Text column override · desktop"). The shared choices live in `src/components/editor/options.ts`.
 
@@ -390,7 +390,18 @@ Built: `src/components/editor/StoryView.tsx`. The editor's second view, beside t
 - **Scroll:** Story view is on desktop only. On a phone, Scroll's reading is the scroll itself, so the header's play opens Preview from the scene you're in.
 - **Pages open their sheets:** tapping a title, section or song page opens its sheet; scenes use the bar's settings button. Splitting, merging and new scenes stay in the Script.
 - **Your place carries across views:** Script → Story opens on the beat you were in; Story → Script puts the cursor back on the beat you were on.
-- **Preview:** the real reader (`SlideReader` / `ScrollReader` with `start` and `onExit`) on the draft (`storyWithDraft()`), in place of the editor until closed. It starts on the chosen page with no title page first (the title page when played from there). A close button sits top left (44px, translucent `bg` chip, like the pause button opposite), and Escape also closes it. **Play from here** in a scene's sheet opens it at that scene.
+- **Preview:** the real reader (`SlideReader` / `ScrollReader` with `start` and `onExit`) on the draft (`storyWithDraft()`), in place of the editor until closed. It starts on the chosen page with no title page first (the title page when played from there). A close button sits top left (44px, translucent `bg` chip, like the pause button opposite), and Escape also closes it. The editor header's **Play** opens it at the selected page (the title page when none is selected).
+
+### Desktop editor
+
+Built: `StoryEditor.tsx` (at 1024px and up, `useIsWide`) with `src/components/editor/DeviceFrame.tsx`. Three panels under a one-row header, following the Claude Design "Broadcast · Desktop editor" mock-up:
+
+- **Header:** back, the title (`display-header`) with the scene count and save status, then on the right a quiet **Phone · Desktop** `Segmented` with icons (the preview's screen; starts on Desktop), the **settings panel** toggle (`PanelIcon`, `accent` while shown), Story settings and Play (Preview from the selected page). No Story view button: the frame is Story view.
+- **Script** (360px, left, its own scroll, `border` on the right): the Script as on phones. The beat tools float at the bottom of this column. Putting the cursor in a beat, or opening a page's settings, selects it; the preview and the settings panel follow.
+- **Preview** (the rest, `bg-sunken`, 24px padding): Story view (`embedded`) in a **`DeviceFrame`**: the screen drawn at its real size (phone 390 × 844, desktop 1280 × 800) and scaled to fit, centred, `radius-md`, `shadow-float`. Inside, the story lays itself out for that screen (`data-screen` and the `desktop:` variant), so type, crops and places are exactly a reader's, and dragging words sets that screen's position. Taps move pages as in the reader and select the page in the Script, scrolled into view without taking the cursor. No strip, toolbar or back button in the frame: the panels around it do those jobs.
+- **Settings panel** (340px, right, its own scroll, `border` on the left): the selected page's sheet shown inline (`SheetPanel`): title, eyebrow and contents, no close button. Scene settings leave out their small Phone · Desktop preview (the frame shows it). Swap photo, Focal point, photo pickers and Story settings still open as sheets. It starts hidden beside the desktop frame and shown beside the phone frame (where there's room); switching screens resets it, the toggle shows or hides it, and opening a page's settings from the Script shows it. Hidden, the preview takes the room.
+
+**The `desktop:` variant** (`globals.css`): the story's desktop layout. In readers it's Tailwind's `md` (768px); inside an element with `data-screen="desktop"` or `"phone"` that choice wins, whatever the window's width. Every story layout class uses it in place of `md:`.
 
 ### Adding photos, sections and songs (editor)
 
@@ -402,13 +413,13 @@ Built: `src/components/editor/StoryView.tsx`. The editor's second view, beside t
 
 ### Sheet
 
-Built: `src/components/ui/Sheet.tsx` — `open`, `onClose`, `title` (Gloock `display-title`), `eyebrow` (a `label` line), children. A bottom sheet on `surface` with a `control` top border and `radius-md` top corners. A tall sheet rises to just below the page's header (the editor shares its header height as `--sheet-top`) and scrolls from there; elsewhere it leaves 12% of the screen showing. A native modal dialog: focus stays inside, Escape and a tap on the dimmed area close it. The dialog covers the screen and a plain box inside it does the scrolling (touch scrolling on the dialog element itself is unreliable on phones), so the sheet scrolls wherever the finger or pointer is, beside the phone-width sheet on desktop too. Used for scene settings (which open with the scene's photo shaped like the screen it previews (phone 9:16 at 60% width, centred; desktop 16:10 full width) and cropped around its focal point as the reader crops it, darkened live as the reader will draw it while the darkness slider moves, with the scene's first beat over it (up to three lines, in the story's font or the heading face, at the scene's text position for one screen, picked by a quiet Phone · Desktop `Segmented` above it that starts on the screen in use and follows whichever position grid was changed last), with Swap photo and Focal point side by side underneath), story settings, New scene, Swap photo and the focal point. Sheets opened from scene settings return to it when closed.
+Built: `src/components/ui/Sheet.tsx` — `open`, `onClose`, `title` (Gloock `display-title`), `eyebrow` (a `label` line), children. A bottom sheet on `surface` with a `control` top border and `radius-md` top corners. A tall sheet rises to just below the page's header (the editor shares its header height as `--sheet-top`) and scrolls from there; elsewhere it leaves 12% of the screen showing. A native modal dialog: focus stays inside, Escape and a tap on the dimmed area close it. The dialog covers the screen and a plain box inside it does the scrolling (touch scrolling on the dialog element itself is unreliable on phones), so the sheet scrolls wherever the finger or pointer is, beside the phone-width sheet on desktop too. Used for scene settings (which open with the scene's photo shaped like the screen it previews (phone 9:16 at 60% width, centred; desktop 16:10 full width) and cropped around its focal point as the reader crops it, darkened live as the reader will draw it while the darkness slider moves, with the scene's first beat over it (up to three lines, in the story's font or the heading face, at the scene's text position for one screen, picked by a quiet Phone · Desktop `Segmented` with icons that starts on the screen in use and follows whichever position grid was changed last). That switch shares one row above the photo with **Swap photo** and **Focal point** as 44px icon buttons (`PhotoIcon`, `FocalIcon`) on the right), story settings, New scene, Swap photo and the focal point. Sheets opened from scene settings return to it when closed. **Inline:** inside a `SheetPanel` (the desktop editor's settings panel) a sheet renders as a plain section, `useSheetInline()` tells its contents.
 
 ### Toolbar
 
-Built (phone): `src/components/ui/Toolbar.tsx` — `label`, `actions` (`label`, `icon`, `onClick`, `disabled`, `pressed`). Buttons don't take focus on press, so the beat keeps its cursor. Icons in `src/components/ui/icons.tsx`. The desktop text-only bar comes with 8c.
+Built: `src/components/ui/Toolbar.tsx` — `label`, `actions` (`label`, `icon`, `onClick`, `disabled`, `pressed`), `placement` (where it floats: centred at phone width by default; the desktop editor's Script column). Buttons don't take focus on press, so the beat keeps its cursor. Icons in `src/components/ui/icons.tsx`. 
 
-The floating bar of beat tools at the bottom of the phone editor, and its text-only desktop version under the preview.
+The floating bar of beat tools at the bottom of the Script.
 
 - Phone: `surface` at about 94% opacity over the photo, 1px `control` border, `radius-md`, `shadow-float`. Shown only while a beat is being edited. Four 48px-tall buttons, each an icon over a `label-small` caption: SPLIT, MERGE, HEADING (a toggle, `accent` while the beat is a heading), and NEW SCENE at the far right with the photo icon (the beat being edited and the ones below move into the new scene; greyed out on a scene's first beat; Split first to break mid-beat). The scene's photo (swap, focal point) lives in its settings sheet, not here.
 - Desktop: the same bar with captions only (SPLIT, MERGE, NEW SCENE HERE, SWAP PHOTO), 36px tall.
