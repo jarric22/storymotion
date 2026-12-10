@@ -199,7 +199,7 @@ export function SceneEngineSandbox({ story }: { story: Story }) {
                 <Chip onClick={() => go(-1)}>Back</Chip>
                 <Chip onClick={() => go(1)}>Next</Chip>
               </Row>
-              <p className="type-label-small text-ink-muted">
+              <p className="type-label text-ink-muted">
                 Tap or → next · ← back · H hide
               </p>
             </div>

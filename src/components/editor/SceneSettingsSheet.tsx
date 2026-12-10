@@ -206,8 +206,8 @@ export function SceneSettingsSheet({
                 <span
                   className={`line-clamp-3 text-ink text-shadow-beat ${screen === "desktop" ? COLUMN_WIDTH[cell.h] : "w-full"} ${mode === "scroll" ? "text-left" : ALIGN_CLASS[cell.h]} ${
                     sample.heading
-                      ? "font-display text-[19px] leading-tight"
-                      : `${BEAT_FONTS[font].variable} ${BEAT_FONTS[font].family} text-[15px] leading-snug`
+                      ? "type-display-header"
+                      : `${BEAT_FONTS[font].variable} ${BEAT_FONTS[font].family} type-beat-preview`
                   }`}
                 >
                   {sample.text}

@@ -156,10 +156,12 @@ export function StorySettingsSheet({
                     checked={checked}
                     onChange={() => setSettings({ beatFont: font })}
                   />
-                  <span
-                    className={`${style.family} text-[18px] leading-tight text-ink`}
-                  >
-                    {style.label}
+                  {/* In the font's own beat style, shown at 75% so every
+                      font looks the same size. */}
+                  <span className={`${style.family} ${style.className}`}>
+                    <span className="block type-font-sample text-ink">
+                      {style.label}
+                    </span>
                   </span>
                 </label>
               );

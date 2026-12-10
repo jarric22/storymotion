@@ -138,7 +138,7 @@ export function PositionGrid(props: Props) {
           })
         )}
       </div>
-      <span aria-hidden className="type-label-small text-ink-muted">
+      <span aria-hidden className="type-label text-ink-muted">
         {label}
       </span>
     </fieldset>

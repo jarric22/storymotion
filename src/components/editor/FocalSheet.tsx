@@ -112,9 +112,7 @@ export function FocalSheet({
               style={{ objectPosition: position }}
             />
           </div>
-          <figcaption className="type-label-small text-ink-muted">
-            Phone
-          </figcaption>
+          <figcaption className="type-label text-ink-muted">Phone</figcaption>
         </figure>
         <figure className="flex flex-col items-center gap-1.5">
           <div className="relative aspect-[16/10] w-52 overflow-hidden rounded-sm border border-control">
@@ -127,9 +125,7 @@ export function FocalSheet({
               style={{ objectPosition: position }}
             />
           </div>
-          <figcaption className="type-label-small text-ink-muted">
-            Desktop
-          </figcaption>
+          <figcaption className="type-label text-ink-muted">Desktop</figcaption>
         </figure>
       </div>
     </Sheet>

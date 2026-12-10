@@ -178,7 +178,7 @@ export function PhotoSheet({
             style={{ objectPosition: focalPosition(m.focal) }}
           />
           {m.id === currentMediaId && (
-            <span className="absolute inset-x-0 bottom-0 bg-bg/80 py-0.5 text-center type-label-small text-ink">
+            <span className="absolute inset-x-0 bottom-0 bg-bg/80 py-0.5 text-center type-label text-ink">
               Now
             </span>
           )}
