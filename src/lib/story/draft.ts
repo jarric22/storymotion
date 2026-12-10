@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Story } from "./types";
+import { type Story, withSongPhotos } from "./types";
 
 /**
  * What the editor sends on every save: the parts of a `Story` a writer can
@@ -142,7 +142,8 @@ export function storyWithDraft(story: Story, draft: StoryDraft): Story {
     mode: draft.mode,
     coverMediaId: draft.coverMediaId,
     settings: draft.settings,
-    scenes: draft.scenes,
+    // As a save would store it: song pages on the photo before them.
+    scenes: withSongPhotos(draft.scenes, draft.coverMediaId),
     media: story.media.map((m) => {
       const f = focal.get(m.id);
       return f ? { ...m, focal: { x: f.x, y: f.y } } : m;

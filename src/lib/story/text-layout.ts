@@ -55,9 +55,11 @@ export function textFrameClasses(
   { wide = false }: { wide?: boolean } = {}
 ): string {
   return [
-    `absolute inset-0 flex justify-center ${wide ? "px-8" : "px-4"}`,
-    // Clear the progress bars and status bar above, the home indicator below.
-    "pt-[calc(env(safe-area-inset-top)+4rem)] pb-[calc(env(safe-area-inset-bottom)+3rem)]",
+    // Phone margins: the title page's large title gets the widest.
+    `absolute inset-0 flex justify-center ${wide ? "px-8" : "px-6"}`,
+    // Clear the status bar, progress bars and auto-play button above (12px
+    // under the button); keep bottom text up off the very edge of the screen.
+    "pt-[calc(env(safe-area-inset-top)+5rem)] pb-[calc(env(safe-area-inset-bottom)+4rem)]",
     "md:px-16 md:py-16",
     PHONE_V[position.phone.v],
     DESKTOP_V[position.desktop.v],

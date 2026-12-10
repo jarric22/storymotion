@@ -38,6 +38,7 @@ export function PhotoSheet({
   title,
   preview,
   sceneNumber,
+  place,
   currentMediaId,
   onAddPhotos,
   onRemovePhoto,
@@ -56,6 +57,8 @@ export function PhotoSheet({
   preview?: string | null;
   /** Swap: the scene and its current photo. */
   sceneNumber?: number;
+  /** Swap: in place of "SC 01", where this photo is, e.g. "TITLE PAGE". */
+  place?: string;
   currentMediaId?: string;
   /** Upload camera-roll photos; `onProgress` gets how many are done. */
   onAddPhotos: (
@@ -229,7 +232,11 @@ export function PhotoSheet({
       open={open}
       onClose={onClose}
       title={swap ? "Swap photo" : (title ?? "New scene")}
-      eyebrow={swap && sceneNumber ? `SC ${pad(sceneNumber)}` : undefined}
+      eyebrow={
+        swap
+          ? (place ?? (sceneNumber ? `SC ${pad(sceneNumber)}` : undefined))
+          : undefined
+      }
     >
       {preview && (
         <p className="-mt-2 mb-4 line-clamp-2 type-ui-body text-ink-muted">

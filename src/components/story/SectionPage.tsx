@@ -8,6 +8,7 @@ import {
   type Scene,
   sectionTextPosition,
   type Story,
+  type TextPosition,
 } from "@/lib/story/types";
 
 /**
@@ -19,12 +20,15 @@ export function SectionPage({
   story,
   scene,
   visible,
+  position: placed,
 }: {
   story: Story;
   scene: Scene;
   visible: boolean;
+  /** Where the title sits, if not its saved place (dragging in the editor). */
+  position?: TextPosition;
 }) {
-  const position = sectionTextPosition(scene);
+  const position = placed ?? sectionTextPosition(scene);
   const section = scene.settings.section;
   return (
     <div

@@ -10,6 +10,7 @@ import {
 } from "react";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { Scrim } from "@/components/scene/Scrim";
+import { CloseIcon } from "@/components/ui/icons";
 import { SongInline, SoundtrackCard } from "./SoundtrackCard";
 import { StoryCover } from "./StoryCover";
 import { StoryEndContent } from "./StoryEnd";
@@ -52,7 +53,21 @@ const AHEAD = 2;
  * story starts with one. Later sections open with their title over their
  * photo; later songs sit inline in the essay.
  */
-export function ScrollReader({ story }: { story: Story }) {
+export function ScrollReader({
+  story,
+  start,
+  onExit,
+}: {
+  story: Story;
+  /**
+   * Begin at this page (an index into the story's sequence) instead of the
+   * title page: the editor's Preview. The opening song page shows as
+   * itself; any other page opens the essay scrolled to it.
+   */
+  start?: { scene: number };
+  /** Shows a close button (top left) that calls this (the editor's Preview). */
+  onExit?: () => void;
+}) {
   const reduced = usePrefersReducedMotion();
   const isDesktop = useIsDesktop();
   // A song page first in the sequence comes before the essay, as a page of
@@ -66,7 +81,18 @@ export function ScrollReader({ story }: { story: Story }) {
     [story.scenes, openingSong]
   );
   const soundtrack = useSoundtrack(story.slug, openingSong?.id ?? null);
-  const [phase, setPhase] = useState<Phase>("cover");
+  const [phase, setPhase] = useState<Phase>(() =>
+    !start
+      ? "cover"
+      : openingSong && start.scene === 0
+        ? "soundtrack"
+        : "reading"
+  );
+  // Preview: once the essay is laid out, scroll to the chosen scene.
+  const startAt = start
+    ? Math.max(0, start.scene - (openingSong ? 1 : 0))
+    : null;
+  const scrolledToStart = useRef(false);
   const [current, setCurrent] = useState(0);
   /** The highest fully opaque scene: layers from here up stay mounted. */
   const [floor, setFloor] = useState(0);
@@ -152,6 +178,27 @@ export function ScrollReader({ story }: { story: Story }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, leaveCover]);
+
+  useLayoutEffect(() => {
+    if (startAt === null || phase !== "reading" || scrolledToStart.current) {
+      return;
+    }
+    scrolledToStart.current = true;
+    const section = els.current.sections.get(startAt);
+    if (section) {
+      window.scrollTo(0, section.getBoundingClientRect().top + window.scrollY);
+    }
+  }, [startAt, phase]);
+
+  // Preview: Escape closes it.
+  useEffect(() => {
+    if (!onExit) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onExit();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onExit]);
 
   const backToTop = useCallback(() => {
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
@@ -414,6 +461,16 @@ export function ScrollReader({ story }: { story: Story }) {
           )}
         </div>
       }
+      {onExit && (
+        <button
+          type="button"
+          onClick={onExit}
+          aria-label="Close preview"
+          className="fixed top-[calc(env(safe-area-inset-top)+1.5rem)] left-3 z-20 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent md:top-8 md:left-6"
+        >
+          <CloseIcon />
+        </button>
+      )}
     </main>
   );
 }

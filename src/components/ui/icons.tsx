@@ -56,6 +56,15 @@ export const PhotoIcon = () => (
   </Icon>
 );
 
+/** A song: a pair of notes. */
+export const MusicIcon = () => (
+  <Icon>
+    <path d="M9 18V6l11-2v12" />
+    <circle cx="6.5" cy="18" r="2.5" />
+    <circle cx="17.5" cy="16" r="2.5" />
+  </Icon>
+);
+
 export const HandleIcon = () => (
   <Icon width="18" height="18" fill="currentColor" stroke="none">
     <circle cx="9" cy="6" r="1.6" />
@@ -84,6 +93,36 @@ export const PauseIcon = () => (
 export const TrashIcon = () => (
   <Icon>
     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+  </Icon>
+);
+
+/** A focal point: a ring with a cross through it. */
+export const FocalIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="5" />
+    <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
+  </Icon>
+);
+
+/** Darkness: a circle, half filled. */
+export const ContrastIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+/** Script view: out of full screen, four lines from the corners in. */
+export const ScriptViewIcon = () => (
+  <Icon>
+    <path d="M4 4l5 5M20 4l-5 5M4 20l5-5M20 20l-5-5" />
+  </Icon>
+);
+
+/** Story view: full screen, the four corners of a frame. */
+export const StoryViewIcon = () => (
+  <Icon>
+    <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
   </Icon>
 );
 
