@@ -10,28 +10,17 @@ import {
   PhoneIcon,
   ScrollIcon,
   SlideIcon,
-  WordsAfterIcon,
-  WordsBeforeIcon,
 } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/Segmented";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useIsWide } from "@/hooks/useIsWide";
-import { type Pairing, PROSE_WORDS, wordCount } from "@/lib/import/scenes";
+import { PROSE_WORDS, wordCount } from "@/lib/import/scenes";
 import type { Screen, Story, StoryMode } from "@/lib/story/types";
 import { ImportScreen } from "./ImportScreen";
 
 const MODE_OPTIONS = [
   { value: "slide" as const, label: "Slide", icon: <SlideIcon /> },
   { value: "scroll" as const, label: "Scroll", icon: <ScrollIcon /> },
-];
-/** Where a photo's words sit in the document: before it, or after. */
-const PAIRING_OPTIONS = [
-  {
-    value: "before" as const,
-    label: "Before photo",
-    icon: <WordsBeforeIcon />,
-  },
-  { value: "after" as const, label: "After photo", icon: <WordsAfterIcon /> },
 ];
 const SCREEN_OPTIONS = [
   { value: "phone" as const, label: "Phone", icon: <PhoneIcon /> },
@@ -69,23 +58,18 @@ const LOOK = {
 /**
  * The import's first full-screen step (DESIGN-SYSTEM.md → New story →
  * How it reads): the story as readers will see it, on the real stage in a
- * device frame, opening on the first real paragraph. Slide · Scroll starts on the suggested
- * mode; the Words switch re-pairs words and photos live. Taps move through
- * it as in the reader, nothing is editable.
+ * device frame, opening on the first real paragraph: Slide or Scroll,
+ * starting on the suggested mode (how words pair with photos comes last,
+ * in Words). Taps move through it as in the reader; nothing is editable.
  */
 export function ImportPreview({
   story,
-  pairing,
   onMode,
-  onPairing,
   onCancel,
   onNext,
 }: {
   story: Story;
-  /** Null when the document had no photos (all its words are one scene). */
-  pairing: Pairing | null;
   onMode: (mode: StoryMode) => void;
-  onPairing: (pairing: Pairing) => void;
   onCancel: () => void;
   onNext: () => void;
 }) {
@@ -94,16 +78,15 @@ export function ImportPreview({
   const [chosenScreen, setScreen] = useState<Screen | null>(null);
   // The device in use, until the switch (wide screens) picks the other.
   const screen: Screen = chosenScreen ?? (isDesktop ? "desktop" : "phone");
-  // A change of mode or pairing starts again at the first real paragraph
-  // of the story as it now reads.
-  const key = `${story.mode}:${pairing}`;
+  // A change of mode starts again at the first real paragraph.
+  const key = story.mode;
   const [place, setPlace] = useState(() => ({ key, at: firstWriting(story) }));
   if (place.key !== key) setPlace({ key, at: firstWriting(story) });
   const at = place.key === key ? place.at : firstWriting(story);
 
   return (
     <ImportScreen
-      eyebrow="NEW STORY · HOW IT READS"
+      eyebrow="NEW STORY · 1 OF 3 · HOW IT READS"
       title={story.title}
       back={{ label: "Cancel import", icon: <CloseIcon />, onClick: onCancel }}
       actions={
@@ -128,23 +111,9 @@ export function ImportPreview({
             tone="mode"
             value={story.mode}
             options={MODE_OPTIONS}
-            onChange={(mode) => {
-              onMode(mode);
-            }}
+            onChange={onMode}
           />
         </div>
-        {pairing && (
-          <div className="w-full max-w-72">
-            <Segmented<Pairing>
-              label="Words"
-              value={pairing}
-              options={PAIRING_OPTIONS}
-              onChange={(next) => {
-                onPairing(next);
-              }}
-            />
-          </div>
-        )}
       </div>
       <div className="min-h-0 flex-1 bg-bg-sunken p-4 lg:p-6">
         <DeviceFrame screen={screen}>

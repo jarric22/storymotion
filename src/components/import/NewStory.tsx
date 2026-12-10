@@ -37,8 +37,9 @@ import {
   type Story,
   type StoryMode,
 } from "@/lib/story/types";
-import { type ImportProgress, ImportPhotos } from "./ImportPhotos";
+import { ImportPhotos } from "./ImportPhotos";
 import { ImportPreview } from "./ImportPreview";
+import { type ImportProgress, ImportWords } from "./ImportWords";
 
 /** The save's limits: beats per scene, characters per beat. */
 const MAX_BEATS = 200;
@@ -50,7 +51,8 @@ type Step =
   /** The document has no photos: one is needed before the preview. */
   | { kind: "needs-photo"; error?: string }
   | { kind: "preview" }
-  | { kind: "photos" };
+  | { kind: "photos" }
+  | { kind: "words" };
 
 /** A beat's words within the save's limit: long ones split at a space. */
 function chunks(text: string): string[] {
@@ -86,9 +88,10 @@ async function measured(file: File): Promise<ImportPhoto | null> {
 /**
  * The dashboard's New story button and the import it starts
  * (DESIGN-SYSTEM.md → New story). A Word file is read on the device, in a
- * sheet; then two full-screen steps: How it reads (the story on the real
- * stage, Slide or Scroll, how words pair with photos) and Photos (swap in
- * originals, add more, place them). Import builds the draft and opens it.
+ * sheet; then three full-screen steps, one decision each: How it reads
+ * (Slide or Scroll, on the real stage), Photos (swap in originals, add
+ * more, place them) and Words (before or after each photo, the title).
+ * Import builds the draft and opens it.
  */
 export function NewStory({ byline }: { byline: string }) {
   const router = useRouter();
@@ -496,9 +499,7 @@ export function NewStory({ byline }: { byline: string }) {
       {open && step.kind === "preview" && preview && (
         <ImportPreview
           story={preview}
-          pairing={content?.photos.length ? pairing : null}
           onMode={setMode}
-          onPairing={setPairing}
           onCancel={close}
           onNext={() => setStep({ kind: "photos" })}
         />
@@ -507,12 +508,9 @@ export function NewStory({ byline }: { byline: string }) {
       {open && step.kind === "photos" && (
         <ImportPhotos
           title={title}
-          onTitle={setTitle}
           entries={entries}
           onEntries={setEntries}
           docPhotos={docPhotos}
-          scenes={scenes}
-          beatCount={beatCount}
           skipped={content?.skipped ?? 0}
           notice={notice}
           adding={adding}
@@ -520,10 +518,24 @@ export function NewStory({ byline }: { byline: string }) {
           onReplace={(key, file) => void replace(key, file)}
           onUnmatch={unmatch}
           onRemove={remove}
+          onBack={() => setStep({ kind: "preview" })}
+          onNext={() => setStep({ kind: "words" })}
+        />
+      )}
+
+      {open && step.kind === "words" && (
+        <ImportWords
+          title={title}
+          onTitle={setTitle}
+          entries={entries}
+          docPhotos={docPhotos}
+          scenes={scenes}
+          pairing={content?.photos.length ? pairing : null}
+          onPairing={setPairing}
           progress={progress}
           onBack={() => {
             setProgress(null);
-            setStep({ kind: "preview" });
+            setStep({ kind: "photos" });
           }}
           onImport={() => void build()}
           onOpenDraft={(id) => router.push(`/edit/${id}`)}

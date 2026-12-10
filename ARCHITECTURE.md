@@ -110,9 +110,10 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/components/editor/ScriptScene.tsx` | One scene in the script: SceneRow header and its beats (auto-growing text boxes, drag handles) |
 | `src/components/editor/StoryView.tsx` | The editor's Story view: the real stage page by page, beats editable in place, Preview from here |
 | `src/components/editor/DeviceFrame.tsx` | The desktop editor's preview frame: a phone or desktop screen at real size, scaled to fit; `data-screen` picks the story's layout |
-| `src/components/import/NewStory.tsx` | The dashboard's New story button and the import it starts: a Word file read on the device (sheet), then How it reads and Photos (full screen), then built as a draft |
-| `src/components/import/ImportPreview.tsx` | Import step 1, How it reads: the story on the real stage (read-only `StoryView` in a `DeviceFrame`), Slide · Scroll and the Words pairing |
-| `src/components/import/ImportPhotos.tsx` | Import step 2, Photos: every photo in story order, SMALL flags, Add photos (originals swap in, the rest are new scenes to place), compare, replace, remove |
+| `src/components/import/NewStory.tsx` | The dashboard's New story button and the import it starts: a Word file read on the device (sheet), then How it reads, Photos and Words (full screen), then built as a draft |
+| `src/components/import/ImportPreview.tsx` | Import step 1, How it reads: the story on the real stage (read-only `StoryView` in a `DeviceFrame`), Slide · Scroll |
+| `src/components/import/ImportPhotos.tsx` | Import step 2, Photos: a grid of every photo in story order, SMALL flags, Add photos (originals swap in, the rest are new scenes to place), compare, replace, remove |
+| `src/components/import/ImportWords.tsx` | Import step 3, Words: every scene as a card (photo beside its words), Before photo · After photo, the title, Import |
 | `src/components/import/ImportScreen.tsx` | The import's full-screen frame: the editor's header (colour bars, back, eyebrow and title, actions) |
 | `src/lib/import/plan.ts` | `PhotoEntry` (a document photo, maybe swapped for its original, or an added one) and helpers |
 | `src/lib/import/match.ts` | `fingerprint()` (a 64-bit difference hash) and `matchPhotos()`: which file is which photo's original |
