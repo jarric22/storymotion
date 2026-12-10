@@ -108,7 +108,6 @@ export function useScrollScenes(
     let lastFloor = -1;
 
     const update = () => {
-      frame = 0;
       const els = elsRef.current;
       const { desktop, reducedMotion, parallax } = opts.current;
       const vh = window.innerHeight;
@@ -209,8 +208,14 @@ export function useScrollScenes(
       }
     };
 
+    // The frame's handle is cleared only by the frame itself, so a direct
+    // update() (refresh) never loses a pending one before cleanup.
+    const onFrame = () => {
+      frame = 0;
+      update();
+    };
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      if (!frame) frame = requestAnimationFrame(onFrame);
     };
     updateRef.current = update;
     update();
