@@ -27,7 +27,7 @@ export function StoryEndContent({
   return (
     <div className="relative flex flex-col items-center text-center text-shadow-beat">
       <p className="type-label text-ink-soft">The end</p>
-      <h2 className="mt-4 type-display-cover text-ink md:type-display-cover-wide">
+      <h2 className="mt-4 type-display-cover text-ink desktop:type-display-cover-wide">
         {story.title}
       </h2>
       <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>

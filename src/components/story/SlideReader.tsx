@@ -412,7 +412,7 @@ export function SlideReader({
           type="button"
           onClick={onExit}
           aria-label="Close preview"
-          className="absolute top-[calc(env(safe-area-inset-top)+1.5rem)] left-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent md:top-8 md:left-6"
+          className="absolute top-[calc(env(safe-area-inset-top)+1.5rem)] left-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent desktop:top-8 desktop:left-6"
         >
           <CloseIcon />
         </button>

@@ -715,7 +715,7 @@ function EditableBeat({
   const { className, wideClassName } = heading
     ? {
         className: "type-display-section",
-        wideClassName: "md:type-display-section-wide",
+        wideClassName: "desktop:type-display-section-wide",
       }
     : BEAT_FONTS[font];
   const textClasses = `${textBlockClasses(position)} ${className} ${wideClassName} text-ink text-shadow-beat`;
@@ -789,8 +789,8 @@ function EditableParagraph({
       onBlur={onBlur}
       className={`mb-6 block w-full resize-none overflow-hidden rounded-sm bg-transparent text-ink text-shadow-beat outline-offset-4 select-text focus:outline-1 focus:outline-accent ${
         heading
-          ? "type-display-section md:type-display-section-wide"
-          : `${familyClass} type-essay md:type-essay-wide`
+          ? "type-display-section desktop:type-display-section-wide"
+          : `${familyClass} type-essay desktop:type-essay-wide`
       }`}
     />
   );
