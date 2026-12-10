@@ -316,7 +316,7 @@ Built: `src/components/ui/PositionGrid.tsx` — `screen` (`phone` · `desktop`),
 
 Built: `src/components/ui/Segmented.tsx` — `label`, `options`, `value`, `onChange`, `hint`, `tone` (`setting` · `mode`). Radio buttons underneath, so arrow keys and screen readers work.
 
-- **Quiet** (`quiet`): words only, no track, in the `label` style: the choice `ink`, the rest `ink-muted`; the label is for screen readers. For a light switch beside what it changes (the scene preview's Phone · Desktop). Options can carry an `icon` (`PhoneIcon`, `DesktopIcon`): each becomes a 44px icon segment (the label kept for screen readers), the choice on a `control` chip so it stands apart from icon buttons beside it.
+- **Quiet** (`quiet`): words only, no track, in the `label` style: the choice `ink`, the rest `ink-muted`; the label is for screen readers. For a light switch beside what it changes (the scene preview's Phone · Desktop). Options can carry an `icon`. On a track it sits beside the label (the New story sheet's Mode and Words). Quiet (`PhoneIcon`, `DesktopIcon`): each becomes a 44px icon segment (the label kept for screen readers), the choice on a `control` chip so it stands apart from icon buttons beside it.
 - **Override** (`allowNone`): nothing is selected until the writer picks a choice, and the default applies (an optional `hint` can say which; scene settings show none). Tap the selected choice again to clear it. Toggle buttons underneath. Used for a scene's pace and Scroll column overrides.
 - **Labels:** say what the setting does in plain words ("Text column · desktop", "Text column override · desktop"). The shared choices live in `src/components/editor/options.ts`.
 
@@ -410,8 +410,8 @@ Built: `src/components/import/NewStory.tsx`, the dashboard's **New story** prima
 - **Read on the device:** the .docx is never uploaded. `readDocx()` (`src/lib/import/docx.ts`, mammoth) gives its words and photos in order. `pairScenes()` (`src/lib/import/scenes.ts`, the import pipeline's one parser) makes the scenes, one paragraph per beat, with headings as heading beats.
 - **Review:**
   - **Title** field (from a Title-style or leading Heading 1 paragraph, else the file name).
-  - **Mode** `Segmented` (Slide · Scroll), preset from the writing: short paragraphs pick Slide, long ones Scroll. No hint text.
-  - **Which words go with a photo** `Segmented`: **Words before the photo** (default: everything up to a photo goes with it; words after the last photo join the last scene) or **Words after the photo**.
+  - **Mode** `Segmented` (Slide · Scroll, with `SlideIcon` and `ScrollIcon`), preset from the writing: short paragraphs pick Slide, long ones Scroll. No hint text.
+  - **Words** `Segmented`: **Before photo** (`WordsBeforeIcon`; default: everything up to a photo goes with it; words after the last photo join the last scene) or **After photo** (`WordsAfterIcon`).
   - Scene 1 as that pairing makes it: a `surface-alt` card with the photo (64 × 80, `radius-sm`), `SC 01` (`label`, `ink-faint`) and its first lines (`ui-small`, three lines).
   - One `label` line of counts, no prose: `2 PHOTOS · 5 BEATS · 1 SMALL · 2 LEFT OUT`. SMALL (photos under 1600px on their long side, soft on desktop) is in `attention`; each flag explains itself in a tooltip.
   - **No photos:** a `NO PHOTOS` label and **Upload photo** (secondary). **Import** waits for at least one photo; all the words start on the first.

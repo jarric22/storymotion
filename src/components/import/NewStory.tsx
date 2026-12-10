@@ -6,7 +6,13 @@ import { useEffect, useMemo, useState } from "react";
 import { createDraftStory } from "@/app/dashboard/actions";
 import { addPhoto, saveStory } from "@/app/edit/[storyId]/actions";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import { PlusIcon } from "@/components/ui/icons";
+import {
+  PlusIcon,
+  ScrollIcon,
+  SlideIcon,
+  WordsAfterIcon,
+  WordsBeforeIcon,
+} from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { inputClasses } from "@/components/editor/field";
@@ -33,12 +39,17 @@ const MAX_BEATS = 200;
 const MAX_CHARS = 5000;
 
 const MODE_OPTIONS = [
-  { value: "slide" as const, label: "Slide" },
-  { value: "scroll" as const, label: "Scroll" },
+  { value: "slide" as const, label: "Slide", icon: <SlideIcon /> },
+  { value: "scroll" as const, label: "Scroll", icon: <ScrollIcon /> },
 ];
+/** Where a photo's words sit in the document: before it, or after. */
 const PAIRING_OPTIONS = [
-  { value: "before" as const, label: "Words before the photo" },
-  { value: "after" as const, label: "Words after the photo" },
+  {
+    value: "before" as const,
+    label: "Before photo",
+    icon: <WordsBeforeIcon />,
+  },
+  { value: "after" as const, label: "After photo", icon: <WordsAfterIcon /> },
 ];
 
 type Step =
@@ -298,7 +309,7 @@ export function NewStory() {
               {content.photos.length ? (
                 <div className="flex flex-col gap-3">
                   <Segmented<Pairing>
-                    label="Which words go with a photo"
+                    label="Words"
                     value={pairing}
                     options={PAIRING_OPTIONS}
                     onChange={setPairing}
