@@ -12,7 +12,7 @@ export default async function DashboardPage() {
   const [profile, stories] = await Promise.all([
     prisma.profile.findUnique({
       where: { id: user.id },
-      select: { username: true },
+      select: { username: true, displayName: true },
     }),
     listStoriesByOwner(user.id),
   ]);
@@ -27,7 +27,11 @@ export default async function DashboardPage() {
               Sign out
             </button>
           </form>
-          {profile && <NewStory />}
+          {profile && (
+            <NewStory
+              byline={profile.displayName?.trim() || profile.username}
+            />
+          )}
         </div>
       </div>
 

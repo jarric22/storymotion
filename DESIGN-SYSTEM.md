@@ -316,7 +316,7 @@ Built: `src/components/ui/PositionGrid.tsx` — `screen` (`phone` · `desktop`),
 
 Built: `src/components/ui/Segmented.tsx` — `label`, `options`, `value`, `onChange`, `hint`, `tone` (`setting` · `mode`). Radio buttons underneath, so arrow keys and screen readers work.
 
-- **Quiet** (`quiet`): words only, no track, in the `label` style: the choice `ink`, the rest `ink-muted`; the label is for screen readers. For a light switch beside what it changes (the scene preview's Phone · Desktop). Options can carry an `icon`. On a track it sits beside the label (the New story sheet's Mode and Words). Quiet (`PhoneIcon`, `DesktopIcon`): each becomes a 44px icon segment (the label kept for screen readers), the choice on a `control` chip so it stands apart from icon buttons beside it.
+- **Quiet** (`quiet`): words only, no track, in the `label` style: the choice `ink`, the rest `ink-muted`; the label is for screen readers. For a light switch beside what it changes (the scene preview's Phone · Desktop). Options can carry an `icon`. On a track it sits beside the label (the import's Mode and Words). Quiet (`PhoneIcon`, `DesktopIcon`): each becomes a 44px icon segment (the label kept for screen readers), the choice on a `control` chip so it stands apart from icon buttons beside it.
 - **Override** (`allowNone`): nothing is selected until the writer picks a choice, and the default applies (an optional `hint` can say which; scene settings show none). Tap the selected choice again to clear it. Toggle buttons underneath. Used for a scene's pace and Scroll column overrides.
 - **Labels:** say what the setting does in plain words ("Text column · desktop", "Text column override · desktop"). The shared choices live in `src/components/editor/options.ts`.
 
@@ -389,6 +389,7 @@ Built: `src/components/editor/StoryView.tsx`. The editor's second view, beside t
 - **Long beats:** a beat that fills more than 70% of the room for words on this screen (measured on the real layout), or breaks a short-lines font's rule, puts the attention dot on its page in the rail. Switching to the Script keeps your place, so the beat is right there to split.
 - **Scroll:** Story view is on desktop only. On a phone, Scroll's reading is the scroll itself, so the header's play opens Preview from the scene you're in.
 - **Pages open their sheets:** tapping a title, section or song page opens its sheet; scenes use the bar's settings button. Splitting, merging and new scenes stay in the Script.
+- **Read-only** (`readOnly`, the import's How it reads): the words show as plain text, nothing drags, and a tap anywhere moves through the story.
 - **Your place carries across views:** Script → Story opens on the beat you were in; Story → Script puts the cursor back on the beat you were on.
 - **Preview:** the real reader (`SlideReader` / `ScrollReader` with `start` and `onExit`) on the draft (`storyWithDraft()`), in place of the editor until closed. It starts on the chosen page with no title page first (the title page when played from there). A close button sits top left (44px, translucent `bg` chip, like the pause button opposite), and Escape also closes it. The editor header's **Play** opens it at the selected page (the title page when none is selected).
 
@@ -403,19 +404,26 @@ Built: `StoryEditor.tsx` (at 1024px and up, `useIsWide`) with `src/components/ed
 
 **The `desktop:` variant** (`globals.css`): the story's desktop layout. In readers it's Tailwind's `md` (768px); inside an element with `data-screen="desktop"` or `"phone"` that choice wins, whatever the window's width. Every story layout class uses it in place of `md:`.
 
-### New story sheet
+### New story
 
-Built: `src/components/import/NewStory.tsx`, the dashboard's **New story** primary button and its `Sheet`. Today it has one way in: **Upload a Word file** (a primary button over a hidden `.docx` file input; "Reading…" while it opens).
+Built: `src/components/import/NewStory.tsx`, the dashboard's **New story** primary button. It opens a `Sheet` with **Upload a Word file** (a primary button over a hidden `.docx` input; "Reading…" while it opens). The .docx is read on the device, never uploaded: `readDocx()` (`src/lib/import/docx.ts`, mammoth) gives its words and photos in order, and `pairScenes()` (`src/lib/import/scenes.ts`, the import pipeline's one parser) makes the scenes, one paragraph per beat, with headings as heading beats. A document with no photos stays in the sheet (`NO PHOTOS · 5 BEATS`, **Upload photo**): the first photo carries every word, and any others come in as new scenes.
 
-- **Read on the device:** the .docx is never uploaded. `readDocx()` (`src/lib/import/docx.ts`, mammoth) gives its words and photos in order. `pairScenes()` (`src/lib/import/scenes.ts`, the import pipeline's one parser) makes the scenes, one paragraph per beat, with headings as heading beats.
-- **Review:**
-  - **Title** field (from a Title-style or leading Heading 1 paragraph, else the file name).
-  - **Mode** `Segmented` (Slide · Scroll, with `SlideIcon` and `ScrollIcon`), preset from the writing: short paragraphs pick Slide, long ones Scroll. No hint text.
-  - **Words** `Segmented`: **Before photo** (`WordsBeforeIcon`; default: everything up to a photo goes with it; words after the last photo join the last scene) or **After photo** (`WordsAfterIcon`).
-  - Scene 1 as that pairing makes it: a `surface-alt` card with the photo (64 × 80, `radius-sm`), `SC 01` (`label`, `ink-faint`) and its first lines (`ui-small`, three lines).
-  - One `label` line of counts, no prose: `2 PHOTOS · 5 BEATS · 1 SMALL · 2 LEFT OUT`. SMALL (photos under 1600px on their long side, soft on desktop) is in `attention`; each flag explains itself in a tooltip.
-  - **No photos:** a `NO PHOTOS` label and **Upload photo** (secondary). **Import** waits for at least one photo; all the words start on the first.
-- **Import:** "Adding photo 3 of 12…", then "Saving…". It creates the draft (`createDraftStory`, slug from the title), resizes and uploads each photo (`resizePhoto` → `addPhoto`), saves the scenes (`saveStory`, the first photo as the cover) and opens the editor. A photo that fails is skipped and its words join the scene before. If it fails partway, **Open the draft**.
+Then two full-screen steps (`ImportScreen`: the editor's header, with colour bars, a close or back button, a `label-small` eyebrow over the title in `display-header`, and actions on the right):
+
+- **How it reads** (`ImportPreview.tsx`, eyebrow `NEW STORY · HOW IT READS`):
+  - The story on the real stage: `StoryView` `embedded` and `readOnly`, in a `DeviceFrame` on `bg-sunken`, opening on scene 1. Taps move through it as in the reader (the title page is one tap back); nothing is editable or draggable.
+  - Under the header, one centred row: **Mode** (`Segmented`, `tone="mode"`, Slide · Scroll with icons), starting on the suggested mode (short paragraphs pick Slide, long ones Scroll), and **Words** (Before photo · After photo, with icons; only when the document has photos). Either change re-pairs live and starts again on scene 1.
+  - Wide screens add a quiet Phone · Desktop switch in the header, starting on the device in use. **Next** (primary) goes on.
+- **Photos** (`ImportPhotos.tsx`, eyebrow `NEW STORY · PHOTOS`): one column (`max-w-md`).
+  - **Title** field, then **Add photos** (secondary, `PlusIcon`, many files at once; "Matching…" while it works), then one `label` line of counts (`5 PHOTOS · 7 BEATS · 2 SMALL · 1 LEFT OUT`; SMALL in `attention`), then what the last add did (`3 SWAPPED · 1 NEW · 1 ALREADY IN · 1 COULDN'T BE READ`, `label` in `ink`).
+  - Every photo in story order as a `SceneRow` (`SC 01`, notes `ORIGINAL` or `NEW`, attention `SMALL · 750PX` under 1600px on the long side), its words under it (`ui-small`, `ink-muted`, two lines).
+  - **Matching** (`src/lib/import/match.ts`): each file's 64-bit difference hash (a 9 × 8 grey grid, neighbours compared) against the document photos not yet swapped, the same shape within 8%, at most 12 bits apart, closest pairs first, one to one. A match at least as big swaps in (ORIGINAL); a smaller one is the same photo and is left out (ALREADY IN); the rest come in as NEW photo-only scenes at the end.
+  - Only NEW rows have a drag handle (the document's photos stay with their words); they drop anywhere, keyboard too.
+  - A row opens its photo in a `Sheet`:
+    - a swap side by side, `IN WORD · 600 × 400` and `ORIGINAL · 3600 × 2400`, with **Not a match**, which puts the Word photo back and the file in as NEW right after it
+    - a document photo with **Replace photo** (by hand, no matching)
+    - a NEW photo with **Remove photo** (`RemoveButton`)
+  - **Import** (primary, in the header) runs in place: "Adding photo 3 of 12…", then "Saving…". It creates the draft (`createDraftStory`, slug from the title), uploads each photo (`photoForUpload`: a JPEG, PNG or WebP up to 2048px and 3.5 MB goes as it is, so the server encodes it once; anything else is resized first), saves the scenes (`saveStory`, the first photo as the cover; tried twice) and opens the editor. A photo that fails is skipped and its words join the scene before. If it fails partway, **Open the draft**.
 
 ### Adding photos, sections and songs (editor)
 

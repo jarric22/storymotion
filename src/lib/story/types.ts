@@ -221,6 +221,13 @@ export const DEFAULT_TEXT_POSITION: TextPosition = {
   desktop: { v: "center", h: "left" },
 };
 
+/** A new story's settings: Typer pace, IBM Plex Sans, the default places. */
+export const NEW_STORY_SETTINGS: StorySettings = {
+  pace: "typer",
+  beatFont: "plex-sans",
+  textPosition: DEFAULT_TEXT_POSITION,
+};
+
 /**
  * Scroll text flows down the whole screen, so only the desktop column's side
  * is a choice: on a phone it reads full width in the lower band (over the

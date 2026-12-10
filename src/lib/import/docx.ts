@@ -5,6 +5,9 @@ export interface ImportPhoto {
   blob: Blob;
   width: number;
   height: number;
+  /** A `blob:` URL to show it before it's uploaded. Whoever reads the
+   * photo frees it (`URL.revokeObjectURL`) when done. */
+  url: string;
 }
 
 export interface DocxContent {
@@ -55,7 +58,7 @@ function textOf(el: Element): string {
 
 /**
  * Read a Word file on the device (it's never uploaded whole): its words and
- * photos in reading order (DESIGN-SYSTEM.md → New story sheet). mammoth
+ * photos in reading order (DESIGN-SYSTEM.md → New story). mammoth
  * turns it into HTML; each embedded image is collected as it's met.
  */
 export async function readDocx(file: File): Promise<DocxContent> {
@@ -83,7 +86,11 @@ export async function readDocx(file: File): Promise<DocxContent> {
   sizes.forEach((size, i) => {
     if (!size) return;
     photoIndex.set(i, photos.length);
-    photos.push({ blob: images[i], ...size });
+    photos.push({
+      blob: images[i],
+      ...size,
+      url: URL.createObjectURL(images[i]),
+    });
   });
 
   const doc = new DOMParser().parseFromString(result.value, "text/html");

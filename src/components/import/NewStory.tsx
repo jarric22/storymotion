@@ -1,26 +1,26 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createDraftStory } from "@/app/dashboard/actions";
 import { addPhoto, saveStory } from "@/app/edit/[storyId]/actions";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import {
-  PlusIcon,
-  ScrollIcon,
-  SlideIcon,
-  WordsAfterIcon,
-  WordsBeforeIcon,
-} from "@/components/ui/icons";
-import { Segmented } from "@/components/ui/Segmented";
+import { PlusIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
-import { inputClasses } from "@/components/editor/field";
 import {
   type DocxContent,
   type ImportPhoto,
   readDocx,
 } from "@/lib/import/docx";
+import { type Fingerprint, fingerprint, matchPhotos } from "@/lib/import/match";
+import {
+  addedEntries,
+  docEntries,
+  entryBeats,
+  entryPhoto,
+  longSide,
+  type PhotoEntry,
+} from "@/lib/import/plan";
 import {
   type ImportBeat,
   importTitle,
@@ -29,35 +29,27 @@ import {
   suggestMode,
 } from "@/lib/import/scenes";
 import type { StoryDraft } from "@/lib/story/draft";
-import { resizePhoto } from "@/lib/story/resize-photo";
-import type { StoryMode } from "@/lib/story/types";
+import { photoForUpload } from "@/lib/story/resize-photo";
+import {
+  DEFAULT_FOCAL,
+  NEW_STORY_SETTINGS,
+  type Story,
+  type StoryMode,
+} from "@/lib/story/types";
+import { type ImportProgress, ImportPhotos } from "./ImportPhotos";
+import { ImportPreview } from "./ImportPreview";
 
-/** Under this on its long side, a photo may look soft full screen on desktop. */
-const SHARP_PX = 1600;
 /** The save's limits: beats per scene, characters per beat. */
 const MAX_BEATS = 200;
 const MAX_CHARS = 5000;
 
-const MODE_OPTIONS = [
-  { value: "slide" as const, label: "Slide", icon: <SlideIcon /> },
-  { value: "scroll" as const, label: "Scroll", icon: <ScrollIcon /> },
-];
-/** Where a photo's words sit in the document: before it, or after. */
-const PAIRING_OPTIONS = [
-  {
-    value: "before" as const,
-    label: "Before photo",
-    icon: <WordsBeforeIcon />,
-  },
-  { value: "after" as const, label: "After photo", icon: <WordsAfterIcon /> },
-];
-
 type Step =
   | { kind: "choose"; error?: string }
   | { kind: "reading" }
-  | { kind: "review" }
-  | { kind: "importing"; done: number; total: number }
-  | { kind: "failed"; message: string; storyId?: string };
+  /** The document has no photos: one is needed before the preview. */
+  | { kind: "needs-photo"; error?: string }
+  | { kind: "preview" }
+  | { kind: "photos" };
 
 /** A beat's words within the save's limit: long ones split at a space. */
 function chunks(text: string): string[] {
@@ -73,11 +65,16 @@ function chunks(text: string): string[] {
   return out;
 }
 
-/** A photo the writer picks when the document has none: measured. */
+/** A photo the writer picked, measured; null when it can't be read. */
 async function measured(file: File): Promise<ImportPhoto | null> {
   try {
     const bitmap = await createImageBitmap(file);
-    const photo = { blob: file, width: bitmap.width, height: bitmap.height };
+    const photo = {
+      blob: file,
+      width: bitmap.width,
+      height: bitmap.height,
+      url: URL.createObjectURL(file),
+    };
     bitmap.close();
     return photo;
   } catch {
@@ -86,63 +83,126 @@ async function measured(file: File): Promise<ImportPhoto | null> {
 }
 
 /**
- * The dashboard's New story button and its sheet (DESIGN-SYSTEM.md → New
- * story sheet): a Word file read on the device, reviewed (title, mode, how
- * words pair with photos), then built as a draft and opened in the editor.
+ * The dashboard's New story button and the import it starts
+ * (DESIGN-SYSTEM.md → New story). A Word file is read on the device, in a
+ * sheet; then two full-screen steps: How it reads (the story on the real
+ * stage, Slide or Scroll, how words pair with photos) and Photos (swap in
+ * originals, add more, place them). Import builds the draft and opens it.
  */
-export function NewStory() {
+export function NewStory({ byline }: { byline: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>({ kind: "choose" });
   const [content, setContent] = useState<DocxContent | null>(null);
+  /** The photos the document's words sit on (one the writer picked, when
+   * the document had none). Entries point into this. */
+  const [docPhotos, setDocPhotos] = useState<ImportPhoto[]>([]);
+  const [entries, setEntries] = useState<PhotoEntry[]>([]);
   const [title, setTitle] = useState("");
   const [mode, setMode] = useState<StoryMode>("slide");
   const [pairing, setPairing] = useState<Pairing>("before");
-  /** Photos picked here when the document has none. */
-  const [picked, setPicked] = useState<ImportPhoto[]>([]);
+  const [adding, setAdding] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [progress, setProgress] = useState<ImportProgress | null>(null);
 
-  const photos = content?.photos.length ? content.photos : picked;
+  // Every photo read here has a blob URL (to show it before it's
+  // uploaded); they're all freed when the import closes.
+  const urls = useRef<string[]>([]);
+  const keep = <T extends ImportPhoto | null>(photos: T[]): T[] => {
+    for (const p of photos) if (p) urls.current.push(p.url);
+    return photos;
+  };
+  const freeUrls = useCallback(() => {
+    urls.current.forEach((url) => URL.revokeObjectURL(url));
+    urls.current = [];
+  }, []);
+  useEffect(() => freeUrls, [freeUrls]);
+
+  // Fingerprints, worked out once per photo.
+  const prints = useRef(new Map<Blob, Promise<Fingerprint | null>>());
+  const printOf = (blob: Blob) => {
+    let print = prints.current.get(blob);
+    if (!print) {
+      print = fingerprint(blob);
+      prints.current.set(blob, print);
+    }
+    return print;
+  };
+
   const scenes = useMemo(
     () => (content ? pairScenes(content.blocks, pairing) : []),
     [content, pairing]
   );
   const beatCount = scenes.reduce((n, s) => n + s.beats.length, 0);
-  const small = photos.filter(
-    (p) => Math.max(p.width, p.height) < SHARP_PX
-  ).length;
 
-  // Scene 1's photo, for the preview.
-  const firstPhoto = scenes[0] ? photos[scenes[0].photo] : undefined;
-  const firstSrc = useMemo(
-    () => (firstPhoto ? URL.createObjectURL(firstPhoto.blob) : null),
-    [firstPhoto]
-  );
-  useEffect(
-    () => () => {
-      if (firstSrc) URL.revokeObjectURL(firstSrc);
-    },
-    [firstSrc]
-  );
+  // The story as it would import, for the preview: the photos stay on the
+  // device (blob URLs); ids are stable so the stage doesn't restart.
+  const preview = useMemo<Story | null>(() => {
+    if (!entries.length) return null;
+    const mediaId = (entry: PhotoEntry) => `media-${entry.key}`;
+    return {
+      id: "import",
+      authorId: "",
+      title,
+      byline,
+      slug: "",
+      status: "draft",
+      mode,
+      coverMediaId: mediaId(entries[0]),
+      publishedAt: null,
+      settings: NEW_STORY_SETTINGS,
+      scenes: entries.map((entry) => ({
+        id: `scene-${entry.key}`,
+        mediaId: mediaId(entry),
+        settings: {},
+        beats: entryBeats(entry, scenes).map((beat, i) => ({
+          id: `${entry.key}-${i}`,
+          text: beat.text,
+          settings: beat.heading ? { style: "heading" as const } : {},
+        })),
+      })),
+      media: entries.map((entry) => {
+        const photo = entryPhoto(entry, docPhotos);
+        return {
+          id: mediaId(entry),
+          kind: "image" as const,
+          storagePath: photo.url,
+          width: photo.width,
+          height: photo.height,
+          alt: "",
+          focal: DEFAULT_FOCAL,
+        };
+      }),
+    };
+  }, [entries, scenes, docPhotos, title, byline, mode]);
 
   const close = () => {
-    if (step.kind === "importing") return;
+    if (progress?.kind === "importing") return;
     setOpen(false);
     setStep({ kind: "choose" });
     setContent(null);
-    setPicked([]);
+    setDocPhotos([]);
+    setEntries([]);
+    setNotice(null);
+    setProgress(null);
+    prints.current.clear();
+    freeUrls();
   };
 
   const read = async (file: File) => {
     setStep({ kind: "reading" });
     try {
       const doc = await readDocx(file);
-      const mode = suggestMode(doc.blocks);
+      keep(doc.photos);
       setContent(doc);
       setTitle(importTitle(doc.blocks, file.name));
-      setMode(mode);
+      setMode(suggestMode(doc.blocks));
       setPairing("before");
-      setPicked([]);
-      setStep({ kind: "review" });
+      setDocPhotos(doc.photos);
+      setEntries(docEntries(doc.photos.length));
+      setStep(
+        doc.photos.length ? { kind: "preview" } : { kind: "needs-photo" }
+      );
     } catch {
       setStep({
         kind: "choose",
@@ -151,13 +211,114 @@ export function NewStory() {
     }
   };
 
+  /** No photos in the document: the first picked carries every word; any
+   * others come in as new scenes after it. */
+  const pickFirst = async (files: File[]) => {
+    const picked = keep(await Promise.all(files.map(measured))).filter(
+      (p): p is ImportPhoto => !!p
+    );
+    if (!picked.length) {
+      setStep({
+        kind: "needs-photo",
+        error: "That photo couldn't be read. Try a JPEG or PNG.",
+      });
+      return;
+    }
+    setDocPhotos([picked[0]]);
+    setEntries([...docEntries(1), ...addedEntries(picked.slice(1))]);
+    setStep({ kind: "preview" });
+  };
+
+  /**
+   * Add photos: each file is matched against the document's photos that
+   * haven't been swapped yet. A match at least as big swaps in (ORIGINAL);
+   * a smaller one is the same photo, so it's left out; the rest come in as
+   * new scenes at the end.
+   */
+  const addPhotos = async (files: File[]) => {
+    setAdding(true);
+    setNotice(null);
+    try {
+      const read = keep(await Promise.all(files.map(measured)));
+      const photos = read.filter((p): p is ImportPhoto => !!p);
+      const unread = files.length - photos.length;
+      const openEntries = entries.filter(
+        (e): e is Extract<PhotoEntry, { kind: "doc" }> =>
+          e.kind === "doc" && !e.original
+      );
+      const [docPrints, filePrints] = await Promise.all([
+        Promise.all(openEntries.map((e) => printOf(docPhotos[e.index].blob))),
+        Promise.all(photos.map((p) => printOf(p.blob))),
+      ]);
+      const matches = matchPhotos(docPrints, filePrints);
+      const swaps = new Map<string, ImportPhoto>();
+      let same = 0;
+      matches.forEach((entryAt, fileAt) => {
+        const entry = openEntries[entryAt];
+        const photo = photos[fileAt];
+        if (longSide(photo) >= longSide(docPhotos[entry.index])) {
+          swaps.set(entry.key, photo);
+        } else same++;
+      });
+      const added = addedEntries(photos.filter((_, i) => !matches.has(i)));
+      setEntries((current) => [
+        ...current.map((e) =>
+          e.kind === "doc" && swaps.has(e.key)
+            ? { ...e, original: swaps.get(e.key) }
+            : e
+        ),
+        ...added,
+      ]);
+      setNotice(
+        [
+          swaps.size && `${swaps.size} SWAPPED`,
+          added.length && `${added.length} NEW`,
+          same && `${same} ALREADY IN`,
+          unread && `${unread} COULDN'T BE READ`,
+        ]
+          .filter(Boolean)
+          .join(" · ") || null
+      );
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  /** Swap a document photo by hand: no matching, the writer knows. */
+  const replace = async (key: string, file: File) => {
+    const [photo] = keep([await measured(file)]);
+    if (!photo) {
+      setNotice("THAT PHOTO COULDN'T BE READ");
+      return;
+    }
+    setEntries((current) =>
+      current.map((e) =>
+        e.key === key && e.kind === "doc" ? { ...e, original: photo } : e
+      )
+    );
+  };
+
+  /** A wrong match: the document's photo back, and the file as a new photo
+   * right after it, to place. */
+  const unmatch = (key: string) =>
+    setEntries((current) =>
+      current.flatMap((e) =>
+        e.key === key && e.kind === "doc" && e.original
+          ? [{ ...e, original: undefined }, ...addedEntries([e.original])]
+          : [e]
+      )
+    );
+
+  const remove = (key: string) =>
+    setEntries((current) => current.filter((e) => e.key !== key));
+
   const build = async () => {
-    if (!content || !photos.length) return;
-    const total = photos.length;
-    setStep({ kind: "importing", done: 0, total });
+    if (!content || !entries.length) return;
+    const total = entries.length;
+    setProgress({ kind: "importing", done: 0, total });
     const created = await createDraftStory({ title, mode }).catch(() => null);
     if (!created?.ok) {
-      setStep({
+      setProgress({
         kind: "failed",
         message:
           created?.reason === "signed-out"
@@ -167,21 +328,21 @@ export function NewStory() {
       return;
     }
 
-    // Each photo, resized on the device, then stored like any other.
+    // Each photo, sent as it is when it's small enough (the server encodes
+    // it once), else resized here first.
     const mediaIds: (string | null)[] = [];
-    for (const [i, photo] of photos.entries()) {
-      setStep({ kind: "importing", done: i, total });
-      const resized = await resizePhoto(
-        new File([photo.blob], `photo-${i + 1}`, { type: photo.blob.type })
-      );
-      if (!resized) {
+    for (const [i, entry] of entries.entries()) {
+      setProgress({ kind: "importing", done: i, total });
+      const photo = entryPhoto(entry, docPhotos);
+      const upload = await photoForUpload(photo.blob, photo);
+      if (!upload) {
         mediaIds.push(null);
         continue;
       }
       const form = new FormData();
       form.append(
         "photo",
-        new File([resized], `photo-${i + 1}.jpg`, { type: "image/jpeg" })
+        new File([upload], `photo-${i + 1}`, { type: upload.type })
       );
       const added = await addPhoto(created.id, form).catch(() => null);
       mediaIds.push(added?.ok ? added.media.id : null);
@@ -191,19 +352,20 @@ export function NewStory() {
     // scene before (or the first scene).
     const built: { mediaId: string; beats: ImportBeat[] }[] = [];
     let orphans: ImportBeat[] = [];
-    for (const scene of scenes) {
-      const mediaId = mediaIds[scene.photo];
+    entries.forEach((entry, i) => {
+      const mediaId = mediaIds[i];
+      const beats = entryBeats(entry, scenes);
       if (mediaId) {
-        built.push({ mediaId, beats: [...orphans, ...scene.beats] });
+        built.push({ mediaId, beats: [...orphans, ...beats] });
         orphans = [];
       } else if (built.length) {
-        built[built.length - 1].beats.push(...scene.beats);
+        built[built.length - 1].beats.push(...beats);
       } else {
-        orphans.push(...scene.beats);
+        orphans.push(...beats);
       }
-    }
+    });
     if (!built.length) {
-      setStep({
+      setProgress({
         kind: "failed",
         message: "The photos couldn't be added. Open the draft to add them.",
         storyId: created.id,
@@ -240,185 +402,129 @@ export function NewStory() {
         }));
       }),
     };
-    const saved = await saveStory(created.id, draft, created.savedAt).catch(
-      () => null
-    );
+    // A failed save changes nothing (it's all or none), so it's tried once
+    // more before giving up: the words exist only here until it lands.
+    const save = () =>
+      saveStory(created.id, draft, created.savedAt).catch(() => null);
+    let saved = await save();
+    if (!saved?.ok && saved?.reason !== "conflict") saved = await save();
     if (!saved?.ok) {
-      setStep({
+      setProgress({
         kind: "failed",
         message: "The words couldn't be saved. Open the draft to try again.",
         storyId: created.id,
       });
       return;
     }
+    setProgress({ kind: "importing", done: total, total });
     router.push(`/edit/${created.id}`);
   };
 
-  const sceneOne = scenes[0];
   return (
     <>
       <Button onClick={() => setOpen(true)}>New story</Button>
-      {open && (
-        <Sheet open onClose={close} title="New story">
-          {(step.kind === "choose" || step.kind === "reading") && (
-            <div className="flex flex-col gap-3">
-              <label
-                className={`${buttonClasses("primary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${step.kind === "reading" ? "cursor-progress" : "cursor-pointer"}`}
-              >
-                <input
-                  type="file"
-                  accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                  className="sr-only"
-                  disabled={step.kind === "reading"}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (file) void read(file);
-                  }}
-                />
-                <span aria-live="polite">
-                  {step.kind === "reading" ? "Reading…" : "Upload a Word file"}
-                </span>
-              </label>
-              {step.kind === "choose" && step.error && (
-                <p role="alert" className="type-ui-small text-ink-muted">
-                  {step.error}
+
+      {open &&
+        (step.kind === "choose" ||
+          step.kind === "reading" ||
+          step.kind === "needs-photo") && (
+          <Sheet open onClose={close} title="New story">
+            {step.kind === "needs-photo" ? (
+              <div className="flex flex-col gap-3">
+                <p className="type-label text-ink-muted">
+                  NO PHOTOS · {beatCount} {beatCount === 1 ? "BEAT" : "BEATS"}
                 </p>
-              )}
-            </div>
-          )}
-
-          {step.kind === "review" && content && (
-            <div className="flex flex-col gap-5">
-              <label className="flex flex-col gap-1.5 type-label text-ink-muted">
-                Title
-                <input
-                  className={inputClasses}
-                  value={title}
-                  maxLength={200}
-                  onChange={(event) => setTitle(event.target.value)}
-                />
-              </label>
-              <Segmented<StoryMode>
-                label="Mode"
-                value={mode}
-                options={MODE_OPTIONS}
-                onChange={setMode}
-              />
-
-              {content.photos.length ? (
-                <div className="flex flex-col gap-3">
-                  <Segmented<Pairing>
-                    label="Words"
-                    value={pairing}
-                    options={PAIRING_OPTIONS}
-                    onChange={setPairing}
+                <label
+                  className={`${buttonClasses("secondary", "tool")} w-full cursor-pointer gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}
+                >
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="sr-only"
+                    onChange={(event) => {
+                      const files = Array.from(event.target.files ?? []);
+                      event.target.value = "";
+                      if (files.length) void pickFirst(files);
+                    }}
                   />
-                  {/* Scene 1, as this pairing makes it. */}
-                  {sceneOne && (
-                    <div className="flex gap-3 rounded-md border border-border bg-surface-alt p-2">
-                      {firstSrc && (
-                        // The file's own photo, from the device: no
-                        // optimising (it isn't uploaded yet).
-                        <Image
-                          src={firstSrc}
-                          alt=""
-                          width={64}
-                          height={80}
-                          unoptimized
-                          className="h-20 w-16 shrink-0 rounded-sm object-cover"
-                        />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="type-label text-ink-faint">SC 01</p>
-                        <p className="line-clamp-3 type-ui-small text-ink">
-                          {sceneOne.beats.map((b) => b.text).join(" ") ||
-                            "No words: a breather."}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  <p className="type-label text-ink-muted">No photos</p>
-                  <label
-                    className={`${buttonClasses("secondary", "tool")} w-full cursor-pointer gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}
-                  >
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      className="sr-only"
-                      onChange={async (event) => {
-                        const files = Array.from(event.target.files ?? []);
-                        event.target.value = "";
-                        const added = await Promise.all(files.map(measured));
-                        setPicked((p) => [
-                          ...p,
-                          ...added.filter((x): x is ImportPhoto => !!x),
-                        ]);
-                      }}
-                    />
-                    <PlusIcon />
-                    Upload photo
-                  </label>
-                </div>
-              )}
-
-              {/* The counts; photos under SHARP_PX (soft on desktop) in
-                  attention yellow, and images that couldn't be read. */}
-              <p className="type-label text-ink-muted">
-                {photos.length} {photos.length === 1 ? "PHOTO" : "PHOTOS"} ·{" "}
-                {beatCount} {beatCount === 1 ? "BEAT" : "BEATS"}
-                {small > 0 && (
-                  <span
-                    className="text-attention"
-                    title="Under 1600px: may look soft on desktop"
-                  >
-                    {" "}
-                    · {small} SMALL
-                  </span>
+                  <PlusIcon />
+                  Upload photo
+                </label>
+                {step.error && (
+                  <p role="alert" className="type-ui-small text-ink-muted">
+                    {step.error}
+                  </p>
                 )}
-                {content.skipped > 0 && (
-                  <span title="Images that couldn't be read">
-                    {" "}
-                    · {content.skipped} LEFT OUT
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                <label
+                  className={`${buttonClasses("primary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${step.kind === "reading" ? "cursor-progress" : "cursor-pointer"}`}
+                >
+                  <input
+                    type="file"
+                    accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    className="sr-only"
+                    disabled={step.kind === "reading"}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (file) void read(file);
+                    }}
+                  />
+                  <span aria-live="polite">
+                    {step.kind === "reading"
+                      ? "Reading…"
+                      : "Upload a Word file"}
                   </span>
+                </label>
+                {step.kind === "choose" && step.error && (
+                  <p role="alert" className="type-ui-small text-ink-muted">
+                    {step.error}
+                  </p>
                 )}
-              </p>
+              </div>
+            )}
+          </Sheet>
+        )}
 
-              <Button onClick={() => void build()} disabled={!photos.length}>
-                Import
-              </Button>
-            </div>
-          )}
+      {open && step.kind === "preview" && preview && (
+        <ImportPreview
+          story={preview}
+          pairing={content?.photos.length ? pairing : null}
+          onMode={setMode}
+          onPairing={setPairing}
+          onCancel={close}
+          onNext={() => setStep({ kind: "photos" })}
+        />
+      )}
 
-          {step.kind === "importing" && (
-            <p aria-live="polite" className="type-ui-body text-ink">
-              {step.done < step.total
-                ? `Adding photo ${step.done + 1} of ${step.total}…`
-                : "Saving…"}
-            </p>
-          )}
-
-          {step.kind === "failed" && (
-            <div className="flex flex-col gap-3">
-              <p role="alert" className="type-ui-body text-ink">
-                {step.message}
-              </p>
-              {step.storyId ? (
-                <Button onClick={() => router.push(`/edit/${step.storyId}`)}>
-                  Open the draft
-                </Button>
-              ) : (
-                <Button onClick={() => setStep({ kind: "review" })}>
-                  Back
-                </Button>
-              )}
-            </div>
-          )}
-        </Sheet>
+      {open && step.kind === "photos" && (
+        <ImportPhotos
+          title={title}
+          onTitle={setTitle}
+          entries={entries}
+          onEntries={setEntries}
+          docPhotos={docPhotos}
+          scenes={scenes}
+          beatCount={beatCount}
+          skipped={content?.skipped ?? 0}
+          notice={notice}
+          adding={adding}
+          onAdd={(files) => void addPhotos(files)}
+          onReplace={(key, file) => void replace(key, file)}
+          onUnmatch={unmatch}
+          onRemove={remove}
+          progress={progress}
+          onBack={() => {
+            setProgress(null);
+            setStep({ kind: "preview" });
+          }}
+          onImport={() => void build()}
+          onOpenDraft={(id) => router.push(`/edit/${id}`)}
+          onRetry={() => setProgress(null)}
+        />
       )}
     </>
   );

@@ -4,7 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { getUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
-  DEFAULT_TEXT_POSITION,
+  NEW_STORY_SETTINGS,
   type StoryMode,
   type StorySettings,
 } from "@/lib/story/types";
@@ -72,11 +72,7 @@ export async function createDraftStory(input: {
   let slug = base;
   for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
 
-  const settings: StorySettings = {
-    pace: "typer",
-    beatFont: "plex-sans",
-    textPosition: DEFAULT_TEXT_POSITION,
-  };
+  const settings = NEW_STORY_SETTINGS;
   const byline = profile.displayName?.trim() || profile.username;
   try {
     const story = await prisma.story.create({

@@ -110,7 +110,12 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/components/editor/ScriptScene.tsx` | One scene in the script: SceneRow header and its beats (auto-growing text boxes, drag handles) |
 | `src/components/editor/StoryView.tsx` | The editor's Story view: the real stage page by page, beats editable in place, Preview from here |
 | `src/components/editor/DeviceFrame.tsx` | The desktop editor's preview frame: a phone or desktop screen at real size, scaled to fit; `data-screen` picks the story's layout |
-| `src/components/import/NewStory.tsx` | The dashboard's New story button and sheet: a Word file read on the device, reviewed, then built as a draft |
+| `src/components/import/NewStory.tsx` | The dashboard's New story button and the import it starts: a Word file read on the device (sheet), then How it reads and Photos (full screen), then built as a draft |
+| `src/components/import/ImportPreview.tsx` | Import step 1, How it reads: the story on the real stage (read-only `StoryView` in a `DeviceFrame`), Slide · Scroll and the Words pairing |
+| `src/components/import/ImportPhotos.tsx` | Import step 2, Photos: every photo in story order, SMALL flags, Add photos (originals swap in, the rest are new scenes to place), compare, replace, remove |
+| `src/components/import/ImportScreen.tsx` | The import's full-screen frame: the editor's header (colour bars, back, eyebrow and title, actions) |
+| `src/lib/import/plan.ts` | `PhotoEntry` (a document photo, maybe swapped for its original, or an added one) and helpers |
+| `src/lib/import/match.ts` | `fingerprint()` (a 64-bit difference hash) and `matchPhotos()`: which file is which photo's original |
 | `src/lib/import/docx.ts` | `readDocx()`: a .docx's words and photos in order (mammoth, in the browser) |
 | `src/lib/import/scenes.ts` | The import pipeline's one parser: `pairScenes()` (words before or after a photo), `importTitle()`, `suggestMode()` |
 | `src/app/dashboard/actions.ts` | `createDraftStory()`: an empty draft with a unique slug, byline and default settings |
