@@ -285,6 +285,7 @@ export function SceneSettingsSheet({
               <PositionGrid
                 screen="phone"
                 label="Phone"
+                compact={inline}
                 allowNone
                 value={settings.textPosition?.phone}
                 fallback={storyPosition.phone}
@@ -296,6 +297,7 @@ export function SceneSettingsSheet({
               <PositionGrid
                 screen="desktop"
                 label="Desktop"
+                compact={inline}
                 allowNone
                 value={settings.textPosition?.desktop}
                 fallback={storyPosition.desktop}

@@ -45,6 +45,8 @@ type Props = {
   cells?: Placement[];
   /** How a cell's lines align, when not to its own side (the title page). */
   lineAlign?: (cell: Placement) => Horizontal;
+  /** Smaller, for a narrow panel with a pointer (the desktop editor). */
+  compact?: boolean;
 } & (
   | {
       allowNone?: false;
@@ -72,12 +74,12 @@ type Props = {
  * screen readers); an override uses toggle buttons so it can be cleared.
  */
 export function PositionGrid(props: Props) {
-  const { screen, label, cells, lineAlign } = props;
+  const { screen, label, cells, lineAlign, compact = false } = props;
   const name = useId();
   const frame =
     screen === "phone"
-      ? "aspect-[9/16] w-24 rounded-[10px]"
-      : "aspect-[16/10] w-48 rounded-md";
+      ? `aspect-[9/16] rounded-[10px] ${compact ? "w-16" : "w-24"}`
+      : `aspect-[16/10] rounded-md ${compact ? "w-32" : "w-48"}`;
 
   return (
     <fieldset className="flex flex-col items-center gap-1.5">
