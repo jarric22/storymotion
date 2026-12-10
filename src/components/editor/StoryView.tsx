@@ -52,7 +52,7 @@ export interface StoryPlace {
 const pad = (n: number) => String(n).padStart(2, "0");
 
 const barButton =
-  "flex size-11 shrink-0 items-center justify-center rounded-sm text-ink hover:bg-control aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-accent";
+  "flex size-11 shrink-0 items-center justify-center rounded-sm text-ink hover:bg-control aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-accent disabled:text-ink-faint disabled:hover:bg-transparent";
 
 const ROWS: Vertical[] = ["top", "center", "bottom"];
 const COLS: Horizontal[] = ["left", "center", "right"];
@@ -252,8 +252,8 @@ export function StoryView({
     scene && kind === "section"
       ? placed(sectionTextPosition(scene), "title")
       : undefined;
-  // The scene rail keeps clear of the words: at the bottom while they sit
-  // top or centre on this screen, at the top while they sit on the bottom.
+  // The scene rail keeps clear of the words: at the top while they sit
+  // centre or bottom on this screen, at the bottom while they sit on top.
   const textV = (
     onTitle
       ? coverPosition
@@ -263,7 +263,8 @@ export function StoryView({
           ? position
           : null
   )?.[screen].v;
-  const railEdge = textV === "bottom" ? "top" : "bottom";
+  const onScene = scene && kind === "scene" ? scene : null;
+  const railEdge = textV === "top" ? "bottom" : "top";
 
   // Pressing words tells a tap (edit, or open settings) from a drag to a
   // place: past DRAG_PX the words follow the finger from cell to cell.
@@ -549,35 +550,37 @@ export function StoryView({
             </div>
           )}
           <div className="flex items-center justify-around">
-            {scene && kind === "scene" && (
-              <>
-                <button
-                  type="button"
-                  aria-label="Darkness"
-                  aria-pressed={darkening}
-                  onClick={() => setDarkening((d) => !d)}
-                  className={barButton}
-                >
-                  <ContrastIcon />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Swap photo"
-                  onClick={() => look.onPhoto(scene.id)}
-                  className={barButton}
-                >
-                  <PhotoIcon />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Focal point"
-                  onClick={() => look.onFocal(scene.id)}
-                  className={barButton}
-                >
-                  <FocalIcon />
-                </button>
-              </>
-            )}
+            {/* Scene tools: shown on every page, off where they don't apply. */}
+            <>
+              <button
+                type="button"
+                aria-label="Darkness"
+                aria-pressed={!!onScene && darkening}
+                disabled={!onScene}
+                onClick={() => setDarkening((d) => !d)}
+                className={barButton}
+              >
+                <ContrastIcon />
+              </button>
+              <button
+                type="button"
+                aria-label="Swap photo"
+                disabled={!onScene}
+                onClick={() => onScene && look.onPhoto(onScene.id)}
+                className={barButton}
+              >
+                <PhotoIcon />
+              </button>
+              <button
+                type="button"
+                aria-label="Focal point"
+                disabled={!onScene}
+                onClick={() => onScene && look.onFocal(onScene.id)}
+                className={barButton}
+              >
+                <FocalIcon />
+              </button>
+            </>
             <button
               type="button"
               aria-label="Story settings"
