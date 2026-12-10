@@ -15,7 +15,6 @@ import {
   ContrastIcon,
   PhotoIcon,
   PlayIcon,
-  ScriptIcon,
   SettingsIcon,
 } from "@/components/ui/icons";
 import { DarknessSlider } from "./DarknessSlider";
@@ -154,8 +153,6 @@ export function StoryView({
     onDarkness: (sceneId: string, value: number | undefined) => void;
     /** Swap the photo (the photo sheet, then back to the scene). */
     onPhoto: (sceneId: string) => void;
-    /** Go to this beat in the Script, for anything structural. */
-    onScript: () => void;
     /** The Script's own long-beat rule (fonts for short lines). */
     tooLongForFont: (text: string) => boolean;
   };
@@ -557,16 +554,6 @@ export function StoryView({
             >
               <SettingsIcon />
             </button>
-            {scene && kind === "scene" && slide && (
-              <button
-                type="button"
-                aria-label="Edit in Script"
-                onClick={look.onScript}
-                className={barButton}
-              >
-                <ScriptIcon />
-              </button>
-            )}
             <button
               type="button"
               aria-label="Preview from here"

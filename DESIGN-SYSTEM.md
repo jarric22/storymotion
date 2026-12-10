@@ -382,10 +382,9 @@ Built: `src/components/editor/StoryView.tsx`. The editor's second view, beside t
   - **Darkness** (opens the `DarknessSlider` above, live on the stage)
   - **Swap photo**
   - **Settings** for the page
-  - **Edit in Script:** jumps to this beat in the Script, cursor ready
   - **Preview from here**
   Darkness and Swap photo are for scenes only; prev and next are the edge zones, a swipe or ← →.
-- **LONG:** a beat that fills more than 70% of the room for words on this screen (measured on the real layout), or breaks a short-lines font's rule, flags its page. Edit in Script is right there to split it.
+- **LONG:** a beat that fills more than 70% of the room for words on this screen (measured on the real layout), or breaks a short-lines font's rule, flags its page. Switching to the Script keeps your place, so the beat is right there to split.
 - **Scroll:** Story view is on desktop only. On a phone, Scroll's reading is the scroll itself, so the header's play opens Preview from the scene you're in.
 - **Pages open their sheets:** tapping a title, section or song page opens its sheet; scenes use the bar's settings button. Splitting, merging and new scenes stay in the Script.
 - **Your place carries across views:** Script → Story opens on the beat you were in; Story → Script puts the cursor back on the beat you were on.

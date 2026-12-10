@@ -929,7 +929,6 @@ export function StoryEditor({
                   : d;
               }),
             onPhoto: (sceneId) => setSheet({ kind: "swap", sceneId }),
-            onScript: () => switchView("script"),
             tooLongForFont: (text) =>
               !!longBeatWarning && text.length > SHORT_BEAT_MAX_CHARS,
           }}
