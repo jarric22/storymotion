@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { RemoveButton } from "@/components/ui/RemoveButton";
 import { FocalIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
 import type { StoryDraft } from "@/lib/story/draft";
@@ -48,7 +48,7 @@ function PagePhoto({
   );
 }
 
-/** "Remove section" / "Remove song", confirmed in the sheet. */
+/** "Remove section" / "Remove song" (trash-can confirmation). */
 function RemovePage({
   what,
   onRemove,
@@ -56,33 +56,9 @@ function RemovePage({
   what: string;
   onRemove: () => void;
 }) {
-  const [confirming, setConfirming] = useState(false);
   return (
     <div className="border-t border-control pt-5">
-      {confirming ? (
-        <div
-          role="group"
-          aria-label={`Remove this ${what}?`}
-          className="grid grid-cols-2 gap-2"
-        >
-          <Button
-            variant="secondary"
-            onClick={() => setConfirming(false)}
-            autoFocus
-          >
-            Cancel
-          </Button>
-          <Button onClick={onRemove}>Remove {what}</Button>
-        </div>
-      ) : (
-        <Button
-          variant="secondary"
-          className="w-full"
-          onClick={() => setConfirming(true)}
-        >
-          Remove {what}
-        </Button>
-      )}
+      <RemoveButton label={`Remove ${what}`} onRemove={onRemove} />
     </div>
   );
 }
