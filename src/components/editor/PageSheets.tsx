@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { FocalIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
 import type { StoryDraft } from "@/lib/story/draft";
 import { focalPosition } from "@/lib/story/focal";
@@ -98,6 +99,7 @@ export function TitlePageSheet({
   media,
   focalOf,
   onChange,
+  onFocal,
 }: {
   open: boolean;
   onClose: () => void;
@@ -105,6 +107,8 @@ export function TitlePageSheet({
   media: Media[];
   focalOf: (m: Media) => FocalPoint;
   onChange: (patch: Partial<StoryDraft>) => void;
+  /** Set the cover photo's focal point. */
+  onFocal: () => void;
 }) {
   const cover = coverPosition(draft);
   const setCover = (patch: Partial<CoverPosition>) =>
@@ -118,9 +122,22 @@ export function TitlePageSheet({
     <Sheet open={open} onClose={onClose} title="Title page">
       <div className="flex flex-col gap-5">
         <fieldset>
-          <legend className="mb-2 type-label text-ink-muted">
-            Cover photo
-          </legend>
+          <legend className="sr-only">Cover photo</legend>
+          {/* The label, with the cover's focal point beside it. */}
+          <div className="-mr-2 mb-1 flex items-center justify-between">
+            <span aria-hidden className="type-label text-ink-muted">
+              Cover photo
+            </span>
+            <button
+              type="button"
+              onClick={onFocal}
+              aria-label="Cover photo's focal point"
+              title="Focal point"
+              className="flex size-11 cursor-pointer items-center justify-center rounded-md text-ink hover:bg-control focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <FocalIcon />
+            </button>
+          </div>
           <div className="grid grid-cols-5 gap-2">
             {media.map((m) => {
               const checked = draft.coverMediaId === m.id;

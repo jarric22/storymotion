@@ -42,6 +42,7 @@ import {
   MergeIcon,
   PhotoIcon,
   DesktopIcon,
+  MusicIcon,
   PanelIcon,
   PhoneIcon,
   PlayIcon,
@@ -141,7 +142,8 @@ type OpenSheet =
   | { kind: "swap"; sceneId: string }
   // The title page's cover photo, from Story view's toolbar.
   | { kind: "cover-swap" }
-  | { kind: "cover-focal" }
+  /** `from`: the Title page sheet, which it returns to (on phones). */
+  | { kind: "cover-focal"; from?: "title" }
   | { kind: "focal"; sceneId: string }
   | null;
 
@@ -1128,8 +1130,22 @@ export function StoryEditor({
             )}
             {/* Only when the story doesn't open with a song: a way to put
                   one (or anything) back right after the title page. */}
-            {(!draft.scenes[0] || sceneKind(draft.scenes[0]) !== "song") &&
-              addAfter(null, "Add after the title page")}
+            {(!draft.scenes[0] || sceneKind(draft.scenes[0]) !== "song") && (
+              <>
+                {/* Where a soundtrack goes: say so, right after the title. */}
+                <button
+                  type="button"
+                  onClick={() => addPage("song", null)}
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-dashed border-border-strong px-3 py-2 text-left text-ink-muted transition-colors hover:border-ink-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <MusicIcon />
+                  <span className="type-label">
+                    Score it: add a song after the title
+                  </span>
+                </button>
+                {addAfter(null, "Add after the title page")}
+              </>
+            )}
           </div>
           <ol className="flex flex-col gap-2">
             {draft.scenes.map((scene, index) => {
@@ -1259,6 +1275,7 @@ export function StoryEditor({
             media={story.media}
             focalOf={focalOf}
             onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+            onFocal={() => setSheet({ kind: "cover-focal", from: "title" })}
           />
         )}
         {page.kind === "scene" &&
@@ -1430,7 +1447,11 @@ export function StoryEditor({
       {sheet?.kind === "cover-focal" && coverMedia && (
         <FocalSheet
           open
-          onClose={() => setSheet(null)}
+          onClose={() =>
+            setSheet(
+              sheet.from === "title" && !isWide ? { kind: "title" } : null
+            )
+          }
           media={coverMedia}
           focal={focalOf(coverMedia)}
           place="TITLE PAGE"

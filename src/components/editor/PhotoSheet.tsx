@@ -289,8 +289,9 @@ export function PhotoSheet({
           </div>
         </fieldset>
       )}
-      {/* Swap only: photos the scenes use (this one marked Now), quieter. */}
-      {swap && used.length > 0 && (
+      {/* Photos the scenes already use (in Swap, this one marked Now),
+          quieter: a photo can sit under more than one scene. */}
+      {used.length > 0 && (
         <fieldset className="mb-5">
           <legend className="mb-2 type-label text-ink-faint">In scenes</legend>
           <div className="grid grid-cols-4 gap-2">
