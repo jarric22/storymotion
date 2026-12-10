@@ -305,7 +305,7 @@ Ink-filled primary buttons, outline secondary buttons and square icon buttons, a
 
 ### PositionGrid
 
-Built: `src/components/ui/PositionGrid.tsx` — `screen` (`phone` · `desktop`), `label`, `value` (a `{v, h}` cell), `onChange`, optional `cells` (limit the choice to a few places; the title position uses three per screen), optional `lineAlign` (draw a cell's lines aligned other than to its side, as the title does). Where text sits, drawn as the screen: a tall phone outline (`aspect-[9/16]`, 96px wide) or a wide desktop one (`aspect-[16/10]`, 192px), `surface-alt` with a `border-strong` edge, split into a 3 × 3 grid. `compact` draws it smaller (phone 64px wide, desktop 128px), side by side in the desktop editor's settings panel.
+Built: `src/components/ui/PositionGrid.tsx` — `screen` (`phone` · `desktop`), `label`, `value` (a `{v, h}` cell), `onChange`, optional `cells` (limit the choice to a few places; the title position uses three per screen), optional `lineAlign` (draw a cell's lines aligned other than to its side, as the title does). Where text sits, drawn as the screen: a tall phone outline (`aspect-[9/16]`, 96px wide) or a wide desktop one (`aspect-[16/10]`, 192px), `surface-alt` with a `border-strong` edge, split into a 3 × 3 grid. `compact` draws it smaller (phone 64px wide, desktop 128px), side by side in the desktop editor's settings panel (scene overrides, and the title position of the title page and sections).
 
 - **Cells:** the chosen one shows a tiny block of three text lines in `accent`, aligned as the text would be, on a `control` fill; the others show a small `draft` dot.
 - **Required** (story default): radio buttons, so arrow keys and screen readers work.
