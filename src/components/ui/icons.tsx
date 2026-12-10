@@ -103,17 +103,17 @@ export const ContrastIcon = () => (
   </Icon>
 );
 
-/** Script view: back out of full screen, four corners drawn in. */
+/** Script view: out of full screen, four lines from the corners in. */
 export const ScriptViewIcon = () => (
   <Icon>
-    <path d="M4 4l5 5M9 5v4H5M20 4l-5 5M15 5v4h4M4 20l5-5M9 19v-4H5M20 20l-5-5M15 19v-4h4" />
+    <path d="M4 4l5 5M20 4l-5 5M4 20l5-5M20 20l-5-5" />
   </Icon>
 );
 
-/** Story view: full screen, four corners pushed out. */
+/** Story view: full screen, the four corners of a frame. */
 export const StoryViewIcon = () => (
   <Icon>
-    <path d="M4 4l5 5M4 9V4h5M20 4l-5 5M20 9V4h-5M4 20l5-5M4 15v5h5M20 20l-5-5M20 15v5h-5" />
+    <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
   </Icon>
 );
 
