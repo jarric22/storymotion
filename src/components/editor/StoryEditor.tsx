@@ -48,7 +48,13 @@ import { SceneRow } from "@/components/ui/SceneRow";
 import { Toolbar } from "@/components/ui/Toolbar";
 import { useAutosave } from "@/hooks/useAutosave";
 import { BEAT_FONTS, SHORT_BEAT_MAX_CHARS } from "@/lib/story/beat-fonts";
-import { draftFromStory, type StoryDraft } from "@/lib/story/draft";
+import {
+  draftFromStory,
+  type StoryDraft,
+  storyWithDraft,
+} from "@/lib/story/draft";
+import { ScrollReader } from "@/components/story/ScrollReader";
+import { SlideReader } from "@/components/story/SlideReader";
 import { mediaUrl } from "@/lib/story/media";
 import { resizePhoto } from "@/lib/story/resize-photo";
 import {
@@ -460,6 +466,9 @@ export function StoryEditor({
     setSheet(null);
   };
 
+  /** Preview: the real reader from this page and beat, over the editor. */
+  const [preview, setPreview] = useState<{ scene: number; beat: number }>();
+
   /** Which "+" has its Scene · Section · Song choice open. */
   const [adding, setAdding] = useState<string | null | undefined>(undefined);
 
@@ -656,6 +665,18 @@ export function StoryEditor({
   const photoMedia = photoScene ? mediaById.get(photoScene.mediaId) : undefined;
   const backToScene = () =>
     setSheet(photoScene ? { kind: "scene", sceneId: photoScene.id } : null);
+
+  // Preview: the reader, as readers will see this draft, from a chosen page.
+  // The editor steps aside (its state stays) and comes back on close.
+  if (preview) {
+    const previewStory = storyWithDraft(story, draft);
+    const close = () => setPreview(undefined);
+    return previewStory.mode === "scroll" ? (
+      <ScrollReader story={previewStory} start={preview} onExit={close} />
+    ) : (
+      <SlideReader story={previewStory} start={preview} onExit={close} />
+    );
+  }
 
   return (
     <div className="min-h-svh bg-bg">
@@ -983,6 +1004,10 @@ export function StoryEditor({
               setSheet({ kind: "swap", sceneId: sheet.sceneId })
             }
             onFocal={() => setSheet({ kind: "focal", sceneId: sheet.sceneId })}
+            onPlayFromHere={() => {
+              setSheet(null);
+              setPreview({ scene: sheetScene, beat: 0 });
+            }}
             shortForDesktop={
               draft.mode === "scroll" &&
               shortForDesktop(draft.scenes, sheetScene)

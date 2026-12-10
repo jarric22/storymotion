@@ -11,6 +11,7 @@ import {
   SceneStage,
   type SceneStageHandle,
 } from "@/components/scene/SceneStage";
+import { CloseIcon } from "@/components/ui/icons";
 import { AutoPlayButton } from "./AutoPlayButton";
 import { BeatOverlay } from "./BeatOverlay";
 import { SectionPage } from "./SectionPage";
@@ -60,16 +61,29 @@ function subscribeVisibility(onChange: () => void) {
  * unless its author turned that off: each beat holds once it is fully shown,
  * then the next follows; taps still work, and the reader can pause.
  */
-export function SlideReader({ story }: { story: Story }) {
+export function SlideReader({
+  story,
+  start,
+  onExit,
+}: {
+  story: Story;
+  /**
+   * Begin here instead of the title page (the editor's Preview): this page
+   * and beat show straight away, with no title page or dissolve first.
+   */
+  start?: Place;
+  /** Shows a close button (top left) that calls this (the editor's Preview). */
+  onExit?: () => void;
+}) {
   const stage = useRef<SceneStageHandle>(null);
   const reduced = usePrefersReducedMotion();
 
-  const [phase, setPhase] = useState<Phase>("cover");
-  const [place, setPlace] = useState<Place>({ scene: 0, beat: 0 });
+  const [phase, setPhase] = useState<Phase>(start ? "reading" : "cover");
+  const [place, setPlace] = useState<Place>(start ?? { scene: 0, beat: 0 });
   const [shown, setShown] = useState<Shown>({
-    scene: 0,
-    beat: 0,
-    visible: false,
+    scene: start?.scene ?? 0,
+    beat: start?.beat ?? 0,
+    visible: !!start,
     revisit: false,
   });
 
@@ -97,7 +111,7 @@ export function SlideReader({ story }: { story: Story }) {
     () => false
   );
   /** The scene whose photo has finished dissolving in (breathers wait). */
-  const [settled, setSettled] = useState(0);
+  const [settled, setSettled] = useState(start?.scene ?? 0);
 
   const coverMedia = getMedia(story, story.coverMediaId);
   const coverIsFirstPhoto = story.scenes[0].mediaId === story.coverMediaId;
@@ -299,11 +313,13 @@ export function SlideReader({ story }: { story: Story }) {
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         back();
+      } else if (e.key === "Escape" && onExit) {
+        onExit();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [forward, back]);
+  }, [forward, back, onExit]);
 
   const font = story.settings.beatFont;
 
@@ -388,6 +404,17 @@ export function SlideReader({ story }: { story: Story }) {
         hidden={!!songPage?.settings.song && phase === "reading"}
         className="absolute inset-y-0 right-0 w-[70%] cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
       />
+
+      {onExit && (
+        <button
+          type="button"
+          onClick={onExit}
+          aria-label="Close preview"
+          className="absolute top-[calc(env(safe-area-inset-top)+1.5rem)] left-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent md:top-8 md:left-6"
+        >
+          <CloseIcon />
+        </button>
+      )}
 
       {canAutoPlay && (
         <AutoPlayButton
