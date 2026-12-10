@@ -74,6 +74,8 @@ export function PhotoSheet({
   /** While adding: how many are done, of how many. */
   const [adding, setAdding] = useState<{ done: number; total: number }>();
   const [addNote, setAddNote] = useState<string>();
+  /** The photos scenes already use: shown only when asked for. */
+  const [choosing, setChoosing] = useState(false);
   /** The unused photo whose ✕ was tapped, awaiting confirm. */
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
@@ -244,34 +246,49 @@ export function PhotoSheet({
           {/^["“'‘]/.test(preview) ? preview : `“${preview}”`}
         </p>
       )}
-      {/* The usual start: a photo from the camera roll. */}
+      {/* The usual start, a photo from the camera roll; or one the story
+          already has, on request. */}
       <div className="mb-5 flex flex-col gap-2">
-        <label
-          className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress" : "cursor-pointer"}`}
+        <div
+          className={`grid gap-2 ${used.length > 0 ? "grid-cols-2" : "grid-cols-1"}`}
         >
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            className="sr-only"
-            disabled={!!adding}
-            onChange={(event) => {
-              const files = Array.from(event.target.files ?? []);
-              event.target.value = "";
-              void addFromCameraRoll(files);
-            }}
-          />
-          {adding ? (
-            <span aria-live="polite">
-              Adding {adding.done + 1} of {adding.total}…
-            </span>
-          ) : (
-            <>
-              <PlusIcon />
-              Add from camera roll
-            </>
+          <label
+            className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress" : "cursor-pointer"}`}
+          >
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              disabled={!!adding}
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []);
+                event.target.value = "";
+                void addFromCameraRoll(files);
+              }}
+            />
+            {adding ? (
+              <span aria-live="polite">
+                Adding {adding.done + 1} of {adding.total}…
+              </span>
+            ) : (
+              <>
+                <PlusIcon />
+                Upload photo
+              </>
+            )}
+          </label>
+          {used.length > 0 && (
+            <Button
+              variant="secondary"
+              aria-expanded={choosing}
+              onClick={() => setChoosing((c) => !c)}
+              className="aria-expanded:bg-control"
+            >
+              Choose existing
+            </Button>
           )}
-        </label>
+        </div>
         {addNote && (
           <p role="status" className="type-ui-small text-ink-muted">
             {addNote}
@@ -289,9 +306,9 @@ export function PhotoSheet({
           </div>
         </fieldset>
       )}
-      {/* Photos the scenes already use (in Swap, this one marked Now),
-          quieter: a photo can sit under more than one scene. */}
-      {used.length > 0 && (
+      {/* Photos the scenes already use (in Swap, this one marked Now), on
+          request: a photo can sit under more than one scene. */}
+      {choosing && used.length > 0 && (
         <fieldset className="mb-5">
           <legend className="mb-2 type-label text-ink-faint">In scenes</legend>
           <div className="grid grid-cols-4 gap-2">
