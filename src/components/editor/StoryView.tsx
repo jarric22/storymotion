@@ -166,7 +166,6 @@ export function StoryView({
   const [crowded, setCrowded] = useState(false);
   /** The overlay bars: tap the photo to hide or show them. */
   useNoOverscroll();
-  const [chrome, setChrome] = useState(true);
   const screen: Screen = useIsDesktop() ? "desktop" : "phone";
   const root = useRef<HTMLDivElement>(null);
 
@@ -183,10 +182,10 @@ export function StoryView({
     moved: boolean;
     cell?: Placement;
   } | null>(null);
-  /** A drag just ended: swallow the click (and swipe) it would make. */
+  /** A drag just ended: swallow the click it would make. */
   const justDragged = useRef(false);
   /** The bars show unless hidden by a tap or a drag in progress. */
-  const barsShown = chrome && !drag;
+  const barsShown = !drag;
   const onTitle = at.scene < 0;
   const scene = onTitle ? null : story.scenes[at.scene];
   const kind = scene ? sceneKind(scene) : null;
@@ -227,8 +226,20 @@ export function StoryView({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // A swipe moves a page too.
-  const swipeFrom = useRef<number | null>(null);
+  /**
+   * A tap moves through the story as in the reader: the left 30% goes
+   * back, the rest goes forward. A keyboard press (no pointer, `detail` 0)
+   * goes forward. While a beat is being edited, a tap just finishes it.
+   */
+  const tapAt = (e: React.MouseEvent) => {
+    if (editing) {
+      setEditing(false);
+      return;
+    }
+    const rect = root.current?.getBoundingClientRect();
+    if (e.detail === 0 || !rect) return go(1);
+    go(e.clientX - rect.left < rect.width * 0.3 ? -1 : 1);
+  };
 
   const label = onTitle
     ? "TITLE PAGE"
@@ -354,7 +365,8 @@ export function StoryView({
         onPointerDownCapture={() => {
           justDragged.current = false;
         }}
-        // Tapping the photo itself hides or shows the bars.
+        // Tapping the photo moves through the story, as in the reader
+        // (the words, bars and buttons do their own thing).
         onClick={(e) => {
           if (justDragged.current) return;
           if (
@@ -362,20 +374,7 @@ export function StoryView({
           ) {
             return;
           }
-          setChrome((c) => !c);
-        }}
-        onTouchStart={(e) => {
-          swipeFrom.current = editing ? null : e.touches[0].clientX;
-        }}
-        onTouchEnd={(e) => {
-          const from = swipeFrom.current;
-          swipeFrom.current = null;
-          // A drag to a new place isn't a swipe.
-          if (from === null || press.current?.moved || justDragged.current) {
-            return;
-          }
-          const dx = e.changedTouches[0].clientX - from;
-          if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1);
+          tapAt(e);
         }}
       >
         <SceneStage
@@ -462,13 +461,13 @@ export function StoryView({
           </div>
         )}
 
-        {/* Title, section and song pages: a tap shows or hides the tools,
-          as on a scene's photo; dragging a title moves it between its
-          three places. Their settings are in the toolbar (and the Script). */}
+        {/* Title, section and song pages: a tap moves on, as in the
+          reader; dragging a title moves it between its three places. Their
+          settings are in the toolbar (and the Script). */}
         {(onTitle || kind === "section" || kind === "song") && (
           <button
             type="button"
-            onClick={() => afterTap(() => setChrome((c) => !c))}
+            onClick={(e) => afterTap(() => tapAt(e))}
             {...(kind === "song"
               ? {}
               : {
@@ -478,7 +477,7 @@ export function StoryView({
                   onPointerUp: () => dragUp("title"),
                   onPointerCancel: dragCancel,
                 })}
-            aria-label={`${label.toLowerCase()}: show or hide the tools`}
+            aria-label={`${label.toLowerCase()}: next page`}
             className={`absolute inset-0 z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent ${kind === "song" ? "" : "touch-none"}`}
           />
         )}
@@ -515,25 +514,6 @@ export function StoryView({
               );
             })}
           </div>
-        )}
-
-        {/* Slide: edge zones, narrow, so the words in the middle stay
-          tappable. (Scroll's paragraphs run edge to edge: bar or swipe.) */}
-        {slide && (
-          <>
-            <button
-              type="button"
-              aria-label="Previous page"
-              onClick={() => go(-1)}
-              className="absolute inset-y-0 left-0 z-20 w-[15%] cursor-w-resize focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
-            />
-            <button
-              type="button"
-              aria-label="Next page"
-              onClick={() => go(1)}
-              className="absolute inset-y-0 right-0 z-20 w-[15%] cursor-e-resize focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
-            />
-          </>
         )}
       </div>
 
