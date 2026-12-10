@@ -39,8 +39,8 @@ const chip =
   "rounded-sm bg-bg/80 px-1.5 py-0.5 type-label-small backdrop-blur-sm";
 
 /**
- * The import's second full-screen step (DESIGN-SYSTEM.md → New story →
- * Photos): just the photos, in story order, as a grid of tiles. Small ones
+ * The import's first step, Scenes (DESIGN-SYSTEM.md → New story →
+ * Scenes): just the photos, in story order, as a grid of tiles. Small ones
  * are flagged. Add photos takes many files at once: the ones that are the
  * originals of the document's photos swap in automatically (ORIGINAL), the
  * rest come in as NEW photo-only scenes, dragged into place. A tile opens
@@ -101,10 +101,10 @@ export function ImportPhotos({
 
   return (
     <ImportScreen
-      eyebrow="NEW STORY · 2 OF 3 · PHOTOS"
+      step={1}
       title={title}
       back={{
-        label: "Back to how it reads",
+        label: "Back to the title page",
         icon: <ChevronLeftIcon />,
         onClick: onBack,
       }}

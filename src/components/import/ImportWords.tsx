@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { inputClasses } from "@/components/editor/field";
 import { Button } from "@/components/ui/Button";
 import {
   ChevronLeftIcon,
@@ -28,46 +27,36 @@ const SHOWN_BEATS = 4;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** The import's progress, shown at the top while it runs. */
+/** The import's progress, shown on the Mode step while it runs. */
 export type ImportProgress =
   | { kind: "importing"; done: number; total: number }
   | { kind: "failed"; message: string; storyId?: string };
 
 /**
- * The import's third full-screen step (DESIGN-SYSTEM.md → New story →
- * Words): every scene as a card, its photo beside its words, so where each
- * scene starts and ends is plain. Before photo · After photo re-pairs them
- * live. The title, then Import.
+ * The import's second step, Match (DESIGN-SYSTEM.md → New story → Match):
+ * every scene as a card, its photo beside its words, so where each scene
+ * starts and ends is plain. Before photo · After photo re-pairs them live.
  */
 export function ImportWords({
   title,
-  onTitle,
   entries,
   docPhotos,
   scenes,
   pairing,
   onPairing,
-  progress,
   onBack,
-  onImport,
-  onOpenDraft,
-  onRetry,
+  onNext,
 }: {
   title: string;
-  onTitle: (title: string) => void;
   entries: PhotoEntry[];
   docPhotos: ImportPhoto[];
   scenes: ImportScene[];
   /** Null when the document had no photos (all its words are one scene). */
   pairing: Pairing | null;
   onPairing: (pairing: Pairing) => void;
-  progress: ImportProgress | null;
   onBack: () => void;
-  onImport: () => void;
-  onOpenDraft: (storyId: string) => void;
-  onRetry: () => void;
+  onNext: () => void;
 }) {
-  const importing = progress?.kind === "importing";
   const beatCount = entries.reduce(
     (n, e) => n + entryBeats(e, scenes).length,
     0
@@ -75,57 +64,17 @@ export function ImportWords({
 
   return (
     <ImportScreen
-      eyebrow="NEW STORY · 3 OF 3 · WORDS"
+      step={2}
       title={title}
       back={{
-        label: "Back to photos",
+        label: "Back to scenes",
         icon: <ChevronLeftIcon />,
         onClick: onBack,
-        disabled: importing,
       }}
-      actions={
-        <Button onClick={onImport} disabled={importing}>
-          {importing ? "Importing…" : "Import"}
-        </Button>
-      }
+      actions={<Button onClick={onNext}>Next</Button>}
     >
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6">
-          {progress?.kind === "importing" && (
-            <p aria-live="polite" className="type-ui-body text-ink">
-              {progress.done < progress.total
-                ? `Adding photo ${progress.done + 1} of ${progress.total}…`
-                : "Saving…"}
-            </p>
-          )}
-          {progress?.kind === "failed" && (
-            <div className="flex flex-col gap-3">
-              <p role="alert" className="type-ui-body text-ink">
-                {progress.message}
-              </p>
-              {progress.storyId ? (
-                <Button onClick={() => onOpenDraft(progress.storyId!)}>
-                  Open the draft
-                </Button>
-              ) : (
-                <Button variant="secondary" onClick={onRetry}>
-                  Back
-                </Button>
-              )}
-            </div>
-          )}
-
-          <label className="flex flex-col gap-1.5 type-label text-ink-muted">
-            Title
-            <input
-              className={inputClasses}
-              value={title}
-              maxLength={200}
-              disabled={importing}
-              onChange={(event) => onTitle(event.target.value)}
-            />
-          </label>
-
           {pairing && (
             <div className="sm:max-w-sm">
               <Segmented<Pairing>

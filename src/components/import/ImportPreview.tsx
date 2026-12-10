@@ -5,7 +5,7 @@ import { DeviceFrame } from "@/components/editor/DeviceFrame";
 import { type StoryPlace, StoryView } from "@/components/editor/StoryView";
 import { Button } from "@/components/ui/Button";
 import {
-  CloseIcon,
+  ChevronLeftIcon,
   DesktopIcon,
   PhoneIcon,
   ScrollIcon,
@@ -17,6 +17,7 @@ import { useIsWide } from "@/hooks/useIsWide";
 import { PROSE_WORDS, wordCount } from "@/lib/import/scenes";
 import type { Screen, Story, StoryMode } from "@/lib/story/types";
 import { ImportScreen } from "./ImportScreen";
+import type { ImportProgress } from "./ImportWords";
 
 const MODE_OPTIONS = [
   { value: "slide" as const, label: "Slide", icon: <SlideIcon /> },
@@ -56,39 +57,95 @@ const LOOK = {
 };
 
 /**
- * The import's first full-screen step (DESIGN-SYSTEM.md → New story →
- * How it reads): the story as readers will see it, on the real stage in a
- * device frame, opening on the first real paragraph: Slide or Scroll,
- * starting on the suggested mode (how words pair with photos comes last,
- * in Words). Taps move through it as in the reader; nothing is editable.
+ * The story on the real stage in a device frame, read-only: the Story view
+ * without its tools. The intro holds it on the title page; Mode lets taps
+ * move through it as in the reader.
+ */
+export function StagePreview({
+  story,
+  at,
+  onMove = noop,
+  screen,
+}: {
+  story: Story;
+  at: StoryPlace;
+  onMove?: (at: StoryPlace) => void;
+  screen: Screen;
+}) {
+  return (
+    <div className="min-h-0 flex-1 bg-bg-sunken p-4 lg:p-6">
+      <DeviceFrame screen={screen}>
+        <StoryView
+          story={story}
+          at={at}
+          onMove={onMove}
+          onBeatText={noop}
+          onOpenPage={noop}
+          onPlay={noop}
+          onScenePosition={noop}
+          onTitlePosition={noop}
+          onSectionPosition={noop}
+          onBack={noop}
+          onStorySettings={noop}
+          look={LOOK}
+          embedded
+          readOnly
+          screen={screen}
+        />
+      </DeviceFrame>
+    </div>
+  );
+}
+
+/** The screen a preview shows: the device in use, until a switch picks. */
+export function useDefaultScreen(): Screen {
+  return useIsDesktop() ? "desktop" : "phone";
+}
+
+/**
+ * The import's last step, Mode (DESIGN-SYSTEM.md → New story → Mode): the
+ * finished story (originals in, words paired) on the real stage, opening
+ * on the first real paragraph. Slide · Scroll starts on the suggested
+ * mode; taps move through it as in the reader. Import is here.
  */
 export function ImportPreview({
   story,
   onMode,
-  onCancel,
-  onNext,
+  progress,
+  onBack,
+  onImport,
+  onOpenDraft,
+  onRetry,
 }: {
   story: Story;
   onMode: (mode: StoryMode) => void;
-  onCancel: () => void;
-  onNext: () => void;
+  progress: ImportProgress | null;
+  onBack: () => void;
+  onImport: () => void;
+  onOpenDraft: (storyId: string) => void;
+  onRetry: () => void;
 }) {
   const isWide = useIsWide();
-  const isDesktop = useIsDesktop();
+  const deviceScreen = useDefaultScreen();
   const [chosenScreen, setScreen] = useState<Screen | null>(null);
-  // The device in use, until the switch (wide screens) picks the other.
-  const screen: Screen = chosenScreen ?? (isDesktop ? "desktop" : "phone");
+  const screen = chosenScreen ?? deviceScreen;
   // A change of mode starts again at the first real paragraph.
   const key = story.mode;
   const [place, setPlace] = useState(() => ({ key, at: firstWriting(story) }));
   if (place.key !== key) setPlace({ key, at: firstWriting(story) });
   const at = place.key === key ? place.at : firstWriting(story);
+  const importing = progress?.kind === "importing";
 
   return (
     <ImportScreen
-      eyebrow="NEW STORY · 1 OF 3 · HOW IT READS"
+      step={3}
       title={story.title}
-      back={{ label: "Cancel import", icon: <CloseIcon />, onClick: onCancel }}
+      back={{
+        label: "Back to match",
+        icon: <ChevronLeftIcon />,
+        onClick: onBack,
+        disabled: importing,
+      }}
       actions={
         <>
           {isWide && (
@@ -100,42 +157,55 @@ export function ImportPreview({
               onChange={setScreen}
             />
           )}
-          <Button onClick={onNext}>Next</Button>
+          <Button onClick={onImport} disabled={importing}>
+            {importing ? "Importing…" : "Import"}
+          </Button>
         </>
       }
     >
-      <div className="flex shrink-0 justify-center gap-3 border-b border-border px-4 py-3">
-        <div className="w-full max-w-60">
-          <Segmented<StoryMode>
-            label="Mode"
-            tone="mode"
-            value={story.mode}
-            options={MODE_OPTIONS}
-            onChange={onMode}
-          />
-        </div>
+      <div className="flex shrink-0 flex-col items-center gap-3 border-b border-border px-4 py-3">
+        {progress?.kind === "failed" ? (
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <p role="alert" className="type-ui-body text-ink">
+              {progress.message}
+            </p>
+            {progress.storyId ? (
+              <Button onClick={() => onOpenDraft(progress.storyId!)}>
+                Open the draft
+              </Button>
+            ) : (
+              <Button variant="secondary" onClick={onRetry}>
+                Back
+              </Button>
+            )}
+          </div>
+        ) : importing ? (
+          <p
+            aria-live="polite"
+            className="flex min-h-16 items-center type-ui-body text-ink"
+          >
+            {progress.done < progress.total
+              ? `Adding photo ${progress.done + 1} of ${progress.total}…`
+              : "Saving…"}
+          </p>
+        ) : (
+          <div className="w-full max-w-60">
+            <Segmented<StoryMode>
+              label="Mode"
+              tone="mode"
+              value={story.mode}
+              options={MODE_OPTIONS}
+              onChange={onMode}
+            />
+          </div>
+        )}
       </div>
-      <div className="min-h-0 flex-1 bg-bg-sunken p-4 lg:p-6">
-        <DeviceFrame screen={screen}>
-          <StoryView
-            story={story}
-            at={at}
-            onMove={(next) => setPlace({ key, at: next })}
-            onBeatText={noop}
-            onOpenPage={noop}
-            onPlay={noop}
-            onScenePosition={noop}
-            onTitlePosition={noop}
-            onSectionPosition={noop}
-            onBack={noop}
-            onStorySettings={noop}
-            look={LOOK}
-            embedded
-            readOnly
-            screen={screen}
-          />
-        </DeviceFrame>
-      </div>
+      <StagePreview
+        story={story}
+        at={at}
+        onMove={(next) => setPlace({ key, at: next })}
+        screen={screen}
+      />
     </ImportScreen>
   );
 }
