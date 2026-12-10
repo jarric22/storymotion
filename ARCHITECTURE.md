@@ -108,6 +108,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/components/ui/Button.tsx` | Primary / secondary button; `buttonClasses()` for button-styled links |
 | `src/components/editor/StoryEditor.tsx` | The script editor: scenes and beats, drag to reorder (`@dnd-kit`), toolbar, sheets, autosave |
 | `src/components/editor/ScriptScene.tsx` | One scene in the script: SceneRow header and its beats (auto-growing text boxes, drag handles) |
+| `src/components/editor/StoryView.tsx` | The editor's Story view: the real stage page by page, beats editable in place, Preview from here |
 | `src/components/editor/PageSheets.tsx` · `AddAfter.tsx` · `SongSetting.tsx` · `TitlePositionPicker.tsx` | Title page, Section and Song sheets; the "+" that adds a Scene, Section or Song; the song picker (Find song); the title position picker |
 | `src/components/story/SectionPage.tsx` | A section's title page in the Slide reader |
 | `src/components/editor/PhotoSheet.tsx` · `FocalSheet.tsx` · `SceneSettingsSheet.tsx` · `StorySettingsSheet.tsx` | New scene photo (from the beat being edited, or the "+" after a scene) and Swap photo, focal point with phone/desktop crops, scene settings (photo, darkness, overrides), story settings (font picker, title page) |

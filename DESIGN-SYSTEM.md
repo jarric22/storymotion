@@ -322,7 +322,7 @@ Built: `src/components/ui/Segmented.tsx` — `label`, `options`, `value`, `onCha
 
 A row of mutually exclusive options on a `surface` track with 3px padding.
 
-- **Mode toggle** (Edit / Preview): the selected segment is an `ink` fill with `on-ink` text, because it changes what the whole screen does. Preview always plays from the current beat.
+- **Mode toggle** (the editor's Script | Story): the selected segment is an `ink` fill with `on-ink` text, because it changes what the whole screen does. `hideLabel` keeps its label for screen readers only, since its place in the header says what it is.
 - **Setting picker** (Slide / Scroll, Typer / Beat): the selected segment is `control` with `ink` text; others `ink-muted`.
 - Over a photo, the track is translucent `bg` (about 70%) so the image shows through.
 - Segments are at least 32px tall in panels and 36px on phone.
@@ -367,6 +367,19 @@ One scene in the script view: a header with its photo thumbnail and mono label, 
 ### MusicServiceLogo
 
 Built: `src/components/ui/MusicServiceLogo.tsx` — `service` (`spotify` · `apple`). The service's mark, 20px, single-colour in `currentColor` (so `ink` on our buttons; no brand colours), from the CC0 `simple-icons` set. Always beside the name on Spotify / Apple Music buttons (song page, Scroll's inline song card, the editor's Song sheet), never alone; decorative, since the button carries the name.
+
+### Story view (editor)
+
+Built: `src/components/editor/StoryView.tsx`. The editor's second view, beside the Script (the header's Script | Story switch): the reader with a quiet edit layer. It fills the screen under the header.
+
+- **The real stage:** `SceneStage` (photos, darkening, dissolves, same-photo pages with no transition), the title page (`StoryCover` without its begin prompt), `SectionPage`s and song pages (`SoundtrackCard`, not interactive here), in reading order. Nothing moves on its own: no typing, no auto-play.
+- **Moving:** Slide steps beat by beat, Scroll scene by scene. Use narrow edge zones (15% each side, Slide only, so the words stay tappable), a swipe, ← →, or the bottom bar.
+- **`EditableBeat`** (Slide): a beat exactly as the reader lays it out (`textFrameClasses` / `textBlockClasses`, the beat font or heading style, `text-shadow-beat`). Tapped, it becomes an auto-growing textarea in the same style, with a 1px `accent` outline 4px out. Escape or tapping away ends editing.
+- **Scroll:** a scene's paragraphs in its column and the essay style, each an editable textarea with the same accent outline on focus.
+- **Bottom bar:** a `surface`/90 bar with a `control` border, `shadow-float` and blur. It has prev, the place in `label` (`SC 03 · BT 2/3`, `TITLE PAGE`, `SONG`, `SECTION`, `· BREATHER`), next, settings for the page on screen, and play (Preview from here).
+- **Pages open their sheets:** tapping a title, section or song page opens its sheet; scenes use the bar's settings button. Splitting, merging and new scenes stay in the Script.
+- **Your place carries across views:** Script → Story opens on the beat you were in; Story → Script puts the cursor back on the beat you were on.
+- **Preview:** the real reader (`SlideReader` / `ScrollReader` with `start` and `onExit`) on the draft (`storyWithDraft()`), in place of the editor until closed. It starts on the chosen page with no title page first (the title page when played from there). A close button sits top left (44px, translucent `bg` chip, like the pause button opposite), and Escape also closes it. **Play from here** in a scene's sheet opens it at that scene.
 
 ### Adding photos, sections and songs (editor)
 
