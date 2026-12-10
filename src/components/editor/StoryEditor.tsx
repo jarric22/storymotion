@@ -1146,7 +1146,7 @@ export function StoryEditor({
                 <button
                   type="button"
                   onClick={() => addPage("song", null)}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-dashed border-border-strong px-3 py-2 text-left text-ink-muted transition-colors hover:border-ink-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                  className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border-strong px-3 py-2 text-ink-muted transition-colors hover:border-ink-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   <MusicIcon />
                   <span className="type-label">Score it</span>
