@@ -65,7 +65,7 @@ export function DarknessSlider({
           }}
         >
           <span className="h-2 w-px bg-ink-muted" />
-          <span className="type-label-small text-ink-muted">Default</span>
+          <span className="type-label text-ink-muted">Default</span>
         </span>
       </div>
     </div>

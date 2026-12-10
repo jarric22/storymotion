@@ -252,9 +252,7 @@ function ScriptBeat({
         className={`min-w-0 flex-1 py-1 pl-3.5 ${active ? "border-l-2 border-accent" : "border-l border-control"}`}
       >
         {heading && (
-          <span className="block pt-1 type-label-small text-ink-muted">
-            Heading
-          </span>
+          <span className="block pt-1 type-label text-ink-muted">Heading</span>
         )}
         <textarea
           ref={(el) => {

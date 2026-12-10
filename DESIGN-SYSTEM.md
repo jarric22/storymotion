@@ -170,30 +170,34 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 
 | Style | Family | Size | Line height | Weight | Tracking | Use |
 | --- | --- | --- | --- | --- | --- | --- |
-| `display-hero` | display | 76px | 1.02 | 400 |  | Landing page hero only. |
-| `display-title` | display | 24px | 1.15 | 400 |  | Story titles in the editor, library and reader, and the Storymotion wordmark (motion in italic). |
-| `display-header` | display | 20px | 1.15 | 400 |  | The story title in a compact header bar (the editor), on one line. |
-| `display-cover` | display | 44px | 1.05 | 400 |  | Story title on the reader cover and end card, phone. |
-| `display-cover-wide` | display | 64px | 1.02 | 400 |  | Story title on the reader cover and end card, desktop. |
-| `display-section` | display | 30px | 1.15 | 400 |  | Section headings inside a Scroll story, phone. |
-| `display-section-wide` | display | 40px | 1.1 | 400 |  | Section headings inside a Scroll story, desktop. |
-| `beat` | beat | 23px | 1.35 | 400 |  | Beat text over a photo on phone, in the default beat font. Authors can swap the family for one of the six alternates. |
-| `beat-wide` | beat | 28px | 1.35 | 400 |  | Beat text over a photo on desktop. |
-| `essay` | beat | 18px | 1.6 | 400 |  | Paragraphs in a Scroll story, phone. Size and leading only: the family is the author's beat font. |
-| `essay-wide` | beat | 20px | 1.6 | 400 |  | Paragraphs in a Scroll story, desktop. |
-| `option-newsreader` | beat-newsreader | 24px | 1.35 | 400 |  | Book serif. Traditional essays in Scroll. |
-| `option-cormorant` | beat-cormorant | 27px | 1.3 | 500 |  | Elegant old-style serif. Poems and quiet, lyrical pieces. Set larger: it runs small. |
-| `option-fraunces` | beat-fraunces | 23px | 1.35 | 400 |  | Warm, soft serif. Nostalgic, personal stories. |
-| `option-courier` | beat-courier | 21px | 1.45 | 400 |  | Typewriter. Typer pace; letters, journals, raw drafts. |
-| `option-anton` | beat-anton | 30px | 1.15 | 400 |  | Bold condensed sans. Short, punchy lines in Slide only; warn on long beats. |
-| `option-caveat` | beat-caveat | 30px | 1.25 | 500 |  | Handwritten. Notes and letters, very short lines; warn on long beats. |
-| `ui-heading` | ui | 21px | 1.3 | 600 |  | Sheet and section headings in the tool. |
-| `ui-body` | ui | 15px | 1.5 | 400 |  | Body text in sheets, settings and the landing page. |
-| `ui-button` | ui | 15px | 1.2 | 600 |  | Button labels. |
-| `ui-small` | ui | 13px | 1.4 | 500 |  | Setting labels, toggles, links in cards. |
-| `script-beat` | script | 14.5px | 1.5 | 400 |  | Beat text in the script view and desktop script panel. Always this sans, whatever the story font. |
-| `label` | mono | 11px | 1.4 | 500 | 0.06em | Scene and beat labels, counts, status words. Always uppercase. |
-| `label-small` | mono | 10px | 1.4 | 500 | 0.04em | Toolbar labels under icons. |
+| `display-hero` | display | 76px | 78px | 400 |  | Landing page hero only. |
+| `display-title` | display | 24px | 28px | 400 |  | Story titles in the editor, library and reader, and the Storymotion wordmark (motion in italic). |
+| `display-header` | display | 20px | 24px | 400 |  | The story title in a compact header bar (the editor), on one line; also a heading beat in the scene preview. |
+| `display-cover` | display | 44px | 46px | 400 |  | Story title on the title page and end card, and section titles (Slide section pages, Scroll section openers), phone. |
+| `display-cover-wide` | display | 64px | 65px | 400 |  | The same, desktop. |
+| `display-section` | display | 30px | 35px | 400 |  | Section headings inside a Scroll story, phone. |
+| `display-section-wide` | display | 40px | 44px | 400 |  | Section headings inside a Scroll story, desktop. |
+| `beat` | beat | 23px | 32px | 400 |  | Beat text over a photo on phone, in the default beat font. Authors can swap the family for one of the six alternates. |
+| `beat-wide` | beat | 28px | 38px | 400 |  | Beat text over a photo on desktop. |
+| `essay` | beat | 18px | 28px | 400 |  | Paragraphs in a Scroll story, phone. Size and leading only: the family is the author's beat font. |
+| `essay-wide` | beat | 20px | 32px | 400 |  | Paragraphs in a Scroll story, desktop. |
+| `option-newsreader` | beat-newsreader | 24px | 32px | 400 |  | Book serif. Traditional essays in Scroll. |
+| `option-cormorant` | beat-cormorant | 27px | 36px | 500 |  | Elegant old-style serif. Poems and quiet, lyrical pieces. Set larger: it runs small. |
+| `option-fraunces` | beat-fraunces | 23px | 32px | 400 |  | Warm, soft serif. Nostalgic, personal stories. |
+| `option-courier` | beat-courier | 21px | 30px | 400 |  | Typewriter. Typer pace; letters, journals, raw drafts. |
+| `option-anton` | beat-anton | 30px | 35px | 400 |  | Bold condensed sans. Short, punchy lines in Slide only; warn on long beats. |
+| `option-caveat` | beat-caveat | 30px | 38px | 500 |  | Handwritten. Notes and letters, very short lines; warn on long beats. |
+| `ui-heading` | ui | 20px | 26px | 600 |  | Sheet and section headings in the tool; the song title on a song page. |
+| `ui-body` | ui | 15px | 22px | 400 |  | Body text in sheets, settings and the landing page. |
+| `ui-button` | ui | 15px | 18px | 600 |  | Button labels; the song title on Scroll's inline song card. |
+| `ui-small` | ui | 13px | 18px | 500 |  | Setting labels, toggles, links in cards. |
+| `script-beat` | script | 15px | 22px | 400 |  | Beat text in the script view and desktop script panel. Always this face and size, whatever the story's font. |
+| `beat-preview` | (the story's font) | 15px | 20px | (the font's) |  | A beat in the editor's small scene preview. Size and leading only: the family comes from the story's font. |
+| `font-sample` | (each font) | 0.75em | 1.2 | (the font's) |  | A font's name in the font picker, inside that font's beat style, so each shows at 75% of its reading size and every font looks the same size. |
+| `label` | mono | 11px | 16px | 500 | 0.06em | Scene and beat labels, counts, status words, small tags (Now, Default, Heading, screen names). Always uppercase. |
+| `label-small` | mono | 10px | 14px | 500 | 0.04em | Only where 11px doesn't fit: toolbar captions under icons and the editor header's counts line. |
+
+**The scale.** Every text size is one of the styles above; never a raw size (`text-[18px]`) in a component. Line heights are whole pixels, snapped to the 4px grid where that's within 1px. Adjacent sizes in one context should differ by at least 2px, or they read as the same. The beat and font-option sizes are tuned by eye so every font looks equally large: keep them as they are. If a new size is truly needed, add a named style here, to `tokens.json` and to `globals.css` first.
 
 ### Spacing
 
