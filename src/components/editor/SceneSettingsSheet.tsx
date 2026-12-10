@@ -4,6 +4,12 @@ import Image from "next/image";
 import { useState } from "react";
 import { Scrim } from "@/components/scene/Scrim";
 import { Button } from "@/components/ui/Button";
+import {
+  DesktopIcon,
+  FocalIcon,
+  PhoneIcon,
+  PhotoIcon,
+} from "@/components/ui/icons";
 import { PositionGrid } from "@/components/ui/PositionGrid";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { useSheetInline } from "@/components/ui/Sheet";
@@ -29,9 +35,13 @@ import type {
 } from "@/lib/story/types";
 
 const SCREEN_OPTIONS: SegmentedOption<Screen>[] = [
-  { value: "phone", label: "Phone" },
-  { value: "desktop", label: "Desktop" },
+  { value: "phone", label: "Phone", icon: <PhoneIcon /> },
+  { value: "desktop", label: "Desktop", icon: <DesktopIcon /> },
 ];
+
+/** The photo tools beside the preview's screen switch: icon buttons. */
+const photoTool =
+  "flex size-11 cursor-pointer items-center justify-center rounded-md text-ink hover:bg-control focus-visible:outline-2 focus-visible:outline-accent";
 
 /** The preview's text placement, for the screen it shows. */
 const PREVIEW_V: Record<Vertical, string> = {
@@ -173,12 +183,14 @@ export function SceneSettingsSheet({
             </span>
           </p>
         )}
-        {/* The photo as the chosen screen shows it, with its two buttons
-            side by side underneath. */}
+        {/* One row: the preview's screen on the left, the photo's tools
+            on the right; then the photo as that screen shows it. */}
         <div className="flex flex-col gap-2">
-          {/* Inline (the desktop editor): the big preview shows it. */}
-          {!inline && (
-            <>
+          <div
+            className={`-mx-2 flex items-center ${inline ? "" : "justify-between"}`}
+          >
+            {/* Inline (the desktop editor): the big preview shows it. */}
+            {!inline && (
               <Segmented<Screen>
                 label="Preview"
                 quiet
@@ -186,6 +198,30 @@ export function SceneSettingsSheet({
                 options={SCREEN_OPTIONS}
                 onChange={setPickedScreen}
               />
+            )}
+            <div className="flex">
+              <button
+                type="button"
+                aria-label="Swap photo"
+                title="Swap photo"
+                onClick={onSwapPhoto}
+                className={photoTool}
+              >
+                <PhotoIcon />
+              </button>
+              <button
+                type="button"
+                aria-label="Focal point"
+                title="Focal point"
+                onClick={onFocal}
+                className={photoTool}
+              >
+                <FocalIcon />
+              </button>
+            </div>
+          </div>
+          {!inline && (
+            <>
               {/* Shaped like the screen it shows: a phone (9:16, narrower and
               centred) or a laptop (16:10, full width). Cropped around the
               focal point, as the reader crops it. */}
@@ -225,14 +261,6 @@ export function SceneSettingsSheet({
               </span>
             </>
           )}
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" size="compact" onClick={onSwapPhoto}>
-              Swap photo
-            </Button>
-            <Button variant="secondary" size="compact" onClick={onFocal}>
-              Focal point
-            </Button>
-          </div>
         </div>
 
         <DarknessSlider

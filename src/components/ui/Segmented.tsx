@@ -1,10 +1,12 @@
 "use client";
 
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
+  /** Shown in place of the label (which stays, for screen readers). */
+  icon?: ReactNode;
 }
 
 interface Common<T extends string> {
@@ -57,10 +59,20 @@ export function Segmented<T extends string>(props: Props<T>) {
   const hintId = `${name}-hint`;
   const selected =
     tone === "mode" ? "bg-ink text-on-ink" : "bg-control text-ink";
-  const segment = (checked: boolean) =>
+  const segment = (checked: boolean, icon: boolean) =>
     quiet
-      ? `relative flex min-h-8 cursor-pointer items-center rounded-sm type-label transition-colors ${checked ? "text-ink" : "text-ink-muted hover:text-ink"}`
+      ? `relative flex cursor-pointer items-center rounded-sm type-label transition-colors ${icon ? "size-11 justify-center rounded-md" : "min-h-8"} ${checked ? `text-ink ${icon ? "bg-control" : ""}` : "text-ink-muted hover:text-ink"}`
       : `relative flex min-h-9 flex-1 cursor-pointer items-center justify-center rounded-sm px-2 text-center type-ui-small transition-colors ${checked ? selected : "text-ink-muted hover:text-ink"}`;
+
+  const content = (option: SegmentedOption<T>) =>
+    option.icon ? (
+      <>
+        {option.icon}
+        <span className="sr-only">{option.label}</span>
+      </>
+    ) : (
+      option.label
+    );
 
   return (
     <fieldset className="min-w-0" aria-describedby={hint ? hintId : undefined}>
@@ -73,7 +85,9 @@ export function Segmented<T extends string>(props: Props<T>) {
       </legend>
       <div
         className={
-          quiet ? "flex gap-4" : "flex rounded-sm bg-surface-alt p-[3px]"
+          quiet
+            ? `flex ${options.some((o) => o.icon) ? "" : "gap-4"}`
+            : "flex rounded-sm bg-surface-alt p-[3px]"
         }
       >
         {options.map((option) => {
@@ -87,16 +101,16 @@ export function Segmented<T extends string>(props: Props<T>) {
                 onClick={() =>
                   props.onChange(checked ? undefined : option.value)
                 }
-                className={`${segment(checked)} focus-visible:outline-2 focus-visible:outline-accent`}
+                className={`${segment(checked, !!option.icon)} focus-visible:outline-2 focus-visible:outline-accent`}
               >
-                {option.label}
+                {content(option)}
               </button>
             );
           }
           return (
             <label
               key={option.value}
-              className={`${segment(checked)} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}
+              className={`${segment(checked, !!option.icon)} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}
             >
               <input
                 type="radio"
@@ -106,7 +120,7 @@ export function Segmented<T extends string>(props: Props<T>) {
                 onChange={() => props.onChange(option.value)}
                 className="sr-only"
               />
-              {option.label}
+              {content(option)}
             </label>
           );
         })}

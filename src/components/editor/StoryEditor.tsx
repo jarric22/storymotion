@@ -41,7 +41,9 @@ import {
   HeadingIcon,
   MergeIcon,
   PhotoIcon,
+  DesktopIcon,
   PanelIcon,
+  PhoneIcon,
   PlayIcon,
   SettingsIcon,
   StoryViewIcon,
@@ -119,8 +121,8 @@ import { useStoredValue } from "@/hooks/useStoredValue";
 
 /** The desktop editor's preview: the screen its frame shows. */
 const SCREEN_OPTIONS = [
-  { value: "phone" as const, label: "Phone" },
-  { value: "desktop" as const, label: "Desktop" },
+  { value: "phone" as const, label: "Phone", icon: <PhoneIcon /> },
+  { value: "desktop" as const, label: "Desktop", icon: <DesktopIcon /> },
 ];
 
 type OpenSheet =
