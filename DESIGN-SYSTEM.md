@@ -410,11 +410,11 @@ Built: `src/components/import/NewStory.tsx`, the dashboard's **New story** prima
 - **Read on the device:** the .docx is never uploaded. `readDocx()` (`src/lib/import/docx.ts`, mammoth) gives its words and photos in order. `pairScenes()` (`src/lib/import/scenes.ts`, the import pipeline's one parser) makes the scenes, one paragraph per beat, with headings as heading beats.
 - **Review:**
   - **Title** field (from a Title-style or leading Heading 1 paragraph, else the file name).
-  - **Mode** `Segmented` (Slide · Scroll) with a hint from the writing: short paragraphs suggest Slide, long ones Scroll.
+  - **Mode** `Segmented` (Slide · Scroll), preset from the writing: short paragraphs pick Slide, long ones Scroll. No hint text.
   - **Which words go with a photo** `Segmented`: **Words before the photo** (default: everything up to a photo goes with it; words after the last photo join the last scene) or **Words after the photo**.
   - Scene 1 as that pairing makes it: a `surface-alt` card with the photo (64 × 80, `radius-sm`), `SC 01` (`label`, `ink-faint`) and its first lines (`ui-small`, three lines).
-  - A `label` summary (`2 PHOTOS · 5 BEATS`), then quiet `ui-small` notes: photos under 1600px on their long side may look soft on desktop; images that couldn't be read were left out.
-  - **No photos:** a line saying so, and **Add from camera roll** (secondary). **Import** waits for at least one photo; all the words start on the first.
+  - One `label` line of counts, no prose: `2 PHOTOS · 5 BEATS · 1 SMALL · 2 LEFT OUT`. SMALL (photos under 1600px on their long side, soft on desktop) is in `attention`; each flag explains itself in a tooltip.
+  - **No photos:** a `NO PHOTOS` label and **Upload photo** (secondary). **Import** waits for at least one photo; all the words start on the first.
 - **Import:** "Adding photo 3 of 12…", then "Saving…". It creates the draft (`createDraftStory`, slug from the title), resizes and uploads each photo (`resizePhoto` → `addPhoto`), saves the scenes (`saveStory`, the first photo as the cover) and opens the editor. A photo that fails is skipped and its words join the scene before. If it fails partway, **Open the draft**.
 
 ### Adding photos, sections and songs (editor)

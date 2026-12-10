@@ -86,7 +86,6 @@ export function NewStory() {
   const [content, setContent] = useState<DocxContent | null>(null);
   const [title, setTitle] = useState("");
   const [mode, setMode] = useState<StoryMode>("slide");
-  const [suggested, setSuggested] = useState<StoryMode>("slide");
   const [pairing, setPairing] = useState<Pairing>("before");
   /** Photos picked here when the document has none. */
   const [picked, setPicked] = useState<ImportPhoto[]>([]);
@@ -130,7 +129,6 @@ export function NewStory() {
       setContent(doc);
       setTitle(importTitle(doc.blocks, file.name));
       setMode(mode);
-      setSuggested(mode);
       setPairing("before");
       setPicked([]);
       setStep({ kind: "review" });
@@ -253,10 +251,6 @@ export function NewStory() {
         <Sheet open onClose={close} title="New story">
           {(step.kind === "choose" || step.kind === "reading") && (
             <div className="flex flex-col gap-3">
-              <p className="type-ui-body text-ink-muted">
-                Bring in a story you&rsquo;ve written. Its photos and words
-                become scenes you can shape in the editor.
-              </p>
               <label
                 className={`${buttonClasses("primary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${step.kind === "reading" ? "cursor-progress" : "cursor-pointer"}`}
               >
@@ -299,11 +293,6 @@ export function NewStory() {
                 value={mode}
                 options={MODE_OPTIONS}
                 onChange={setMode}
-                hint={
-                  suggested === "slide"
-                    ? "Short paragraphs: Slide suits it."
-                    : "Long paragraphs: Scroll suits it."
-                }
               />
 
               {content.photos.length ? (
@@ -341,10 +330,7 @@ export function NewStory() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-2">
-                  <p className="type-ui-body text-ink-muted">
-                    This document has no photos. Add at least one: the words
-                    start on it, and you can add scenes in the editor.
-                  </p>
+                  <p className="type-label text-ink-muted">No photos</p>
                   <label
                     className={`${buttonClasses("secondary", "tool")} w-full cursor-pointer gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}
                   >
@@ -364,33 +350,32 @@ export function NewStory() {
                       }}
                     />
                     <PlusIcon />
-                    Add from camera roll
+                    Upload photo
                   </label>
                 </div>
               )}
 
-              <div className="flex flex-col gap-1">
-                <p className="type-label text-ink-muted">
-                  {photos.length} {photos.length === 1 ? "PHOTO" : "PHOTOS"} ·{" "}
-                  {beatCount} {beatCount === 1 ? "BEAT" : "BEATS"}
-                </p>
+              {/* The counts; photos under SHARP_PX (soft on desktop) in
+                  attention yellow, and images that couldn't be read. */}
+              <p className="type-label text-ink-muted">
+                {photos.length} {photos.length === 1 ? "PHOTO" : "PHOTOS"} ·{" "}
+                {beatCount} {beatCount === 1 ? "BEAT" : "BEATS"}
                 {small > 0 && (
-                  <p className="type-ui-small text-ink-muted">
-                    {small === 1 ? "1 photo is" : `${small} photos are`} small
-                    and may look soft on desktop: swap{" "}
-                    {small === 1 ? "it" : "them"} for the original in the
-                    editor.
-                  </p>
+                  <span
+                    className="text-attention"
+                    title="Under 1600px: may look soft on desktop"
+                  >
+                    {" "}
+                    · {small} SMALL
+                  </span>
                 )}
                 {content.skipped > 0 && (
-                  <p className="type-ui-small text-ink-muted">
-                    {content.skipped === 1
-                      ? "1 image couldn't be read and was"
-                      : `${content.skipped} images couldn't be read and were`}{" "}
-                    left out.
-                  </p>
+                  <span title="Images that couldn't be read">
+                    {" "}
+                    · {content.skipped} LEFT OUT
+                  </span>
                 )}
-              </div>
+              </p>
 
               <Button onClick={() => void build()} disabled={!photos.length}>
                 Import
