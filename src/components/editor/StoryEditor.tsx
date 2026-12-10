@@ -328,6 +328,11 @@ export function StoryEditor({
    */
   const [previewScreen, setScreen] = useState<Screen>("desktop");
   const [panelOpen, setPanelOpen] = useState(false);
+  // Widened past the phone layout with a page's sheet open: the settings
+  // panel shows that page now, so the sheet closes (no second copy).
+  if (isWide && (sheet?.kind === "title" || sheet?.kind === "scene")) {
+    setSheet(null);
+  }
   const setPreviewScreen = (screen: Screen) => {
     setScreen(screen);
     setPanelOpen(screen === "phone");
@@ -365,7 +370,16 @@ export function StoryEditor({
         if (latest && isClean()) {
           const next = draftFromStory(latest.story);
           reset(next, latest.savedAt);
-          setStory(latest.story);
+          // Keep photos added here while it was loading (not in its copy).
+          setStory((current) => ({
+            ...latest.story,
+            media: [
+              ...latest.story.media,
+              ...current.media.filter(
+                (m) => !latest.story.media.some((x) => x.id === m.id)
+              ),
+            ],
+          }));
           setDraft(next);
         }
       } catch {
