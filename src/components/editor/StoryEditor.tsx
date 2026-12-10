@@ -833,11 +833,21 @@ export function StoryEditor({
   if (preview) {
     const close = () => setPreview(undefined);
     const start = preview === "start" ? undefined : preview;
-    return draftStory.mode === "scroll" ? (
-      <ScrollReader story={draftStory} start={start} onExit={close} />
-    ) : (
-      <SlideReader story={draftStory} start={start} onExit={close} />
-    );
+    if (draftStory.mode === "scroll") {
+      return <ScrollReader story={draftStory} start={start} onExit={close} />;
+    }
+    // The desktop editor on its phone frame: play it as a phone shows it,
+    // in a phone-sized frame (the reader's own close button and Escape).
+    if (isWide && previewScreen === "phone") {
+      return (
+        <div className="fixed inset-0 bg-bg-sunken p-6">
+          <DeviceFrame screen="phone">
+            <SlideReader story={draftStory} start={start} onExit={close} />
+          </DeviceFrame>
+        </div>
+      );
+    }
+    return <SlideReader story={draftStory} start={start} onExit={close} />;
   }
 
   const header = (
