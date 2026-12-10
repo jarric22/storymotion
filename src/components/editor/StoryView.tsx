@@ -10,7 +10,7 @@ import {
   FocalIcon,
   PhotoIcon,
   PlayIcon,
-  ScriptIcon,
+  ScriptViewIcon,
   SettingsIcon,
 } from "@/components/ui/icons";
 import { DarknessSlider } from "./DarknessSlider";
@@ -533,7 +533,7 @@ export function StoryView({
         aria-label="Script view"
         className={`absolute top-[calc(env(safe-area-inset-top)+1rem)] left-3 z-30 flex h-12 w-9 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-opacity duration-300 hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent ${barsShown && !editing ? "" : "pointer-events-none opacity-0"}`}
       >
-        <ScriptIcon />
+        <ScriptViewIcon />
       </button>
 
       {/* Where you are, and what you can do here. */}

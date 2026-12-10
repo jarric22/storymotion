@@ -322,7 +322,7 @@ Built: `src/components/ui/Segmented.tsx` — `label`, `options`, `value`, `onCha
 
 A row of mutually exclusive options on a `surface` track with 3px padding.
 
-- **Mode toggle** (the editor's Script | Story): the selected segment is an `ink` fill with `on-ink` text, because it changes what the whole screen does. `hideLabel` keeps its label for screen readers only, since its place in the header says what it is.
+- **Mode toggle** (not in use; the editor switches views with icon buttons): the selected segment is an `ink` fill with `on-ink` text, because it changes what the whole screen does. `hideLabel` keeps its label for screen readers only, since its place in the header says what it is.
 - **Setting picker** (Slide / Scroll, Typer / Beat): the selected segment is `control` with `ink` text; others `ink-muted`.
 - Over a photo, the track is translucent `bg` (about 70%) so the image shows through.
 - Segments are at least 32px tall in panels and 36px on phone.
@@ -370,7 +370,7 @@ Built: `src/components/ui/MusicServiceLogo.tsx` — `service` (`spotify` · `app
 
 ### Story view (editor)
 
-Built: `src/components/editor/StoryView.tsx`. The editor's second view, beside the Script (the Script | Story switch): the reader with a quiet edit layer. **Full screen**, exactly as readers see it (same crop, places and darkening). The editor's header gives way to a floating **Script view** button (top left, 36×48 like a page in the strip, `bg`/50 with blur, lines icon; it stays put while the strip scrolls beside it), and the bottom bar floats over the photo (`bg`/60). **Tap the photo** to hide or show both bars; they also fade while words are dragged, and while a beat is being edited.
+Built: `src/components/editor/StoryView.tsx`. The editor's second view, beside the Script. The Script's header has a **Story view** button (corners pushed out, by Story settings); Story view has the matching **Script view** button (corners drawn in): the reader with a quiet edit layer. **Full screen**, exactly as readers see it (same crop, places and darkening). The editor's header gives way to a floating **Script view** button (top left, 36×48 like a page in the strip, `bg`/50 with blur; it stays put while the strip scrolls beside it), and the bottom bar floats over the photo (`bg`/60). **Tap the photo** to hide or show both bars; they also fade while words are dragged, and while a beat is being edited.
 
 - **The real stage:** `SceneStage` (photos, darkening, dissolves, same-photo pages with no transition), the title page (`StoryCover` without its begin prompt), `SectionPage`s and song pages (`SoundtrackCard`, not interactive here), in reading order. Nothing moves on its own: no typing, no auto-play.
 - **Moving:** Slide steps beat by beat, Scroll scene by scene. Use narrow edge zones (15% each side, Slide only, so the words stay tappable), a swipe, ← →, or the bottom bar.

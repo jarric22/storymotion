@@ -42,6 +42,7 @@ import {
   PhotoIcon,
   PlayIcon,
   SettingsIcon,
+  StoryViewIcon,
   SplitIcon,
 } from "@/components/ui/icons";
 import { SceneRow } from "@/components/ui/SceneRow";
@@ -107,13 +108,6 @@ import { SceneSettingsSheet } from "./SceneSettingsSheet";
 import { ScriptScene } from "./ScriptScene";
 import { StorySettingsSheet } from "./StorySettingsSheet";
 import { type StoryPlace, StoryView } from "./StoryView";
-import { Segmented } from "@/components/ui/Segmented";
-
-/** The editor's two views (DESIGN-SYSTEM.md → Story view). */
-const VIEW_OPTIONS = [
-  { value: "script" as const, label: "Script" },
-  { value: "story" as const, label: "Story" },
-];
 
 type OpenSheet =
   | { kind: "story" }
@@ -772,6 +766,16 @@ export function StoryEditor({
               <SaveStatusLabel status={status} onRetry={retry} />
             </p>
           </div>
+          {storyViewOffered && (
+            <button
+              type="button"
+              onClick={() => switchView("story")}
+              aria-label="Story view"
+              className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <StoryViewIcon />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setSheet({ kind: "story" })}
@@ -804,18 +808,6 @@ export function StoryEditor({
             </a>
           )}
         </div>
-        {storyViewOffered && (
-          <div className="mx-auto max-w-md px-4 pb-2">
-            <Segmented<"script" | "story">
-              label="View"
-              hideLabel
-              tone="mode"
-              value={view}
-              options={VIEW_OPTIONS}
-              onChange={switchView}
-            />
-          </div>
-        )}
       </header>
 
       {status === "signed-out" && (
