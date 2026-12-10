@@ -19,7 +19,8 @@ import {
 } from "@/components/ui/icons";
 import { DarknessSlider } from "./DarknessSlider";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
-import { getMedia } from "@/lib/story/media";
+import { focalPosition } from "@/lib/story/focal";
+import { getMedia, mediaUrl } from "@/lib/story/media";
 import {
   scrollBlockClasses,
   scrollColumnClasses,
@@ -495,6 +496,21 @@ export function StoryView({
         )}
       </div>
 
+      {/* The scene rail: every page, top to bottom, on the right. */}
+      <SceneRail
+        story={story}
+        at={at.scene}
+        shown={barsShown && !editing}
+        attention={(i) =>
+          story.scenes[i].beats.some((b) => look.tooLongForFont(b.text))
+        }
+        onPick={(scene) => {
+          setEditing(false);
+          setDarkening(false);
+          onMove({ scene, beat: 0 });
+        }}
+      />
+
       {/* The top bar: over the photo, translucent; hidden on a tap, while
           dragging and while editing. */}
       <div
@@ -731,5 +747,91 @@ function EditableParagraph({
           : `${familyClass} type-essay md:type-essay-wide`
       }`}
     />
+  );
+}
+
+/**
+ * The scene rail (DESIGN-SYSTEM.md → Story view): every page as a small
+ * thumbnail down the right edge, the title page first, the one on screen
+ * ringed in `accent`. Tap one to go there. A yellow dot marks a scene with a
+ * beat that needs attention. Scrolls when there are many, keeping the
+ * current one in view.
+ */
+function SceneRail({
+  story,
+  at,
+  shown,
+  attention,
+  onPick,
+}: {
+  story: Story;
+  /** The page on screen (-1: the title page). */
+  at: number;
+  shown: boolean;
+  attention: (index: number) => boolean;
+  onPick: (scene: number) => void;
+}) {
+  const current = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    current.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [at]);
+
+  const pages = [-1, ...story.scenes.map((_, i) => i)];
+  return (
+    <nav
+      aria-label="Pages"
+      className={`absolute top-[calc(env(safe-area-inset-top)+4.5rem)] right-2.5 bottom-36 z-30 flex w-10 flex-col items-center gap-2 overflow-y-auto py-1 transition-opacity duration-300 [scrollbar-width:none] ${shown ? "" : "pointer-events-none opacity-0"}`}
+    >
+      {pages.map((i) => {
+        const scene = i < 0 ? null : story.scenes[i];
+        const kind = scene ? sceneKind(scene) : null;
+        const art = scene?.settings.song?.artworkPath;
+        const media = getMedia(
+          story,
+          scene ? scene.mediaId : story.coverMediaId
+        );
+        const on = i === at;
+        const name =
+          i < 0
+            ? "Title page"
+            : kind === "song"
+              ? `Song: ${scene?.settings.song?.title ?? "no song yet"}`
+              : kind === "section"
+                ? `Section: ${scene?.settings.section?.title || "untitled"}`
+                : `Scene ${
+                    story.scenes
+                      .slice(0, i + 1)
+                      .filter((s) => sceneKind(s) === "scene").length
+                  }`;
+        return (
+          <button
+            key={scene?.id ?? "title"}
+            ref={on ? current : undefined}
+            type="button"
+            aria-label={name}
+            aria-current={on ? "page" : undefined}
+            onClick={() => onPick(i)}
+            className={`relative h-12 w-9 shrink-0 cursor-pointer rounded-sm bg-cover bg-center focus-visible:outline-2 focus-visible:outline-accent ${on ? "shadow-[0_0_0_2px_var(--color-bg),0_0_0_3.5px_var(--color-accent)]" : "opacity-75 hover:opacity-100"}`}
+            style={{
+              backgroundImage: `url(${mediaUrl(art ?? media.storagePath)})`,
+              backgroundPosition: art ? "center" : focalPosition(media.focal),
+            }}
+          >
+            {/* Not a scene: a small mark of what it is. */}
+            {(i < 0 || kind !== "scene") && (
+              <span className="absolute inset-x-0 bottom-0 rounded-b-sm bg-bg/80 text-center type-label-small text-ink">
+                {i < 0 ? "T" : kind === "song" ? "♪" : "§"}
+              </span>
+            )}
+            {i >= 0 && kind === "scene" && attention(i) && (
+              <span
+                aria-hidden
+                className="absolute -top-1 -right-1 size-2.5 rounded-full bg-attention shadow-[0_0_0_2px_var(--color-bg)]"
+              />
+            )}
+          </button>
+        );
+      })}
+    </nav>
   );
 }

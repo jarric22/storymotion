@@ -55,7 +55,15 @@ export function textFrameClasses(
   { wide = false }: { wide?: boolean } = {}
 ): string {
   return [
-    `absolute inset-0 flex justify-center ${wide ? "px-8" : "px-4"}`,
+    // Phone margins: the title page's large title gets the widest; text
+    // dead centre a little more than the edges, so it sits as a block.
+    `absolute inset-0 flex justify-center ${
+      wide
+        ? "px-8"
+        : position.phone.v === "center" && position.phone.h === "center"
+          ? "px-6"
+          : "px-4"
+    }`,
     // Clear the progress bars and status bar above, the home indicator below.
     "pt-[calc(env(safe-area-inset-top)+4rem)] pb-[calc(env(safe-area-inset-bottom)+3rem)]",
     "md:px-16 md:py-16",
