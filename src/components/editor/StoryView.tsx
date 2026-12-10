@@ -16,10 +16,20 @@ import {
 } from "@/lib/story/text-layout";
 import {
   type Beat,
+  type CoverPosition,
+  coverDesktopCell,
+  coverPhoneCell,
+  coverTextPosition,
+  type Horizontal,
+  type Placement,
   sceneKind,
   sceneTextPosition,
+  sectionTextPosition,
   type Story,
+  type TextPosition,
+  type Vertical,
 } from "@/lib/story/types";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
 
 /**
  * Where the Story view is: the title page (`scene` -1), or a page in the
@@ -31,6 +41,31 @@ export interface StoryPlace {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
+
+const ROWS: Vertical[] = ["top", "center", "bottom"];
+const COLS: Horizontal[] = ["left", "center", "right"];
+/** How far a press moves before it's a drag rather than a tap. */
+const DRAG_PX = 6;
+
+/** What can be dragged: a scene's words (9 places) or a title (3). */
+type DragTarget = "beat" | "title";
+type Screen = "phone" | "desktop";
+
+/** The place under a point: a grid cell, or one of a title's three. */
+function cellAt(
+  rect: DOMRect,
+  x: number,
+  y: number,
+  target: DragTarget,
+  screen: Screen
+): Placement {
+  const third = (n: number, size: number) =>
+    Math.min(2, Math.max(0, Math.floor((n / size) * 3)));
+  const v = ROWS[third(y - rect.top, rect.height)];
+  const h = COLS[third(x - rect.left, rect.width)];
+  if (target === "beat") return { v, h };
+  return screen === "phone" ? coverPhoneCell(v) : coverDesktopCell(h);
+}
 
 /** The next page (Slide: beat by beat; Scroll: scene by scene). */
 function step(story: Story, at: StoryPlace, by: 1 | -1): StoryPlace {
@@ -66,6 +101,9 @@ export function StoryView({
   onOpenTitle,
   onOpenPage,
   onPlay,
+  onScenePosition,
+  onTitlePosition,
+  onSectionPosition,
 }: {
   /** The story as drafted. */
   story: Story;
@@ -77,8 +115,32 @@ export function StoryView({
   onOpenPage: (sceneId: string) => void;
   /** Preview from here (`null`: from the title page). */
   onPlay: (from: StoryPlace | null) => void;
+  /** A scene's words dropped on a cell, for this screen. */
+  onScenePosition: (sceneId: string, screen: Screen, cell: Placement) => void;
+  /** The title page's title dropped on one of its places. */
+  onTitlePosition: (patch: Partial<CoverPosition>) => void;
+  /** A section's title dropped on one of its places. */
+  onSectionPosition: (sceneId: string, patch: Partial<CoverPosition>) => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const screen: Screen = useIsDesktop() ? "desktop" : "phone";
+  const root = useRef<HTMLDivElement>(null);
+
+  // Dragging words to a new place: they (and the darkening) jump to the
+  // cell under the finger as it moves, and stay where they're let go.
+  const [drag, setDrag] = useState<{
+    target: DragTarget;
+    cell: Placement;
+  } | null>(null);
+  /** The press in progress, and the place the words would land now. */
+  const press = useRef<{
+    x: number;
+    y: number;
+    moved: boolean;
+    cell?: Placement;
+  } | null>(null);
+  /** A drag just ended: swallow the click (and swipe) it would make. */
+  const justDragged = useRef(false);
   const onTitle = at.scene < 0;
   const scene = onTitle ? null : story.scenes[at.scene];
   const kind = scene ? sceneKind(scene) : null;
@@ -132,7 +194,64 @@ export function StoryView({
     if (scene) onOpenPage(scene.id);
     else onOpenTitle();
   };
-  const position = scene ? sceneTextPosition(story, scene) : null;
+  const savedPosition = scene ? sceneTextPosition(story, scene) : null;
+  // While dragging, this screen's place is the cell under the finger.
+  const placed = (base: TextPosition, target: DragTarget) =>
+    drag?.target === target ? { ...base, [screen]: drag.cell } : base;
+  const position = savedPosition && placed(savedPosition, "beat");
+  const coverPosition = placed(coverTextPosition(story), "title");
+  const sectionPosition =
+    scene && kind === "section"
+      ? placed(sectionTextPosition(scene), "title")
+      : undefined;
+
+  // Pressing words tells a tap (edit, or open settings) from a drag to a
+  // place: past DRAG_PX the words follow the finger from cell to cell.
+  const dragDown = (e: React.PointerEvent) => {
+    if (editing) return;
+    press.current = { x: e.clientX, y: e.clientY, moved: false };
+  };
+  const dragMove = (target: DragTarget, e: React.PointerEvent) => {
+    const p = press.current;
+    const rect = root.current?.getBoundingClientRect();
+    if (!p || !rect) return;
+    if (!p.moved) {
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < DRAG_PX) return;
+      p.moved = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    const cell = cellAt(rect, e.clientX, e.clientY, target, screen);
+    p.cell = cell;
+    setDrag({ target, cell });
+  };
+  const dragUp = (target: DragTarget) => {
+    const p = press.current;
+    press.current = null;
+    // The press's own record: the screen may not have caught up yet.
+    const cell = p?.cell;
+    if (!p?.moved || !cell) return;
+    justDragged.current = true;
+    if (target === "beat" && scene) onScenePosition(scene.id, screen, cell);
+    else {
+      const patch: Partial<CoverPosition> =
+        screen === "phone" ? { phone: cell.v } : { desktop: cell.h };
+      if (scene) onSectionPosition(scene.id, patch);
+      else onTitlePosition(patch);
+    }
+    setDrag(null);
+  };
+  const dragCancel = () => {
+    press.current = null;
+    setDrag(null);
+  };
+  /** Run a tap's action, unless the press ended a drag. */
+  const afterTap = (action: () => void) => {
+    if (justDragged.current) {
+      justDragged.current = false;
+      return;
+    }
+    action();
+  };
   const coverIsFirstPhoto = story.scenes[0]?.mediaId === story.coverMediaId;
   const firstSong =
     !!scene &&
@@ -140,117 +259,186 @@ export function StoryView({
 
   return (
     <div
-      className={`${BEAT_FONTS[font].variable} fixed inset-x-0 bottom-0 overflow-hidden bg-bg-sunken select-none`}
+      className={`${BEAT_FONTS[font].variable} fixed inset-x-0 bottom-0 flex flex-col bg-bg-sunken select-none`}
       style={{ top: "var(--sheet-top, 0px)" }}
-      onTouchStart={(e) => {
-        swipeFrom.current = editing ? null : e.touches[0].clientX;
-      }}
-      onTouchEnd={(e) => {
-        const from = swipeFrom.current;
-        swipeFrom.current = null;
-        if (from === null) return;
-        const dx = e.changedTouches[0].clientX - from;
-        if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1);
-      }}
     >
-      <SceneStage
-        story={story}
-        index={Math.max(0, at.scene)}
-        hideScrim={onTitle || kind === "section"}
-      >
-        {/* The title page, its own darkening and title. */}
-        <StoryCover
-          story={story}
-          visible={onTitle}
-          coverMedia={
-            coverIsFirstPhoto ? undefined : getMedia(story, story.coverMediaId)
+      {/* The stage: above the bar, so words placed at the bottom clear it. */}
+      <div
+        className="relative min-h-0 flex-1 overflow-hidden"
+        ref={root}
+        onTouchStart={(e) => {
+          swipeFrom.current = editing ? null : e.touches[0].clientX;
+        }}
+        onTouchEnd={(e) => {
+          const from = swipeFrom.current;
+          swipeFrom.current = null;
+          // A drag to a new place isn't a swipe.
+          if (from === null || press.current?.moved || justDragged.current) {
+            return;
           }
-          reducedMotion={false}
-          prompt={false}
-        />
-        {scene && kind === "section" && (
-          <SectionPage story={story} scene={scene} visible />
-        )}
-        {/* Slide: the beat on screen, editable in place. */}
-        {scene && kind === "scene" && slide && beat && position && (
-          <EditableBeat
-            key={beat.id}
-            beat={beat}
-            font={font}
-            position={position}
-            editing={editing}
-            onEdit={() => setEditing(true)}
-            onDone={() => setEditing(false)}
-            onText={(text) => onBeatText(beat.id, text)}
+          const dx = e.changedTouches[0].clientX - from;
+          if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1);
+        }}
+      >
+        <SceneStage
+          story={story}
+          index={Math.max(0, at.scene)}
+          hideScrim={onTitle || kind === "section"}
+          // The darkening follows the words while they're dragged.
+          textPosition={kind === "scene" && position ? position : undefined}
+        >
+          {/* The title page, its own darkening and title. */}
+          <StoryCover
+            story={story}
+            visible={onTitle}
+            coverMedia={
+              coverIsFirstPhoto
+                ? undefined
+                : getMedia(story, story.coverMediaId)
+            }
+            reducedMotion={false}
+            prompt={false}
+            position={coverPosition}
           />
-        )}
-        {/* Scroll: the scene's paragraphs, each editable, in its column. */}
-        {scene && kind === "scene" && !slide && position && (
-          <div className="absolute inset-0 overflow-y-auto pt-16 pb-28">
-            <div className={scrollColumnClasses(position)}>
-              <div className={scrollBlockClasses(position)}>
-                {scene.beats.map((b) => (
-                  <EditableParagraph
-                    key={b.id}
-                    beat={b}
-                    familyClass={BEAT_FONTS[font].family}
-                    onFocus={() => setEditing(true)}
-                    onBlur={() => setEditing(false)}
-                    onText={(text) => onBeatText(b.id, text)}
-                  />
-                ))}
+          {scene && kind === "section" && (
+            <SectionPage
+              story={story}
+              scene={scene}
+              visible
+              position={sectionPosition}
+            />
+          )}
+          {/* Slide: the beat on screen, editable in place. */}
+          {scene && kind === "scene" && slide && beat && position && (
+            <EditableBeat
+              key={beat.id}
+              beat={beat}
+              font={font}
+              position={position}
+              editing={editing}
+              drag={{
+                onPointerDown: dragDown,
+                onPointerMove: (e) => dragMove("beat", e),
+                onPointerUp: () => dragUp("beat"),
+                onPointerCancel: dragCancel,
+              }}
+              onEdit={() => afterTap(() => setEditing(true))}
+              onDone={() => setEditing(false)}
+              onText={(text) => onBeatText(beat.id, text)}
+            />
+          )}
+          {/* Scroll: the scene's paragraphs, each editable, in its column. */}
+          {scene && kind === "scene" && !slide && position && (
+            <div className="absolute inset-0 overflow-y-auto pt-16 pb-28">
+              <div className={scrollColumnClasses(position)}>
+                <div className={scrollBlockClasses(position)}>
+                  {scene.beats.map((b) => (
+                    <EditableParagraph
+                      key={b.id}
+                      beat={b}
+                      familyClass={BEAT_FONTS[font].family}
+                      onFocus={() => setEditing(true)}
+                      onBlur={() => setEditing(false)}
+                      onText={(text) => onBeatText(b.id, text)}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
+          )}
+        </SceneStage>
+
+        {scene && kind === "song" && scene.settings.song && (
+          <div className="pointer-events-none absolute inset-0">
+            <SoundtrackCard
+              song={scene.settings.song}
+              visible
+              ready={false}
+              preferred={null}
+              onPutItOn={() => {}}
+              onChangeApp={() => {}}
+              onBegin={() => {}}
+              first={firstSong}
+            />
           </div>
         )}
-      </SceneStage>
 
-      {scene && kind === "song" && scene.settings.song && (
-        <div className="pointer-events-none absolute inset-0">
-          <SoundtrackCard
-            song={scene.settings.song}
-            visible
-            ready={false}
-            preferred={null}
-            onPutItOn={() => {}}
-            onChangeApp={() => {}}
-            onBegin={() => {}}
-            first={firstSong}
+        {/* Title, section and song pages: tapping them opens their sheet;
+          dragging a title moves it between its three places. */}
+        {(onTitle || kind === "section" || kind === "song") && (
+          <button
+            type="button"
+            onClick={() => afterTap(openSettings)}
+            {...(kind === "song"
+              ? {}
+              : {
+                  onPointerDown: dragDown,
+                  onPointerMove: (e: React.PointerEvent) =>
+                    dragMove("title", e),
+                  onPointerUp: () => dragUp("title"),
+                  onPointerCancel: dragCancel,
+                })}
+            aria-label={`${label.toLowerCase()} settings`}
+            className={`absolute inset-0 z-10 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent ${kind === "song" ? "" : "touch-none"}`}
           />
-        </div>
-      )}
+        )}
 
-      {/* Title, section and song pages: tapping them opens their sheet. */}
-      {(onTitle || kind === "section" || kind === "song") && (
-        <button
-          type="button"
-          onClick={openSettings}
-          aria-label={`${label.toLowerCase()} settings`}
-          className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
-        />
-      )}
+        {/* While dragging: the places, with the one under the finger lit. */}
+        {drag && (
+          <div
+            aria-hidden
+            className={`pointer-events-none absolute inset-0 z-20 grid gap-1 p-1 ${
+              drag.target === "beat"
+                ? "grid-cols-3 grid-rows-3"
+                : screen === "phone"
+                  ? "grid-rows-3"
+                  : "grid-cols-3"
+            }`}
+          >
+            {(drag.target === "beat"
+              ? ROWS.flatMap((v) => COLS.map((h) => ({ v, h })))
+              : screen === "phone"
+                ? ROWS.map(coverPhoneCell)
+                : COLS.map(coverDesktopCell)
+            ).map((cell) => {
+              const lit =
+                drag.target === "beat"
+                  ? cell.v === drag.cell.v && cell.h === drag.cell.h
+                  : screen === "phone"
+                    ? cell.v === drag.cell.v
+                    : cell.h === drag.cell.h;
+              return (
+                <span
+                  key={`${cell.v}-${cell.h}`}
+                  className={`rounded-sm border border-dashed ${lit ? "border-accent bg-accent/10" : "border-ink/25"}`}
+                />
+              );
+            })}
+          </div>
+        )}
 
-      {/* Slide: edge zones, narrow, so the words in the middle stay
+        {/* Slide: edge zones, narrow, so the words in the middle stay
           tappable. (Scroll's paragraphs run edge to edge: bar or swipe.) */}
-      {slide && (
-        <>
-          <button
-            type="button"
-            aria-label="Previous page"
-            onClick={() => go(-1)}
-            className="absolute inset-y-0 left-0 z-20 w-[15%] cursor-w-resize focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
-          />
-          <button
-            type="button"
-            aria-label="Next page"
-            onClick={() => go(1)}
-            className="absolute inset-y-0 right-0 z-20 w-[15%] cursor-e-resize focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
-          />
-        </>
-      )}
+        {slide && (
+          <>
+            <button
+              type="button"
+              aria-label="Previous page"
+              onClick={() => go(-1)}
+              className="absolute inset-y-0 left-0 z-20 w-[15%] cursor-w-resize focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
+            />
+            <button
+              type="button"
+              aria-label="Next page"
+              onClick={() => go(1)}
+              className="absolute inset-y-0 right-0 z-20 w-[15%] cursor-e-resize focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
+            />
+          </>
+        )}
+      </div>
 
       {/* Where you are, and what you can do here. */}
-      <div className="absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+      <div className="flex justify-center px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
         <div className="flex w-full max-w-md items-center gap-1 rounded-md border border-control bg-surface/90 p-1 shadow-float backdrop-blur-sm">
           <button
             type="button"
@@ -317,6 +505,7 @@ function EditableBeat({
   font,
   position,
   editing,
+  drag,
   onEdit,
   onDone,
   onText,
@@ -325,6 +514,8 @@ function EditableBeat({
   font: Story["settings"]["beatFont"];
   position: ReturnType<typeof sceneTextPosition>;
   editing: boolean;
+  /** Pointer handlers for dragging the words to another place. */
+  drag: React.HTMLAttributes<HTMLElement>;
   onEdit: () => void;
   onDone: () => void;
   onText: (text: string) => void;
@@ -368,6 +559,7 @@ function EditableBeat({
           role="button"
           tabIndex={0}
           aria-label={`Edit beat: ${beat.text}`}
+          {...drag}
           onClick={onEdit}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
@@ -375,7 +567,7 @@ function EditableBeat({
               onEdit();
             }
           }}
-          className={`${textClasses} pointer-events-auto cursor-text whitespace-pre-line focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-accent`}
+          className={`${textClasses} pointer-events-auto cursor-grab touch-none whitespace-pre-line active:cursor-grabbing focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-accent`}
         >
           {beat.text || " "}
         </p>

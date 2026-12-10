@@ -84,6 +84,8 @@ import {
   sceneTextPosition,
   type Story,
   autoPlays,
+  coverPosition,
+  DEFAULT_COVER_POSITION,
   type SceneKind,
   sceneKind,
   type Song,
@@ -848,6 +850,50 @@ export function StoryEditor({
           onOpenTitle={() => setSheet({ kind: "title" })}
           onOpenPage={(sceneId) => setSheet({ kind: "scene", sceneId })}
           onPlay={(from) => setPreview(from ?? "start")}
+          onScenePosition={(sceneId, screen, cell) =>
+            setDraft((d) => {
+              const page = d.scenes.find((s) => s.id === sceneId);
+              if (!page) return d;
+              // Back on the story's own place: no override for this screen.
+              const story = storyTextPosition(d)[screen];
+              const override = { ...page.settings.textPosition };
+              if (story.v === cell.v && story.h === cell.h) {
+                delete override[screen];
+              } else {
+                override[screen] = cell;
+              }
+              return setSceneSettings(d, sceneId, {
+                ...page.settings,
+                textPosition: Object.keys(override).length
+                  ? override
+                  : undefined,
+              });
+            })
+          }
+          onTitlePosition={(patch) =>
+            setDraft((d) => ({
+              ...d,
+              settings: {
+                ...d.settings,
+                cover: { textPosition: { ...coverPosition(d), ...patch } },
+              },
+            }))
+          }
+          onSectionPosition={(sceneId, patch) =>
+            setDraft((d) => {
+              const page = d.scenes.find((s) => s.id === sceneId);
+              return page
+                ? setSceneSettings(d, sceneId, {
+                    ...page.settings,
+                    titlePosition: {
+                      ...DEFAULT_COVER_POSITION,
+                      ...page.settings.titlePosition,
+                      ...patch,
+                    },
+                  })
+                : d;
+            })
+          }
         />
       )}
 

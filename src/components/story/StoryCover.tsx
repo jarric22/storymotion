@@ -9,6 +9,7 @@ import {
   coverTextPosition,
   type Media,
   type Story,
+  type TextPosition,
 } from "@/lib/story/types";
 
 interface StoryCoverProps {
@@ -23,6 +24,8 @@ interface StoryCoverProps {
   reducedMotion: boolean;
   /** The "Tap to begin" line (off in the editor's Story view). */
   prompt?: boolean;
+  /** Where the title sits, if not its saved place (dragging in the editor). */
+  position?: TextPosition;
 }
 
 /**
@@ -35,8 +38,9 @@ export function StoryCover({
   coverMedia,
   reducedMotion,
   prompt = true,
+  position: placed,
 }: StoryCoverProps) {
-  const position = coverTextPosition(story);
+  const position = placed ?? coverTextPosition(story);
   // The title page darkens for the title, not the first scene's text: its
   // own photo at the default strength, or the first scene's photo at that
   // scene's darkness (the stage's scene darkening is hidden underneath).
