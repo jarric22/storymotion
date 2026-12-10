@@ -39,6 +39,7 @@ import {
   type Story,
   type TextPosition,
   type Vertical,
+  type Screen,
 } from "@/lib/story/types";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useNoOverscroll } from "@/hooks/useNoOverscroll";
@@ -66,7 +67,6 @@ const DRAG_PX = 6;
 
 /** What can be dragged: a scene's words (9 places) or a title (3). */
 type DragTarget = "beat" | "title";
-type Screen = "phone" | "desktop";
 
 /** The place under a point: a grid cell, or one of a title's three. */
 function cellAt(
@@ -123,6 +123,8 @@ export function StoryView({
   onBack,
   onStorySettings,
   look,
+  embedded = false,
+  screen: forcedScreen,
 }: {
   /** The story as drafted. */
   story: Story;
@@ -158,6 +160,14 @@ export function StoryView({
     /** The Script's own long-beat rule (fonts for short lines). */
     tooLongForFont: (text: string) => boolean;
   };
+  /**
+   * Inside the desktop editor's device frame: fills the frame, not the
+   * screen, without the strip, toolbar and back button (the editor's
+   * panels have those jobs).
+   */
+  embedded?: boolean;
+  /** The screen it shows (the frame's), in place of the window's. */
+  screen?: Screen;
 }) {
   const [editing, setEditing] = useState(false);
   /** The darkness slider, open over the bottom of the photo. */
@@ -165,8 +175,9 @@ export function StoryView({
   /** The beat on screen fills most of the room for words on this screen. */
   const [crowded, setCrowded] = useState(false);
   /** The overlay bars: tap the photo to hide or show them. */
-  useNoOverscroll();
-  const screen: Screen = useIsDesktop() ? "desktop" : "phone";
+  useNoOverscroll(!embedded);
+  const windowScreen: Screen = useIsDesktop() ? "desktop" : "phone";
+  const screen = forcedScreen ?? windowScreen;
   const root = useRef<HTMLDivElement>(null);
 
   // Dragging words to a new place: they (and the darkening) jump to the
@@ -354,7 +365,7 @@ export function StoryView({
 
   return (
     <div
-      className={`${BEAT_FONTS[font].variable} fixed inset-0 z-40 touch-manipulation overflow-hidden overscroll-none bg-bg-sunken select-none`}
+      className={`${BEAT_FONTS[font].variable} ${embedded ? "absolute" : "fixed z-40"} inset-0 touch-manipulation overflow-hidden overscroll-none bg-bg-sunken select-none`}
     >
       {/* The stage: the whole screen, as readers see it. */}
       <div
@@ -517,116 +528,122 @@ export function StoryView({
         )}
       </div>
 
-      {/* The scene rail: every page in a strip, clear of the words. */}
-      <SceneRail
-        story={story}
-        at={at.scene}
-        edge={railEdge}
-        shown={barsShown && !editing}
-        attention={(i) =>
-          (i === at.scene && long) ||
-          story.scenes[i].beats.some((b) => look.tooLongForFont(b.text))
-        }
-        onPick={(scene) => {
-          setEditing(false);
-          setDarkening(false);
-          onMove({ scene, beat: 0 });
-        }}
-      />
+      {/* Full screen (phones and tablets): the view's own chrome. In the
+          desktop editor the panels around the frame do these jobs. */}
+      {!embedded && (
+        <>
+          {/* The scene rail: every page in a strip, clear of the words. */}
+          <SceneRail
+            story={story}
+            at={at.scene}
+            edge={railEdge}
+            shown={barsShown && !editing}
+            attention={(i) =>
+              (i === at.scene && long) ||
+              story.scenes[i].beats.some((b) => look.tooLongForFont(b.text))
+            }
+            onPick={(scene) => {
+              setEditing(false);
+              setDarkening(false);
+              onMove({ scene, beat: 0 });
+            }}
+          />
 
-      {/* The Storymotion colour bars along the top, as in the Script's
+          {/* The Storymotion colour bars along the top, as in the Script's
           header; they fade with the other bars. */}
-      <ColorBars
-        className={`absolute inset-x-0 top-0 z-30 transition-opacity duration-300 ${barsShown && !editing ? "" : "opacity-0"}`}
-      />
+          <ColorBars
+            className={`absolute inset-x-0 top-0 z-30 transition-opacity duration-300 ${barsShown && !editing ? "" : "opacity-0"}`}
+          />
 
-      {/* Script view: a floating button, top left, the size of a page in
+          {/* Script view: a floating button, top left, the size of a page in
           the strip (it stays put while the strip scrolls). */}
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label="Script view"
-        className={`absolute top-[calc(env(safe-area-inset-top)+1rem)] left-3 z-30 flex h-12 w-9 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-opacity duration-300 hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent ${barsShown && !editing ? "" : "pointer-events-none opacity-0"}`}
-      >
-        <ScriptViewIcon />
-      </button>
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Script view"
+            className={`absolute top-[calc(env(safe-area-inset-top)+1rem)] left-3 z-30 flex h-12 w-9 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-opacity duration-300 hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent ${barsShown && !editing ? "" : "pointer-events-none opacity-0"}`}
+          >
+            <ScriptViewIcon />
+          </button>
 
-      {/* Where you are, and what you can do here. */}
-      <div
-        className={`absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] transition-opacity duration-300 ${barsShown && !editing ? "" : "pointer-events-none opacity-0"}`}
-      >
-        <div className="flex w-full max-w-md flex-col gap-1 rounded-md border border-control bg-bg/60 p-1 shadow-float backdrop-blur-sm">
-          {/* The darkness, live on the stage. */}
-          {darkening && scene && kind === "scene" && (
-            <div className="px-2 pt-2">
-              <DarknessSlider
-                {...look.darkness(scene.id)}
-                onChange={(value) => look.onDarkness(scene.id, value)}
-              />
-            </div>
-          )}
-          <div className="flex items-center justify-around">
-            {/* Scene tools: shown on every page, off where they don't apply. */}
-            <>
-              <button
-                type="button"
-                aria-label="Darkness"
-                aria-pressed={!!onScene && darkening}
-                disabled={!onScene}
-                onClick={() => setDarkening((d) => !d)}
-                className={barButton}
-              >
-                <ContrastIcon />
-              </button>
-              {scene && kind === "song" ? (
-                <button
-                  type="button"
-                  aria-label="Swap song"
-                  onClick={() => onOpenPage(scene.id)}
-                  className={barButton}
-                >
-                  <MusicIcon />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  aria-label={onTitle ? "Swap cover photo" : "Swap photo"}
-                  disabled={!photoTarget}
-                  onClick={() => photoTarget && look.onPhoto(photoTarget)}
-                  className={barButton}
-                >
-                  <PhotoIcon />
-                </button>
+          {/* Where you are, and what you can do here. */}
+          <div
+            className={`absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] transition-opacity duration-300 ${barsShown && !editing ? "" : "pointer-events-none opacity-0"}`}
+          >
+            <div className="flex w-full max-w-md flex-col gap-1 rounded-md border border-control bg-bg/60 p-1 shadow-float backdrop-blur-sm">
+              {/* The darkness, live on the stage. */}
+              {darkening && scene && kind === "scene" && (
+                <div className="px-2 pt-2">
+                  <DarknessSlider
+                    {...look.darkness(scene.id)}
+                    onChange={(value) => look.onDarkness(scene.id, value)}
+                  />
+                </div>
               )}
-              <button
-                type="button"
-                aria-label="Focal point"
-                disabled={!photoTarget}
-                onClick={() => photoTarget && look.onFocal(photoTarget)}
-                className={barButton}
-              >
-                <FocalIcon />
-              </button>
-            </>
-            <button
-              type="button"
-              aria-label="Story settings"
-              onClick={onStorySettings}
-              className={barButton}
-            >
-              <SettingsIcon />
-            </button>
-            <button
-              type="button"
-              aria-label="Preview from here"
-              onClick={() => onPlay(onTitle ? null : at)}
-              className={barButton}
-            >
-              <PlayIcon />
-            </button>
+              <div className="flex items-center justify-around">
+                {/* Scene tools: shown on every page, off where they don't apply. */}
+                <>
+                  <button
+                    type="button"
+                    aria-label="Darkness"
+                    aria-pressed={!!onScene && darkening}
+                    disabled={!onScene}
+                    onClick={() => setDarkening((d) => !d)}
+                    className={barButton}
+                  >
+                    <ContrastIcon />
+                  </button>
+                  {scene && kind === "song" ? (
+                    <button
+                      type="button"
+                      aria-label="Swap song"
+                      onClick={() => onOpenPage(scene.id)}
+                      className={barButton}
+                    >
+                      <MusicIcon />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-label={onTitle ? "Swap cover photo" : "Swap photo"}
+                      disabled={!photoTarget}
+                      onClick={() => photoTarget && look.onPhoto(photoTarget)}
+                      className={barButton}
+                    >
+                      <PhotoIcon />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Focal point"
+                    disabled={!photoTarget}
+                    onClick={() => photoTarget && look.onFocal(photoTarget)}
+                    className={barButton}
+                  >
+                    <FocalIcon />
+                  </button>
+                </>
+                <button
+                  type="button"
+                  aria-label="Story settings"
+                  onClick={onStorySettings}
+                  className={barButton}
+                >
+                  <SettingsIcon />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Preview from here"
+                  onClick={() => onPlay(onTitle ? null : at)}
+                  className={barButton}
+                >
+                  <PlayIcon />
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        </>
+      )}
     </div>
   );
 }

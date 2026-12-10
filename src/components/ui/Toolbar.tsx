@@ -19,15 +19,18 @@ export interface ToolbarAction {
 export function Toolbar({
   label,
   actions,
+  placement = "inset-x-3 mx-auto max-w-md",
 }: {
   label: string;
   actions: ToolbarAction[];
+  /** Where it floats along the bottom (default: centred, phone width). */
+  placement?: string;
 }) {
   return (
     <div
       role="toolbar"
       aria-label={label}
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md rounded-md border border-control bg-surface/95 shadow-float"
+      className={`fixed ${placement} bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex rounded-md border border-control bg-surface/95 shadow-float`}
     >
       {actions.map((action) => (
         <button

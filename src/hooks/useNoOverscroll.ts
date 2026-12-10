@@ -5,13 +5,14 @@ import { useEffect } from "react";
  * editor's Story view), stop the browser's overscroll gestures on the page,
  * like Chrome's pull-to-refresh, so a drag on the stage can't reload it.
  */
-export function useNoOverscroll() {
+export function useNoOverscroll(enabled = true) {
   useEffect(() => {
+    if (!enabled) return;
     const root = document.documentElement;
     const before = root.style.overscrollBehavior;
     root.style.overscrollBehavior = "none";
     return () => {
       root.style.overscrollBehavior = before;
     };
-  }, []);
+  }, [enabled]);
 }

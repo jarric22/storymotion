@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { PlayIcon } from "@/components/ui/icons";
 import { PositionGrid } from "@/components/ui/PositionGrid";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
+import { useSheetInline } from "@/components/ui/Sheet";
 import { Sheet } from "@/components/ui/Sheet";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
@@ -25,9 +26,8 @@ import type {
   StoryMode,
   TextPosition,
   Vertical,
+  Screen,
 } from "@/lib/story/types";
-
-type Screen = "phone" | "desktop";
 
 const SCREEN_OPTIONS: SegmentedOption<Screen>[] = [
   { value: "phone", label: "Phone" },
@@ -126,6 +126,7 @@ export function SceneSettingsSheet({
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   // The preview shows one screen: the one in use, until the writer picks
   // (or changes a screen's position, which shows that screen).
+  const inline = useSheetInline();
   const isDesktop = useIsDesktop();
   const [pickedScreen, setPickedScreen] = useState<Screen>();
   const screen: Screen = pickedScreen ?? (isDesktop ? "desktop" : "phone");
@@ -179,46 +180,55 @@ export function SceneSettingsSheet({
         {/* The photo as the chosen screen shows it, with its two buttons
             side by side underneath. */}
         <div className="flex flex-col gap-2">
-          <Segmented<Screen>
-            label="Preview"
-            quiet
-            value={screen}
-            options={SCREEN_OPTIONS}
-            onChange={setPickedScreen}
-          />
-          {/* Shaped like the screen it shows: a phone (9:16, narrower and
+          {/* Inline (the desktop editor): the big preview shows it. */}
+          {!inline && (
+            <>
+              <Segmented<Screen>
+                label="Preview"
+                quiet
+                value={screen}
+                options={SCREEN_OPTIONS}
+                onChange={setPickedScreen}
+              />
+              {/* Shaped like the screen it shows: a phone (9:16, narrower and
               centred) or a laptop (16:10, full width). Cropped around the
               focal point, as the reader crops it. */}
-          <span
-            className={`relative self-center overflow-hidden rounded-sm bg-bg-sunken ${screen === "phone" ? "aspect-[9/16] w-3/5" : "aspect-[16/10] w-full"}`}
-          >
-            <Image
-              src={photo.src}
-              alt={photo.alt}
-              fill
-              sizes="(max-width: 448px) 100vw, 448px"
-              className="object-cover"
-              style={{ objectPosition: focalPosition(photo.focal) }}
-            />
-            {/* Live: follows the darkness slider as it moves. */}
-            <Scrim strength={scrim} position={textPosition} screen={screen} />
-            {/* The scene's first beat, to judge readability over the shade. */}
-            {sample && (
               <span
-                className={`absolute inset-0 flex p-4 ${PREVIEW_V[cell.v]} ${PREVIEW_H[screen === "desktop" ? cell.h : "center"]}`}
+                className={`relative self-center overflow-hidden rounded-sm bg-bg-sunken ${screen === "phone" ? "aspect-[9/16] w-3/5" : "aspect-[16/10] w-full"}`}
               >
-                <span
-                  className={`line-clamp-3 text-ink text-shadow-beat ${screen === "desktop" ? COLUMN_WIDTH[cell.h] : "w-full"} ${mode === "scroll" ? "text-left" : ALIGN_CLASS[cell.h]} ${
-                    sample.heading
-                      ? "type-display-header"
-                      : `${BEAT_FONTS[font].variable} ${BEAT_FONTS[font].family} type-beat-preview`
-                  }`}
-                >
-                  {sample.text}
-                </span>
+                <Image
+                  src={photo.src}
+                  alt={photo.alt}
+                  fill
+                  sizes="(max-width: 448px) 100vw, 448px"
+                  className="object-cover"
+                  style={{ objectPosition: focalPosition(photo.focal) }}
+                />
+                {/* Live: follows the darkness slider as it moves. */}
+                <Scrim
+                  strength={scrim}
+                  position={textPosition}
+                  screen={screen}
+                />
+                {/* The scene's first beat, to judge readability over the shade. */}
+                {sample && (
+                  <span
+                    className={`absolute inset-0 flex p-4 ${PREVIEW_V[cell.v]} ${PREVIEW_H[screen === "desktop" ? cell.h : "center"]}`}
+                  >
+                    <span
+                      className={`line-clamp-3 text-ink text-shadow-beat ${screen === "desktop" ? COLUMN_WIDTH[cell.h] : "w-full"} ${mode === "scroll" ? "text-left" : ALIGN_CLASS[cell.h]} ${
+                        sample.heading
+                          ? "type-display-header"
+                          : `${BEAT_FONTS[font].variable} ${BEAT_FONTS[font].family} type-beat-preview`
+                      }`}
+                    >
+                      {sample.text}
+                    </span>
+                  </span>
+                )}
               </span>
-            )}
-          </span>
+            </>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" size="compact" onClick={onSwapPhoto}>
               Swap photo

@@ -126,6 +126,14 @@ export const StoryViewIcon = () => (
   </Icon>
 );
 
+/** A side panel: a window with its right-hand column. */
+export const PanelIcon = () => (
+  <Icon>
+    <rect x="3" y="5" width="18" height="14" rx="1" />
+    <path d="M15 5v14" />
+  </Icon>
+);
+
 export const PlusIcon = () => (
   <Icon>
     <path d="M12 5v14M5 12h14" />
