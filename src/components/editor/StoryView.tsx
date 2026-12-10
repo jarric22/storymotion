@@ -124,6 +124,7 @@ export function StoryView({
   onStorySettings,
   look,
   embedded = false,
+  readOnly = false,
   screen: forcedScreen,
 }: {
   /** The story as drafted. */
@@ -166,6 +167,11 @@ export function StoryView({
    * panels have those jobs).
    */
   embedded?: boolean;
+  /**
+   * A preview, not an editor (the import's mode preview): the words can't
+   * be edited or dragged, and a tap anywhere moves through the story.
+   */
+  readOnly?: boolean;
   /** The screen it shows (the frame's), in place of the window's. */
   screen?: Screen;
 }) {
@@ -424,6 +430,7 @@ export function StoryView({
               font={font}
               position={position}
               editing={editing}
+              readOnly={readOnly}
               onCrowded={setCrowded}
               drag={{
                 onPointerDown: dragDown,
@@ -441,16 +448,25 @@ export function StoryView({
             <div className="absolute inset-0 overflow-y-auto pt-16 pb-28">
               <div className={scrollColumnClasses(position)}>
                 <div className={scrollBlockClasses(position)}>
-                  {scene.beats.map((b) => (
-                    <EditableParagraph
-                      key={b.id}
-                      beat={b}
-                      familyClass={BEAT_FONTS[font].family}
-                      onFocus={() => setEditing(true)}
-                      onBlur={() => setEditing(false)}
-                      onText={(text) => onBeatText(b.id, text)}
-                    />
-                  ))}
+                  {scene.beats.map((b) =>
+                    readOnly ? (
+                      <p
+                        key={b.id}
+                        className={`mb-6 whitespace-pre-line text-ink text-shadow-beat ${paragraphClasses(b, BEAT_FONTS[font].family)}`}
+                      >
+                        {b.text}
+                      </p>
+                    ) : (
+                      <EditableParagraph
+                        key={b.id}
+                        beat={b}
+                        familyClass={BEAT_FONTS[font].family}
+                        onFocus={() => setEditing(true)}
+                        onBlur={() => setEditing(false)}
+                        onText={(text) => onBeatText(b.id, text)}
+                      />
+                    )
+                  )}
                 </div>
               </div>
             </div>
@@ -479,7 +495,7 @@ export function StoryView({
           <button
             type="button"
             onClick={(e) => afterTap(() => tapAt(e))}
-            {...(kind === "song"
+            {...(kind === "song" || readOnly
               ? {}
               : {
                   onPointerDown: dragDown,
@@ -489,7 +505,7 @@ export function StoryView({
                   onPointerCancel: dragCancel,
                 })}
             aria-label={`${label.toLowerCase()}: next page`}
-            className={`absolute inset-0 z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent ${kind === "song" ? "" : "touch-none"}`}
+            className={`absolute inset-0 z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent ${kind === "song" || readOnly ? "" : "touch-none"}`}
           />
         )}
 
@@ -672,6 +688,7 @@ function EditableBeat({
   font,
   position,
   editing,
+  readOnly,
   onCrowded,
   drag,
   onEdit,
@@ -682,6 +699,8 @@ function EditableBeat({
   font: Story["settings"]["beatFont"];
   position: ReturnType<typeof sceneTextPosition>;
   editing: boolean;
+  /** Shown, not editable: taps pass through to the stage. */
+  readOnly: boolean;
   /** Reports whether the words fill most of the room for them. */
   onCrowded: (crowded: boolean) => void;
   /** Pointer handlers for dragging the words to another place. */
@@ -742,7 +761,11 @@ function EditableBeat({
       ref={frame}
       className={`${textFrameClasses(position)} pointer-events-none`}
     >
-      {editing ? (
+      {readOnly ? (
+        <p ref={words} className={`${textClasses} whitespace-pre-line`}>
+          {beat.text || " "}
+        </p>
+      ) : editing ? (
         <textarea
           ref={field}
           aria-label="Beat text"
@@ -778,6 +801,13 @@ function EditableBeat({
   );
 }
 
+/** A Scroll paragraph's type: the essay style, or a heading. */
+function paragraphClasses(beat: Beat, familyClass: string): string {
+  return beat.settings.style === "heading"
+    ? "type-display-section desktop:type-display-section-wide"
+    : `${familyClass} type-essay desktop:type-essay-wide`;
+}
+
 /** Scroll: one paragraph of the essay, editable in place. */
 function EditableParagraph({
   beat,
@@ -804,11 +834,7 @@ function EditableParagraph({
       onChange={(e) => onText(e.target.value)}
       onFocus={onFocus}
       onBlur={onBlur}
-      className={`mb-6 block w-full resize-none overflow-hidden rounded-sm bg-transparent text-ink text-shadow-beat outline-offset-4 select-text focus:outline-1 focus:outline-accent ${
-        heading
-          ? "type-display-section desktop:type-display-section-wide"
-          : `${familyClass} type-essay desktop:type-essay-wide`
-      }`}
+      className={`mb-6 block w-full resize-none overflow-hidden rounded-sm bg-transparent text-ink text-shadow-beat outline-offset-4 select-text focus:outline-1 focus:outline-accent ${paragraphClasses(beat, familyClass)}`}
     />
   );
 }

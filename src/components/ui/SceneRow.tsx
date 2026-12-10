@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { focalPosition } from "@/lib/story/focal";
+import { isLocalPhoto } from "@/lib/story/media";
 import type { FocalPoint } from "@/lib/story/types";
 
 /**
@@ -59,6 +60,7 @@ export function SceneRow({
             alt={photoAlt}
             fill
             sizes="56px"
+            unoptimized={isLocalPhoto(photoSrc)}
             className="object-cover"
             style={{ objectPosition: focalPosition(focal) }}
           />

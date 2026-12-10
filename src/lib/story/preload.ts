@@ -1,5 +1,5 @@
 import { getImageProps, type ImageProps } from "next/image";
-import { mediaUrl } from "./media";
+import { isLocalPhoto, mediaUrl } from "./media";
 import type { Media } from "./types";
 
 /** Scene photos fill the screen, so the browser picks a file for the viewport. */
@@ -18,6 +18,8 @@ export function scenePhotoProps(media: Media) {
     fill: true,
     sizes: SCENE_PHOTO_SIZES,
     quality: SCENE_PHOTO_QUALITY,
+    // A photo on the device has no server copy to optimise.
+    unoptimized: isLocalPhoto(media.storagePath),
   } satisfies ImageProps;
 }
 
