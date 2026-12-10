@@ -47,6 +47,7 @@ import {
 import { SceneRow } from "@/components/ui/SceneRow";
 import { Toolbar } from "@/components/ui/Toolbar";
 import { useAutosave } from "@/hooks/useAutosave";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { BEAT_FONTS, SHORT_BEAT_MAX_CHARS } from "@/lib/story/beat-fonts";
 import {
   draftFromStory,
@@ -284,7 +285,12 @@ export function StoryEditor({
   const [activeBeatId, setActiveBeatId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   /** Script (the words' structure) or Story (the reader, editable). */
-  const [view, setView] = useState<"script" | "story">("script");
+  const [chosenView, setView] = useState<"script" | "story">("script");
+  // Scroll's Story view is for desktop: on a phone, Scroll's reading is the
+  // scroll itself, which Preview shows (the header's play).
+  const isDesktop = useIsDesktop();
+  const storyViewOffered = draft.mode === "slide" || isDesktop;
+  const view = storyViewOffered ? chosenView : "script";
   const cursor = useRef<{ beatId: string; at: number } | null>(null);
   const fields = useRef(new Map<string, HTMLTextAreaElement>());
   const pendingFocus = useRef<{ beatId: string; at: number } | null>(null);
@@ -768,26 +774,42 @@ export function StoryEditor({
           >
             <SettingsIcon />
           </button>
-          <a
-            href={readHref}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Read the story (opens in a new tab)"
-            className="mr-4 flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <PlayIcon />
-          </a>
+          {draft.mode === "scroll" ? (
+            // Scroll: Preview from the scene you're in, in the editor.
+            <button
+              type="button"
+              onClick={() =>
+                setPreview({ scene: Math.max(0, activeSceneIndex), beat: 0 })
+              }
+              aria-label="Preview from this scene"
+              className="mr-4 flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <PlayIcon />
+            </button>
+          ) : (
+            <a
+              href={readHref}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Read the story (opens in a new tab)"
+              className="mr-4 flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <PlayIcon />
+            </a>
+          )}
         </div>
-        <div className="mx-auto max-w-md px-4 pb-2">
-          <Segmented<"script" | "story">
-            label="View"
-            hideLabel
-            tone="mode"
-            value={view}
-            options={VIEW_OPTIONS}
-            onChange={switchView}
-          />
-        </div>
+        {storyViewOffered && (
+          <div className="mx-auto max-w-md px-4 pb-2">
+            <Segmented<"script" | "story">
+              label="View"
+              hideLabel
+              tone="mode"
+              value={view}
+              options={VIEW_OPTIONS}
+              onChange={switchView}
+            />
+          </div>
+        )}
       </header>
 
       {status === "signed-out" && (
@@ -882,44 +904,34 @@ export function StoryEditor({
               </button>
             </div>
           }
-          beatTools={{
-            split: (beatId, at) => {
-              const where = findBeat(draft.scenes, beatId);
-              const result = splitBeat(draft, beatId, at);
-              if (!where || !result) return null;
-              setDraft(result.draft);
+          look={{
+            darkness: (sceneId) => {
+              const page = draft.scenes.find((x) => x.id === sceneId);
+              const { autoDarkness, minDarkness } = darknessFor(
+                page?.mediaId ?? ""
+              );
+              const scrim = page?.settings.scrim;
               return {
-                at: { scene: where.sceneIndex, beat: where.beatIndex + 1 },
-                caret: 0,
+                value:
+                  scrim === undefined ? undefined : Math.round(scrim * 100),
+                auto: autoDarkness,
+                min: minDarkness,
               };
             },
-            merge: (beatId) => {
-              const result = mergeBeat(draft, beatId);
-              if (!result) return null;
-              const where = findBeat(result.draft.scenes, result.focusBeatId);
-              setDraft(result.draft);
-              return where
-                ? {
-                    at: { scene: where.sceneIndex, beat: where.beatIndex },
-                    caret: result.cursor,
-                  }
-                : null;
-            },
-            heading: (beatId) => setDraft((d) => toggleHeading(d, beatId)),
-            newScene: (beatId) =>
-              setSheet({ kind: "new-scene", where: { beatId } }),
-            canMerge: (beatId) => {
-              const where = findBeat(draft.scenes, beatId);
-              return (
-                !!where &&
-                !(
-                  where.beatIndex === 0 &&
-                  draft.scenes
-                    .slice(0, where.sceneIndex)
-                    .every((s) => s.beats.length === 0)
-                )
-              );
-            },
+            onDarkness: (sceneId, value) =>
+              setDraft((d) => {
+                const page = d.scenes.find((x) => x.id === sceneId);
+                return page
+                  ? setSceneSettings(d, sceneId, {
+                      ...page.settings,
+                      scrim: value === undefined ? undefined : value / 100,
+                    })
+                  : d;
+              }),
+            onPhoto: (sceneId) => setSheet({ kind: "swap", sceneId }),
+            onScript: () => switchView("script"),
+            tooLongForFont: (text) =>
+              !!longBeatWarning && text.length > SHORT_BEAT_MAX_CHARS,
           }}
           onScenePosition={(sceneId, screen, cell) =>
             setDraft((d) => {

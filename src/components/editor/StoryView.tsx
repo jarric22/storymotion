@@ -12,15 +12,13 @@ import { SectionPage } from "@/components/story/SectionPage";
 import { SoundtrackCard } from "@/components/story/SoundtrackCard";
 import { StoryCover } from "@/components/story/StoryCover";
 import {
-  ChevronLeftIcon,
-  HeadingIcon,
-  MergeIcon,
+  ContrastIcon,
   PhotoIcon,
   PlayIcon,
+  ScriptIcon,
   SettingsIcon,
-  SplitIcon,
 } from "@/components/ui/icons";
-import { Toolbar } from "@/components/ui/Toolbar";
+import { DarknessSlider } from "./DarknessSlider";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { getMedia } from "@/lib/story/media";
 import {
@@ -55,16 +53,15 @@ export interface StoryPlace {
   beat: number;
 }
 
-/** A place to go after a beat tool, and where the cursor lands there. */
-export interface StoryCursor {
-  at: StoryPlace;
-  caret: number;
-}
-
 const pad = (n: number) => String(n).padStart(2, "0");
+
+const barButton =
+  "flex size-11 shrink-0 items-center justify-center rounded-sm text-ink hover:bg-control aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-accent";
 
 const ROWS: Vertical[] = ["top", "center", "bottom"];
 const COLS: Horizontal[] = ["left", "center", "right"];
+/** A beat filling more than this share of the room for words is LONG. */
+const CROWDED = 0.7;
 /** How far a press moves before it's a drag rather than a tap. */
 const DRAG_PX = 6;
 
@@ -126,7 +123,7 @@ export function StoryView({
   onTitlePosition,
   onSectionPosition,
   topBar,
-  beatTools,
+  look,
 }: {
   /** The story as drafted. */
   story: Story;
@@ -146,24 +143,28 @@ export function StoryView({
   onSectionPosition: (sceneId: string, patch: Partial<CoverPosition>) => void;
   /** The top overlay bar's content (back, Script | Story, settings). */
   topBar: ReactNode;
-  /**
-   * The Script's beat tools, for the beat being edited. Each returns where
-   * the view goes next and where the cursor lands, or null for no move.
-   */
-  beatTools: {
-    split: (beatId: string, at: number) => StoryCursor | null;
-    merge: (beatId: string) => StoryCursor | null;
-    heading: (beatId: string) => void;
-    newScene: (beatId: string) => void;
-    /** The very first beat can't merge into anything. */
-    canMerge: (beatId: string) => boolean;
+  /** The look of the scene on screen: its darkness and photo. */
+  look: {
+    /** Its darkness (0–100, or the automatic one), and the slider's range. */
+    darkness: (sceneId: string) => {
+      value: number | undefined;
+      auto: number;
+      min: number;
+    };
+    onDarkness: (sceneId: string, value: number | undefined) => void;
+    /** Swap the photo (the photo sheet, then back to the scene). */
+    onPhoto: (sceneId: string) => void;
+    /** Go to this beat in the Script, for anything structural. */
+    onScript: () => void;
+    /** The Script's own long-beat rule (fonts for short lines). */
+    tooLongForFont: (text: string) => boolean;
   };
 }) {
   const [editing, setEditing] = useState(false);
-  /** Where the cursor goes when editing starts (end of the text by default). */
-  const [caret, setCaret] = useState<number | "end">("end");
-  /** The cursor in the beat being edited, for Split. */
-  const cursor = useRef(0);
+  /** The darkness slider, open over the bottom of the photo. */
+  const [darkening, setDarkening] = useState(false);
+  /** The beat on screen fills most of the room for words on this screen. */
+  const [crowded, setCrowded] = useState(false);
   /** The overlay bars: tap the photo to hide or show them. */
   const [chrome, setChrome] = useState(true);
   const screen: Screen = useIsDesktop() ? "desktop" : "phone";
@@ -196,13 +197,8 @@ export function StoryView({
 
   const go = (by: 1 | -1) => {
     setEditing(false);
+    setDarkening(false);
     onMove(step(story, at, by));
-  };
-  /** After a beat tool: go there and keep editing, cursor where it lands. */
-  const moveTo = ({ at: next, caret: to }: StoryCursor) => {
-    setCaret(to);
-    onMove(next);
-    setEditing(true);
   };
 
   // ← → move between pages, unless the words are being edited.
@@ -240,6 +236,10 @@ export function StoryView({
                 ? ` · BT ${at.beat + 1}/${scene.beats.length}`
                 : ""
           }`;
+  // Too long for the screen (or for a short-lines font): split it in the
+  // Script. Measured on the real layout, so it holds for any font and size.
+  const long =
+    !!beat && kind === "scene" && (crowded || look.tooLongForFont(beat.text));
 
   const openSettings = () => {
     if (scene) onOpenPage(scene.id);
@@ -376,22 +376,14 @@ export function StoryView({
               font={font}
               position={position}
               editing={editing}
-              caret={caret}
-              onCursor={(at) => {
-                cursor.current = at;
-              }}
+              onCrowded={setCrowded}
               drag={{
                 onPointerDown: dragDown,
                 onPointerMove: (e) => dragMove("beat", e),
                 onPointerUp: () => dragUp("beat"),
                 onPointerCancel: dragCancel,
               }}
-              onEdit={() =>
-                afterTap(() => {
-                  setCaret("end");
-                  setEditing(true);
-                })
-              }
+              onEdit={() => afterTap(() => setEditing(true))}
               onDone={() => setEditing(false)}
               onText={(text) => onBeatText(beat.id, text)}
             />
@@ -514,85 +506,76 @@ export function StoryView({
         {topBar}
       </div>
 
-      {/* Editing a beat: the Script's beat tools, above the keyboard. */}
-      {editing && beat && slide && (
-        <Toolbar
-          label="Beat tools"
-          actions={[
-            {
-              label: "Split",
-              icon: <SplitIcon />,
-              onClick: () => {
-                const next = beatTools.split(beat.id, cursor.current);
-                if (next) moveTo(next);
-              },
-            },
-            {
-              label: "Merge",
-              icon: <MergeIcon />,
-              disabled: !beatTools.canMerge(beat.id),
-              onClick: () => {
-                const next = beatTools.merge(beat.id);
-                if (next) moveTo(next);
-              },
-            },
-            {
-              label: "Heading",
-              icon: <HeadingIcon />,
-              pressed: beat.settings.style === "heading",
-              onClick: () => beatTools.heading(beat.id),
-            },
-            {
-              label: "New scene",
-              icon: <PhotoIcon />,
-              // The beat and the ones below start it: not the first beat.
-              disabled: at.beat === 0,
-              onClick: () => beatTools.newScene(beat.id),
-            },
-          ]}
-        />
-      )}
-
       {/* Where you are, and what you can do here. */}
       <div
         className={`absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] transition-opacity duration-300 ${barsShown && !editing ? "" : "pointer-events-none opacity-0"}`}
       >
-        <div className="flex w-full max-w-md items-center gap-1 rounded-md border border-control bg-bg/60 p-1 shadow-float backdrop-blur-sm">
-          <button
-            type="button"
-            aria-label="Previous page"
-            onClick={() => go(-1)}
-            className="flex size-11 items-center justify-center rounded-sm text-ink hover:bg-control focus-visible:outline-2 focus-visible:outline-accent"
+        <div className="flex w-full max-w-md flex-col gap-1 rounded-md border border-control bg-bg/60 p-1 shadow-float backdrop-blur-sm">
+          {/* The darkness, live on the stage. */}
+          {darkening && scene && kind === "scene" && (
+            <div className="px-2 pt-2">
+              <DarknessSlider
+                {...look.darkness(scene.id)}
+                onChange={(value) => look.onDarkness(scene.id, value)}
+              />
+            </div>
+          )}
+          {/* Where you are (and LONG, in attention yellow), then the tools. */}
+          <p
+            className={`truncate px-2 pt-1 text-center type-label ${long ? "text-attention" : "text-ink"}`}
           >
-            <ChevronLeftIcon />
-          </button>
-          <p className="min-w-0 flex-1 truncate text-center type-label text-ink">
             {label}
+            {long && " · LONG"}
           </p>
-          <button
-            type="button"
-            aria-label="Next page"
-            onClick={() => go(1)}
-            className="flex size-11 items-center justify-center rounded-sm text-ink hover:bg-control focus-visible:outline-2 focus-visible:outline-accent [&_svg]:rotate-180"
-          >
-            <ChevronLeftIcon />
-          </button>
-          <button
-            type="button"
-            aria-label="Settings for this page"
-            onClick={openSettings}
-            className="flex size-11 items-center justify-center rounded-sm text-ink hover:bg-control focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <SettingsIcon />
-          </button>
-          <button
-            type="button"
-            aria-label="Preview from here"
-            onClick={() => onPlay(onTitle ? null : at)}
-            className="flex size-11 items-center justify-center rounded-sm text-ink hover:bg-control focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <PlayIcon />
-          </button>
+          <div className="flex items-center justify-around">
+            {scene && kind === "scene" && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Darkness"
+                  aria-pressed={darkening}
+                  onClick={() => setDarkening((d) => !d)}
+                  className={barButton}
+                >
+                  <ContrastIcon />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Swap photo"
+                  onClick={() => look.onPhoto(scene.id)}
+                  className={barButton}
+                >
+                  <PhotoIcon />
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              aria-label="Settings for this page"
+              onClick={openSettings}
+              className={barButton}
+            >
+              <SettingsIcon />
+            </button>
+            {scene && kind === "scene" && slide && (
+              <button
+                type="button"
+                aria-label="Edit in Script"
+                onClick={look.onScript}
+                className={barButton}
+              >
+                <ScriptIcon />
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label="Preview from here"
+              onClick={() => onPlay(onTitle ? null : at)}
+              className={barButton}
+            >
+              <PlayIcon />
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -623,8 +606,7 @@ function EditableBeat({
   font,
   position,
   editing,
-  caret,
-  onCursor,
+  onCrowded,
   drag,
   onEdit,
   onDone,
@@ -634,9 +616,8 @@ function EditableBeat({
   font: Story["settings"]["beatFont"];
   position: ReturnType<typeof sceneTextPosition>;
   editing: boolean;
-  /** Where the cursor starts when editing begins. */
-  caret: number | "end";
-  onCursor: (at: number) => void;
+  /** Reports whether the words fill most of the room for them. */
+  onCrowded: (crowded: boolean) => void;
   /** Pointer handlers for dragging the words to another place. */
   drag: React.HTMLAttributes<HTMLElement>;
   onEdit: () => void;
@@ -645,21 +626,40 @@ function EditableBeat({
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
   useAutoHeight(field, beat.text, editing);
-  // Read when editing starts, not on every change: the cursor is placed
-  // once (after a tool, or at the end), then the writer moves it.
-  const start = useRef({ caret, onCursor });
-  useEffect(() => {
-    start.current = { caret, onCursor };
-  });
+  // Editing starts with the cursor at the end of the words.
   useEffect(() => {
     if (!editing) return;
     const el = field.current;
     if (!el) return;
     el.focus();
-    const { caret: from, onCursor: report } = start.current;
-    const at = from === "end" ? el.value.length : from;
-    el.setSelectionRange(at, at);
-    report(at);
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [editing]);
+
+  // How much of the room for words this beat takes, on this screen. Over
+  // CROWDED of it reads as too long for one page.
+  const frame = useRef<HTMLDivElement>(null);
+  const words = useRef<HTMLParagraphElement>(null);
+  const report = useRef(onCrowded);
+  useEffect(() => {
+    report.current = onCrowded;
+  });
+  useEffect(() => {
+    const box = frame.current;
+    const text = words.current;
+    if (!box || !text) return;
+    const measure = () => {
+      const style = getComputedStyle(box);
+      const room =
+        box.clientHeight -
+        parseFloat(style.paddingTop) -
+        parseFloat(style.paddingBottom);
+      report.current(text.offsetHeight > room * CROWDED);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    observer.observe(text);
+    return () => observer.disconnect();
   }, [editing]);
 
   const heading = beat.settings.style === "heading";
@@ -672,18 +672,17 @@ function EditableBeat({
   const textClasses = `${textBlockClasses(position)} ${className} ${wideClassName} text-ink text-shadow-beat`;
 
   return (
-    <div className={`${textFrameClasses(position)} pointer-events-none`}>
+    <div
+      ref={frame}
+      className={`${textFrameClasses(position)} pointer-events-none`}
+    >
       {editing ? (
         <textarea
           ref={field}
           aria-label="Beat text"
           value={beat.text}
           rows={1}
-          onChange={(e) => {
-            onText(e.target.value);
-            onCursor(e.target.selectionStart);
-          }}
-          onSelect={(e) => onCursor(e.currentTarget.selectionStart)}
+          onChange={(e) => onText(e.target.value)}
           onBlur={onDone}
           onKeyDown={(e) => {
             if (e.key === "Escape") field.current?.blur();
@@ -692,6 +691,7 @@ function EditableBeat({
         />
       ) : (
         <p
+          ref={words}
           role="button"
           tabIndex={0}
           aria-label={`Edit beat: ${beat.text}`}

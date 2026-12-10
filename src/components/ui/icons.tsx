@@ -87,6 +87,21 @@ export const TrashIcon = () => (
   </Icon>
 );
 
+/** Darkness: a circle, half filled. */
+export const ContrastIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+/** The Script: lines of text. */
+export const ScriptIcon = () => (
+  <Icon>
+    <path d="M5 6h14M5 10h14M5 14h10M5 18h7" />
+  </Icon>
+);
+
 export const PlusIcon = () => (
   <Icon>
     <path d="M12 5v14M5 12h14" />
