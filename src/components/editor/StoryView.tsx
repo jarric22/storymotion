@@ -1,18 +1,14 @@
 "use client";
 
-import {
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SceneStage } from "@/components/scene/SceneStage";
 import { SectionPage } from "@/components/story/SectionPage";
 import { SoundtrackCard } from "@/components/story/SoundtrackCard";
 import { StoryCover } from "@/components/story/StoryCover";
 import {
+  ChevronLeftIcon,
   ContrastIcon,
+  FocalIcon,
   PhotoIcon,
   PlayIcon,
   SettingsIcon,
@@ -122,7 +118,8 @@ export function StoryView({
   onScenePosition,
   onTitlePosition,
   onSectionPosition,
-  topBar,
+  onBack,
+  onStorySettings,
   look,
 }: {
   /** The story as drafted. */
@@ -141,8 +138,9 @@ export function StoryView({
   onTitlePosition: (patch: Partial<CoverPosition>) => void;
   /** A section's title dropped on one of its places. */
   onSectionPosition: (sceneId: string, patch: Partial<CoverPosition>) => void;
-  /** The top overlay bar's content (back, Script | Story, settings). */
-  topBar: ReactNode;
+  /** The floating back button: back to the Script. */
+  onBack: () => void;
+  onStorySettings: () => void;
   /** The look of the scene on screen: its darkness and photo. */
   look: {
     /** Its darkness (0–100, or the automatic one), and the slider's range. */
@@ -152,8 +150,9 @@ export function StoryView({
       min: number;
     };
     onDarkness: (sceneId: string, value: number | undefined) => void;
-    /** Swap the photo (the photo sheet, then back to the scene). */
+    /** Swap the photo, or set its focal point. */
     onPhoto: (sceneId: string) => void;
+    onFocal: (sceneId: string) => void;
     /** The Script's own long-beat rule (fonts for short lines). */
     tooLongForFont: (text: string) => boolean;
   };
@@ -253,6 +252,18 @@ export function StoryView({
     scene && kind === "section"
       ? placed(sectionTextPosition(scene), "title")
       : undefined;
+  // The scene rail keeps clear of the words: at the bottom while they sit
+  // top or centre on this screen, at the top while they sit on the bottom.
+  const textV = (
+    onTitle
+      ? coverPosition
+      : kind === "section"
+        ? sectionPosition
+        : kind === "scene"
+          ? position
+          : null
+  )?.[screen].v;
+  const railEdge = textV === "bottom" ? "top" : "bottom";
 
   // Pressing words tells a tap (edit, or open settings) from a drag to a
   // place: past DRAG_PX the words follow the finger from cell to cell.
@@ -496,12 +507,14 @@ export function StoryView({
         )}
       </div>
 
-      {/* The scene rail: every page, top to bottom, on the right. */}
+      {/* The scene rail: every page in a strip, clear of the words. */}
       <SceneRail
         story={story}
         at={at.scene}
+        edge={railEdge}
         shown={barsShown && !editing}
         attention={(i) =>
+          (i === at.scene && long) ||
           story.scenes[i].beats.some((b) => look.tooLongForFont(b.text))
         }
         onPick={(scene) => {
@@ -511,13 +524,15 @@ export function StoryView({
         }}
       />
 
-      {/* The top bar: over the photo, translucent; hidden on a tap, while
-          dragging and while editing. */}
-      <div
-        className={`absolute inset-x-0 top-0 z-30 bg-bg/60 pt-[env(safe-area-inset-top)] backdrop-blur-sm transition-opacity duration-300 ${barsShown && !editing ? "" : "pointer-events-none opacity-0"}`}
+      {/* Back to the Script: a floating button, top left. */}
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label="Back to the Script"
+        className={`absolute top-[calc(env(safe-area-inset-top)+0.75rem)] left-3 z-30 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-opacity duration-300 hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent ${barsShown && !editing ? "" : "pointer-events-none opacity-0"}`}
       >
-        {topBar}
-      </div>
+        <ChevronLeftIcon />
+      </button>
 
       {/* Where you are, and what you can do here. */}
       <div
@@ -533,13 +548,6 @@ export function StoryView({
               />
             </div>
           )}
-          {/* Where you are (and LONG, in attention yellow), then the tools. */}
-          <p
-            className={`truncate px-2 pt-1 text-center type-label ${long ? "text-attention" : "text-ink"}`}
-          >
-            {label}
-            {long && " · LONG"}
-          </p>
           <div className="flex items-center justify-around">
             {scene && kind === "scene" && (
               <>
@@ -560,12 +568,20 @@ export function StoryView({
                 >
                   <PhotoIcon />
                 </button>
+                <button
+                  type="button"
+                  aria-label="Focal point"
+                  onClick={() => look.onFocal(scene.id)}
+                  className={barButton}
+                >
+                  <FocalIcon />
+                </button>
               </>
             )}
             <button
               type="button"
-              aria-label="Settings for this page"
-              onClick={openSettings}
+              aria-label="Story settings"
+              onClick={onStorySettings}
               className={barButton}
             >
               <SettingsIcon />
@@ -752,7 +768,8 @@ function EditableParagraph({
 
 /**
  * The scene rail (DESIGN-SYSTEM.md → Story view): every page as a small
- * thumbnail down the right edge, the title page first, the one on screen
+ * thumbnail in a strip, the title page first, kept clear of the words (at
+ * the bottom, or the top when they sit on the bottom row), the one on screen
  * ringed in `accent`. Tap one to go there. A yellow dot marks a scene with a
  * beat that needs attention. Scrolls when there are many, keeping the
  * current one in view.
@@ -760,6 +777,7 @@ function EditableParagraph({
 function SceneRail({
   story,
   at,
+  edge,
   shown,
   attention,
   onPick,
@@ -767,20 +785,30 @@ function SceneRail({
   story: Story;
   /** The page on screen (-1: the title page). */
   at: number;
+  /** Where the strip sits: away from the words. */
+  edge: "top" | "bottom";
   shown: boolean;
   attention: (index: number) => boolean;
   onPick: (scene: number) => void;
 }) {
   const current = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    current.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    current.current?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+      behavior: "smooth",
+    });
   }, [at]);
 
   const pages = [-1, ...story.scenes.map((_, i) => i)];
   return (
     <nav
       aria-label="Pages"
-      className={`absolute top-[calc(env(safe-area-inset-top)+4.5rem)] right-2.5 bottom-36 z-30 flex w-10 flex-col items-center gap-2 overflow-y-auto py-1 transition-opacity duration-300 [scrollbar-width:none] ${shown ? "" : "pointer-events-none opacity-0"}`}
+      className={`absolute z-30 flex h-14 items-center gap-2 overflow-x-auto px-1.5 transition-opacity duration-300 [scrollbar-width:none] ${
+        edge === "top"
+          ? "top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 left-16"
+          : "right-3 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] left-3"
+      } ${shown ? "" : "pointer-events-none opacity-0"}`}
     >
       {pages.map((i) => {
         const scene = i < 0 ? null : story.scenes[i];

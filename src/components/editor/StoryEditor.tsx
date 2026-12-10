@@ -715,8 +715,14 @@ export function StoryEditor({
   const photoScene =
     photoSceneIndex >= 0 ? draft.scenes[photoSceneIndex] : null;
   const photoMedia = photoScene ? mediaById.get(photoScene.mediaId) : undefined;
+  // Photo and focal sheets return to the scene's settings; from Story
+  // view (opened from its bar) they close back to the stage.
   const backToScene = () =>
-    setSheet(photoScene ? { kind: "scene", sceneId: photoScene.id } : null);
+    setSheet(
+      photoScene && view === "script"
+        ? { kind: "scene", sceneId: photoScene.id }
+        : null
+    );
 
   // Preview: the reader, as readers will see this draft, from a chosen page.
   // The editor steps aside (its state stays) and comes back on close.
@@ -875,35 +881,8 @@ export function StoryEditor({
           onOpenTitle={() => setSheet({ kind: "title" })}
           onOpenPage={(sceneId) => setSheet({ kind: "scene", sceneId })}
           onPlay={(from) => setPreview(from ?? "start")}
-          topBar={
-            <div className="mx-auto flex max-w-md items-center gap-2 px-2 py-2">
-              <Link
-                href="/dashboard"
-                aria-label="Back to your stories"
-                className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                <ChevronLeftIcon />
-              </Link>
-              <div className="min-w-0 flex-1">
-                <Segmented<"script" | "story">
-                  label="View"
-                  hideLabel
-                  tone="mode"
-                  value={view}
-                  options={VIEW_OPTIONS}
-                  onChange={switchView}
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => setSheet({ kind: "story" })}
-                aria-label="Story settings"
-                className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                <SettingsIcon />
-              </button>
-            </div>
-          }
+          onBack={() => switchView("script")}
+          onStorySettings={() => setSheet({ kind: "story" })}
           look={{
             darkness: (sceneId) => {
               const page = draft.scenes.find((x) => x.id === sceneId);
@@ -929,6 +908,7 @@ export function StoryEditor({
                   : d;
               }),
             onPhoto: (sceneId) => setSheet({ kind: "swap", sceneId }),
+            onFocal: (sceneId) => setSheet({ kind: "focal", sceneId }),
             tooLongForFont: (text) =>
               !!longBeatWarning && text.length > SHORT_BEAT_MAX_CHARS,
           }}

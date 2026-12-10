@@ -370,7 +370,7 @@ Built: `src/components/ui/MusicServiceLogo.tsx` — `service` (`spotify` · `app
 
 ### Story view (editor)
 
-Built: `src/components/editor/StoryView.tsx`. The editor's second view, beside the Script (the Script | Story switch): the reader with a quiet edit layer. **Full screen**, exactly as readers see it (same crop, places and darkening). The editor's header gives way to a thin top bar over the photo (`bg`/60 with blur: back, Script | Story, story settings), and the bottom bar floats over it too (`bg`/60). **Tap the photo** to hide or show both bars; they also fade while words are dragged, and while a beat is being edited.
+Built: `src/components/editor/StoryView.tsx`. The editor's second view, beside the Script (the Script | Story switch): the reader with a quiet edit layer. **Full screen**, exactly as readers see it (same crop, places and darkening). The editor's header gives way to a floating back button (top left, `bg`/50 with blur: back to the Script), and the bottom bar floats over the photo (`bg`/60). **Tap the photo** to hide or show both bars; they also fade while words are dragged, and while a beat is being edited.
 
 - **The real stage:** `SceneStage` (photos, darkening, dissolves, same-photo pages with no transition), the title page (`StoryCover` without its begin prompt), `SectionPage`s and song pages (`SoundtrackCard`, not interactive here), in reading order. Nothing moves on its own: no typing, no auto-play.
 - **Moving:** Slide steps beat by beat, Scroll scene by scene. Use narrow edge zones (15% each side, Slide only, so the words stay tappable), a swipe, ← →, or the bottom bar.
@@ -378,14 +378,15 @@ Built: `src/components/editor/StoryView.tsx`. The editor's second view, beside t
 - **Drag to place** (Slide words, and title and section titles in both modes): pressing the words and moving more than 6px starts a drag; less is a tap, which edits. While dragging, the places show as dashed guides (`ink`/25; the one under the finger in `accent` with `accent`/10). The words and the darkening jump to the cell under the finger as it moves. Letting go sets this scene's override for the screen in use (phone or desktop), or clears it when that's the story's own place. Titles snap to their three places. The stage ends above the bottom bar, so words placed at the bottom stay clear of it.
 - **Scroll:** a scene's paragraphs in its column and the essay style, each an editable textarea with the same accent outline on focus.
 - **What it's for:** composition and proofreading, how the story *looks and reads* on the photo. The Script is for writing and structure: Split, Merge, headings, scene breaks, reordering and adding pages all live there. Story view changes how it looks; the Script changes what it says. Light typo fixes (tap the words) are the one deliberate overlap.
-- **Bottom bar (the look bar):** a translucent `bg`/60 bar with a `control` border, `shadow-float` and blur. The page label sits on its own line (`label`; `attention` with "· LONG" when flagged), with tools below:
+- **Bottom bar (the look bar):** a translucent `bg`/60 bar with a `control` border, `shadow-float` and blur. Tools only, no label:
   - **Darkness** (opens the `DarknessSlider` above, live on the stage)
   - **Swap photo**
-  - **Settings** for the page
+  - **Focal point**
+  - **Story settings**
   - **Preview from here**
-  Darkness and Swap photo are for scenes only; prev and next are the edge zones, a swipe or ← →.
-- **Scene rail:** every page as a 36×48 thumbnail down the right edge (`radius-sm`, 8px apart), from the title page down: scene photos at their focal point, songs as their cover art. Pages that aren't scenes carry a small mark on a `bg`/80 strip (T, ♪, §). The page on screen is ringed in `accent` (with a `bg` gap), and the others are at 75%. A yellow `attention` dot marks a scene with a beat that breaks its font's short-lines rule. Tap to jump to a page's first beat. It scrolls when there are many pages, keeps the current one in view, and hides with the bars.
-- **LONG:** a beat that fills more than 70% of the room for words on this screen (measured on the real layout), or breaks a short-lines font's rule, flags its page. Switching to the Script keeps your place, so the beat is right there to split.
+  Darkness, Swap photo and Focal point are for scenes only (their sheets close back to the stage); title, Section and Song pages open their own sheet on a tap; prev and next are the edge zones, a swipe or ← →.
+- **Scene rail:** every page as a 36×48 thumbnail in a horizontal strip (`radius-sm`, 8px apart), from the title page on: scene photos at their focal point, songs as their cover art. Pages that aren't scenes carry a small mark on a `bg`/80 strip (T, ♪, §). The page on screen is ringed in `accent` (with a `bg` gap), and the others are at 75%. A yellow `attention` dot marks a scene with a long beat. It sits above the bottom bar while the words are top or centre on this screen, and at the top (beside the back button) while they sit on the bottom row. Tap to jump to a page's first beat. It scrolls sideways, keeps the current page in view, and hides with the bars.
+- **Long beats:** a beat that fills more than 70% of the room for words on this screen (measured on the real layout), or breaks a short-lines font's rule, puts the attention dot on its page in the rail. Switching to the Script keeps your place, so the beat is right there to split.
 - **Scroll:** Story view is on desktop only. On a phone, Scroll's reading is the scroll itself, so the header's play opens Preview from the scene you're in.
 - **Pages open their sheets:** tapping a title, section or song page opens its sheet; scenes use the bar's settings button. Splitting, merging and new scenes stay in the Script.
 - **Your place carries across views:** Script → Story opens on the beat you were in; Story → Script puts the cursor back on the beat you were on.

@@ -87,6 +87,14 @@ export const TrashIcon = () => (
   </Icon>
 );
 
+/** A focal point: a ring with a cross through it. */
+export const FocalIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="5" />
+    <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
+  </Icon>
+);
+
 /** Darkness: a circle, half filled. */
 export const ContrastIcon = () => (
   <Icon>
