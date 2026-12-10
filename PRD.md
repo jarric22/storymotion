@@ -336,7 +336,7 @@ Build the product first and launch once, at the end: the readers, then the datab
 8. Editor, in three parts:
    - 8a. Phone script view and story settings: reorder, split and merge beats, move scene breaks, swap photos, focal point, beat font picker, autosave
    - 8b. ✅ Edit in the reader: Story view and Script view buttons switch between the two. Story is the real stage, page by page, with beats edited in place in the story's font (Slide beat by beat, Scroll scene by scene); title, section and song pages open their sheets. Preview plays the real reader from the page on screen; "Play from here" in every scene's sheet
-   - 8c. Desktop three-panel layout
+   - 8c. ✅ Desktop three-panel layout (1024px and up): the Script, Story view in a phone or desktop device frame drawn at real size, and the selected page's settings inline (can be hidden). Selection follows both ways
 9. New story sheet: Word upload first (Baseball Love Letter's source is a .docx), then paste text and start blank, then Google Docs and Substack link import. Photos may sit before or after their text (see Import pipeline). Measure each photo's luminance and focal-area brightness at import so text meets the 4.5:1 floor. Mode recommendation and fit check
 10. Publish and pilot:
    - First, test the soundtrack handoff on real phones: iPhone Safari, then the Gmail, Substack and Instagram in-app browsers ("Put it on" → music app → back → Begin, song still playing). If the in-app browsers break it, adjust Pillar 2 (for example an "open in Safari" hint)
