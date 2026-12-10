@@ -117,7 +117,6 @@ import { DeviceFrame } from "./DeviceFrame";
 import { Segmented } from "@/components/ui/Segmented";
 import { SheetPanel } from "@/components/ui/Sheet";
 import { useIsWide } from "@/hooks/useIsWide";
-import { useStoredValue } from "@/hooks/useStoredValue";
 
 /** The desktop editor's preview: the screen its frame shows. */
 const SCREEN_OPTIONS = [
@@ -321,15 +320,18 @@ export function StoryEditor({
   // Wide screens get the desktop editor (three panels) instead.
   const isWide = useIsWide();
   const storyViewOffered = !isWide && (draft.mode === "slide" || isDesktop);
-  /** The desktop editor: its settings panel (remembered) and preview screen. */
-  const [panelStored, setPanelStored] = useStoredValue(
-    "local",
-    "storymotion:page-settings"
-  );
-  const panelOpen = panelStored !== "hidden";
-  const setPanelOpen = (open: boolean) =>
-    setPanelStored(open ? "shown" : "hidden");
-  const [previewScreen, setPreviewScreen] = useState<Screen>("phone");
+  /**
+   * The desktop editor: the preview's screen (desktop first, the screen in
+   * use) and the settings panel. The panel starts hidden beside the wide
+   * desktop frame and shown beside the narrow phone one, where there's
+   * room; switching screens resets it, the toggle overrides it.
+   */
+  const [previewScreen, setScreen] = useState<Screen>("desktop");
+  const [panelOpen, setPanelOpen] = useState(false);
+  const setPreviewScreen = (screen: Screen) => {
+    setScreen(screen);
+    setPanelOpen(screen === "phone");
+  };
   // Story view went away (a phone-sized window for Scroll): back to the
   // Script for good, so it doesn't reappear by itself later.
   if (!storyViewOffered && chosenView === "story") setView("script");
