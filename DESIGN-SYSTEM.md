@@ -403,6 +403,20 @@ Built: `StoryEditor.tsx` (at 1024px and up, `useIsWide`) with `src/components/ed
 
 **The `desktop:` variant** (`globals.css`): the story's desktop layout. In readers it's Tailwind's `md` (768px); inside an element with `data-screen="desktop"` or `"phone"` that choice wins, whatever the window's width. Every story layout class uses it in place of `md:`.
 
+### New story sheet
+
+Built: `src/components/import/NewStory.tsx`, the dashboard's **New story** primary button and its `Sheet`. Today it has one way in: **Upload a Word file** (a primary button over a hidden `.docx` file input; "Reading…" while it opens).
+
+- **Read on the device:** the .docx is never uploaded. `readDocx()` (`src/lib/import/docx.ts`, mammoth) gives its words and photos in order. `pairScenes()` (`src/lib/import/scenes.ts`, the import pipeline's one parser) makes the scenes, one paragraph per beat, with headings as heading beats.
+- **Review:**
+  - **Title** field (from a Title-style or leading Heading 1 paragraph, else the file name).
+  - **Mode** `Segmented` (Slide · Scroll) with a hint from the writing: short paragraphs suggest Slide, long ones Scroll.
+  - **Which words go with a photo** `Segmented`: **Words before the photo** (default: everything up to a photo goes with it; words after the last photo join the last scene) or **Words after the photo**.
+  - Scene 1 as that pairing makes it: a `surface-alt` card with the photo (64 × 80, `radius-sm`), `SC 01` (`label`, `ink-faint`) and its first lines (`ui-small`, three lines).
+  - A `label` summary (`2 PHOTOS · 5 BEATS`), then quiet `ui-small` notes: photos under 1600px on their long side may look soft on desktop; images that couldn't be read were left out.
+  - **No photos:** a line saying so, and **Add from camera roll** (secondary). **Import** waits for at least one photo; all the words start on the first.
+- **Import:** "Adding photo 3 of 12…", then "Saving…". It creates the draft (`createDraftStory`, slug from the title), resizes and uploads each photo (`resizePhoto` → `addPhoto`), saves the scenes (`saveStory`, the first photo as the cover) and opens the editor. A photo that fails is skipped and its words join the scene before. If it fails partway, **Open the draft**.
+
 ### Adding photos, sections and songs (editor)
 
 - **Photo sheets** (`PhotoSheet`, New scene and Swap photo) — lead with **Add from camera roll**, a full-width secondary `tool` button with `PlusIcon` (several photos at once; "Adding 2 of 5…" while uploading). Below it, **Not in a scene yet**: the story's photos no scene uses (swapped out, or extras from a multi-add), newest first, hidden when there are none. Each has a small ✕ (24px round `bg`/80 chip, top-right) to delete it: tapping it arms the photo (darkened with `scrim`/60, a 44px `ink` `TrashIcon` centred on it, focused); tapping the trash can deletes, and a tap anywhere else (or Escape) cancels. No red: `live` is reserved for LIVE. The sheet only picks the photo: where the scene goes comes from how it opened. From the toolbar it's titled **New scene from here**, with the opening words of the beat that starts it quoted under the title (`ui-body`, `ink-muted`, two lines at most); from the "+" it's **Insert scene**. Swap photo also shows **In scenes** (legend in `ink-faint`), with this scene's photo marked Now. One photo added from the camera roll is used straight away (the scene is added or the photo swapped, and the sheet closes); several wait under Not in a scene yet to be picked; a file that can't be read is named in a `ui-small` `ink-muted` line.
