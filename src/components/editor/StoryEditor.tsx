@@ -739,8 +739,9 @@ export function StoryEditor({
         className="sticky top-0 z-10 border-b border-border bg-bg/95 backdrop-blur-sm"
       >
         <ColorBars />
-        {/* The back chevron's drawn shape sits on the page's 16px edge; the
-            play button keeps the full 16px margin beside it. */}
+        {/* The back chevron's and play button's drawn shapes both sit on
+            the page's 16px edge; the icon buttons sit flush, so the title
+            gets the room. */}
         <div className="mx-auto flex max-w-md items-center gap-1 py-2">
           <Link
             href="/dashboard"
@@ -766,47 +767,49 @@ export function StoryEditor({
               <SaveStatusLabel status={status} onRetry={retry} />
             </p>
           </div>
-          {storyViewOffered && (
+          <div className="flex shrink-0">
+            {storyViewOffered && (
+              <button
+                type="button"
+                onClick={() => switchView("story")}
+                aria-label="Story view"
+                className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <StoryViewIcon />
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => switchView("story")}
-              aria-label="Story view"
+              onClick={() => setSheet({ kind: "story" })}
+              aria-label="Story settings"
               className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
             >
-              <StoryViewIcon />
+              <SettingsIcon />
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setSheet({ kind: "story" })}
-            aria-label="Story settings"
-            className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <SettingsIcon />
-          </button>
-          {draft.mode === "scroll" ? (
-            // Scroll: Preview from the scene you're in, in the editor.
-            <button
-              type="button"
-              onClick={() =>
-                setPreview({ scene: Math.max(0, activeSceneIndex), beat: 0 })
-              }
-              aria-label="Preview from this scene"
-              className="mr-4 flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <PlayIcon />
-            </button>
-          ) : (
-            <a
-              href={readHref}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Read the story (opens in a new tab)"
-              className="mr-4 flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <PlayIcon />
-            </a>
-          )}
+            {draft.mode === "scroll" ? (
+              // Scroll: Preview from the scene you're in, in the editor.
+              <button
+                type="button"
+                onClick={() =>
+                  setPreview({ scene: Math.max(0, activeSceneIndex), beat: 0 })
+                }
+                aria-label="Preview from this scene"
+                className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <PlayIcon />
+              </button>
+            ) : (
+              <a
+                href={readHref}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Read the story (opens in a new tab)"
+                className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <PlayIcon />
+              </a>
+            )}
+          </div>
         </div>
       </header>
 
