@@ -21,6 +21,8 @@ interface StoryCoverProps {
    */
   coverMedia?: Media;
   reducedMotion: boolean;
+  /** The "Tap to begin" line (off in the editor's Story view). */
+  prompt?: boolean;
 }
 
 /**
@@ -32,6 +34,7 @@ export function StoryCover({
   visible,
   coverMedia,
   reducedMotion,
+  prompt = true,
 }: StoryCoverProps) {
   const position = coverTextPosition(story);
   // The title page darkens for the title, not the first scene's text: its
@@ -82,12 +85,14 @@ export function StoryCover({
         </div>
       </div>
       {/* The begin prompt sits apart from the title, at the bottom centre. */}
-      <p className="absolute inset-x-0 bottom-0 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] text-center type-label text-ink text-shadow-beat md:pb-10">
-        <span className="pointer-fine:hidden">Tap to begin</span>
-        <span className="hidden pointer-fine:inline">
-          Click or press space to begin
-        </span>
-      </p>
+      {prompt && (
+        <p className="absolute inset-x-0 bottom-0 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] text-center type-label text-ink text-shadow-beat md:pb-10">
+          <span className="pointer-fine:hidden">Tap to begin</span>
+          <span className="hidden pointer-fine:inline">
+            Click or press space to begin
+          </span>
+        </p>
+      )}
     </div>
   );
 }

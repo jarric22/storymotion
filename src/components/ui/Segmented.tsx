@@ -19,6 +19,8 @@ interface Common<T extends string> {
    * sits beside what it changes, like the scene preview's Phone · Desktop.
    */
   quiet?: boolean;
+  /** Keep the label for screen readers only (a switch whose place says it). */
+  hideLabel?: boolean;
 }
 
 type Props<T extends string> = Common<T> &
@@ -43,7 +45,14 @@ type Props<T extends string> = Common<T> &
  * (control fill) picks a setting.
  */
 export function Segmented<T extends string>(props: Props<T>) {
-  const { label, options, hint, tone = "setting", quiet = false } = props;
+  const {
+    label,
+    options,
+    hint,
+    tone = "setting",
+    quiet = false,
+    hideLabel = false,
+  } = props;
   const name = useId();
   const hintId = `${name}-hint`;
   const selected =
@@ -55,7 +64,11 @@ export function Segmented<T extends string>(props: Props<T>) {
 
   return (
     <fieldset className="min-w-0" aria-describedby={hint ? hintId : undefined}>
-      <legend className={quiet ? "sr-only" : "mb-2 type-label text-ink-muted"}>
+      <legend
+        className={
+          quiet || hideLabel ? "sr-only" : "mb-2 type-label text-ink-muted"
+        }
+      >
         {label}
       </legend>
       <div

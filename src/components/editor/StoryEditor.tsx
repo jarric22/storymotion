@@ -103,6 +103,14 @@ import { SectionSheet, SongSheet, TitlePageSheet } from "./PageSheets";
 import { SceneSettingsSheet } from "./SceneSettingsSheet";
 import { ScriptScene } from "./ScriptScene";
 import { StorySettingsSheet } from "./StorySettingsSheet";
+import { type StoryPlace, StoryView } from "./StoryView";
+import { Segmented } from "@/components/ui/Segmented";
+
+/** The editor's two views (DESIGN-SYSTEM.md → Story view). */
+const VIEW_OPTIONS = [
+  { value: "script" as const, label: "Script" },
+  { value: "story" as const, label: "Story" },
+];
 
 type OpenSheet =
   | { kind: "story" }
@@ -273,6 +281,8 @@ export function StoryEditor({
   const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
   const [activeBeatId, setActiveBeatId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
+  /** Script (the words' structure) or Story (the reader, editable). */
+  const [view, setView] = useState<"script" | "story">("script");
   const cursor = useRef<{ beatId: string; at: number } | null>(null);
   const fields = useRef(new Map<string, HTMLTextAreaElement>());
   const pendingFocus = useRef<{ beatId: string; at: number } | null>(null);
@@ -327,7 +337,7 @@ export function StoryEditor({
     pendingFocus.current = null;
     field.focus();
     field.setSelectionRange(focus.at, focus.at);
-  }, [draft]);
+  }, [draft, view]);
 
   const focalById = useMemo(
     () => new Map(draft.focal.map((f) => [f.mediaId, { x: f.x, y: f.y }])),
@@ -467,7 +477,39 @@ export function StoryEditor({
   };
 
   /** Preview: the real reader from this page and beat, over the editor. */
-  const [preview, setPreview] = useState<{ scene: number; beat: number }>();
+  // `start`: from the title page, as readers begin.
+  const [preview, setPreview] = useState<
+    { scene: number; beat: number } | "start"
+  >();
+
+  /** Where the Story view is: the title page (-1) or a page and beat. */
+  const [storyAt, setStoryAt] = useState<StoryPlace>({ scene: -1, beat: 0 });
+
+  /** Switch views, keeping your place across them. */
+  const switchView = (next: "script" | "story") => {
+    if (next === view) return;
+    if (next === "story") {
+      const where = activeBeatId ? findBeat(draft.scenes, activeBeatId) : null;
+      const sceneIndex = activeSceneId
+        ? draft.scenes.findIndex((s) => s.id === activeSceneId)
+        : -1;
+      setStoryAt(
+        where
+          ? { scene: where.sceneIndex, beat: where.beatIndex }
+          : { scene: sceneIndex, beat: 0 }
+      );
+    } else if (storyAt.scene >= 0) {
+      const scene = draft.scenes[storyAt.scene];
+      const beat = scene?.beats[Math.min(storyAt.beat, scene.beats.length - 1)];
+      if (scene) setActiveSceneId(scene.id);
+      setActiveBeatId(beat?.id ?? null);
+      // Bring that beat into view once the script is back.
+      if (beat)
+        pendingFocus.current = { beatId: beat.id, at: beat.text.length };
+    }
+    setSheet(null);
+    setView(next);
+  };
 
   /** Which "+" has its Scene · Section · Song choice open. */
   const [adding, setAdding] = useState<string | null | undefined>(undefined);
@@ -668,13 +710,14 @@ export function StoryEditor({
 
   // Preview: the reader, as readers will see this draft, from a chosen page.
   // The editor steps aside (its state stays) and comes back on close.
+  const draftStory = storyWithDraft(story, draft);
   if (preview) {
-    const previewStory = storyWithDraft(story, draft);
     const close = () => setPreview(undefined);
-    return previewStory.mode === "scroll" ? (
-      <ScrollReader story={previewStory} start={preview} onExit={close} />
+    const start = preview === "start" ? undefined : preview;
+    return draftStory.mode === "scroll" ? (
+      <ScrollReader story={draftStory} start={start} onExit={close} />
     ) : (
-      <SlideReader story={previewStory} start={preview} onExit={close} />
+      <SlideReader story={draftStory} start={start} onExit={close} />
     );
   }
 
@@ -730,6 +773,16 @@ export function StoryEditor({
             <PlayIcon />
           </a>
         </div>
+        <div className="mx-auto max-w-md px-4 pb-2">
+          <Segmented<"script" | "story">
+            label="View"
+            hideLabel
+            tone="mode"
+            value={view}
+            options={VIEW_OPTIONS}
+            onChange={switchView}
+          />
+        </div>
       </header>
 
       {status === "signed-out" && (
@@ -784,7 +837,24 @@ export function StoryEditor({
         </div>
       )}
 
-      <main className="mx-auto max-w-md px-4 pt-3 pb-36">
+      {view === "story" && (
+        <StoryView
+          story={draftStory}
+          at={storyAt}
+          onMove={setStoryAt}
+          onBeatText={(beatId, text) =>
+            setDraft((d) => setBeatText(d, beatId, text))
+          }
+          onOpenTitle={() => setSheet({ kind: "title" })}
+          onOpenPage={(sceneId) => setSheet({ kind: "scene", sceneId })}
+          onPlay={(from) => setPreview(from ?? "start")}
+        />
+      )}
+
+      <main
+        className="mx-auto max-w-md px-4 pt-3 pb-36"
+        hidden={view === "story"}
+      >
         <DndContext
           id={dndId}
           sensors={sensors}
@@ -889,8 +959,8 @@ export function StoryEditor({
         </DndContext>
       </main>
 
-      {/* Beat tools: only while a beat is being edited. */}
-      {activeScene && activeBeatIndex !== null && (
+      {/* Beat tools: only while a beat is being edited, in the Script. */}
+      {view === "script" && activeScene && activeBeatIndex !== null && (
         <Toolbar
           label="Beat tools"
           actions={[
