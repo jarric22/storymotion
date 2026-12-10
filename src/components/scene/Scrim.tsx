@@ -79,17 +79,27 @@ function Gradient({
 }) {
   const [shown, setShown] = useState(image);
   const [layers, setLayers] = useState([{ id: 0, image }]);
-  // A new shape: add it on top (it fades in); the ones under it fade out.
+  /** Shapes fading out: they finish, however fast new ones arrive. */
+  const fading = useRef(new Set<number>());
+  // A new shape: add it on top (it fades in); the ones under it fade out,
+  // finishing their fade even when shapes change quickly (only a shape
+  // that hasn't begun to fade is dropped).
   // With no fade (Scroll, which blends scenes with the scroll), it swaps.
   if (image !== shown) {
     setShown(image);
     setLayers((current) => {
       const added = { id: current[current.length - 1].id + 1, image };
-      return fadeMs > 0 ? [...current.slice(-1), added] : [added];
+      return fadeMs > 0
+        ? [
+            ...current.filter(
+              (l, i) => i === current.length - 1 || fading.current.has(l.id)
+            ),
+            added,
+          ]
+        : [added];
     });
   }
   const els = useRef(new Map<number, HTMLDivElement>());
-  const fading = useRef(new Set<number>());
   /** Shapes already faded in: a re-render must never start that again. */
   const arrived = useRef(new Set<number>([0]));
 

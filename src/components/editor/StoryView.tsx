@@ -201,14 +201,25 @@ export function StoryView({
     onMove(step(story, at, by));
   };
 
-  // ← → move between pages, unless the words are being edited.
+  // ← → move between pages, unless the words are being edited, a field
+  // or control has the keys, or a sheet is open over the stage.
   const goRef = useRef(go);
   useEffect(() => {
     goRef.current = go;
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLTextAreaElement) return;
+      const t = e.target;
+      if (
+        e.defaultPrevented ||
+        t instanceof HTMLTextAreaElement ||
+        t instanceof HTMLInputElement ||
+        t instanceof HTMLSelectElement ||
+        (t instanceof HTMLElement && t.isContentEditable) ||
+        document.querySelector("dialog[open]")
+      ) {
+        return;
+      }
       if (e.key === "ArrowRight") goRef.current(1);
       else if (e.key === "ArrowLeft") goRef.current(-1);
     };
@@ -282,6 +293,12 @@ export function StoryView({
     const p = press.current;
     const rect = root.current?.getBoundingClientRect();
     if (!p || !rect) return;
+    // The press ended somewhere we didn't hear about: no button, no drag.
+    if (e.buttons === 0) {
+      press.current = null;
+      setDrag(null);
+      return;
+    }
     if (!p.moved) {
       if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < DRAG_PX) return;
       p.moved = true;
@@ -332,6 +349,11 @@ export function StoryView({
       <div
         className="absolute inset-0 overflow-hidden"
         ref={root}
+        // A new press: whatever the last drag swallowed is done with (a
+        // drag on a touch screen ends with no click to clear it).
+        onPointerDownCapture={() => {
+          justDragged.current = false;
+        }}
         // Tapping the photo itself hides or shows the bars.
         onClick={(e) => {
           if (justDragged.current) return;

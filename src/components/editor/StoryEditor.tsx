@@ -22,6 +22,7 @@ import Link from "next/link";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useId,
   useMemo,
   useRef,
@@ -181,6 +182,23 @@ export function StoryEditor({
   savedAt: string;
   readHref: string;
 }) {
+  /** Preview: the real reader from this page and beat, over the editor. */
+  // `start`: from the title page, as readers begin.
+  const [preview, setPreview] = useState<
+    { scene: number; beat: number } | "start"
+  >();
+  // The Script's scroll before Preview took the window, to come back to.
+  const scrollBeforePreview = useRef<number | null>(null);
+  const openPreview = (from: { scene: number; beat: number } | "start") => {
+    scrollBeforePreview.current = window.scrollY;
+    setPreview(from);
+  };
+  useLayoutEffect(() => {
+    if (preview || scrollBeforePreview.current === null) return;
+    window.scrollTo(0, scrollBeforePreview.current);
+    scrollBeforePreview.current = null;
+  }, [preview]);
+
   // Sheets rise to just below this header: share its height with them.
   const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -198,7 +216,8 @@ export function StoryEditor({
       observer.disconnect();
       root.style.removeProperty("--sheet-top");
     };
-  }, []);
+    // Preview replaces the editor, header and all: watch the new header.
+  }, [preview]);
 
   // A stable id keeps the drag library's labels the same on server and client.
   const dndId = useId();
@@ -287,6 +306,9 @@ export function StoryEditor({
   // scroll itself, which Preview shows (the header's play).
   const isDesktop = useIsDesktop();
   const storyViewOffered = draft.mode === "slide" || isDesktop;
+  // Story view went away (a phone-sized window for Scroll): back to the
+  // Script for good, so it doesn't reappear by itself later.
+  if (!storyViewOffered && chosenView === "story") setView("script");
   const view = storyViewOffered ? chosenView : "script";
   const cursor = useRef<{ beatId: string; at: number } | null>(null);
   const fields = useRef(new Map<string, HTMLTextAreaElement>());
@@ -483,14 +505,13 @@ export function StoryEditor({
     setSheet(null);
   };
 
-  /** Preview: the real reader from this page and beat, over the editor. */
-  // `start`: from the title page, as readers begin.
-  const [preview, setPreview] = useState<
-    { scene: number; beat: number } | "start"
-  >();
-
   /** Where the Story view is: the title page (-1) or a page and beat. */
-  const [storyAt, setStoryAt] = useState<StoryPlace>({ scene: -1, beat: 0 });
+  const [rawStoryAt, setStoryAt] = useState<StoryPlace>({
+    scene: -1,
+    beat: 0,
+  });
+  // Pages can be removed while Story view is on them: stay in range.
+  const storyAt = clampPlace(rawStoryAt, draft.scenes);
 
   /** Switch views, keeping your place across them. */
   const switchView = (next: "script" | "story") => {
@@ -794,7 +815,7 @@ export function StoryEditor({
               <button
                 type="button"
                 onClick={() =>
-                  setPreview({ scene: Math.max(0, activeSceneIndex), beat: 0 })
+                  openPreview({ scene: Math.max(0, activeSceneIndex), beat: 0 })
                 }
                 aria-label="Preview from this scene"
                 className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
@@ -877,7 +898,7 @@ export function StoryEditor({
             setDraft((d) => setBeatText(d, beatId, text))
           }
           onOpenPage={(sceneId) => setSheet({ kind: "scene", sceneId })}
-          onPlay={(from) => setPreview(from ?? "start")}
+          onPlay={(from) => openPreview(from ?? "start")}
           onBack={() => switchView("script")}
           onStorySettings={() => setSheet({ kind: "story" })}
           look={{
@@ -1191,7 +1212,7 @@ export function StoryEditor({
             onFocal={() => setSheet({ kind: "focal", sceneId: sheet.sceneId })}
             onPlayFromHere={() => {
               setSheet(null);
-              setPreview({ scene: sheetScene, beat: 0 });
+              openPreview({ scene: sheetScene, beat: 0 });
             }}
             shortForDesktop={
               draft.mode === "scroll" &&
@@ -1312,4 +1333,15 @@ export function StoryEditor({
       )}
     </div>
   );
+}
+
+/** A Story view place that still exists: pages can be removed under it. */
+function clampPlace(at: StoryPlace, scenes: StoryDraft["scenes"]): StoryPlace {
+  if (at.scene < scenes.length) {
+    const beats = at.scene >= 0 ? scenes[at.scene].beats.length : 0;
+    return at.beat > 0 && at.beat >= beats
+      ? { scene: at.scene, beat: Math.max(0, beats - 1) }
+      : at;
+  }
+  return { scene: scenes.length - 1, beat: 0 };
 }
