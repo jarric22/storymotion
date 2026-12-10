@@ -103,6 +103,13 @@ export const ContrastIcon = () => (
   </Icon>
 );
 
+/** The Script: lines of text. */
+export const ScriptIcon = () => (
+  <Icon>
+    <path d="M5 6h14M5 10h14M5 14h10M5 18h7" />
+  </Icon>
+);
+
 export const PlusIcon = () => (
   <Icon>
     <path d="M12 5v14M5 12h14" />

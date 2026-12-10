@@ -6,11 +6,11 @@ import { SectionPage } from "@/components/story/SectionPage";
 import { SoundtrackCard } from "@/components/story/SoundtrackCard";
 import { StoryCover } from "@/components/story/StoryCover";
 import {
-  ChevronLeftIcon,
   ContrastIcon,
   FocalIcon,
   PhotoIcon,
   PlayIcon,
+  ScriptIcon,
   SettingsIcon,
 } from "@/components/ui/icons";
 import { DarknessSlider } from "./DarknessSlider";
@@ -525,14 +525,15 @@ export function StoryView({
         }}
       />
 
-      {/* Back to the Script: a floating button, top left. */}
+      {/* Script view: a floating button, top left, the size of a page in
+          the strip (it stays put while the strip scrolls). */}
       <button
         type="button"
         onClick={onBack}
-        aria-label="Back to the Script"
-        className={`absolute top-[calc(env(safe-area-inset-top)+0.75rem)] left-3 z-30 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-opacity duration-300 hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent ${barsShown && !editing ? "" : "pointer-events-none opacity-0"}`}
+        aria-label="Script view"
+        className={`absolute top-[calc(env(safe-area-inset-top)+1rem)] left-3 z-30 flex h-12 w-9 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-opacity duration-300 hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent ${barsShown && !editing ? "" : "pointer-events-none opacity-0"}`}
       >
-        <ChevronLeftIcon />
+        <ScriptIcon />
       </button>
 
       {/* Where you are, and what you can do here. */}
@@ -809,7 +810,7 @@ function SceneRail({
       aria-label="Pages"
       className={`absolute z-30 flex h-14 items-center gap-2 overflow-x-auto px-1.5 transition-opacity duration-300 [scrollbar-width:none] ${
         edge === "top"
-          ? "top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 left-16"
+          ? "top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 left-12.5"
           : "right-3 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] left-3"
       } ${shown ? "" : "pointer-events-none opacity-0"}`}
     >
