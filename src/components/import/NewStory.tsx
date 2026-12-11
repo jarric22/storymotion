@@ -282,7 +282,10 @@ export function NewStory({
             const id = await story.build();
             if (id) router.push(`/edit/${id}`);
           }}
-          onOpenDraft={(id) => router.push(`/edit/${id}`)}
+          onRetrySave={async () => {
+            const id = await story.retrySave();
+            if (id) router.push(`/edit/${id}`);
+          }}
           onRetry={() => story.setProgress(null)}
         />
       )}

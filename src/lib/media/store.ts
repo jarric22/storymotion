@@ -73,8 +73,10 @@ export async function removeStoryFolder(storyId: string): Promise<void> {
       .filter((item) => item.id !== null)
       .map((item) => `${folder}/${item.name}`);
     if (!paths.length) return;
-    const { error: removeError } = await storage.remove(paths);
-    if (removeError) return;
+    const { data: removed, error: removeError } = await storage.remove(paths);
+    // Stop when a pass removes nothing, so a file that won't go can't keep
+    // the delete waiting.
+    if (removeError || !removed?.length) return;
   }
 }
 

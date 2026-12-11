@@ -7,20 +7,25 @@ import { getUser } from "@/lib/auth";
 import { canRead, getStoryByLink } from "@/lib/story/db";
 
 /**
- * Hidden on production until publishing (build step 10): the photos
- * live only in the dev media bucket, and stories aren't public yet.
+ * On production, until publishing (build step 10), stories aren't public:
+ * only a story's owner can read it (their Preview).
  */
 const isProduction = process.env.VERCEL_ENV === "production";
 
-/** The story, if this visitor may read it: live, or a draft they own. */
+/**
+ * The story, if this visitor may read it: live, or a draft they own. On
+ * production, until publishing opens (build step 10), only its owner can:
+ * the writer's own Preview works there, and nothing is public yet.
+ */
 const readableStory = cache(async (username: string, slug: string) => {
-  if (isProduction) return null;
   const [story, user] = await Promise.all([
     // Usernames are stored lowercase, so /Jarric/… finds /jarric/….
     getStoryByLink(username.toLowerCase(), slug),
     getUser(),
   ]);
-  return story && canRead(story, user?.id) ? story : null;
+  if (!story) return null;
+  if (isProduction) return user?.id === story.authorId ? story : null;
+  return canRead(story, user?.id) ? story : null;
 });
 
 export const viewport: Viewport = {

@@ -2,7 +2,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { getUser } from "@/lib/auth";
+import { getUser, requireUser } from "@/lib/auth";
 import { fetchRemote } from "@/lib/import/remote";
 import { removeStoryFolder } from "@/lib/media/store";
 import { prisma } from "@/lib/prisma";
@@ -72,33 +72,49 @@ export async function createDraftStory(input: {
       })
     ).map((s) => s.slug)
   );
-  let slug = base;
-  for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+  /** The base, or the first -2, -3… not taken. */
+  const free = () => {
+    let slug = base;
+    for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+    return slug;
+  };
 
   const settings = NEW_STORY_SETTINGS;
   const byline = profile.displayName?.trim() || profile.username;
-  try {
-    const story = await prisma.story.create({
-      data: {
-        authorId: user.id,
-        title,
+  // Another import (another tab) can take the same slug between the check
+  // and the insert: on that clash, the next free one.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const slug = free();
+    try {
+      const story = await prisma.story.create({
+        data: {
+          authorId: user.id,
+          title,
+          byline,
+          slug,
+          mode: input.mode,
+          settings: settings as unknown as Prisma.InputJsonValue,
+        },
+        select: { id: true, updatedAt: true },
+      });
+      return {
+        ok: true,
+        id: story.id,
+        savedAt: story.updatedAt.toISOString(),
         byline,
-        slug,
-        mode: input.mode,
-        settings: settings as unknown as Prisma.InputJsonValue,
-      },
-      select: { id: true, updatedAt: true },
-    });
-    return {
-      ok: true,
-      id: story.id,
-      savedAt: story.updatedAt.toISOString(),
-      byline,
-      settings,
-    };
-  } catch {
-    return { ok: false, reason: "failed" };
+        settings,
+      };
+    } catch (error) {
+      const clash =
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "P2002";
+      if (!clash) return { ok: false, reason: "failed" };
+      taken.add(slug);
+    }
   }
+  return { ok: false, reason: "failed" };
 }
 
 /* Import from a link: the page, fetched by the server (a browser can't
@@ -184,7 +200,9 @@ export async function fetchPage(link: string): Promise<FetchPageResult> {
 }
 
 export type DeleteStoryResult =
-  { ok: true } | { ok: false; reason: "signed-out" | "not-found" | "failed" };
+  { ok: true } | { ok: false; reason: "not-found" | "failed" };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Delete one of your stories: the story (its scenes, beats and photo rows
@@ -192,10 +210,9 @@ export type DeleteStoryResult =
  * cover art; seed photos elsewhere are kept). Can't be undone.
  */
 export async function deleteStory(storyId: string): Promise<DeleteStoryResult> {
-  const user = await getUser();
-  if (!user) return { ok: false, reason: "signed-out" };
-  if (!/^[0-9a-f-]{36}$/i.test(storyId))
-    return { ok: false, reason: "not-found" };
+  // Nothing unsaved to lose here, so the usual redirect when signed out.
+  const user = await requireUser();
+  if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
   const story = await prisma.story.findFirst({
     where: { id: storyId, authorId: user.id },
     select: { id: true },
