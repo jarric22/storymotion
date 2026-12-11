@@ -40,6 +40,7 @@ import { ColorBars } from "@/components/ui/ColorBars";
 import {
   ChevronLeftIcon,
   HeadingIcon,
+  MenuIcon,
   MergeIcon,
   PhotoIcon,
   DesktopIcon,
@@ -118,8 +119,15 @@ import { type StoryPlace, StoryView } from "./StoryView";
 import { DeviceFrame } from "./DeviceFrame";
 import { PublishSheet } from "./PublishSheet";
 import { Segmented } from "@/components/ui/Segmented";
-import { SheetPanel } from "@/components/ui/Sheet";
+import { Sheet, SheetPanel } from "@/components/ui/Sheet";
 import { useIsWide } from "@/hooks/useIsWide";
+
+/** A 44px icon button in the header. */
+const headerButton =
+  "flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent";
+/** A row in the header's menu sheet: its icon, then its name. */
+const menuRow =
+  "flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-left type-ui-button text-ink hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-accent";
 
 /** The desktop editor's preview: the screen its frame shows. */
 const SCREEN_OPTIONS = [
@@ -129,6 +137,7 @@ const SCREEN_OPTIONS = [
 
 type OpenSheet =
   | { kind: "story" }
+  | { kind: "menu" }
   | { kind: "publish" }
   | { kind: "scene"; sceneId: string }
   | { kind: "title" }
@@ -869,6 +878,31 @@ export function StoryEditor({
     return <SlideReader story={draftStory} start={start} onExit={close} />;
   }
 
+  /** Preview from the selected page (the title page when none is). */
+  const playFromSelected = () =>
+    openPreview(
+      activeSceneIndex >= 0 ? { scene: activeSceneIndex, beat: 0 } : "start"
+    );
+  const playLabel =
+    activeSceneIndex >= 0
+      ? "Preview from the selected page"
+      : "Preview from the beginning";
+  // Publish, or Live once it is: both open the Publish sheet.
+  const publishControl = published.live ? (
+    <button
+      type="button"
+      onClick={() => setSheet({ kind: "publish" })}
+      aria-label="Live: share or unpublish"
+      className="flex h-9 items-center gap-2 rounded-md border border-control px-3 hover:border-border-strong focus-visible:outline-2 focus-visible:outline-accent"
+    >
+      <StatusDot status="live" label="Live" />
+    </button>
+  ) : (
+    <Button size="compact" onClick={() => setSheet({ kind: "publish" })}>
+      Publish
+    </Button>
+  );
+
   const header = (
     <header
       ref={headerRef}
@@ -906,89 +940,61 @@ export function StoryEditor({
             <SaveStatusLabel status={status} onRetry={retry} />
           </p>
         </div>
-        <div className="flex shrink-0">
-          {storyViewOffered && (
+        {isWide ? (
+          <div className="flex shrink-0 items-center">
+            <div className="mr-3 flex items-center">
+              <Segmented<Screen>
+                label="Preview on"
+                quiet
+                value={previewScreen}
+                options={SCREEN_OPTIONS}
+                onChange={setPreviewScreen}
+              />
+            </div>
             <button
               type="button"
-              onClick={() => switchView("story")}
-              aria-label="Story view"
-              className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+              onClick={() => setPanelOpen(!panelOpen)}
+              aria-label={
+                panelOpen ? "Hide page settings" : "Show page settings"
+              }
+              aria-pressed={panelOpen}
+              className={`${headerButton} aria-pressed:text-accent`}
             >
-              <StoryViewIcon />
+              <PanelIcon />
             </button>
-          )}
-          {isWide && (
-            <>
-              <div className="mr-3 flex items-center">
-                <Segmented<Screen>
-                  label="Preview on"
-                  quiet
-                  value={previewScreen}
-                  options={SCREEN_OPTIONS}
-                  onChange={setPreviewScreen}
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => setPanelOpen(!panelOpen)}
-                aria-label={
-                  panelOpen ? "Hide page settings" : "Show page settings"
-                }
-                aria-pressed={panelOpen}
-                className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                <PanelIcon />
-              </button>
-            </>
-          )}
-          {/* Publish, or Live once it is: both open the Publish sheet. */}
-          <div className="mx-1 flex items-center">
-            {published.live ? (
-              <button
-                type="button"
-                onClick={() => setSheet({ kind: "publish" })}
-                aria-label="Live: share or unpublish"
-                className="flex h-9 items-center gap-2 rounded-md border border-control px-3 hover:border-border-strong focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                <StatusDot status="live" label="Live" />
-              </button>
-            ) : (
-              <Button
-                size="compact"
-                onClick={() => setSheet({ kind: "publish" })}
-              >
-                Publish
-              </Button>
-            )}
+            <button
+              type="button"
+              onClick={() => setSheet({ kind: "story" })}
+              aria-label="Story settings"
+              className={headerButton}
+            >
+              <SettingsIcon />
+            </button>
+            <button
+              type="button"
+              onClick={playFromSelected}
+              aria-label={playLabel}
+              className={headerButton}
+            >
+              <PlayIcon />
+            </button>
+            {/* Publish (or Live) last, on the far right. */}
+            <div className="ml-2 flex items-center">{publishControl}</div>
           </div>
-          <button
-            type="button"
-            onClick={() => setSheet({ kind: "story" })}
-            aria-label="Story settings"
-            className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <SettingsIcon />
-          </button>
-          {/* Preview from the selected page (the title page when none is). */}
-          <button
-            type="button"
-            onClick={() =>
-              openPreview(
-                activeSceneIndex >= 0
-                  ? { scene: activeSceneIndex, beat: 0 }
-                  : "start"
-              )
-            }
-            aria-label={
-              activeSceneIndex >= 0
-                ? "Preview from the selected page"
-                : "Preview from the beginning"
-            }
-            className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <PlayIcon />
-          </button>
-        </div>
+        ) : (
+          // Phones and tablets: Publish, and the rest behind ☰.
+          <div className="flex shrink-0 items-center gap-1">
+            {publishControl}
+            <button
+              type="button"
+              onClick={() => setSheet({ kind: "menu" })}
+              aria-label="Menu"
+              className={headerButton}
+            >
+              <MenuIcon />
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );
@@ -1407,6 +1413,45 @@ export function StoryEditor({
 
   const sheets = (
     <>
+      {/* Phones and tablets: the header's tucked-away actions. */}
+      {sheet?.kind === "menu" && (
+        <Sheet open onClose={() => setSheet(null)} title="Menu">
+          <div className="flex flex-col gap-2">
+            {storyViewOffered && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSheet(null);
+                  switchView("story");
+                }}
+                className={menuRow}
+              >
+                <StoryViewIcon />
+                Story view
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setSheet(null);
+                playFromSelected();
+              }}
+              className={menuRow}
+            >
+              <PlayIcon />
+              {activeSceneIndex >= 0 ? "Preview from here" : "Preview"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSheet({ kind: "story" })}
+              className={menuRow}
+            >
+              <SettingsIcon />
+              Story settings
+            </button>
+          </div>
+        </Sheet>
+      )}
       {sheet?.kind === "publish" && (
         <PublishSheet
           siteUrl={siteUrl}

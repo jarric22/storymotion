@@ -200,3 +200,10 @@ export const DocumentIcon = () => (
     <path d="M14 3v4h4M9 12h6M9 16h4" />
   </Icon>
 );
+
+/** Menu: three lines, for a header's tucked-away actions. */
+export const MenuIcon = () => (
+  <Icon>
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </Icon>
+);
