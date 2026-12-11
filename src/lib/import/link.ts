@@ -1,4 +1,4 @@
-import { fetchPage, fetchPhoto } from "@/app/dashboard/actions";
+import { fetchPage } from "@/app/dashboard/actions";
 import { markFrontMatter } from "./scenes";
 import {
   htmlToBlocks,
@@ -48,16 +48,25 @@ export function googleOriginal(src: string): string {
 /** A Google Doc's mobile view: the doc's name, and its words and photos.
  * Comments and footnote lists at the end are left out. */
 function googleDoc(doc: Document): Article {
-  doc.querySelectorAll('a[href^="#cmnt"], a[href^="#ftnt"]').forEach((a) => {
-    // A comment or footnote list item: its whole block goes; a marker in
-    // the words just goes.
-    const block = a.closest("div");
-    if (block && block.parentElement === doc.body) block.remove();
-    else a.closest("sup")?.remove();
-  });
+  const body = doc.querySelector(".doc-content") ?? doc.body;
+  // The lists at the end: each comment or footnote starts with a link back
+  // to its marker (`#cmnt_ref1`, `#ftnt_ref1`). Its own block goes (never
+  // the doc around it).
+  body
+    .querySelectorAll('a[href^="#cmnt_ref"], a[href^="#ftnt_ref"]')
+    .forEach((a) => {
+      const paragraph = a.closest("p");
+      const item = paragraph?.parentElement;
+      if (item && item !== body && item.tagName === "DIV") item.remove();
+      else paragraph?.remove();
+    });
+  // The markers in the words (`[a]`, `[1]`) just go.
+  body
+    .querySelectorAll('a[href^="#cmnt"], a[href^="#ftnt"]')
+    .forEach((a) => (a.closest("sup") ?? a).remove());
   return {
     title: doc.title.replace(/\s+-\s+Google Docs$/, "").trim(),
-    body: doc.querySelector(".doc-content") ?? doc.body,
+    body,
     notes: [],
     photoUrl: googleOriginal,
   };
@@ -90,9 +99,10 @@ function substackPost(doc: Document): Article | null {
     .forEach((el) => el.remove());
   // A post's <picture> lists its sizes as <source>s; the <img> is enough.
   body.querySelectorAll("picture source").forEach((el) => el.remove());
+  // An empty headline falls through to the page's own title.
   const title =
-    doc.querySelector("h1.post-title")?.textContent?.trim() ??
-    doc.querySelector('meta[property="og:title"]')?.getAttribute("content") ??
+    doc.querySelector("h1.post-title")?.textContent?.trim() ||
+    doc.querySelector('meta[property="og:title"]')?.getAttribute("content") ||
     doc.title;
   const paid = !!doc.querySelector(".paywall, [data-testid='paywall']");
   return {
@@ -134,56 +144,53 @@ export async function readLink(
     page.kind === "google-doc" ? googleDoc(doc) : substackPost(doc);
   if (!article) throw new LinkError(PAGE_ERRORS["not-a-link"]);
 
-  // Every photo in the article, in order, fetched a few at a time.
-  const srcs = [
-    ...new Set(
-      [...article.body.querySelectorAll("img")]
-        .map((img) => img.getAttribute("src") ?? "")
-        .filter(Boolean)
-    ),
-  ];
-  const fetched: (ImportPhoto | null)[] = new Array(srcs.length).fill(null);
+  // Every photo in the article, in order. Each different one is fetched
+  // once (a few at a time); one used twice is two photos (two scenes).
+  const srcs = [...article.body.querySelectorAll("img")]
+    .map((img) => img.getAttribute("src") ?? "")
+    .filter(Boolean);
+  const unique = [...new Set(srcs)];
+  const fetched = new Map<string, Omit<ImportPhoto, "url">>();
   let done = 0;
-  onPhotos(0, srcs.length);
+  onPhotos(0, unique.length);
   let next = 0;
   const worker = async () => {
-    while (next < srcs.length) {
-      const i = next++;
-      const result = await fetchPhoto(article.photoUrl(srcs[i])).catch(
-        () => null
-      );
-      if (result?.ok) {
-        const blob = new Blob([result.bytes as BlobPart], {
-          type: result.type,
-        });
+    while (next < unique.length) {
+      const src = unique[next++];
+      const res = await fetch(
+        `/api/import/photo?url=${encodeURIComponent(article.photoUrl(src))}`
+      ).catch(() => null);
+      if (res?.ok) {
+        const blob = await res.blob();
         const size = await measure(blob);
-        if (size) {
-          fetched[i] = { blob, ...size, url: URL.createObjectURL(blob) };
-        }
+        if (size) fetched.set(src, { blob, ...size });
       }
-      onPhotos(++done, srcs.length);
+      onPhotos(++done, unique.length);
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, worker));
 
+  // The photos in reading order, and which photo each <img> is, in turn.
   const photos: ImportPhoto[] = [];
-  const photoIndex = new Map<string, number>();
-  srcs.forEach((src, i) => {
-    const photo = fetched[i];
-    if (!photo) return;
-    photoIndex.set(src, photos.length);
-    photos.push(photo);
-  });
-
-  const blocks = htmlToBlocks(article.body, (src) => photoIndex.get(src));
+  const queues = new Map<string, number[]>();
+  for (const src of srcs) {
+    const photo = fetched.get(src);
+    if (!photo) continue;
+    if (!queues.has(src)) queues.set(src, []);
+    queues.get(src)!.push(photos.length);
+    photos.push({ ...photo, url: URL.createObjectURL(photo.blob) });
+  }
+  const blocks = htmlToBlocks(article.body, (src) => queues.get(src)?.shift());
   if (!blocks.some((b) => b.kind === "text")) {
+    // Nothing to import: let the photos go.
+    photos.forEach((p) => URL.revokeObjectURL(p.url));
     throw new LinkError("No words were found at that link.");
   }
   return {
     kind: "link",
     blocks: markFrontMatter(blocks, article.title),
     photos,
-    skipped: srcs.length - photos.length,
+    skipped: unique.length - fetched.size,
     name: article.title,
     notes: article.notes,
   };

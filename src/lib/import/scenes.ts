@@ -208,11 +208,14 @@ export function suggestMode(blocks: ImportBlock[]): "slide" | "scroll" {
 
 /**
  * Which side of a photo its words sit on, from the document's shape: one
- * that opens with a photo (before any writing) puts its photos first, so
- * its words come after them; otherwise words come before (the common
- * draft, and the default).
+ * that opens with a photo (before any writing; a title, a date or
+ * "Chapter 1" above it doesn't count) puts its photos first, so its words
+ * come after them; otherwise words come before (the common draft, and the
+ * default).
  */
 export function suggestPairing(blocks: ImportBlock[]): Pairing {
-  const first = blocks.find((b) => b.kind === "photo" || !b.title);
+  const first = blocks.find(
+    (b) => b.kind === "photo" || (!b.title && !b.heading)
+  );
   return first?.kind === "photo" ? "after" : "before";
 }
