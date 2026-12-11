@@ -250,10 +250,10 @@ export function NewStory({ byline }: { byline: string }) {
   };
 
   /**
-   * Add originals (Photos): each file is matched against the document's
-   * photos that haven't been swapped yet. A match at least as big swaps in
-   * (ORIGINAL); a smaller one is the same photo (ALREADY IN); the rest are
-   * reported, not added: adding photos to the story is Match's job.
+   * Batch upload (Photo Check): each file is matched against the
+   * document's photos that haven't been swapped yet. A match at least as
+   * big swaps in (ORIGINAL); a smaller one is the same photo, left out; the
+   * rest wait under DIDN'T MATCH, to use by hand.
    */
   const addPhotos = async (files: File[]) => {
     setAdding(true);
@@ -272,13 +272,12 @@ export function NewStory({ byline }: { byline: string }) {
       ]);
       const matches = matchPhotos(docPrints, filePrints);
       const swaps = new Map<string, ImportPhoto>();
-      let same = 0;
       matches.forEach((entryAt, fileAt) => {
         const entry = openEntries[entryAt];
         const photo = photos[fileAt];
         if (longSide(photo) >= longSide(docPhotos[entry.index])) {
           swaps.set(entry.key, photo);
-        } else same++;
+        }
       });
       const unmatchedNow = photos.filter((_, i) => !matches.has(i));
       setUnmatched((current) => [...current, ...unmatchedNow]);
@@ -289,16 +288,8 @@ export function NewStory({ byline }: { byline: string }) {
             : e
         )
       );
-      setNotice(
-        [
-          swaps.size && `${swaps.size} SWAPPED`,
-          unmatchedNow.length && `${unmatchedNow.length} DIDN'T MATCH`,
-          same && `${same} ALREADY IN`,
-          unread && `${unread} COULDN'T BE READ`,
-        ]
-          .filter(Boolean)
-          .join(" · ") || null
-      );
+      // The result shows in the groups; only a failure needs words.
+      setNotice(unread ? `${unread} COULDN'T BE READ` : null);
     } finally {
       setAdding(false);
     }
@@ -374,38 +365,6 @@ export function NewStory({ byline }: { byline: string }) {
     }
     setEntries((current) => current.filter((e) => e.key !== key));
   };
-
-  /** Match: the scenes in a new order. */
-  const reorder = (keys: string[]) =>
-    setEntries((current) =>
-      keys.flatMap((k) => current.filter((e) => e.key === k))
-    );
-
-  /** Match's +: photos added after a scene (-1: first), as breathers. */
-  const addAt = async (after: number, files: File[]) => {
-    const photos = keep(await Promise.all(files.map(measured))).filter(
-      (p): p is ImportPhoto => !!p
-    );
-    if (!photos.length) return;
-    const added = addedEntries(photos);
-    setEntries((current) => [
-      ...current.slice(0, after + 1),
-      ...added,
-      ...current.slice(after + 1),
-    ]);
-  };
-
-  /** Take words: an added photo claims beats (or gives them back). */
-  const claim = (key: string, ats: number[] | undefined) =>
-    setEntries((current) =>
-      current.map((e) => {
-        if (e.kind !== "added") return e;
-        if (e.key === key) return { ...e, claims: ats };
-        // A beat belongs to one photo: taking it from another added photo.
-        const left = e.claims?.filter((at) => !ats?.includes(at));
-        return left?.length === e.claims?.length ? e : { ...e, claims: left };
-      })
-    );
 
   const build = async () => {
     if (!content || !planned.length) return;
@@ -590,9 +549,6 @@ export function NewStory({ byline }: { byline: string }) {
             <>
               {planned.length} {planned.length === 1 ? "PHOTO" : "PHOTOS"} ·{" "}
               {beatCount} {beatCount === 1 ? "BEAT" : "BEATS"}
-              {small > 0 && (
-                <span className="text-attention"> · {small} SMALL</span>
-              )}
             </>
           }
           onCancel={close}
@@ -629,11 +585,6 @@ export function NewStory({ byline }: { byline: string }) {
           planned={planned}
           pairing={content?.photos.length ? pairing : null}
           onPairing={setPairing}
-          onReorder={reorder}
-          onAddAt={(after, files) => void addAt(after, files)}
-          onTake={claim}
-          onGiveBack={(key) => claim(key, undefined)}
-          onRemove={remove}
           onBack={() => setStep({ kind: "photos" })}
           onNext={() => setStep({ kind: "mode" })}
         />

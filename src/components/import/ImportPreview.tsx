@@ -141,7 +141,7 @@ export function ImportPreview({
       step={3}
       title={story.title}
       back={{
-        label: "Back to match",
+        label: "Back to Text Match",
         icon: <ChevronLeftIcon />,
         onClick: onBack,
         disabled: importing,

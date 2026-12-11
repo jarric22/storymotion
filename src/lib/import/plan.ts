@@ -5,18 +5,11 @@ import type { ImportBeat, ImportScene } from "./scenes";
  * A scene in the story's order, as the import holds it: one of the
  * document's photos (its words come from the document and the Before ·
  * After choice; perhaps swapped for its original), or a photo the writer
- * added in Match (a breather, unless it took words).
+ * added when the document had none (a breather).
  */
 export type PhotoEntry =
   | { key: string; kind: "doc"; index: number; original?: ImportPhoto }
-  | {
-      key: string;
-      kind: "added";
-      photo: ImportPhoto;
-      /** Words it took (Take words), by their place in the document:
-       * they stay with it whatever the pairing or order. */
-      claims?: number[];
-    };
+  | { key: string; kind: "added"; photo: ImportPhoto };
 
 /**
  * A document photo the writer removed: its words join another scene
@@ -57,7 +50,6 @@ export function entryPhoto(
  * 1. A document photo has the words the pairing gives it (`scenes`).
  * 2. A removed photo's words join the scene it was folded into (following
  *    on if that one was removed too).
- * 3. Words an added photo took are its own, wherever they'd otherwise be.
  * Each scene's words stay in document order.
  */
 export function planScenes(
@@ -88,27 +80,6 @@ export function planScenes(
   };
   for (const r of removed) {
     beats.get(home(r.into))!.push(...byPhoto(r.index));
-  }
-
-  // Taken words: out of wherever they are, onto the photo that took them.
-  const claimedBy = new Map<number, string>();
-  for (const e of entries) {
-    if (e.kind === "added") e.claims?.forEach((at) => claimedBy.set(at, e.key));
-  }
-  if (claimedBy.size) {
-    const all = [...beats.values()].flat();
-    beats.forEach((list, key) =>
-      beats.set(
-        key,
-        list.filter((b) => (claimedBy.get(b.at) ?? key) === key)
-      )
-    );
-    for (const b of all) {
-      const owner = claimedBy.get(b.at);
-      if (owner && !beats.get(owner)!.some((x) => x.at === b.at)) {
-        beats.get(owner)!.push(b);
-      }
-    }
   }
 
   return entries.map((entry) => ({
