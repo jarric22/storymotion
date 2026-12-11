@@ -35,12 +35,13 @@ export function wordsGoTo(
 
 /**
  * The import's first step, Photos (DESIGN-SYSTEM.md → New story → Photos):
- * every photo looking its best. The photos in story order as a grid, small
- * ones flagged. Add originals takes many files at once and swaps in the
- * ones that are originals of these photos; the rest are only reported
- * (adding photos to the story is Match's job, where the words show). A
- * tile opens its photo: compare a swap (and undo it), replace it by hand,
- * or remove it (its words join the scene before).
+ * every photo at full size. A headline says how many are small, and why
+ * (documents save smaller copies); the photos sit in two groups, FULL SIZE
+ * then SMALL, so a swap visibly moves one up and an empty SMALL is done.
+ * Add originals takes many files at once and swaps in the ones that are
+ * originals of these photos; the rest are only reported. A tile opens its
+ * photo: compare a swap (and undo it), replace it by hand, or remove it.
+ * Skipped when every photo is already full size.
  */
 export function ImportPhotos({
   title,
@@ -72,7 +73,13 @@ export function ImportPhotos({
   onNext: () => void;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const small = planned.filter((s) => longSide(s.photo) < SHARP_PX).length;
+  const numbered = planned.map((scene, i) => ({ scene, number: i + 1 }));
+  const small = numbered.filter(
+    ({ scene }) => longSide(scene.photo) < SHARP_PX
+  );
+  const full = numbered.filter(
+    ({ scene }) => longSide(scene.photo) >= SHARP_PX
+  );
   const openIndex = planned.findIndex((s) => s.entry.key === openKey);
   const open = openIndex >= 0 ? planned[openIndex] : null;
 
@@ -93,27 +100,23 @@ export function ImportPhotos({
     >
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+          {/* The state, not an instruction: how many are small (under
+              SHARP_PX on the long side, soft full screen on desktop), and
+              why, once. */}
           <div className="flex flex-col gap-2">
-            {/* The problem first: how many will look soft (under SHARP_PX on
-                the long side), or that none will. */}
-            <p className="type-label text-ink-muted">
-              {small > 0 ? (
-                <span
-                  className="text-attention"
-                  title="Under 1600px: may look soft on desktop"
-                >
-                  {small} OF {planned.length} SMALL
-                </span>
-              ) : (
-                `${planned.length} ${planned.length === 1 ? "PHOTO" : "PHOTOS"} · ALL SHARP`
-              )}
-              {skipped > 0 && (
-                <span title="Images in the document that couldn't be read">
-                  {" "}
-                  · {skipped} LEFT OUT
-                </span>
-              )}
-            </p>
+            <h2 className="type-display-title">
+              {small.length === 0
+                ? "Every photo is full size"
+                : `${small.length} ${small.length === 1 ? "photo is" : "photos are"} small`}
+            </h2>
+            {small.length > 0 && (
+              <p className="type-ui-body text-ink-muted">
+                Documents save smaller copies of your photos. Add the originals
+                and they&rsquo;ll swap in.
+              </p>
+            )}
+          </div>
+          <div className="flex flex-col gap-2">
             <label
               className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent sm:max-w-xs ${adding ? "cursor-progress opacity-50" : "cursor-pointer"}`}
             >
@@ -139,19 +142,43 @@ export function ImportPhotos({
                 {notice}
               </p>
             )}
+            {skipped > 0 && (
+              <p
+                className="type-label text-ink-muted"
+                title="Images in the document that couldn't be read"
+              >
+                {skipped} LEFT OUT
+              </p>
+            )}
           </div>
 
-          <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {planned.map((scene, i) => (
-              <PhotoTile
-                key={scene.entry.key}
-                entry={scene.entry}
-                number={i + 1}
-                photo={scene.photo}
-                onOpen={() => setOpenKey(scene.entry.key)}
-              />
-            ))}
-          </ol>
+          {/* Full size first; a swap moves a photo up into it. */}
+          {[
+            { name: "FULL SIZE", scenes: full },
+            { name: "SMALL", scenes: small },
+          ].map(
+            (group) =>
+              group.scenes.length > 0 && (
+                <section key={group.name} className="flex flex-col gap-2">
+                  <h3
+                    className={`type-label ${group.name === "SMALL" ? "text-attention" : "text-ink-muted"}`}
+                  >
+                    {group.name} · {group.scenes.length}
+                  </h3>
+                  <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {group.scenes.map(({ scene, number }) => (
+                      <PhotoTile
+                        key={scene.entry.key}
+                        entry={scene.entry}
+                        number={number}
+                        photo={scene.photo}
+                        onOpen={() => setOpenKey(scene.entry.key)}
+                      />
+                    ))}
+                  </ol>
+                </section>
+              )
+          )}
         </div>
       </div>
 

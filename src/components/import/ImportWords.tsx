@@ -32,7 +32,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import type { PlannedScene } from "@/lib/import/plan";
 import type { ImportBeat, Pairing } from "@/lib/import/scenes";
-import { pad, SheetPhoto, sizeLabel } from "./ImportPhotos";
+import { pad, SheetPhoto, sizeLabel, wordsGoTo } from "./ImportPhotos";
 import { ImportScreen } from "./ImportScreen";
 
 /** Where a photo's words sit in the document: before it, or after. */
@@ -156,11 +156,7 @@ export function ImportWords({
                       key={scene.entry.key}
                       scene={scene}
                       number={i + 1}
-                      onOpen={
-                        scene.entry.kind === "added"
-                          ? () => setOpenKey(scene.entry.key)
-                          : undefined
-                      }
+                      onOpen={() => setOpenKey(scene.entry.key)}
                       addAfter={
                         <AddPhotos
                           label={`Add photos after SC ${pad(i + 1)}`}
@@ -176,12 +172,13 @@ export function ImportWords({
         </div>
       </div>
 
-      {open && open.entry.kind === "added" && (
-        <NewPhotoSheet
+      {open && (
+        <SceneSheet
           scene={open}
           number={openIndex + 1}
           before={openIndex > 0 ? planned[openIndex - 1] : null}
-          claimed={!!open.entry.claims?.length}
+          wordsTo={wordsGoTo(planned, openIndex)}
+          canRemove={planned.length > 1}
           onClose={() => setOpenKey(null)}
           onTake={(ats) => {
             onTake(open.entry.key, ats);
@@ -257,7 +254,7 @@ function SceneCard({
 }: {
   scene: PlannedScene;
   number: number;
-  onOpen?: () => void;
+  onOpen: () => void;
   addAfter: ReactNode;
 }) {
   const {
@@ -321,18 +318,14 @@ function SceneCard({
       className={`flex flex-col ${isDragging ? "relative z-10 opacity-80" : ""}`}
     >
       <div className="flex items-start gap-1 rounded-sm bg-surface p-2">
-        {onOpen ? (
-          <button
-            type="button"
-            onClick={onOpen}
-            aria-label={`${label}, ${note}. New photo`}
-            className="flex min-w-0 flex-1 gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            {body}
-          </button>
-        ) : (
-          <div className="flex min-w-0 flex-1 gap-3">{body}</div>
-        )}
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`${label}, ${note}. Scene photo`}
+          className="flex min-w-0 flex-1 gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          {body}
+        </button>
         <button
           type="button"
           ref={setActivatorNodeRef}
@@ -350,16 +343,18 @@ function SceneCard({
 }
 
 /**
- * A new photo's sheet: the photo, Take words (tap the beat in the scene
- * before where this scene should start: that beat and the rest of that
- * scene come here), or Give words back, and Remove photo (taken words go
- * back).
+ * A scene's sheet: its photo, and for a new photo Take words (tap the beat
+ * in the scene before where this scene should start: that beat and the
+ * rest of that scene come here) or Give words back. Remove photo, saying
+ * where the words go: a document photo's join the scene before (after,
+ * when it's first); a new photo's taken words go back.
  */
-function NewPhotoSheet({
+function SceneSheet({
   scene,
   number,
   before,
-  claimed,
+  wordsTo,
+  canRemove,
   onClose,
   onTake,
   onGiveBack,
@@ -368,22 +363,30 @@ function NewPhotoSheet({
   scene: PlannedScene;
   number: number;
   before: PlannedScene | null;
-  claimed: boolean;
+  wordsTo: number | null;
+  canRemove: boolean;
   onClose: () => void;
   onTake: (ats: number[]) => void;
   onGiveBack: () => void;
   onRemove: () => void;
 }) {
   const label = `SC ${pad(number)}`;
+  const added = scene.entry.kind === "added" ? scene.entry : null;
   return (
-    <Sheet open onClose={onClose} title="New photo" eyebrow={label}>
+    <Sheet
+      open
+      onClose={onClose}
+      title={added ? "New photo" : "Scene photo"}
+      eyebrow={label}
+    >
       <div className="flex flex-col gap-4">
         <SheetPhoto photo={scene.photo} caption={sizeLabel(scene.photo)} />
-        {claimed ? (
+        {added?.claims?.length ? (
           <Button variant="secondary" onClick={onGiveBack}>
             Give words back
           </Button>
         ) : (
+          added &&
           before &&
           before.beats.length > 0 && (
             <div className="flex flex-col gap-2">
@@ -408,16 +411,22 @@ function NewPhotoSheet({
             </div>
           )
         )}
-        <RemoveButton
-          label="Remove photo"
-          confirmLabel={`Remove ${label}`}
-          note={
-            scene.beats.length
-              ? "Its words go back where they came from."
-              : undefined
-          }
-          onRemove={onRemove}
-        />
+        {canRemove && (
+          <RemoveButton
+            label="Remove photo"
+            confirmLabel={`Remove ${label}`}
+            note={
+              !scene.beats.length
+                ? undefined
+                : added
+                  ? "Its words go back where they came from."
+                  : wordsTo !== null
+                    ? `Its words join SC ${pad(wordsTo + 1)}.`
+                    : undefined
+            }
+            onRemove={onRemove}
+          />
+        )}
       </div>
     </Sheet>
   );

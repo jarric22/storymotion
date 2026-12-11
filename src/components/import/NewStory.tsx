@@ -150,7 +150,7 @@ export function NewStory({ byline }: { byline: string }) {
     () => planScenes(entries, removed, scenes, docPhotos),
     [entries, removed, scenes, docPhotos]
   );
-  const small = docPhotos.filter((p) => longSide(p) < SHARP_PX).length;
+  const small = planned.filter((s) => longSide(s.photo) < SHARP_PX).length;
 
   // The story as it would import, for the preview: the photos stay on the
   // device (blob URLs); ids are stable so the stage doesn't restart.
@@ -560,7 +560,7 @@ export function NewStory({ byline }: { byline: string }) {
           onTitle={setTitle}
           counts={
             <>
-              {docPhotos.length} {docPhotos.length === 1 ? "PHOTO" : "PHOTOS"} ·{" "}
+              {planned.length} {planned.length === 1 ? "PHOTO" : "PHOTOS"} ·{" "}
               {beatCount} {beatCount === 1 ? "BEAT" : "BEATS"}
               {small > 0 && (
                 <span className="text-attention"> · {small} SMALL</span>
@@ -568,7 +568,8 @@ export function NewStory({ byline }: { byline: string }) {
             </>
           }
           onCancel={close}
-          onStart={() => setStep({ kind: "photos" })}
+          // Nothing small: Photos has nothing to do, so Match is next.
+          onStart={() => setStep({ kind: small ? "photos" : "words" })}
         />
       )}
 
