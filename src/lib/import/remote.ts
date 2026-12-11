@@ -1,71 +1,130 @@
 import "server-only";
-import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
+import { lookup as dnsLookup, type LookupAddress } from "node:dns";
+import { request } from "node:https";
+import type { LookupFunction } from "node:net";
+import ipaddr from "ipaddr.js";
 
 /*
  * Fetching a writer's link on the server (import from a link): the page
  * and its photos. The server can reach places a browser can't, so every
- * address is checked first: HTTPS only, a public address (never this
- * machine, a private network or a cloud's metadata service), each redirect
- * checked again, a size cap and a time limit.
+ * address is checked: HTTPS only, and only ordinary public addresses
+ * (never this machine, a private network, a cloud's metadata service, or
+ * any of those written another way). The check happens as the connection
+ * is made, on the very address it connects to, so a name can't answer one
+ * way for the check and another for the fetch. Each redirect is checked
+ * again; there's a size cap and a time limit.
  */
 
-/** Is this IP on the public internet (not loopback, private, link-local,
- * shared, multicast or reserved)? */
-function isPublicIp(ip: string): boolean {
-  if (isIP(ip) === 4) {
-    const [a, b] = ip.split(".").map(Number);
-    return !(
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      a >= 224
-    );
+/** Is this an ordinary public address? IPv4 written as IPv6 is judged as
+ * IPv4; every special range (loopback, private, link-local, shared,
+ * reserved, NAT64, 6to4, Teredo, multicast…) is refused. */
+export function isPublicIp(ip: string): boolean {
+  if (!ipaddr.isValid(ip)) return false;
+  let address = ipaddr.parse(ip);
+  if (
+    address.kind() === "ipv6" &&
+    (address as ipaddr.IPv6).isIPv4MappedAddress()
+  ) {
+    address = (address as ipaddr.IPv6).toIPv4Address();
   }
-  const v6 = ip.toLowerCase();
-  // An IPv4 address written as IPv6.
-  const mapped = v6.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (mapped) return isPublicIp(mapped[1]);
-  return !(
-    v6 === "::" ||
-    v6 === "::1" ||
-    v6.startsWith("fc") ||
-    v6.startsWith("fd") ||
-    v6.startsWith("fe8") ||
-    v6.startsWith("fe9") ||
-    v6.startsWith("fea") ||
-    v6.startsWith("feb") ||
-    v6.startsWith("ff")
-  );
+  return address.range() === "unicast";
 }
 
-/** Can the server fetch this address: HTTPS on the default port, to a
- * host whose every address is public? */
-export async function isSafeUrl(url: URL): Promise<boolean> {
+/** Resolve a name, refusing it unless every address is public. The
+ * connection then uses these addresses: checked and connected are one. */
+const safeLookup: LookupFunction = (hostname, options, callback) => {
+  dnsLookup(hostname, { ...options, all: true }, (error, addresses) => {
+    if (error) return callback(error, "", 0);
+    const list = addresses as LookupAddress[];
+    if (!list.length || !list.every((a) => isPublicIp(a.address))) {
+      return callback(new Error("blocked address"), "", 0);
+    }
+    if (options.all) {
+      (callback as unknown as (e: null, a: LookupAddress[]) => void)(
+        null,
+        list
+      );
+    } else callback(null, list[0].address, list[0].family);
+  });
+};
+
+/** Is this address one the server may fetch at all: HTTPS, the default
+ * port, not a name for this machine, and (when it's an IP) a public one? */
+function allowedUrl(url: URL): boolean {
   if (url.protocol !== "https:" || (url.port && url.port !== "443")) {
     return false;
   }
   const host = url.hostname.replace(/^\[|\]$/g, "");
-  if (isIP(host)) return isPublicIp(host);
   if (host === "localhost" || host.endsWith(".localhost")) return false;
-  try {
-    const addresses = await lookup(host, { all: true });
-    return (
-      addresses.length > 0 && addresses.every((a) => isPublicIp(a.address))
-    );
-  } catch {
-    return false;
-  }
+  return ipaddr.isValid(host) ? isPublicIp(host) : true;
 }
 
 export type RemoteResult =
   | { ok: true; bytes: Buffer; type: string; url: URL }
   | { ok: false; status: number | "blocked" | "too-big" | "failed"; url?: URL };
+
+/** One request: the status, where a redirect points, or the body (up to
+ * `maxBytes`). Responses not read are closed at once. */
+function once(
+  url: URL,
+  accept: string,
+  maxBytes: number,
+  signal: AbortSignal
+): Promise<
+  | { kind: "redirect"; location: string }
+  | { kind: "body"; bytes: Buffer; type: string }
+  | { kind: "status"; status: number | "too-big" }
+> {
+  return new Promise((resolve, reject) => {
+    const req = request(
+      url,
+      {
+        method: "GET",
+        lookup: safeLookup,
+        signal,
+        headers: { accept, "user-agent": "Storymotion import" },
+      },
+      (res) => {
+        const status = res.statusCode ?? 0;
+        const location = res.headers.location;
+        if (status >= 300 && status < 400 && location) {
+          res.resume();
+          res.destroy();
+          return resolve({ kind: "redirect", location });
+        }
+        if (status < 200 || status >= 300) {
+          res.destroy();
+          return resolve({ kind: "status", status });
+        }
+        if (Number(res.headers["content-length"] ?? 0) > maxBytes) {
+          res.destroy();
+          return resolve({ kind: "status", status: "too-big" });
+        }
+        const parts: Buffer[] = [];
+        let size = 0;
+        res.on("data", (chunk: Buffer) => {
+          size += chunk.length;
+          if (size > maxBytes) {
+            res.destroy();
+            resolve({ kind: "status", status: "too-big" });
+            return;
+          }
+          parts.push(chunk);
+        });
+        res.on("end", () =>
+          resolve({
+            kind: "body",
+            bytes: Buffer.concat(parts),
+            type: String(res.headers["content-type"] ?? "").toLowerCase(),
+          })
+        );
+        res.on("error", reject);
+      }
+    );
+    req.on("error", reject);
+    req.end();
+  });
+}
 
 /**
  * Fetch an address, following up to four redirects by hand so every hop
@@ -87,47 +146,26 @@ export async function fetchRemote(
 ): Promise<RemoteResult> {
   const signal = AbortSignal.timeout(timeoutMs);
   let url = start;
-  try {
-    for (let hop = 0; hop < 5; hop++) {
-      if (!allow(url) || !(await isSafeUrl(url))) {
-        return { ok: false, status: "blocked", url };
-      }
-      const res = await fetch(url, {
-        redirect: "manual",
-        signal,
-        headers: { accept, "user-agent": "Storymotion import" },
-      });
-      const location = res.headers.get("location");
-      if (res.status >= 300 && res.status < 400 && location) {
-        url = new URL(location, url);
-        continue;
-      }
-      if (!res.ok || !res.body) return { ok: false, status: res.status, url };
-      const declared = Number(res.headers.get("content-length") ?? 0);
-      if (declared > maxBytes) return { ok: false, status: "too-big", url };
-      // Read up to the cap, whatever the server claimed.
-      const reader = res.body.getReader();
-      const parts: Uint8Array[] = [];
-      let size = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        size += value.byteLength;
-        if (size > maxBytes) {
-          await reader.cancel();
-          return { ok: false, status: "too-big", url };
-        }
-        parts.push(value);
-      }
-      return {
-        ok: true,
-        bytes: Buffer.concat(parts),
-        type: (res.headers.get("content-type") ?? "").toLowerCase(),
-        url,
-      };
+  for (let hop = 0; hop < 5; hop++) {
+    if (!allow(url) || !allowedUrl(url)) {
+      return { ok: false, status: "blocked", url };
     }
-    return { ok: false, status: "failed", url };
-  } catch {
-    return { ok: false, status: "failed", url };
+    let result: Awaited<ReturnType<typeof once>>;
+    try {
+      result = await once(url, accept, maxBytes, signal);
+    } catch (error) {
+      const blocked =
+        error instanceof Error && error.message === "blocked address";
+      return { ok: false, status: blocked ? "blocked" : "failed", url };
+    }
+    if (result.kind === "redirect") {
+      url = new URL(result.location, url);
+      continue;
+    }
+    if (result.kind === "status") {
+      return { ok: false, status: result.status, url };
+    }
+    return { ok: true, bytes: result.bytes, type: result.type, url };
   }
+  return { ok: false, status: "failed", url };
 }
