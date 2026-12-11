@@ -24,7 +24,7 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [x] 8c. Editor: desktop three-panel layout
 - [x] 9 (part 1). New story from a Word upload: Begin Import → Photo Check (originals matched and swapped in) → Text Match → Choose Mode, then a draft in the editor
 - [ ] 9. New story sheet: Word upload first, then paste/blank, then Google Docs and Substack; photos before or after text; luminance at import; mode recommendation, fit check
-- [ ] 9 (part 2). One import flow for every source: Begin Import → Photos → Text → Choose Mode, the same screens whatever the way in. Each source only fills in different parts up front:
+- [ ] 🔨 @jarric — 9 (part 2). One import flow for every source: Begin Import → Photos → Text → Choose Mode, the same screens whatever the way in. Each source only fills in different parts up front:
   - Pull the import engine out of `NewStory.tsx` (title, photos, swaps, removals, scene breaks, mode, build) so every source shares it; source readers each give blocks, photos and a title (`readDocx` is the first)
   - Text becomes scene breaks: the paragraphs cut into as many scenes as there are photos. Documents start the cuts from photo positions (Before / After become presets); manual starts them spread by length, headings always starting a scene; the writer moves a cut by tapping the paragraph a scene starts on
   - Order: paste from Google Docs / Substack next (closest to Word, removes the download step, and tests whether Google gives full-size photos); then manual (photo dump from the library, ordered, plus pasted text: Photos becomes Add Photos with drag to order, maybe date-taken first); then links (Substack, Medium, WordPress)
