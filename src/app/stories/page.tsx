@@ -68,7 +68,7 @@ export default async function DashboardPage() {
               <section aria-label="Bring a story in">
                 <NewStory byline={name} />
               </section>
-              <ul className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {stories.map((story) => (
                   <StoryCard
                     key={story.id}

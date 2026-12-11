@@ -10,7 +10,8 @@ import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Sheet } from "@/components/ui/Sheet";
 
 /**
- * A story's ⋯ (DESIGN-SYSTEM.md → Your stories): a sheet with Edit, Preview,
+ * A story's ⋯ (DESIGN-SYSTEM.md → Your stories), a translucent chip on its
+ * card: a sheet (eyebrow: Live or Draft, when it was edited) with Edit, Preview,
  * Copy link (once it's live) and Delete story, which removes the story, its
  * words and its photos after the trash-can confirm.
  */
@@ -18,11 +19,14 @@ export function StoryActions({
   id,
   title,
   live,
+  edited,
   readHref,
 }: {
   id: string;
   title: string;
   live: boolean;
+  /** When it was last edited, e.g. "2H AGO". */
+  edited: string;
   readHref: string;
 }) {
   const router = useRouter();
@@ -66,7 +70,7 @@ export function StoryActions({
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`More for ${title}`}
-        className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-bg/70 text-ink backdrop-blur-sm hover:bg-bg focus-visible:outline-2 focus-visible:outline-accent"
       >
         <MoreIcon />
       </button>
@@ -75,7 +79,7 @@ export function StoryActions({
           open
           onClose={() => !deleting && setOpen(false)}
           title={title}
-          eyebrow={live ? "LIVE" : "DRAFT"}
+          eyebrow={`${live ? "LIVE" : "DRAFT"} · EDITED ${edited}`}
         >
           <div className="flex flex-col gap-3">
             <Link

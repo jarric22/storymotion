@@ -29,8 +29,9 @@ export function editedLabel(at: Date, now = new Date()): string {
  * A story on Your stories (DESIGN-SYSTEM.md → Your stories): its title page in
  * miniature (the cover cropped at its focal point, darkened from the
  * bottom and deepest behind the title, the title in Gloock and the byline),
- * which opens the editor; and a quiet strip under it: Live or Draft, how
- * long ago it was edited, and ⋯ for the story's actions.
+ * which opens the editor. On the photo: Live or Draft (top left) and ⋯ for
+ * the story's actions (top right, beside the link, not in it). A hairline
+ * border keeps dark covers off the page; it brightens on hover.
  */
 export function StoryCard({
   story,
@@ -43,17 +44,17 @@ export function StoryCard({
   const live = story.status === "published";
 
   return (
-    <li className="flex flex-col gap-2">
+    <li className="group relative">
       <Link
         href={`/edit/${story.id}`}
         aria-label={`Edit ${story.title}`}
-        className="group relative block aspect-[16/10] overflow-hidden rounded-md bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="relative block aspect-[16/10] overflow-hidden rounded-md border border-border bg-bg-sunken transition-colors group-hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         {/* No photo yet: a quiet photo mark where the cover will be. */}
         {!story.cover && (
           <span
             aria-hidden
-            className="absolute inset-0 flex items-start justify-end p-4 text-ink-faint"
+            className="absolute inset-0 flex items-center justify-center text-ink-faint"
           >
             <PhotoIcon />
           </span>
@@ -99,24 +100,23 @@ export function StoryCard({
           <span className="type-ui-small text-ink-soft">by {story.byline}</span>
         </span>
       </Link>
-      <div className="flex items-center gap-3 pl-1">
+      {/* On the photo, outside the link: the status, top left, and the
+          story's ⋯, top right (each a translucent chip). */}
+      <span className="pointer-events-none absolute top-3 left-3 rounded-sm bg-bg/70 px-2 py-1 backdrop-blur-sm">
         <StatusDot
           status={live ? "live" : "draft"}
           label={live ? "Live" : "Draft"}
         />
-        <span
-          title={`Edited ${story.updatedAt.toLocaleString()}`}
-          className="min-w-0 flex-1 truncate type-label text-ink-faint"
-        >
-          · {editedLabel(story.updatedAt)}
-        </span>
+      </span>
+      <span className="absolute top-2 right-2">
         <StoryActions
           id={story.id}
           title={story.title}
           live={live}
+          edited={editedLabel(story.updatedAt)}
           readHref={readHref}
         />
-      </div>
+      </span>
     </li>
   );
 }
