@@ -1,4 +1,4 @@
-import type { ImportPhoto } from "./docx";
+import type { ImportPhoto } from "./source";
 import type { ImportBeat, ImportScene } from "./scenes";
 
 /**

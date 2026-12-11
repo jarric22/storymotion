@@ -6,7 +6,7 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { ChevronLeftIcon, CloseIcon, PlusIcon } from "@/components/ui/icons";
 import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Sheet } from "@/components/ui/Sheet";
-import type { ImportPhoto } from "@/lib/import/docx";
+import type { ImportPhoto } from "@/lib/import/source";
 import {
   longSide,
   type PhotoEntry,
@@ -45,6 +45,7 @@ export function wordsGoTo(
  */
 export function ImportPhotos({
   title,
+  sourceKind,
   planned,
   docPhotos,
   unmatched,
@@ -62,6 +63,8 @@ export function ImportPhotos({
   onNext,
 }: {
   title: string;
+  /** Where the photos came from: the line under the heading says so. */
+  sourceKind: "docx" | "link";
   planned: PlannedScene[];
   docPhotos: ImportPhoto[];
   /** Uploaded photos that matched nothing (or were swapped back out). */
@@ -105,7 +108,9 @@ export function ImportPhotos({
       heading="Photo Check"
       lead={
         small.length > 0
-          ? "Some of your DOCX photos were compressed. Upload the originals from your photo library for better viewing."
+          ? sourceKind === "docx"
+            ? "Some of your DOCX photos were compressed. Upload the originals from your photo library for better viewing."
+            : "Some of your photos came through small. Upload the originals from your photo library for better viewing."
           : "All your photos are full size, so they'll look great. Next, check how your text matches up."
       }
       back={{
