@@ -65,24 +65,57 @@ export function canRead(story: Story, userId: string | undefined): boolean {
 export interface StorySummary {
   id: string;
   title: string;
+  byline: string;
   slug: string;
   mode: Story["mode"];
   status: Story["status"];
   updatedAt: Date;
+  /** The title page's photo, where it's cropped. Null for a story with no
+   * photo yet. */
+  cover: { storagePath: string; focalX: number; focalY: number } | null;
+  /** Pages in the sequence that are scenes (not sections or songs). */
+  sceneCount: number;
+  /** Whether it has a song page. */
+  scored: boolean;
 }
 
-/** A writer's stories for the dashboard, most recently changed first. */
-export function listStoriesByOwner(userId: string): Promise<StorySummary[]> {
-  return prisma.story.findMany({
+/** A writer's stories for the dashboard, most recently changed first:
+ * enough for each card (its cover, counts, whether it's scored). */
+export async function listStoriesByOwner(
+  userId: string
+): Promise<StorySummary[]> {
+  const rows = await prisma.story.findMany({
     where: { authorId: userId },
     orderBy: { updatedAt: "desc" },
     select: {
       id: true,
       title: true,
+      byline: true,
       slug: true,
       mode: true,
       status: true,
       updatedAt: true,
+      coverMediaId: true,
+      media: {
+        select: { id: true, storagePath: true, focalX: true, focalY: true },
+      },
+      scenes: { select: { settings: true } },
     },
+  });
+  return rows.map(({ coverMediaId, media, scenes, ...story }) => {
+    const cover = media.find((m) => m.id === coverMediaId) ?? null;
+    const kinds = scenes.map(
+      (s) => (s.settings as { kind?: string } | null)?.kind ?? "scene"
+    );
+    return {
+      ...story,
+      cover: cover && {
+        storagePath: cover.storagePath,
+        focalX: cover.focalX,
+        focalY: cover.focalY,
+      },
+      sceneCount: kinds.filter((k) => k === "scene").length,
+      scored: kinds.includes("song"),
+    };
   });
 }
