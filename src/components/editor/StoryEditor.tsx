@@ -34,7 +34,8 @@ import {
   removePhoto,
   saveStory,
 } from "@/app/edit/[storyId]/actions";
-import { buttonClasses } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
+import { StatusDot } from "@/components/ui/StatusDot";
 import { ColorBars } from "@/components/ui/ColorBars";
 import {
   ChevronLeftIcon,
@@ -115,6 +116,7 @@ import { ScriptScene } from "./ScriptScene";
 import { StorySettingsSheet } from "./StorySettingsSheet";
 import { type StoryPlace, StoryView } from "./StoryView";
 import { DeviceFrame } from "./DeviceFrame";
+import { PublishSheet } from "./PublishSheet";
 import { Segmented } from "@/components/ui/Segmented";
 import { SheetPanel } from "@/components/ui/Sheet";
 import { useIsWide } from "@/hooks/useIsWide";
@@ -127,6 +129,7 @@ const SCREEN_OPTIONS = [
 
 type OpenSheet =
   | { kind: "story" }
+  | { kind: "publish" }
   | { kind: "scene"; sceneId: string }
   | { kind: "title" }
   // A scene from a beat (New scene), or an empty scene after an item (the
@@ -192,10 +195,24 @@ const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
 export function StoryEditor({
   story: initialStory,
   savedAt,
+  username,
+  openPublish = false,
+  siteUrl,
 }: {
   story: Story;
   savedAt: string;
+  /** The writer's username: the first part of a story's link. */
+  username: string;
+  /** Open with the Publish sheet up (from Your stories' Publish…). */
+  openPublish?: boolean;
+  /** The site's address, for the links writers share. */
+  siteUrl: string;
 }) {
+  /** Live or draft, and the link once it's locked (published before). */
+  const [published, setPublished] = useState({
+    live: initialStory.status === "published",
+    lockedSlug: initialStory.publishedAt ? initialStory.slug : null,
+  });
   /** Preview: the real reader from this page and beat, over the editor. */
   // `start`: from the title page, as readers begin.
   const [preview, setPreview] = useState<
@@ -313,7 +330,9 @@ export function StoryEditor({
 
   const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
   const [activeBeatId, setActiveBeatId] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<OpenSheet>(null);
+  const [sheet, setSheet] = useState<OpenSheet>(
+    openPublish ? { kind: "publish" } : null
+  );
   /** Script (the words' structure) or Story (the reader, editable). */
   const [chosenView, setView] = useState<"script" | "story">("script");
   // Scroll's Story view is for desktop: on a phone, Scroll's reading is the
@@ -922,6 +941,26 @@ export function StoryEditor({
               </button>
             </>
           )}
+          {/* Publish, or Live once it is: both open the Publish sheet. */}
+          <div className="mx-1 flex items-center">
+            {published.live ? (
+              <button
+                type="button"
+                onClick={() => setSheet({ kind: "publish" })}
+                aria-label="Live: share or unpublish"
+                className="flex h-9 items-center gap-2 rounded-md border border-control px-3 hover:border-border-strong focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <StatusDot status="live" label="Live" />
+              </button>
+            ) : (
+              <Button
+                size="compact"
+                onClick={() => setSheet({ kind: "publish" })}
+              >
+                Publish
+              </Button>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => setSheet({ kind: "story" })}
@@ -1368,6 +1407,23 @@ export function StoryEditor({
 
   const sheets = (
     <>
+      {sheet?.kind === "publish" && (
+        <PublishSheet
+          siteUrl={siteUrl}
+          storyId={story.id}
+          username={username}
+          title={draft.title || "Untitled"}
+          byline={draft.byline}
+          live={published.live}
+          lockedSlug={published.lockedSlug}
+          ready={draft.scenes.length > 0}
+          saved={status === "saved" && isClean()}
+          onClose={() => setSheet(null)}
+          onChange={({ live, slug }) =>
+            setPublished({ live, lockedSlug: slug })
+          }
+        />
+      )}
       {sheet?.kind === "story" && (
         <StorySettingsSheet
           open

@@ -1,0 +1,256 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  isSlugFree,
+  publishStory,
+  unpublishStory,
+} from "@/app/edit/[storyId]/actions";
+import { Button } from "@/components/ui/Button";
+import { RemoveButton } from "@/components/ui/RemoveButton";
+import { Sheet } from "@/components/ui/Sheet";
+import { StatusDot } from "@/components/ui/StatusDot";
+import { isValidSlug, MAX_SLUG, slugFrom } from "@/lib/story/slug";
+import { inputClasses } from "./field";
+
+/** The link as shown, without the scheme: "storymotion.com/jarric/". */
+const shown = (url: string) => url.replace(/^https?:\/\//, "");
+
+const PUBLISH_ERRORS: Record<string, string> = {
+  "signed-out": "You're signed out. Sign in again, then publish.",
+  "not-found": "This story couldn't be found.",
+  "bad-link": "Use lowercase letters, numbers and hyphens.",
+  "link-taken": "That link is taken by another of your stories.",
+  "no-scenes": "Add a photo first.",
+  failed: "It couldn't be published. Try again.",
+};
+
+/**
+ * Publishing a story (DESIGN-SYSTEM.md → Publish). For a draft: its link
+ * (`storymotion.com/<username>/` and an editable name, following the title
+ * until now, checked as it's typed), "Once it's live, this link won't
+ * change.", and Publish (once the story is saved). Once live: the link,
+ * Copy link, Copy for your newsletter, and Unpublish. A story published
+ * before keeps its link: only Publish again.
+ */
+export function PublishSheet({
+  siteUrl,
+  storyId,
+  username,
+  title,
+  byline,
+  live,
+  lockedSlug,
+  ready,
+  saved,
+  onClose,
+  onChange,
+}: {
+  /** The site's address (from the server, so both render the same). */
+  siteUrl: string;
+  storyId: string;
+  username: string;
+  title: string;
+  byline: string;
+  live: boolean;
+  /** The link, once it's locked (published before); null until then. */
+  lockedSlug: string | null;
+  /** It has a photo and a scene to show. */
+  ready: boolean;
+  /** Every change is saved (Publish waits for that). */
+  saved: boolean;
+  onClose: () => void;
+  /** It went live (with its locked link), or back to draft. */
+  onChange: (next: { live: boolean; slug: string }) => void;
+}) {
+  const base = `${siteUrl}/${username}/`;
+  const [slug, setSlug] = useState(lockedSlug ?? slugFrom(title));
+  const [check, setCheck] = useState<"checking" | "free" | "taken" | "bad">(
+    "checking"
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  // A new link is checked as it's typed (and the title's own one when the
+  // sheet opens: if it's taken, the next free -2, -3… is offered).
+  const [suggested, setSuggested] = useState(!!lockedSlug);
+  useEffect(() => {
+    if (lockedSlug) return;
+    let stop = false;
+    const timer = setTimeout(
+      async () => {
+        if (!isValidSlug(slug)) {
+          setCheck("bad");
+          return;
+        }
+        setCheck("checking");
+        if (!suggested) {
+          // The title's link, or the first free -2, -3…
+          let candidate = slug;
+          for (let n = 2; n < 8; n++) {
+            if (await isSlugFree(storyId, candidate).catch(() => true)) break;
+            candidate = `${slug}-${n}`;
+          }
+          if (stop) return;
+          setSuggested(true);
+          setSlug(candidate);
+          setCheck("free");
+          return;
+        }
+        const free = await isSlugFree(storyId, slug).catch(() => true);
+        if (!stop) setCheck(free ? "free" : "taken");
+      },
+      suggested ? 400 : 0
+    );
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [slug, suggested, lockedSlug, storyId]);
+
+  const url = `${base}${lockedSlug ?? slug}`;
+
+  const copy = async (text: string, done: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setNote(done);
+      setTimeout(() => setNote(null), 1500);
+    } catch {
+      setError("That couldn't be copied.");
+    }
+  };
+
+  const publish = async () => {
+    setBusy(true);
+    setError(null);
+    const result = await publishStory(storyId, slug).catch(() => null);
+    setBusy(false);
+    if (!result?.ok) {
+      setError(PUBLISH_ERRORS[result?.reason ?? "failed"]);
+      if (result?.reason === "link-taken") setCheck("taken");
+      return;
+    }
+    setNote("It's live.");
+    onChange({ live: true, slug: result.slug });
+  };
+
+  const unpublish = async () => {
+    setBusy(true);
+    setError(null);
+    const result = await unpublishStory(storyId).catch(() => null);
+    setBusy(false);
+    if (!result?.ok) {
+      setError("It couldn't be unpublished. Try again.");
+      return;
+    }
+    setNote(null);
+    onChange({ live: false, slug: lockedSlug ?? slug });
+  };
+
+  const linkProblem =
+    check === "bad"
+      ? PUBLISH_ERRORS["bad-link"]
+      : check === "taken"
+        ? PUBLISH_ERRORS["link-taken"]
+        : null;
+
+  return (
+    <Sheet
+      open
+      onClose={() => !busy && onClose()}
+      title={live ? "Live" : "Publish"}
+      eyebrow={title.toUpperCase()}
+    >
+      <div className="flex flex-col gap-4">
+        {live ? (
+          <>
+            <StatusDot status="live" label="Live" />
+            <p className="type-ui-body break-all text-ink">{shown(url)}</p>
+            <Button onClick={() => void copy(url, "Link copied")}>
+              Copy link
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() =>
+                void copy(
+                  `${title}, by ${byline}. Read it in Storymotion: ${url}`,
+                  "Copied for your newsletter"
+                )
+              }
+            >
+              Copy for your newsletter
+            </Button>
+            <RemoveButton
+              label="Unpublish"
+              confirmLabel={busy ? "Unpublishing…" : "Unpublish this story"}
+              note="The link stops working until you publish again."
+              disabled={busy}
+              onRemove={() => void unpublish()}
+            />
+          </>
+        ) : (
+          <>
+            {lockedSlug ? (
+              <p className="type-ui-body break-all text-ink">{shown(url)}</p>
+            ) : (
+              <label className="flex flex-col gap-1.5 type-label text-ink-muted">
+                Link
+                <span className="flex min-w-0 items-center gap-1">
+                  <span className="shrink-0 type-ui-small normal-case text-ink-faint">
+                    {shown(base)}
+                  </span>
+                  <input
+                    className={`${inputClasses} min-w-0`}
+                    value={slug}
+                    maxLength={MAX_SLUG}
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    disabled={busy}
+                    aria-invalid={!!linkProblem}
+                    onChange={(event) => {
+                      setSuggested(true);
+                      setSlug(event.target.value.toLowerCase());
+                    }}
+                  />
+                </span>
+              </label>
+            )}
+            <p className="type-ui-small text-ink-muted">
+              {linkProblem ??
+                (lockedSlug
+                  ? "It was published before, so it keeps this link."
+                  : "Once it's live, this link won't change.")}
+            </p>
+            {ready ? (
+              <Button
+                onClick={() => void publish()}
+                disabled={busy || !saved || (!lockedSlug && check !== "free")}
+              >
+                {busy
+                  ? "Publishing…"
+                  : !saved
+                    ? "Saving your changes…"
+                    : lockedSlug
+                      ? "Publish again"
+                      : "Publish"}
+              </Button>
+            ) : (
+              <p className="type-ui-body text-ink">
+                {PUBLISH_ERRORS["no-scenes"]}
+              </p>
+            )}
+          </>
+        )}
+        {(error || note) && (
+          <p
+            role={error ? "alert" : "status"}
+            className="type-ui-small text-ink"
+          >
+            {error ?? note}
+          </p>
+        )}
+      </div>
+    </Sheet>
+  );
+}
