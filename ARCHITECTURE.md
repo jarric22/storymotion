@@ -110,7 +110,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/components/editor/ScriptScene.tsx` | One scene in the script: SceneRow header and its beats (auto-growing text boxes, drag handles) |
 | `src/components/editor/StoryView.tsx` | The editor's Story view: the real stage page by page, beats editable in place, Preview from here |
 | `src/components/editor/DeviceFrame.tsx` | The desktop editor's preview frame: a phone or desktop screen at real size, scaled to fit; `data-screen` picks the story's layout |
-| `src/components/import/NewStory.tsx` | Bringing a story in, right on Your stories: the link field and Get story, Word as the fallback; then the import's full-screen steps |
+| `src/components/import/NewStory.tsx` | Bringing a story in, right on Your stories: the link field and New story; then the import's full-screen steps |
 | `src/components/stories/StoryCard.tsx` | A story on Your stories: its title page in miniature (cover at its focal point, title, byline), opening the editor; Live or Draft and when edited |
 | `src/components/stories/StoryActions.tsx` | A story's ⋯ sheet: Edit, Preview, Copy link (once live), Delete story |
 | `src/components/stories/AccountButton.tsx` | The writer's initial chip and account sheet (Sign out) |

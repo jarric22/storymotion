@@ -6,7 +6,6 @@ import { inputClasses } from "@/components/editor/field";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { PlusIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
-import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
 import type { ImportSource } from "@/lib/import/source";
 import { ImportIntro } from "./ImportIntro";
@@ -32,8 +31,9 @@ const STEP_KINDS = ["intro", "photos", "words", "mode"] as const;
 /**
  * Bringing a story in, on Your stories (DESIGN-SYSTEM.md → New story): a
  * link field right on the page (a Google Doc shared with anyone who has
- * the link, or a Substack post) with Get story, and a Word file as the
- * quiet fallback. Larger as the first visit's whole page (`first`). Then four full-screen steps, one decision each: Begin
+ * the link, or a Substack post) with New story. Larger as the first
+ * visit's whole page (`first`). (`readDocx` can still read a Word file;
+ * nothing offers it for now.) Then four full-screen steps, one decision each: Begin
  * Import (the title page, the title), Photo Check (every photo at full
  * size), Text Match (words before or after each photo) and Choose Mode,
  * where Import builds the draft and opens it. The engine (`useImport`) is
@@ -81,13 +81,6 @@ export function NewStory({
       setStep({ kind: "choose", error: failed(error) });
     }
   };
-
-  const readFile = (file: File) =>
-    begin(
-      "Reading…",
-      () => readDocx(file),
-      () => "That file couldn't be read. Is it a Word (.docx) file?"
-    );
 
   const readUrl = () =>
     begin(
@@ -149,32 +142,15 @@ export function NewStory({
             size={first ? "page" : "tool"}
             disabled={reading || !link.trim()}
           >
-            Get story
+            New story
           </Button>
         </form>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {/* The fallback: a Word file's photos come out compressed, so a
-              link is the way in; this is a quiet text link. */}
-          <label
-            className={`rounded-sm type-ui-small text-ink-muted underline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${reading ? "cursor-progress opacity-50" : "cursor-pointer hover:text-ink"}`}
-          >
-            <input
-              type="file"
-              accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-              className="sr-only"
-              disabled={reading}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = "";
-                if (file) void readFile(file);
-              }}
-            />
-            Or upload a Word file
-          </label>
-          <p aria-live="polite" className="type-ui-small text-ink-muted">
-            {step.kind === "reading" ? step.status : null}
-          </p>
-        </div>
+        <p
+          aria-live="polite"
+          className="type-ui-small text-ink-muted empty:hidden"
+        >
+          {step.kind === "reading" ? step.status : null}
+        </p>
         {step.kind === "choose" && step.error && (
           <p role="alert" className="type-ui-small text-ink">
             {step.error}
