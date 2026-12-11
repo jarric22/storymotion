@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AccountButton } from "@/components/stories/AccountButton";
 import { StoryCard } from "@/components/stories/StoryCard";
 import { NewStory } from "@/components/import/NewStory";
@@ -11,7 +12,15 @@ import { listStoriesByOwner, storyPath } from "@/lib/story/db";
  * field to bring one in, and every story as its title page in miniature.
  * The first visit is just the bring-in, larger.
  */
-export default async function DashboardPage() {
+const TABS = [
+  { show: "all", label: "All" },
+  { show: "live", label: "Live" },
+  { show: "drafts", label: "Drafts" },
+] as const;
+
+export default async function StoriesPage({
+  searchParams,
+}: PageProps<"/stories">) {
   const user = await requireUser();
   const [profile, stories] = await Promise.all([
     prisma.profile.findUnique({
@@ -23,6 +32,16 @@ export default async function DashboardPage() {
   const name = profile?.displayName?.trim() || profile?.username || "";
   const live = stories.filter((s) => s.status === "published").length;
   const drafts = stories.length - live;
+  // All · Live · Drafts, once anything is live (links, so ?show= is shareable).
+  const raw = (await searchParams).show;
+  const show = live > 0 && (raw === "live" || raw === "drafts") ? raw : "all";
+  const shown = stories.filter((s) =>
+    show === "all"
+      ? true
+      : show === "live"
+        ? s.status === "published"
+        : s.status !== "published"
+  );
   const counts = [
     live > 0 && `${live} LIVE`,
     `${drafts} ${drafts === 1 ? "DRAFT" : "DRAFTS"}`,
@@ -68,8 +87,35 @@ export default async function DashboardPage() {
               <section aria-label="Bring a story in">
                 <NewStory byline={name} />
               </section>
+              {live > 0 && (
+                <nav
+                  aria-label="Show stories"
+                  className="-mt-2 flex self-start rounded-sm bg-surface-alt p-[3px]"
+                >
+                  {TABS.map((tab) => (
+                    <Link
+                      key={tab.show}
+                      href={
+                        tab.show === "all"
+                          ? "/stories"
+                          : `/stories?show=${tab.show}`
+                      }
+                      aria-current={show === tab.show ? "page" : undefined}
+                      className={`flex min-h-9 items-center gap-2 rounded-sm px-3 type-ui-small transition-colors focus-visible:outline-2 focus-visible:outline-accent ${show === tab.show ? "bg-control text-ink" : "text-ink-muted hover:text-ink"}`}
+                    >
+                      {tab.show === "live" && (
+                        <span
+                          aria-hidden
+                          className="size-1.5 rounded-full bg-live"
+                        />
+                      )}
+                      {tab.label}
+                    </Link>
+                  ))}
+                </nav>
+              )}
               <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {stories.map((story) => (
+                {shown.map((story) => (
                   <StoryCard
                     key={story.id}
                     story={story}
