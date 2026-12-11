@@ -179,8 +179,10 @@ export function NewStory({ byline }: { byline: string }) {
                     Get story
                   </Button>
                 </form>
+                {/* The fallback: a Word file's photos come out compressed, so
+                    a link is the way in; this is a quiet text link. */}
                 <label
-                  className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${reading ? "cursor-progress opacity-50" : "cursor-pointer"}`}
+                  className={`self-center rounded-sm type-ui-small text-ink-muted underline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${reading ? "cursor-progress opacity-50" : "cursor-pointer hover:text-ink"}`}
                 >
                   <input
                     type="file"
@@ -193,7 +195,7 @@ export function NewStory({ byline }: { byline: string }) {
                       if (file) void readFile(file);
                     }}
                   />
-                  Upload a Word file
+                  Or upload a Word file
                 </label>
                 <p aria-live="polite" className="type-ui-small text-ink-muted">
                   {step.kind === "reading" ? step.status : null}
