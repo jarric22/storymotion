@@ -7,8 +7,6 @@ import { mediaUrl } from "@/lib/story/media";
 import type { StorySummary } from "@/lib/story/db";
 import { StoryActions } from "./StoryActions";
 
-const MODE = { slide: "SLIDE", scroll: "SCROLL" } as const;
-
 /** When a story was last edited, in a few characters: "2H AGO", "DEC 3". */
 export function editedLabel(at: Date, now = new Date()): string {
   const minutes = Math.floor((now.getTime() - at.getTime()) / 60_000);
@@ -30,9 +28,9 @@ export function editedLabel(at: Date, now = new Date()): string {
 /**
  * A story on Your stories (DESIGN-SYSTEM.md → Your stories): its title page in
  * miniature (the cover cropped at its focal point, darkened from the
- * bottom, the title in Gloock and the byline), which opens the editor; and
- * a strip under it: Live or Draft, the mode, scenes and song, how long ago
- * it was edited, and ⋯ for the story's actions.
+ * bottom and deepest behind the title, the title in Gloock and the byline),
+ * which opens the editor; and a quiet strip under it: Live or Draft, how
+ * long ago it was edited, and ⋯ for the story's actions.
  */
 export function StoryCard({
   story,
@@ -43,13 +41,6 @@ export function StoryCard({
   readHref: string;
 }) {
   const live = story.status === "published";
-  const meta = [
-    MODE[story.mode],
-    `${story.sceneCount} ${story.sceneCount === 1 ? "SCENE" : "SCENES"}`,
-    story.scored && "SONG",
-  ]
-    .filter(Boolean)
-    .join(" · ");
 
   return (
     <li className="flex flex-col gap-2">
@@ -87,10 +78,19 @@ export function StoryCard({
             }}
           />
         )}
-        {/* The title page's darkening, strongest under the title. */}
+        {/* The title page's darkening: from the bottom, and deepest in the
+            bottom-left corner, where the title sits. */}
         <span
           aria-hidden
-          className="absolute inset-0 bg-linear-to-t from-scrim/80 via-scrim/35 to-scrim/10"
+          className="absolute inset-0 bg-linear-to-t from-scrim/70 via-scrim/25 to-scrim/5"
+        />
+        <span
+          aria-hidden
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(130% 100% at 0% 100%, color-mix(in srgb, var(--color-scrim) 70%, transparent) 0%, color-mix(in srgb, var(--color-scrim) 35%, transparent) 40%, transparent 75%)",
+          }}
         />
         <span className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-4 text-shadow-beat">
           <span className="line-clamp-3 type-display-title text-ink">
@@ -104,11 +104,11 @@ export function StoryCard({
           status={live ? "live" : "draft"}
           label={live ? "Live" : "Draft"}
         />
-        <span className="min-w-0 flex-1 truncate type-label text-ink-faint">
-          {meta} ·{" "}
-          <span title={`Edited ${story.updatedAt.toLocaleString()}`}>
-            {editedLabel(story.updatedAt)}
-          </span>
+        <span
+          title={`Edited ${story.updatedAt.toLocaleString()}`}
+          className="min-w-0 flex-1 truncate type-label text-ink-faint"
+        >
+          · {editedLabel(story.updatedAt)}
         </span>
         <StoryActions
           id={story.id}

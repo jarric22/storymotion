@@ -73,14 +73,10 @@ export interface StorySummary {
   /** The title page's photo, where it's cropped. Null for a story with no
    * photo yet. */
   cover: { storagePath: string; focalX: number; focalY: number } | null;
-  /** Pages in the sequence that are scenes (not sections or songs). */
-  sceneCount: number;
-  /** Whether it has a song page. */
-  scored: boolean;
 }
 
 /** A writer's stories for Your stories, most recently changed first:
- * enough for each card (its cover, counts, whether it's scored). */
+ * enough for each card (its cover). */
 export async function listStoriesByOwner(
   userId: string
 ): Promise<StorySummary[]> {
@@ -99,14 +95,10 @@ export async function listStoriesByOwner(
       media: {
         select: { id: true, storagePath: true, focalX: true, focalY: true },
       },
-      scenes: { select: { settings: true } },
     },
   });
-  return rows.map(({ coverMediaId, media, scenes, ...story }) => {
+  return rows.map(({ coverMediaId, media, ...story }) => {
     const cover = media.find((m) => m.id === coverMediaId) ?? null;
-    const kinds = scenes.map(
-      (s) => (s.settings as { kind?: string } | null)?.kind ?? "scene"
-    );
     return {
       ...story,
       cover: cover && {
@@ -114,8 +106,6 @@ export async function listStoriesByOwner(
         focalX: cover.focalX,
         focalY: cover.focalY,
       },
-      sceneCount: kinds.filter((k) => k === "scene").length,
-      scored: kinds.includes("song"),
     };
   });
 }
