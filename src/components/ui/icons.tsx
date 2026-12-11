@@ -150,6 +150,22 @@ export const DesktopIcon = () => (
   </Icon>
 );
 
+/** Slide: a screen, then the next one. */
+export const SlideIcon = () => (
+  <Icon>
+    <rect x="4" y="3" width="11" height="18" rx="1.5" />
+    <path d="M19 9l3 3-3 3" />
+  </Icon>
+);
+
+/** Scroll: a screen of text that runs on down. */
+export const ScrollIcon = () => (
+  <Icon>
+    <rect x="6" y="3" width="12" height="18" rx="1.5" />
+    <path d="M9 8h6M9 12h6M9 16h4" />
+  </Icon>
+);
+
 export const PlusIcon = () => (
   <Icon>
     <path d="M12 5v14M5 12h14" />

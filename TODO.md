@@ -1,6 +1,6 @@
 # Storymotion — Master TODO
 
-Last updated: December 7, 2026
+Last updated: December 10, 2026
 
 Add items as they come up with `/todo`.
 
@@ -22,11 +22,18 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [x] 8a (part 2). Editor: add photos from the camera roll (resized, metadata stripped, stored per story; delete unused), change the song (Find song from a link, cover art copied in, old art cleaned up), new scene from a beat or the "+" between scenes
 - [x] 8b. Editor: edit in the reader + Preview
 - [x] 8c. Editor: desktop three-panel layout
+- [x] 9 (part 1). New story from a Word upload: Begin Import → Photo Check (originals matched and swapped in) → Text Match → Choose Mode, then a draft in the editor
 - [ ] 9. New story sheet: Word upload first, then paste/blank, then Google Docs and Substack; photos before or after text; luminance at import; mode recommendation, fit check
+- [ ] 9 (part 2). One import flow for every source: Begin Import → Photos → Text → Choose Mode, the same screens whatever the way in. Each source only fills in different parts up front:
+  - Pull the import engine out of `NewStory.tsx` (title, photos, swaps, removals, scene breaks, mode, build) so every source shares it; source readers each give blocks, photos and a title (`readDocx` is the first)
+  - Text becomes scene breaks: the paragraphs cut into as many scenes as there are photos. Documents start the cuts from photo positions (Before / After become presets); manual starts them spread by length, headings always starting a scene; the writer moves a cut by tapping the paragraph a scene starts on
+  - Order: paste from Google Docs / Substack next (closest to Word, removes the download step, and tests whether Google gives full-size photos); then manual (photo dump from the library, ordered, plus pasted text: Photos becomes Add Photos with drag to order, maybe date-taken first); then links (Substack, Medium, WordPress)
+  - Pasted and linked images never go into the database: each becomes a file through the same resize and upload as the camera roll (data: URLs decoded on the device; remote ones fetched by the server from an allowlist of hosts, with size, type and time limits). Beats stay plain text
 - [ ] 10. Publish and pilot: real-phone + in-app browser soundtrack tests first; slugs, Live status, public route, share previews, newsletter snippet, reading events, custom domain + SMTP; then invite outside writers
 
 ## Soon
 
+- [ ] Scroll Preview in a phone frame (desktop editor): Play on the Phone frame plays a Scroll story in a phone-sized frame, as Slide already does. The Scroll reader needs to scroll inside its frame (not the window) and take phone or desktop from the frame, not the window's width; check published Scroll stories are unchanged
 - [x] Sections and songs in the script: a story is a title page, then a sequence of Scenes, Sections (label + title over a photo) and Songs (one or more; none means silent). The script reads in that order; the "+" adds a Scene, Section or Song; each has its own sheet. Auto-play waits at sections and songs; the end card credits every song; Scroll shows a first song before the essay, later ones inline
 - [ ] Scenes without a photo (fallback, not the happy path): a scene the writer skipped adding a photo to. Its background is ambient: the previous page's photo, heavily blurred and darkened almost to black, still drifting slowly (plain near-black when there's no photo before it). Text needs no scrim there. Photo sheets keep photos first; skipping is a quiet way out, not a tile competing with them. Data: likely a settings flag (the scene keeps the previous photo's id), so no schema change; confirm in planning. Scroll: a dark stretch of the essay. Prototype the ambient look in the scene-engine sandbox first
 - [x] Slide text position grid: one 3 × 3 grid per screen for Slide (story default and scene overrides), with corner darkening; a title position for the title page; Scroll keeps its desktop column

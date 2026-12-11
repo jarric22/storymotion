@@ -107,6 +107,12 @@ export function SceneStage({
   /** The scene shown, for its darkening (it can share another's photo). */
   const [current, setCurrent] = useState(index);
   const nextId = useRef(0);
+  /**
+   * The scene at a remembered position, which pages removed in the editor
+   * meanwhile may have left past the end: then the last one.
+   */
+  const sceneAt = (i: number) =>
+    story.scenes[Math.min(i, story.scenes.length - 1)];
   const beatTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const beatPending = useRef<number | null>(null);
 
@@ -160,7 +166,9 @@ export function SceneStage({
     const media = getMedia(story, story.scenes[index].mediaId);
     // The same photo: no transition at all. The photo stays (still drifting)
     // and the new scene's text can come straight in.
-    if (story.scenes[owner.current].mediaId === media.id) {
+    const shownScene =
+      story.scenes[Math.min(owner.current, story.scenes.length - 1)];
+    if (shownScene.mediaId === media.id) {
       displayed.current = index;
       setCurrent(index);
       callbacks.current.onFirstBeat?.(index);
@@ -233,12 +241,16 @@ export function SceneStage({
     };
   }, []);
 
-  const scrimScene = story.scenes[active ? active.to : current];
+  const scrimScene = sceneAt(active ? active.to : current);
+  // Each scene once, even if two remembered positions now point at one.
+  const shown = [
+    ...new Set(layers.map((i) => Math.min(i, story.scenes.length - 1))),
+  ];
   const scrim = sceneScrim(getMedia(story, scrimScene.mediaId), scrimScene);
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-bg-sunken">
-      {layers.map((i) => {
+      {shown.map((i) => {
         const scene = story.scenes[i];
         return (
           <div

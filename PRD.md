@@ -93,8 +93,12 @@ Mood scores ship after the MVP, together with music timing cues.
 The writer starts from a finished essay with its photos already in place, not a blank mode picker. Photos are the heart of a motion piece, so import keeps each one exactly where the writer put it. Storymotion does the structuring and suggests a StoryMode; the writer adjusts and publishes, all on a phone, in under 20 minutes.
 
 1. **Bring the essay, photos included.** Paste the link to a published post (Substack first), upload a Word or Google Docs file, or paste rich text. Storymotion keeps every photo exactly where it sits in the essay, with its caption, and copies it into Storymotion's own storage so the piece never depends on the original host. Pasting plain text is the fallback, with photos added by hand. A writer can also **start blank**: an empty script with one scene, where each line typed is a beat and each photo added starts a scene. Writing from scratch stays plain (beats and photos, no rich formatting), so Storymotion never becomes a full writing app.
-2. **Build the storyboard.** Storymotion turns the essay into a storyboard of scenes and beats (see Editor). Each photo starts a scene, and the paragraphs after it become that scene's beats. The writer merges or splits beats with a tap.
-3. **Adjust media.** Imported photos are already placed. The writer can swap, reorder or remove them, and add more photos or short video from the camera roll.
+2. **Import in four steps, one decision each.** Every way in uses the same flow, **Begin Import → Photo Check → Text Match → Choose Mode**, each opening on a sensible default so a writer with nothing to change taps straight through, and editing scene by scene comes after, in the editor:
+   - **Begin Import:** the title page as readers will first see it, and the title to confirm.
+   - **Photo Check:** documents save compressed copies of photos, so small ones are flagged and the writer can batch-upload the originals from their photo library; each is matched to its photo by its look (a fingerprint that survives resizing) and swapped in. Replace and remove one by hand. Skipped when every photo is already full size.
+   - **Text Match:** which words go with which photo (text before or after each photo), seen as the scenes it makes.
+   - **Choose Mode** (step 4 below), then Import builds the draft and opens the editor.
+3. **Build the storyboard.** Storymotion turns the essay into a storyboard of scenes and beats (see Editor): one paragraph per beat, headings as heading beats. In the editor the writer merges or splits beats, moves scene breaks, reorders scenes, swaps or adds photos and short video from the camera roll.
 4. **Get a recommended StoryMode.** Storymotion reads length, tone and image count, then recommends Slide or Scroll with a starting pace or layout and a one-line reason, such as "Short, lyrical, lots of photos: Slide at typer pace." If the essay has too few photos to carry the visuals, Storymotion says so before going further. It previews the piece in that mode using the writer's own words and photos. The other modes are one tap away, and the recommendation never locks.
 5. **Score it.** Add song pages where the music should start or change (Pillar 2); none means silent. Mood scores come after the MVP.
 6. **Preview as a reader.** The editor is the reader with a quiet edit layer. Tapping a beat edits it in place. Preview switches between phone and desktop.
@@ -313,14 +317,17 @@ Settings are not a column each. Columns hold what is queried or filtered (owner,
 
 **Import pipeline**
 
-- One parser turns ordered HTML into scenes and beats: each image starts a scene, and the paragraphs and headings after it become its beats.
-  - Writers don't all put photos first. In the Baseball Love Letter draft most photos sit *after* the lines they illustrate, so "each image starts a scene" pairs photos with the wrong text. The parser must handle both layouts: detect which side the text belongs to (or ask the writer once, with a preview), and the writer can always move a scene break in the storyboard.
-- Every importer produces HTML for that parser:
+- One parser turns the document's ordered blocks (paragraphs, headings, photos) into scenes and beats.
+  - Writers don't all put photos first. In the Baseball Love Letter draft most photos sit *after* the lines they illustrate. Text Match asks once, showing the scenes each way: words before each photo (the default) or after it; the writer can always move a scene break in the editor.
+  - Front matter: short opening lines before the first real paragraph (a title, a date, "Chapter 1") aren't the story's first beat. Dates and markers become heading beats; an unstyled first line becomes the title only when it matches the file's name or sits by a date or marker, so a poem's first line is never lost.
+  - Next: every source shares one import engine, and Text Match becomes scene breaks (the paragraphs cut into as many scenes as there are photos), so a manual import (a photo dump plus pasted text, with no positions) works the same way. See TODO 9 (part 2).
+- Every importer produces blocks for that parser (mammoth's HTML for Word, read on the device):
   - Substack link: fetch the public post server-side and take the post body.
   - Word file: convert .docx to HTML (for example with mammoth).
   - Google Docs: upload a .docx or HTML export through the same path.
   - Rich paste: read the clipboard's HTML, falling back to plain text.
 - Each image is downloaded into the `media` bucket with its caption and dimensions. Nothing hotlinks the original host.
+- Pasted or linked HTML is never stored: only the words (as plain-text beats) and the photos (as files, through the same resize and upload as the camera roll). Images embedded as data (base64) are decoded on the device; remote ones are fetched by the server from an allowlist of hosts, with size, type and time limits.
 
 **Build order**
 
@@ -337,7 +344,7 @@ Build the product first and launch once, at the end: the readers, then the datab
    - 8a. Phone script view and story settings: reorder, split and merge beats, move scene breaks, swap photos, focal point, beat font picker, autosave
    - 8b. ✅ Edit in the reader: Story view and Script view buttons switch between the two. Story is the real stage, page by page, with beats edited in place in the story's font (Slide beat by beat, Scroll scene by scene); title, section and song pages open their sheets. Preview plays the real reader from the page on screen; the header's Play previews from the selected page
    - 8c. ✅ Desktop three-panel layout (1024px and up): the Script, Story view in a phone or desktop device frame drawn at real size, and the selected page's settings inline (can be hidden). Selection follows both ways
-9. New story sheet: Word upload first (Baseball Love Letter's source is a .docx), then paste text and start blank, then Google Docs and Substack link import. Photos may sit before or after their text (see Import pipeline). Measure each photo's luminance and focal-area brightness at import so text meets the 4.5:1 floor. Mode recommendation and fit check
+9. New story sheet: Word upload first (✅ part 1: the .docx read on the device, then Begin Import, Photo Check (originals matched and swapped in), Text Match (words before or after each photo) and Choose Mode on the real stage; one paragraph per beat; photos uploaded once at full quality; a draft opened in the editor) (Baseball Love Letter's source is a .docx), then paste text and start blank, then Google Docs and Substack link import. Photos may sit before or after their text (see Import pipeline). Measure each photo's luminance and focal-area brightness at import so text meets the 4.5:1 floor. Mode recommendation and fit check
 10. Publish and pilot:
    - First, test the soundtrack handoff on real phones: iPhone Safari, then the Gmail, Substack and Instagram in-app browsers ("Put it on" → music app → back → Begin, song still playing). If the in-app browsers break it, adjust Pillar 2 (for example an "open in Safari" hint)
    - Slug rules (follow the title until first publish, then lock; old links redirect after a rename), Live status, the public reader route on production, share previews (Open Graph image), newsletter snippet

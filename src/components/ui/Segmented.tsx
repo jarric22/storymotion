@@ -64,14 +64,21 @@ export function Segmented<T extends string>(props: Props<T>) {
       ? `relative flex cursor-pointer items-center rounded-sm type-label transition-colors ${icon ? "size-11 justify-center rounded-md" : "min-h-8"} ${checked ? `text-ink ${icon ? "bg-control" : ""}` : "text-ink-muted hover:text-ink"}`
       : `relative flex min-h-9 flex-1 cursor-pointer items-center justify-center rounded-sm px-2 text-center type-ui-small transition-colors ${checked ? selected : "text-ink-muted hover:text-ink"}`;
 
+  // Quiet: the icon alone (its label for screen readers). On a track:
+  // the icon beside its label.
   const content = (option: SegmentedOption<T>) =>
-    option.icon ? (
+    !option.icon ? (
+      option.label
+    ) : quiet ? (
       <>
         {option.icon}
         <span className="sr-only">{option.label}</span>
       </>
     ) : (
-      option.label
+      <span className="flex items-center gap-2">
+        {option.icon}
+        {option.label}
+      </span>
     );
 
   return (

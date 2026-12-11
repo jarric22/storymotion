@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NewStory } from "@/components/import/NewStory";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -11,7 +12,7 @@ export default async function DashboardPage() {
   const [profile, stories] = await Promise.all([
     prisma.profile.findUnique({
       where: { id: user.id },
-      select: { username: true },
+      select: { username: true, displayName: true },
     }),
     listStoriesByOwner(user.id),
   ]);
@@ -20,16 +21,23 @@ export default async function DashboardPage() {
     <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-16">
       <div className="mb-8 flex items-center justify-between">
         <h1 className="type-display-title">Your stories</h1>
-        <form action="/auth/signout" method="post">
-          <button className="type-ui-small text-ink-muted underline">
-            Sign out
-          </button>
-        </form>
+        <div className="flex items-center gap-4">
+          <form action="/auth/signout" method="post">
+            <button className="type-ui-small text-ink-muted underline">
+              Sign out
+            </button>
+          </form>
+          {profile && (
+            <NewStory
+              byline={profile.displayName?.trim() || profile.username}
+            />
+          )}
+        </div>
       </div>
 
       {!profile || stories.length === 0 ? (
         <p className="text-ink-muted">
-          Signed in as {user.email}. Nothing here yet.
+          Signed in as {user.email}. Nothing here yet: start one with New story.
         </p>
       ) : (
         <ul className="flex flex-col gap-2">

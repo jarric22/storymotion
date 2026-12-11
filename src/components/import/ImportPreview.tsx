@@ -1,0 +1,228 @@
+"use client";
+
+import { type ReactNode, useState } from "react";
+import { DeviceFrame } from "@/components/editor/DeviceFrame";
+import { type StoryPlace, StoryView } from "@/components/editor/StoryView";
+import { Button } from "@/components/ui/Button";
+import {
+  ChevronLeftIcon,
+  DesktopIcon,
+  PhoneIcon,
+  ScrollIcon,
+  SlideIcon,
+} from "@/components/ui/icons";
+import { Segmented } from "@/components/ui/Segmented";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
+import { useIsWide } from "@/hooks/useIsWide";
+import { PROSE_WORDS, wordCount } from "@/lib/import/scenes";
+import type { Screen, Story, StoryMode } from "@/lib/story/types";
+import { ImportScreen } from "./ImportScreen";
+import type { ImportProgress } from "./ImportWords";
+
+const MODE_OPTIONS = [
+  { value: "slide" as const, label: "Slide", icon: <SlideIcon /> },
+  { value: "scroll" as const, label: "Scroll", icon: <ScrollIcon /> },
+];
+const SCREEN_OPTIONS = [
+  { value: "phone" as const, label: "Phone", icon: <PhoneIcon /> },
+  { value: "desktop" as const, label: "Desktop", icon: <DesktopIcon /> },
+];
+
+const noop = () => {};
+
+/**
+ * Where the preview opens: the first beat that's the writing itself (a
+ * paragraph of PROSE_WORDS or more, not a heading), so a title, date or
+ * "Chapter 1" at the top doesn't stand in for the story. Scroll shows a
+ * whole scene, so only the scene counts there.
+ */
+function firstWriting(story: Story): StoryPlace {
+  for (const [scene, s] of story.scenes.entries()) {
+    const beat = s.beats.findIndex(
+      (b) => b.settings.style !== "heading" && wordCount(b.text) >= PROSE_WORDS
+    );
+    if (beat >= 0) {
+      return { scene, beat: story.mode === "slide" ? beat : 0 };
+    }
+  }
+  return { scene: 0, beat: 0 };
+}
+/** The Story view's look tools, unused in a preview. */
+const LOOK = {
+  darkness: () => ({ value: undefined, auto: 0, min: 0 }),
+  onDarkness: noop,
+  onPhoto: noop,
+  onFocal: noop,
+  tooLongForFont: () => false,
+};
+
+/**
+ * The story on the real stage in a device frame, read-only: the Story view
+ * without its tools. The intro holds it on the title page; Mode lets taps
+ * move through it as in the reader.
+ */
+export function StagePreview({
+  story,
+  at,
+  onMove = noop,
+  screen,
+}: {
+  story: Story;
+  at: StoryPlace;
+  onMove?: (at: StoryPlace) => void;
+  screen: Screen;
+}) {
+  return (
+    <div className="min-h-0 flex-1 bg-bg-sunken p-4 lg:p-6">
+      <DeviceFrame screen={screen}>
+        <StoryView
+          story={story}
+          at={at}
+          onMove={onMove}
+          onBeatText={noop}
+          onOpenPage={noop}
+          onPlay={noop}
+          onScenePosition={noop}
+          onTitlePosition={noop}
+          onSectionPosition={noop}
+          onBack={noop}
+          onStorySettings={noop}
+          look={LOOK}
+          embedded
+          readOnly
+          screen={screen}
+        />
+      </DeviceFrame>
+    </div>
+  );
+}
+
+/**
+ * The screen a preview shows: the device in use, until the switch (a quiet
+ * Phone · Desktop, on wide screens, for the header) picks the other.
+ */
+export function useScreenSwitch(): [Screen, ReactNode] {
+  const isWide = useIsWide();
+  const device: Screen = useIsDesktop() ? "desktop" : "phone";
+  const [chosen, setChosen] = useState<Screen | null>(null);
+  const screen = chosen ?? device;
+  return [
+    screen,
+    isWide ? (
+      <Segmented<Screen>
+        label="Preview on"
+        quiet
+        value={screen}
+        options={SCREEN_OPTIONS}
+        onChange={setChosen}
+      />
+    ) : null,
+  ];
+}
+
+/**
+ * The import's last step, Mode (DESIGN-SYSTEM.md → New story → Mode): the
+ * finished story (originals in, words paired) on the real stage, opening
+ * on the first real paragraph. Slide · Scroll starts on the suggested
+ * mode; taps move through it as in the reader. Import is here.
+ */
+export function ImportPreview({
+  story,
+  onMode,
+  progress,
+  onStep,
+  onBack,
+  onImport,
+  onOpenDraft,
+  onRetry,
+}: {
+  story: Story;
+  onMode: (mode: StoryMode) => void;
+  progress: ImportProgress | null;
+  onStep: (step: number) => void;
+  onBack: () => void;
+  onImport: () => void;
+  onOpenDraft: (storyId: string) => void;
+  onRetry: () => void;
+}) {
+  const [screen, screenSwitch] = useScreenSwitch();
+  // A change of mode starts again at the first real paragraph.
+  const key = story.mode;
+  const [place, setPlace] = useState(() => ({ key, at: firstWriting(story) }));
+  if (place.key !== key) setPlace({ key, at: firstWriting(story) });
+  const at = place.key === key ? place.at : firstWriting(story);
+  const importing = progress?.kind === "importing";
+  // A draft already exists (the import failed partway): importing again
+  // would make a second story, so only Open the draft is offered.
+  const drafted = progress?.kind === "failed" && !!progress.storyId;
+
+  return (
+    <ImportScreen
+      step={3}
+      onStep={importing ? undefined : onStep}
+      title={story.title}
+      heading="Choose Mode"
+      lead="Slide shows your story a beat at a time; Scroll reads like an essay. Tap the preview to read on."
+      stage
+      back={{
+        label: "Back to Text Match",
+        icon: <ChevronLeftIcon />,
+        onClick: onBack,
+        disabled: importing,
+      }}
+      actions={
+        <>
+          {screenSwitch}
+          <Button onClick={onImport} disabled={importing || drafted}>
+            {importing ? "Importing…" : "Import"}
+          </Button>
+        </>
+      }
+      controls={
+        progress?.kind === "failed" ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p role="alert" className="type-ui-body text-ink">
+              {progress.message}
+            </p>
+            {progress.storyId ? (
+              <Button onClick={() => onOpenDraft(progress.storyId!)}>
+                Open the draft
+              </Button>
+            ) : (
+              <Button variant="secondary" onClick={onRetry}>
+                Back
+              </Button>
+            )}
+          </div>
+        ) : importing ? (
+          <p
+            aria-live="polite"
+            className="flex min-h-[42px] items-center type-ui-body text-ink"
+          >
+            {progress.done < progress.total
+              ? `Adding photo ${progress.done + 1} of ${progress.total}…`
+              : "Saving…"}
+          </p>
+        ) : (
+          <div className="sm:max-w-sm">
+            <Segmented<StoryMode>
+              label="Mode"
+              hideLabel
+              tone="mode"
+              value={story.mode}
+              options={MODE_OPTIONS}
+              onChange={onMode}
+            />
+          </div>
+        )
+      }
+    >
+      <StagePreview
+        story={story}
+        at={at}
+        onMove={(next) => setPlace({ key, at: next })}
+        screen={screen}
+      />
+    </ImportScreen>
+  );
+}

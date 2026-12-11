@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Scrim } from "@/components/scene/Scrim";
-import { Button } from "@/components/ui/Button";
 import {
   DesktopIcon,
   FocalIcon,
@@ -11,6 +10,7 @@ import {
   PhotoIcon,
 } from "@/components/ui/icons";
 import { PositionGrid } from "@/components/ui/PositionGrid";
+import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { useSheetInline } from "@/components/ui/Sheet";
 import { Sheet } from "@/components/ui/Sheet";
@@ -129,7 +129,6 @@ export function SceneSettingsSheet({
   onRemove: () => void;
 }) {
   // Removing a scene asks once, in the sheet.
-  const [confirmingRemove, setConfirmingRemove] = useState(false);
   // The preview shows one screen: the one in use, until the writer picks
   // (or changes a screen's position, which shows that screen).
   const inline = useSheetInline();
@@ -349,35 +348,17 @@ export function SceneSettingsSheet({
         )}
 
         <div className="border-t border-control pt-5">
-          {confirmingRemove ? (
-            <div role="group" aria-label="Remove this scene?">
-              {beatCount > 0 && (
-                <p className="mb-3 type-ui-small text-ink-muted">
-                  Its text moves to scene{" "}
-                  {sceneNumber === 1 ? 2 : sceneNumber - 1}.
-                </p>
-              )}
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  variant="secondary"
-                  onClick={() => setConfirmingRemove(false)}
-                  autoFocus
-                >
-                  Cancel
-                </Button>
-                <Button onClick={onRemove}>Remove scene {sceneNumber}</Button>
-              </div>
-            </div>
-          ) : (
-            <Button
-              variant="secondary"
-              className="w-full"
-              disabled={!canRemove}
-              onClick={() => setConfirmingRemove(true)}
-            >
-              Remove scene
-            </Button>
-          )}
+          <RemoveButton
+            label="Remove scene"
+            confirmLabel={`Remove scene ${sceneNumber}`}
+            note={
+              beatCount > 0
+                ? `Its text moves to scene ${sceneNumber === 1 ? 2 : sceneNumber - 1}.`
+                : undefined
+            }
+            disabled={!canRemove}
+            onRemove={onRemove}
+          />
         </div>
       </div>
     </Sheet>
