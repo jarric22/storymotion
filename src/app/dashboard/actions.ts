@@ -1,7 +1,6 @@
 "use server";
 
 import type { Prisma } from "@prisma/client";
-import sharp from "sharp";
 import { getUser } from "@/lib/auth";
 import { fetchRemote } from "@/lib/import/remote";
 import { prisma } from "@/lib/prisma";
@@ -100,17 +99,12 @@ export async function createDraftStory(input: {
   }
 }
 
-/* Import from a link: the page and its photos, fetched by the server (a
- * browser can't read another site), checked and capped (lib/import/remote). */
+/* Import from a link: the page, fetched by the server (a browser can't
+ * read another site), checked and capped (lib/import/remote). Its photos
+ * come through /api/import/photo, which runs several at once. */
 
 /** A page up to this size (its HTML; photos come separately). */
 const MAX_PAGE_BYTES = 3 * 1024 * 1024;
-/** A photo up to this size, as it comes from the host. */
-const MAX_REMOTE_PHOTO_BYTES = 25 * 1024 * 1024;
-/** A photo goes back as it is under this size (replies stay under the
- * platform's 4.5 MB limit), else shrunk. */
-const PHOTO_AS_IS_BYTES = 3.5 * 1024 * 1024;
-const PHOTO_MAX_PX = 2048;
 
 /** A Google Doc's id, from its link (`/document/d/<id>/…`), not a
  * published one (`/document/d/e/…`). */
@@ -185,75 +179,4 @@ export async function fetchPage(link: string): Promise<FetchPageResult> {
     url: result.url.toString(),
     kind: docId ? "google-doc" : "page",
   };
-}
-
-/** Where a linked photo may come from: Google's and Substack's photo
- * servers. */
-function isPhotoHost(url: URL): boolean {
-  const host = url.hostname;
-  return (
-    (host === "docs.google.com" &&
-      url.pathname.startsWith("/docs-images-rt/")) ||
-    host.endsWith(".googleusercontent.com") ||
-    host === "substackcdn.com" ||
-    (host.endsWith(".s3.amazonaws.com") &&
-      (host.startsWith("substack-post-media.") ||
-        host.startsWith("bucketeer-")))
-  );
-}
-
-export type FetchPhotoResult =
-  | { ok: true; bytes: Uint8Array; type: string }
-  | { ok: false; reason: "signed-out" | "not-allowed" | "failed" };
-
-/**
- * One linked photo's bytes, for the import (nothing is stored: it goes
- * through Photo Check and the upload like a camera-roll photo). A JPEG,
- * PNG or WebP that's small enough comes back as it is; anything else is
- * turned upright and shrunk to 2048px, as a high-quality JPEG.
- */
-export async function fetchPhoto(link: string): Promise<FetchPhotoResult> {
-  const user = await getUser();
-  if (!user) return { ok: false, reason: "signed-out" };
-  let url: URL;
-  try {
-    url = new URL(link);
-  } catch {
-    return { ok: false, reason: "not-allowed" };
-  }
-  if (!isPhotoHost(url)) return { ok: false, reason: "not-allowed" };
-  const result = await fetchRemote(url, {
-    allow: isPhotoHost,
-    maxBytes: MAX_REMOTE_PHOTO_BYTES,
-    timeoutMs: 15_000,
-    accept: "image/*",
-  });
-  if (!result.ok || !result.type.startsWith("image/")) {
-    return { ok: false, reason: "failed" };
-  }
-  try {
-    const meta = await sharp(result.bytes).metadata();
-    const asIs =
-      ["image/jpeg", "image/png", "image/webp"].includes(result.type) &&
-      result.bytes.length <= PHOTO_AS_IS_BYTES &&
-      Math.max(meta.width ?? 0, meta.height ?? 0) <= PHOTO_MAX_PX;
-    if (asIs) {
-      return {
-        ok: true,
-        bytes: new Uint8Array(result.bytes),
-        type: result.type,
-      };
-    }
-    const shrunk = await sharp(result.bytes, { failOn: "error" })
-      .rotate()
-      .resize(PHOTO_MAX_PX, PHOTO_MAX_PX, {
-        fit: "inside",
-        withoutEnlargement: true,
-      })
-      .jpeg({ quality: 92, mozjpeg: true })
-      .toBuffer();
-    return { ok: true, bytes: new Uint8Array(shrunk), type: "image/jpeg" };
-  } catch {
-    return { ok: false, reason: "failed" };
-  }
 }
