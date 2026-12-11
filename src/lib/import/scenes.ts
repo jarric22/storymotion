@@ -67,11 +67,14 @@ export function pairScenes(
   return groups.map((g) => ({ photo: g.photo ?? 0, beats: g.beats }));
 }
 
-/** The document's title: a Title paragraph (or a leading Heading 1), else the file's name. */
-export function importTitle(blocks: ImportBlock[], fileName: string): string {
+/**
+ * The story's title: a Title paragraph (or a leading Heading 1), else the
+ * source's own name for it (a file's name as a title, a page's headline).
+ */
+export function importTitle(blocks: ImportBlock[], known: string): string {
   const title = blocks.find((b) => b.kind === "text" && b.title);
   if (title?.kind === "text") return title.text.trim();
-  return fileTitle(fileName) || "Untitled";
+  return known.trim() || "Untitled";
 }
 
 /** Words in a paragraph. */
@@ -118,8 +121,8 @@ const plain = (text: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "");
 
-/** The file's name as a title: no extension, separators as spaces. */
-function fileTitle(fileName: string): string {
+/** A file's name as a title: no extension, separators as spaces. */
+export function fileTitle(fileName: string): string {
   return fileName
     .replace(/\.[^.]+$/, "")
     .replace(/[_-]+/g, " ")
@@ -134,13 +137,15 @@ function fileTitle(fileName: string): string {
  *   meant to be read), but not the story's first paragraph.
  * - With no Title-styled line in Word, the first other line is the title
  *   (and leaves the words) only when something says so: it matches the
- *   file's name, or a date or marker sits right next to it (the classic
+ *   source's name for it (the file's name, a page's headline), or a date or marker sits right next to it (the classic
  *   title block). Otherwise it stays an ordinary paragraph: a poem's first
  *   line is never lost, and the title falls back to the file's name.
  */
 export function markFrontMatter(
   blocks: ImportBlock[],
-  fileName: string
+  /** The source's own name for the story: a file's name as a title
+   * (`fileTitle`), or a page's headline. */
+  known: string
 ): ImportBlock[] {
   const text = blocks
     .map((block, at) => ({ block, at }))
@@ -170,8 +175,7 @@ export function markFrontMatter(
     const at = front.indexOf(candidate);
     const near = [front[at - 1], front[at + 1]];
     const matchesFile =
-      plain(line(candidate)) !== "" &&
-      plain(line(candidate)) === plain(fileTitle(fileName));
+      plain(line(candidate)) !== "" && plain(line(candidate)) === plain(known);
     const titleBlock = near.some((n) => n !== undefined && isMarker(line(n)));
     if (matchesFile || titleBlock) titleAt = candidate;
   }
@@ -200,4 +204,18 @@ export function suggestMode(blocks: ImportBlock[]): "slide" | "scroll" {
   if (!counts.length) return "slide";
   const median = counts[Math.floor(counts.length / 2)];
   return median <= 40 ? "slide" : "scroll";
+}
+
+/**
+ * Which side of a photo its words sit on, from the document's shape: one
+ * that opens with a photo (before any writing; a title, a date or
+ * "Chapter 1" above it doesn't count) puts its photos first, so its words
+ * come after them; otherwise words come before (the common draft, and the
+ * default).
+ */
+export function suggestPairing(blocks: ImportBlock[]): Pairing {
+  const first = blocks.find(
+    (b) => b.kind === "photo" || (!b.title && !b.heading)
+  );
+  return first?.kind === "photo" ? "after" : "before";
 }

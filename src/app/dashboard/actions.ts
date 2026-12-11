@@ -2,6 +2,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { getUser } from "@/lib/auth";
+import { fetchRemote } from "@/lib/import/remote";
 import { prisma } from "@/lib/prisma";
 import {
   NEW_STORY_SETTINGS,
@@ -96,4 +97,86 @@ export async function createDraftStory(input: {
   } catch {
     return { ok: false, reason: "failed" };
   }
+}
+
+/* Import from a link: the page, fetched by the server (a browser can't
+ * read another site), checked and capped (lib/import/remote). Its photos
+ * come through /api/import/photo, which runs several at once. */
+
+/** A page up to this size (its HTML; photos come separately). */
+const MAX_PAGE_BYTES = 3 * 1024 * 1024;
+
+/** A Google Doc's id, from its link (`/document/d/<id>/…`), not a
+ * published one (`/document/d/e/…`). */
+function googleDocId(url: URL): string | null {
+  if (url.hostname !== "docs.google.com") return null;
+  const id = url.pathname.match(/^\/document\/d\/([\w-]{20,})/)?.[1];
+  return id && id !== "e" ? id : null;
+}
+
+export type FetchPageResult =
+  | { ok: true; html: string; url: string; kind: "google-doc" | "page" }
+  | {
+      ok: false;
+      reason:
+        | "signed-out"
+        | "not-a-link"
+        | "not-shared"
+        | "not-found"
+        | "too-big"
+        | "failed";
+    };
+
+/**
+ * A page's HTML, for reading on the device. A Google Doc's link becomes its
+ * plain mobile view (the doc's words, its photos as links to Google); a doc
+ * that isn't shared sends the server to Google's sign-in, which means
+ * "not shared".
+ */
+export async function fetchPage(link: string): Promise<FetchPageResult> {
+  const user = await getUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  let url: URL;
+  try {
+    url = new URL(link.trim());
+  } catch {
+    return { ok: false, reason: "not-a-link" };
+  }
+  const docId = googleDocId(url);
+  // A Google Doc: its plain mobile view. Its photos are links (the HTML
+  // export packs them into the page, too big to pass on).
+  if (docId) {
+    url = new URL(`https://docs.google.com/document/d/${docId}/mobilebasic`);
+  }
+  const result = await fetchRemote(url, {
+    // Google's sign-in page is where an unshared doc sends us: stop there.
+    allow: (next) => next.hostname !== "accounts.google.com",
+    maxBytes: MAX_PAGE_BYTES,
+    timeoutMs: 10_000,
+    accept: "text/html",
+  });
+  if (!result.ok) {
+    if (
+      result.status === "blocked" &&
+      result.url?.hostname === "accounts.google.com"
+    ) {
+      return { ok: false, reason: "not-shared" };
+    }
+    if (docId && (result.status === 401 || result.status === 403)) {
+      return { ok: false, reason: "not-shared" };
+    }
+    if (result.status === 404) return { ok: false, reason: "not-found" };
+    if (result.status === "too-big") return { ok: false, reason: "too-big" };
+    if (result.status === "blocked") return { ok: false, reason: "not-a-link" };
+    return { ok: false, reason: "failed" };
+  }
+  if (!result.type.includes("text/html")) {
+    return { ok: false, reason: "not-a-link" };
+  }
+  return {
+    ok: true,
+    html: result.bytes.toString("utf8"),
+    url: result.url.toString(),
+    kind: docId ? "google-doc" : "page",
+  };
 }

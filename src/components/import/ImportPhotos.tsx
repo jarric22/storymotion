@@ -6,12 +6,12 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { ChevronLeftIcon, CloseIcon, PlusIcon } from "@/components/ui/icons";
 import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Sheet } from "@/components/ui/Sheet";
-import type { ImportPhoto } from "@/lib/import/docx";
+import type { ImportPhoto } from "@/lib/import/source";
 import {
   longSide,
   type PhotoEntry,
   type PlannedScene,
-  SHARP_PX,
+  isSmall,
 } from "@/lib/import/plan";
 import { IMPORT_COLUMN, ImportScreen } from "./ImportScreen";
 
@@ -45,6 +45,7 @@ export function wordsGoTo(
  */
 export function ImportPhotos({
   title,
+  sourceKind,
   planned,
   docPhotos,
   unmatched,
@@ -62,6 +63,8 @@ export function ImportPhotos({
   onNext,
 }: {
   title: string;
+  /** Where the photos came from: the line under the heading says so. */
+  sourceKind: "docx" | "link";
   planned: PlannedScene[];
   docPhotos: ImportPhoto[];
   /** Uploaded photos that matched nothing (or were swapped back out). */
@@ -87,12 +90,8 @@ export function ImportPhotos({
   /** An unmatched photo, tapped: which scene's photo it replaces. */
   const [placing, setPlacing] = useState<ImportPhoto | null>(null);
   const numbered = planned.map((scene, i) => ({ scene, number: i + 1 }));
-  const small = numbered.filter(
-    ({ scene }) => longSide(scene.photo) < SHARP_PX
-  );
-  const full = numbered.filter(
-    ({ scene }) => longSide(scene.photo) >= SHARP_PX
-  );
+  const small = numbered.filter(({ scene }) => isSmall(scene.photo));
+  const full = numbered.filter(({ scene }) => !isSmall(scene.photo));
   const openIndex = planned.findIndex((s) => s.entry.key === openKey);
   const open = openIndex >= 0 ? planned[openIndex] : null;
   const replaceIndex = planned.findIndex((s) => s.entry.key === replacing);
@@ -105,7 +104,9 @@ export function ImportPhotos({
       heading="Photo Check"
       lead={
         small.length > 0
-          ? "Some of your DOCX photos were compressed. Upload the originals from your photo library for better viewing."
+          ? sourceKind === "docx"
+            ? "Some of your DOCX photos were compressed. Upload the originals from your photo library for better viewing."
+            : "Some of your photos came through small. Upload the originals from your photo library for better viewing."
           : "All your photos are full size, so they'll look great. Next, check how your text matches up."
       }
       back={{
@@ -183,7 +184,7 @@ export function ImportPhotos({
                         replace={
                           // Not while a batch is matching: it could
                           // overwrite the choice.
-                          longSide(scene.photo) >= SHARP_PX || adding
+                          !isSmall(scene.photo) || adding
                             ? null
                             : unmatched.length
                               ? { choose: () => setReplacing(scene.entry.key) }
@@ -242,6 +243,7 @@ export function ImportPhotos({
 
       {open && (
         <PhotoSheet
+          sourceKind={sourceKind}
           entry={open.entry}
           number={openIndex + 1}
           docPhotos={docPhotos}
@@ -396,7 +398,7 @@ function PhotoTile({
   /** Small photos only: a full-size one needs no replacing. */
   replace: TileReplace | null;
 }) {
-  const isSmall = longSide(photo) < SHARP_PX;
+  const small = isSmall(photo);
   const tag =
     entry.kind === "added" ? "NEW" : entry.original ? "ORIGINAL" : null;
   const label = `SC ${pad(number)}`;
@@ -408,7 +410,7 @@ function PhotoTile({
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`${[label, tag, isSmall && `small, ${longSide(photo)}px`].filter(Boolean).join(", ")}. Photo details`}
+        aria-label={`${[label, tag, small && `small, ${longSide(photo)}px`].filter(Boolean).join(", ")}. Photo details`}
         className="relative block aspect-[4/3] w-full overflow-hidden rounded-sm bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <Image
@@ -423,7 +425,7 @@ function PhotoTile({
           <span className={`${chip} text-ink`}>{label}</span>
           {tag && <span className={`${chip} text-ink-muted`}>{tag}</span>}
         </span>
-        {isSmall && (
+        {small && (
           <span
             className={`absolute bottom-1.5 left-1.5 ${chip} text-attention`}
           >
@@ -491,6 +493,7 @@ export function SheetPhoto({
  * alone. Each can be removed, saying where its words go.
  */
 function PhotoSheet({
+  sourceKind,
   entry,
   number,
   docPhotos,
@@ -500,6 +503,7 @@ function PhotoSheet({
   onUnmatch,
   onRemove,
 }: {
+  sourceKind: "docx" | "link";
   entry: PhotoEntry;
   number: number;
   docPhotos: ImportPhoto[];
@@ -527,7 +531,7 @@ function PhotoSheet({
             <div className="flex gap-3">
               <SheetPhoto
                 photo={docPhotos[entry.index]}
-                caption={`IN WORD · ${sizeLabel(docPhotos[entry.index])}`}
+                caption={`${sourceKind === "docx" ? "IN WORD" : "FROM LINK"} · ${sizeLabel(docPhotos[entry.index])}`}
               />
               {entry.original && (
                 <SheetPhoto
@@ -542,7 +546,7 @@ function PhotoSheet({
               </Button>
             ) : (
               // Only a small photo needs replacing.
-              longSide(docPhotos[entry.index]) < SHARP_PX && (
+              isSmall(docPhotos[entry.index]) && (
                 <FileButton label="Replace photo" onFile={onReplace} />
               )
             )}

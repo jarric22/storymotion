@@ -119,6 +119,12 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/import/plan.ts` | `PhotoEntry`, `Removed` and `planScenes()`: the one place each scene's words are worked out (pairing, removed photos) |
 | `src/lib/import/match.ts` | `fingerprint()` (a 64-bit difference hash) and `matchPhotos()`: which file is which photo's original |
 | `src/lib/import/docx.ts` | `readDocx()`: a .docx's words and photos in order (mammoth, in the browser) |
+| `src/lib/import/link.ts` | `readLink()`: a shared Google Doc or a Substack post into an import source; photos fetched at full size |
+| `src/lib/import/source.ts` | `ImportSource` (what every source gives the import), `ImportPhoto`, `htmlToBlocks()` (any source's HTML into the parser's blocks) |
+| `src/lib/import/remote.ts` | Server-only guarded fetch for links: HTTPS, ordinary public addresses only (`ipaddr.js` ranges, checked on the address actually connected to), every redirect checked, size and time caps |
+| `src/lib/import/photo.ts` | `loadPhoto()`: one linked photo from Google's or Substack's photo servers, as it is or shrunk to 2048px |
+| `src/app/api/import/photo/route.ts` | `GET /api/import/photo?url=` (`requireAuth`): linked photos for the import, a route so several load at once |
+| `src/components/import/useImport.ts` | The import engine, the same for every source: title, photos, matching, pairing, mode, building the draft |
 | `src/lib/import/scenes.ts` | The import pipeline's one parser: `pairScenes()` (words before or after a photo), `importTitle()`, `suggestMode()` |
 | `src/app/dashboard/actions.ts` | `createDraftStory()`: an empty draft with a unique slug, byline and default settings |
 | `src/components/editor/PageSheets.tsx` · `AddAfter.tsx` · `SongSetting.tsx` · `TitlePositionPicker.tsx` | Title page, Section and Song sheets; the "+" that adds a Scene, Section or Song; the song picker (Find song); the title position picker |

@@ -24,11 +24,9 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [x] 8c. Editor: desktop three-panel layout
 - [x] 9 (part 1). New story from a Word upload: Begin Import → Photo Check (originals matched and swapped in) → Text Match → Choose Mode, then a draft in the editor
 - [ ] 9. New story sheet: Word upload first, then paste/blank, then Google Docs and Substack; photos before or after text; luminance at import; mode recommendation, fit check
-- [ ] 9 (part 2). One import flow for every source: Begin Import → Photos → Text → Choose Mode, the same screens whatever the way in. Each source only fills in different parts up front:
-  - Pull the import engine out of `NewStory.tsx` (title, photos, swaps, removals, scene breaks, mode, build) so every source shares it; source readers each give blocks, photos and a title (`readDocx` is the first)
-  - Text becomes scene breaks: the paragraphs cut into as many scenes as there are photos. Documents start the cuts from photo positions (Before / After become presets); manual starts them spread by length, headings always starting a scene; the writer moves a cut by tapping the paragraph a scene starts on
-  - Order: paste from Google Docs / Substack next (closest to Word, removes the download step, and tests whether Google gives full-size photos); then manual (photo dump from the library, ordered, plus pasted text: Photos becomes Add Photos with drag to order, maybe date-taken first); then links (Substack, Medium, WordPress)
-  - Pasted and linked images never go into the database: each becomes a file through the same resize and upload as the camera roll (data: URLs decoded on the device; remote ones fetched by the server from an allowlist of hosts, with size, type and time limits). Beats stay plain text
+- [x] 9 (part 2). New story from a link: a Google Doc shared as anyone with the link (read from its mobile view, photos at the size Google keeps: far bigger than a .docx download's) or a Substack post (photos from the original uploads), through the same four steps. The import engine (`useImport`) and one HTML walker are shared by every source; Word upload is now the fallback link; Photo Check flags a photo only when it's soft on both phone and desktop
+- [ ] 9 (part 3). More link sources: Medium, WordPress and Ghost readers (each finding its full-size photos), then a general article fallback (likely Mozilla Readability). Photos then come from each site's own address as well as known image services: relax the photo hosts with care (the address checks stay)
+- [ ] 9.5. Dashboard: the writer's home screen, designed (it was a stopgap list since step 7). Story cards (cover, title, mode, Draft or Live, last edited), New story with link import first, per-story actions (edit, preview, copy link once published, delete with the trash-can confirm), a first-visit empty state, phone and desktop. Gives step 10's Live status and share links a home. Includes Delete a story (rows and the `stories/<storyId>/` storage folder)
 - [ ] 10. Publish and pilot: real-phone + in-app browser soundtrack tests first; slugs, Live status, public route, share previews, newsletter snippet, reading events, custom domain + SMTP; then invite outside writers
 
 ## Soon
@@ -39,6 +37,8 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [x] Slide text position grid: one 3 × 3 grid per screen for Slide (story default and scene overrides), with corner darkening; a title position for the title page; Scroll keeps its desktop column
 - [x] Slide auto-play: Typer stories advance on their own (on by default, author can turn off, reader can pause); holds after typed lines, headings and breathers (Short / Medium / Long); 150ms more at line breaks
 - [x] Type size review: every size is a named style; line heights are whole pixels on the 4px grid where close; script-beat 15px, ui-heading 20px, label-small only where 11px won't fit; font picker shows each font at 75% of its reading size; no raw sizes left
+- [ ] Start blank: an empty story where photos from the camera roll start scenes and you write in the editor (the PRD's blank start). The answer for phone-first writers with no doc or post, instead of a manual photo-dump-plus-paste import (dropped unless pilot writers ask for it; it would need a scene-breaks model to guess which words go with which photo)
+- [ ] Private Google Docs: Google sign-in and Google's file picker (`drive.file`), so a doc needn't be shared; needs Google's app review before outside writers
 - [ ] Google sign-in (email + password is enough to start)
 - [ ] Update Supabase auth redirect URLs when the custom domain lands (step 10)
 
@@ -47,7 +47,6 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [ ] Paired photos (after the database step, with the editor): a scene can hold 2 photos, split along the screen's long side — side by side on desktop (best for 2 portraits), stacked on phones (best for 2 landscapes). Each keeps its own focal point and drifts on its own; the pair dissolves as one; thin dark seam; text and scrim unchanged. Data: a scene's `mediaId` becomes 1–2 photos. Editor: "Add a second photo" + swap; import can suggest a pair for back-to-back photos
 - [ ] Short muted video scenes in both readers, the editor and import (decided: after the MVP)
 - [ ] Phone check of the Scroll reader on a real device (with step 10's phone tests)
-- [ ] Delete a story (dashboard): removes its rows and its storage folder (`stories/<storyId>/`, via the admin client and `removeFile()`), so photos don't linger on the 1 GB free tier
 
 ## Tech Debt
 
