@@ -52,7 +52,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `/login` | `src/app/login/page.tsx` | Sign in; `?mode=signup` for sign up (email, username, password) |
 | `/[username]/[slug]` | `src/app/[username]/[slug]/page.tsx` | A story in its StoryMode's reader (Slide or Scroll). Published stories open for anyone; drafts only for their signed-in owner. 404 on Vercel production (`VERCEL_ENV`) until publishing (build step 10) |
 | `/dev/scene-engine` | `src/app/dev/scene-engine/page.tsx` | Dev only (404 in production). Tune the scene engine on Baseball Love Letter (signed in as its owner) |
-| `/dashboard` | `src/app/dashboard/page.tsx` | Protected. The user's stories: title, mode, Draft/Live; the row opens the editor, with a Read link |
+| `/dashboard` | `src/app/dashboard/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link and Delete; the account chip (Sign out) |
 | `/edit/[storyId]` | `src/app/edit/[storyId]/page.tsx` | Protected. The phone script editor for one of your own stories (404 otherwise) |
 
 ### Route Handlers / Actions
@@ -110,7 +110,10 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/components/editor/ScriptScene.tsx` | One scene in the script: SceneRow header and its beats (auto-growing text boxes, drag handles) |
 | `src/components/editor/StoryView.tsx` | The editor's Story view: the real stage page by page, beats editable in place, Preview from here |
 | `src/components/editor/DeviceFrame.tsx` | The desktop editor's preview frame: a phone or desktop screen at real size, scaled to fit; `data-screen` picks the story's layout |
-| `src/components/import/NewStory.tsx` | The dashboard's New story button and the import it starts: a Word file read on the device (sheet), then an intro, Photo Check, Text Match and Mode (full screen), then built as a draft |
+| `src/components/import/NewStory.tsx` | Bringing a story in, right on the dashboard: the link field and Get story, Word as the fallback; then the import's full-screen steps |
+| `src/components/dashboard/StoryCard.tsx` | A story on the dashboard: its title page in miniature (cover at its focal point, title, byline), opening the editor; status, mode, scenes, song, when edited |
+| `src/components/dashboard/StoryActions.tsx` | A story's ⋯ sheet: Edit, Preview, Copy link (once live), Delete story |
+| `src/components/dashboard/AccountButton.tsx` | The writer's initial chip and account sheet (Sign out) |
 | `src/components/import/ImportPreview.tsx` | Import step Choose Mode: the finished story on the real stage (`StagePreview`, a read-only `StoryView` in a `DeviceFrame`), Slide · Scroll, Import |
 | `src/components/import/ImportIntro.tsx` | Import step Begin Import: the title page on the stage, the title, what the file holds |
 | `src/components/import/ImportPhotos.tsx` | Import step Photo Check: quality only. A grid of every photo, SMALL flags, Add originals (matched files swap in), compare, replace, remove |

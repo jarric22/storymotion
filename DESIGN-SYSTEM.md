@@ -404,9 +404,22 @@ Built: `StoryEditor.tsx` (at 1024px and up, `useIsWide`) with `src/components/ed
 
 **The `desktop:` variant** (`globals.css`): the story's desktop layout. In readers it's Tailwind's `md` (768px); inside an element with `data-screen="desktop"` or `"phone"` that choice wins, whatever the window's width. Every story layout class uses it in place of `md:`.
 
+### Dashboard
+
+Built: `src/app/dashboard/page.tsx`, the writer's home, from the Claude Design "Broadcast · Your motions" mock-up. The colour bars across the top, then a column up to 1152px wide:
+- **Header:** **Your stories** (`display-title`) over a counts line (`label`, `ink-muted`: `3 DRAFTS`, or `1 LIVE · 2 DRAFTS`), and **`AccountButton`** on the right (`src/components/dashboard/AccountButton.tsx`): a 40px round chip (`surface`, `control` border) with the writer's initial, opening a `Sheet` (their name, `@USERNAME`, email, **Sign out**).
+- **Bring a story in:** `NewStory` right on the page (up to 672px): the link field and **Get story** side by side from `sm`, "Or upload a Word file" and the reading status under them, errors in one line. The import's steps open from there.
+- **Stories**, newest edit first: one per row on phones, 2 across from `md`, 3 from `lg` (24px apart, 32px between rows), each a **`StoryCard`** (`src/components/dashboard/StoryCard.tsx`):
+  - **The title page in miniature** (16:10, `radius-md`): the cover photo cropped at its focal point; darkened from the bottom (`scrim`/80 to `scrim`/10); the title (`display-title`, three lines at most) and "by …" (`ui-small`, `ink-soft`) bottom left, with `text-shadow-beat`. On hover it drifts in slowly (to 105% over 4s, from the focal point; none with reduced motion). The whole card opens the editor. A story with no photo shows a quiet `PhotoIcon` (`ink-faint`) top right.
+  - **The strip under it:** `StatusDot` (LIVE in `live`, DRAFT), then `SCROLL · 9 SCENES · SONG · 2H AGO` (`label`, `ink-faint`, one line; the full date on hover), and **⋯** (`MoreIcon`, 44px).
+  - **⋯** opens **`StoryActions`** (`src/components/dashboard/StoryActions.tsx`), a `Sheet` titled with the story (eyebrow LIVE or DRAFT): **Edit** (primary), **Preview** (the reader), **Copy link** ("Copied" for a moment; for a draft, disabled as "Copy link once it's live") and **Delete story** (`RemoveButton`, note "Its photos and words are deleted. This can't be undone.").
+- **First visit** (no stories): the bring-in is the page, centred up to 576px: **Bring your first story in** (`display-cover`), one line ("Paste a link to a Google Doc or a Substack post. Your words and photos come with it."), and `NewStory` larger (52px field and page-size button).
+- **Delete** (`deleteStory`, `src/app/dashboard/actions.ts`): the owner's story row (its scenes, beats and photo rows cascade), then its `stories/<id>/` storage folder (`removeStoryFolder`); seed photos elsewhere are kept.
+- **Later (step 10):** All · Live · Drafts tabs once stories can go live.
+
 ### New story
 
-Built: `src/components/import/NewStory.tsx`, the dashboard's **New story** primary button. It opens a `Sheet` with two ways in:
+Built: `src/components/import/NewStory.tsx`, right on the dashboard (see Dashboard), with two ways in:
 - **A link first:** a field ("Paste a Google Docs or Substack link", `inputClasses`) and **Get story** (primary). The server fetches the page (`fetchPage`); it's read on the device (`readLink()`, `src/lib/import/link.ts`). A Google Doc shared as "anyone with the link" comes as its plain mobile view (the HTML export packs its photos into the page, too big to pass on), its photos fetched one by one at the size Google keeps (`=s0`, up to 2048px: far bigger than a .docx download's); a Substack post as its body, without captions, subscribe buttons or other furniture. Each photo is fetched by the server (`fetchPhoto`) at full size (Substack's original upload) and shrunk to 2048px when bigger. Nothing is stored until Import. Below the buttons, a `ui-small` `ink-muted` status line: "Reading the page…", then "Getting photos 3 of 12…". Errors in one line (`ui-small`, `ink`): an unshared doc ("This doc isn't shared yet. In Google Docs: Share → Anyone with the link, then try again."), any other link ("Paste a Google Docs or Substack link."), nothing there, no words. A paid post imports its free part, and the counts line says `FREE PART ONLY`.
 - **Or upload a Word file**, the fallback: a quiet text link (`ui-small`, `ink-muted`, underlined, centred, over a hidden `.docx` input), because a Word file's photos come out compressed (a doc's link brings most of them at full size). It's read on the device, never uploaded: `readDocx()` (`src/lib/import/docx.ts`, mammoth).
 
