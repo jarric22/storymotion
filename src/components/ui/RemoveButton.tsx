@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "./Button";
 import { TrashIcon } from "./icons";
 
@@ -27,6 +27,17 @@ export function RemoveButton({
   onRemove: () => void;
 }) {
   const [armed, setArmed] = useState(false);
+  const confirm = useRef<HTMLDivElement>(null);
+  // While armed, a press anywhere but the trash can cancels (as the photo
+  // picker's delete does).
+  useEffect(() => {
+    if (!armed) return;
+    const cancel = (event: PointerEvent) => {
+      if (!confirm.current?.contains(event.target as Node)) setArmed(false);
+    };
+    document.addEventListener("pointerdown", cancel, true);
+    return () => document.removeEventListener("pointerdown", cancel, true);
+  }, [armed]);
   if (!armed) {
     return (
       <Button
@@ -40,7 +51,7 @@ export function RemoveButton({
     );
   }
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={confirm} className="flex flex-col gap-3">
       {note && (
         <p aria-live="polite" className="type-ui-small text-ink-muted">
           {note}
@@ -50,8 +61,12 @@ export function RemoveButton({
         className="w-full gap-2"
         autoFocus
         onClick={onRemove}
-        // A tap anywhere else takes the focus: that cancels.
-        onBlur={() => setArmed(false)}
+        // Tabbing away cancels. A press elsewhere cancels through the
+        // pointerdown listener: Safari doesn't focus a pressed button, so
+        // a blur with nowhere to go is the press on this button itself.
+        onBlur={(event) => {
+          if (event.relatedTarget) setArmed(false);
+        }}
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
           // Cancel this, not the sheet around it.
