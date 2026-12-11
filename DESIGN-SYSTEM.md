@@ -412,10 +412,27 @@ Built: `src/app/stories/page.tsx`, the writer's home, from the Claude Design "Br
 - **Stories**, newest edit first: one per row on phones, 2 across from `md`, 3 from `lg` (24px apart), each a **`StoryCard`** (`src/components/stories/StoryCard.tsx`):
   - **The title page in miniature** (16:10, `radius-md`, a hairline `border` that turns `border-strong` on hover, so dark covers don't melt into the page): the cover photo cropped at its focal point; darkened from the bottom (`scrim`/70 to `scrim`/5) and deepest in the bottom-left corner behind the title (a radial `scrim` wash, 70% at the corner fading out by three quarters of the way across); the title (`display-title`, three lines at most) and "by …" (`ui-small`, `ink-soft`) bottom left, with `text-shadow-beat`. On hover it drifts in slowly (to 105% over 4s, from the focal point; none with reduced motion). The whole card opens the editor. A story with no photo shows a quiet `PhotoIcon` (`ink-faint`) in the middle.
   - **On the photo, nothing under it:** the `StatusDot` (LIVE in `live`, DRAFT) top left on a translucent chip (`bg`/70 with blur, `radius-sm`), and **⋯** top right (a 36px round `bg`/70 chip, `MoreIcon`), beside the card's link rather than inside it. The mode, scenes and songs live in the story, not on its card; when it was edited is in the ⋯ sheet.
-  - **⋯** opens **`StoryActions`** (`src/components/stories/StoryActions.tsx`), a `Sheet` titled with the story (eyebrow `DRAFT · EDITED 2H AGO`): **Edit** (primary), **Preview** (the reader), **Copy link** ("Copied" for a moment; for a draft, disabled as "Copy link once it's live") and **Delete story** (`RemoveButton`, note "Its photos and words are deleted. This can't be undone.").
+  - **⋯** opens **`StoryActions`** (`src/components/stories/StoryActions.tsx`), a `Sheet` titled with the story (eyebrow `DRAFT · EDITED 2H AGO`): **Edit** (primary), **Preview** (the reader), then for a Live story **Copy link** ("Copied" for a moment) and **Unpublish**, for a draft **Publish…** (the editor's Publish sheet), and **Delete story** (`RemoveButton`, note "Its photos and words are deleted. This can't be undone.").
 - **First visit** (no stories): the bring-in is the page, centred up to 576px: **Bring your first story in** (`display-cover`), one line ("Paste a link to a Google Doc or a Substack post. Your words and photos come with it."), and `NewStory` larger (52px field and page-size button), up to 576px.
 - **Delete** (`deleteStory`, `src/app/stories/actions.ts`): the owner's story row (its scenes, beats and photo rows cascade), then its `stories/<id>/` storage folder (`removeStoryFolder`); seed photos elsewhere are kept.
-- **Later (step 10):** All · Live · Drafts tabs once stories can go live.
+- **All · Live · Drafts:** once anything is live, tabs under the bring-in (links, `?show=live`, on a `surface-alt` track; the chosen one on `control`; Live with a 6px `live` dot).
+
+### Publish
+
+Built: `src/components/editor/PublishSheet.tsx` (actions `publishStory`, `unpublishStory`, `isSlugFree` in `src/app/edit/[storyId]/actions.ts`; link rules in `src/lib/story/slug.ts`).
+- **The link** (`storymotion.com/<username>/<slug>`): while a story has never been published, it follows the title on every save (`slugFrom`, made unique among the writer's stories with -2, -3…). At the first publish it locks for good (`publishedAt` set): renames and unpublishing never move it, so a shared link never breaks.
+- **The editor's header:** **Publish** (primary, compact) beside Story settings and Play; once live, a `LIVE` chip (`StatusDot` in a `control`-bordered 36px pill). Both open the sheet. Your stories' ⋯ → **Publish…** opens the editor with the sheet up (`?publish`).
+- **For a draft:**
+  - **Link** (`label`): the site and username (`ui-small`, `ink-faint`) before an editable name (`inputClasses`), lowercase letters, numbers and hyphens, checked as it's typed ("That link is taken by another of your stories."). The title's link is offered first, or its next free -2, -3….
+  - One line (`ui-small`, `ink-muted`): "Once it's live, this link won't change."
+  - **Publish** (primary). It waits for every change to be saved ("Saving your changes…"). A story with no scenes shows "Add a photo first." instead.
+  - Published before: the link read-only, "It was published before, so it keeps this link.", **Publish again**.
+- **Once live** (title **Live**): `StatusDot` LIVE, the link (`ui-body`), **Copy link** (primary), **Copy for your newsletter** (secondary: "*Title*, by Byline. Read it in Storymotion: link", plain text: the share preview brings the picture), **Unpublish** (`RemoveButton`, note "The link stops working until you publish again."). Confirmations in one `ui-small` line: "It's live.", "Link copied".
+- Publishing and unpublishing don't count as edits: the story's `updatedAt` is kept, so the editor's next autosave isn't mistaken for a conflict.
+
+### Share preview
+
+Built: `src/app/[username]/[slug]/opengraph-image.tsx` (`next/og`, 1200 × 630, PNG), with the page's Open Graph and Twitter tags (`generateMetadata`; absolute links from `siteUrl()`, `src/lib/site.ts`). For Live stories only: the title page as a card, the cover at its focal point darkened from the bottom, the colour bars across the top edge (8px), the title in Gloock (80px, 64 when long) and "by Byline" bottom left, "Storymotion" in Gloock bottom right. A draft or unknown link gets a plain Storymotion card. Gloock is bundled for it (`assets/fonts/`, OFL). Stories stay `noindex` during the pilot: shared links unfurl, search engines don't list them.
 
 ### New story
 
