@@ -30,7 +30,7 @@ type Step =
 const STEP_KINDS = ["intro", "photos", "words", "mode"] as const;
 
 /**
- * Bringing a story in, on the dashboard (DESIGN-SYSTEM.md → New story): a
+ * Bringing a story in, on Your stories (DESIGN-SYSTEM.md → New story): a
  * link field right on the page (a Google Doc shared with anyone who has
  * the link, or a Substack post) with Get story, and a Word file as the
  * quiet fallback. Larger as the first visit's whole page (`first`). Then four full-screen steps, one decision each: Begin

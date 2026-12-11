@@ -1,5 +1,5 @@
-import { AccountButton } from "@/components/dashboard/AccountButton";
-import { StoryCard } from "@/components/dashboard/StoryCard";
+import { AccountButton } from "@/components/stories/AccountButton";
+import { StoryCard } from "@/components/stories/StoryCard";
 import { NewStory } from "@/components/import/NewStory";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { requireUser } from "@/lib/auth";
@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { listStoriesByOwner, storyPath } from "@/lib/story/db";
 
 /**
- * The writer's home (DESIGN-SYSTEM.md → Dashboard): Your stories, a link
+ * The writer's home (DESIGN-SYSTEM.md → Your stories): Your stories, a link
  * field to bring one in, and every story as its title page in miniature.
  * The first visit is just the bring-in, larger.
  */

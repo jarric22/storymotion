@@ -28,7 +28,7 @@ export function editedLabel(at: Date, now = new Date()): string {
 }
 
 /**
- * A story on the dashboard (DESIGN-SYSTEM.md → Dashboard): its title page in
+ * A story on Your stories (DESIGN-SYSTEM.md → Your stories): its title page in
  * miniature (the cover cropped at its focal point, darkened from the
  * bottom, the title in Gloock and the byline), which opens the editor; and
  * a strip under it: Live or Draft, the mode, scenes and song, how long ago

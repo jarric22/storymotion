@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { deleteStory } from "@/app/dashboard/actions";
+import { deleteStory } from "@/app/stories/actions";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { MoreIcon } from "@/components/ui/icons";
 import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Sheet } from "@/components/ui/Sheet";
 
 /**
- * A story's ⋯ (DESIGN-SYSTEM.md → Dashboard): a sheet with Edit, Preview,
+ * A story's ⋯ (DESIGN-SYSTEM.md → Your stories): a sheet with Edit, Preview,
  * Copy link (once it's live) and Delete story, which removes the story, its
  * words and its photos after the trash-can confirm.
  */

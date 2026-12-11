@@ -79,7 +79,7 @@ export interface StorySummary {
   scored: boolean;
 }
 
-/** A writer's stories for the dashboard, most recently changed first:
+/** A writer's stories for Your stories, most recently changed first:
  * enough for each card (its cover, counts, whether it's scored). */
 export async function listStoriesByOwner(
   userId: string

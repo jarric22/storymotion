@@ -209,6 +209,6 @@ export async function deleteStory(storyId: string): Promise<DeleteStoryResult> {
   // The story is gone: now its files. If this fails, files are left over
   // (better than a story whose photos have gone).
   await removeStoryFolder(story.id).catch(() => {});
-  revalidatePath("/dashboard");
+  revalidatePath("/stories");
   return { ok: true };
 }

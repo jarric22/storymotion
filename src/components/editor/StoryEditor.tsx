@@ -864,7 +864,7 @@ export function StoryEditor({
         className={`flex items-center gap-1 py-2 ${isWide ? "px-3" : "mx-auto max-w-md"}`}
       >
         <Link
-          href="/dashboard"
+          href="/stories"
           aria-label="Back to your stories"
           className="-ml-0.5 flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
         >

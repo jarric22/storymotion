@@ -10,9 +10,9 @@ An app that turns finished personal writing — from a few lines that read like 
 
 ### What's Working
 - Email + password sign-up / sign-in / sign-out (Supabase Auth)
-- Protected `/dashboard` (redirects to `/login` when signed out)
+- Protected `/stories`, Your stories (redirects to `/login` when signed out)
 - `profiles` row auto-created for every new auth user (database trigger)
-- Stories live in the database (`stories`, `scenes`, `beats`, `media`), each owned by a profile; the dashboard lists your stories
+- Stories live in the database (`stories`, `scenes`, `beats`, `media`), each owned by a profile; Your stories (`/stories`) lists them
 - Public `media` storage bucket for essay images/video
 
 ### Known Gaps / In Progress
@@ -52,7 +52,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `/login` | `src/app/login/page.tsx` | Sign in; `?mode=signup` for sign up (email, username, password) |
 | `/[username]/[slug]` | `src/app/[username]/[slug]/page.tsx` | A story in its StoryMode's reader (Slide or Scroll). Published stories open for anyone; drafts only for their signed-in owner. 404 on Vercel production (`VERCEL_ENV`) until publishing (build step 10) |
 | `/dev/scene-engine` | `src/app/dev/scene-engine/page.tsx` | Dev only (404 in production). Tune the scene engine on Baseball Love Letter (signed in as its owner) |
-| `/dashboard` | `src/app/dashboard/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link and Delete; the account chip (Sign out) |
+| `/stories` | `src/app/stories/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link and Delete; the account chip (Sign out) |
 | `/edit/[storyId]` | `src/app/edit/[storyId]/page.tsx` | Protected. The phone script editor for one of your own stories (404 otherwise) |
 
 ### Route Handlers / Actions
@@ -110,10 +110,10 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/components/editor/ScriptScene.tsx` | One scene in the script: SceneRow header and its beats (auto-growing text boxes, drag handles) |
 | `src/components/editor/StoryView.tsx` | The editor's Story view: the real stage page by page, beats editable in place, Preview from here |
 | `src/components/editor/DeviceFrame.tsx` | The desktop editor's preview frame: a phone or desktop screen at real size, scaled to fit; `data-screen` picks the story's layout |
-| `src/components/import/NewStory.tsx` | Bringing a story in, right on the dashboard: the link field and Get story, Word as the fallback; then the import's full-screen steps |
-| `src/components/dashboard/StoryCard.tsx` | A story on the dashboard: its title page in miniature (cover at its focal point, title, byline), opening the editor; status, mode, scenes, song, when edited |
-| `src/components/dashboard/StoryActions.tsx` | A story's ⋯ sheet: Edit, Preview, Copy link (once live), Delete story |
-| `src/components/dashboard/AccountButton.tsx` | The writer's initial chip and account sheet (Sign out) |
+| `src/components/import/NewStory.tsx` | Bringing a story in, right on Your stories: the link field and Get story, Word as the fallback; then the import's full-screen steps |
+| `src/components/stories/StoryCard.tsx` | A story on Your stories: its title page in miniature (cover at its focal point, title, byline), opening the editor; status, mode, scenes, song, when edited |
+| `src/components/stories/StoryActions.tsx` | A story's ⋯ sheet: Edit, Preview, Copy link (once live), Delete story |
+| `src/components/stories/AccountButton.tsx` | The writer's initial chip and account sheet (Sign out) |
 | `src/components/import/ImportPreview.tsx` | Import step Choose Mode: the finished story on the real stage (`StagePreview`, a read-only `StoryView` in a `DeviceFrame`), Slide · Scroll, Import |
 | `src/components/import/ImportIntro.tsx` | Import step Begin Import: the title page on the stage, the title, what the file holds |
 | `src/components/import/ImportPhotos.tsx` | Import step Photo Check: quality only. A grid of every photo, SMALL flags, Add originals (matched files swap in), compare, replace, remove |
@@ -129,7 +129,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/app/api/import/photo/route.ts` | `GET /api/import/photo?url=` (`requireAuth`): linked photos for the import, a route so several load at once |
 | `src/components/import/useImport.ts` | The import engine, the same for every source: title, photos, matching, pairing, mode, building the draft |
 | `src/lib/import/scenes.ts` | The import pipeline's one parser: `pairScenes()` (words before or after a photo), `importTitle()`, `suggestMode()` |
-| `src/app/dashboard/actions.ts` | `createDraftStory()`: an empty draft with a unique slug, byline and default settings |
+| `src/app/stories/actions.ts` | `createDraftStory()`: an empty draft with a unique slug, byline and default settings |
 | `src/components/editor/PageSheets.tsx` · `AddAfter.tsx` · `SongSetting.tsx` · `TitlePositionPicker.tsx` | Title page, Section and Song sheets; the "+" that adds a Scene, Section or Song; the song picker (Find song); the title position picker |
 | `src/components/story/SectionPage.tsx` | A section's title page in the Slide reader |
 | `src/components/editor/PhotoSheet.tsx` · `FocalSheet.tsx` · `SceneSettingsSheet.tsx` · `StorySettingsSheet.tsx` | New scene photo (from the beat being edited, or the "+" after a scene) and Swap photo, focal point with phone/desktop crops, scene settings (photo, darkness, overrides), story settings (font picker, title page) |
@@ -166,7 +166,7 @@ Usernames: the database enforces the format and the reserved words too (`is_rese
 
 ## Authentication
 
-1. Sign up → Supabase sends a confirmation email → link hits `/auth/callback` → session cookie set → `/dashboard`
+1. Sign up → Supabase sends a confirmation email → link hits `/auth/callback` → session cookie set → `/stories`
 2. `src/proxy.ts` refreshes the session on every request and redirects signed-out users away from protected prefixes (`PROTECTED_PREFIXES` in `src/lib/supabase/proxy.ts`)
 
 ## Branch Strategy

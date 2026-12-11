@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createDraftStory } from "@/app/dashboard/actions";
+import { createDraftStory } from "@/app/stories/actions";
 import { addPhoto, saveStory } from "@/app/edit/[storyId]/actions";
 import { type Fingerprint, fingerprint, matchPhotos } from "@/lib/import/match";
 import {

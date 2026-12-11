@@ -8,7 +8,7 @@ import { normalizeUsername, usernameProblem } from "@/lib/username";
 
 function safeNext(value: FormDataEntryValue | null) {
   const next = typeof value === "string" ? value : "";
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  return next.startsWith("/") && !next.startsWith("//") ? next : "/stories";
 }
 
 export async function signIn(formData: FormData) {
@@ -69,5 +69,5 @@ export async function signUp(formData: FormData) {
       "/login?message=Check%20your%20email%20to%20confirm%20your%20account"
     );
   }
-  redirect("/dashboard");
+  redirect("/stories");
 }

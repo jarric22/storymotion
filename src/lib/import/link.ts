@@ -1,4 +1,4 @@
-import { fetchPage } from "@/app/dashboard/actions";
+import { fetchPage } from "@/app/stories/actions";
 import { markFrontMatter } from "./scenes";
 import {
   htmlToBlocks,
