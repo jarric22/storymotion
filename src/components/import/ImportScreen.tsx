@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { ColorBars } from "@/components/ui/ColorBars";
 
 /** The import's steps, after the intro. */
-export const IMPORT_STEPS = ["SCENES", "MATCH", "MODE"] as const;
+export const IMPORT_STEPS = ["PHOTOS", "MATCH", "MODE"] as const;
 
 const iconButton =
   "flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent disabled:text-ink-faint disabled:hover:bg-transparent";

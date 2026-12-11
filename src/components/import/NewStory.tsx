@@ -16,10 +16,10 @@ import { type Fingerprint, fingerprint, matchPhotos } from "@/lib/import/match";
 import {
   addedEntries,
   docEntries,
-  entryBeats,
-  entryPhoto,
   longSide,
   type PhotoEntry,
+  planScenes,
+  type Removed,
   SHARP_PX,
 } from "@/lib/import/plan";
 import {
@@ -92,10 +92,12 @@ async function measured(file: File): Promise<ImportPhoto | null> {
  * The dashboard's New story button and the import it starts
  * (DESIGN-SYSTEM.md → New story). A Word file is read on the device, in a
  * sheet; then an intro (the title page, the title) and three full-screen
- * steps, one decision each: Scenes (swap in originals, add more, place
- * them), Match (words before or after each photo) and Mode (Slide or
+ * steps, one decision each: Photos (every photo looking its best: swap in
+ * originals, replace, remove), Match (the structure: words before or after
+ * each photo, scene order, added photos, Take words) and Mode (Slide or
  * Scroll, the finished story on the real stage). Import, on Mode, builds
- * the draft and opens it.
+ * the draft and opens it. `planScenes()` is the one place scenes and their
+ * words are worked out, for every step and the import.
  */
 export function NewStory({ byline }: { byline: string }) {
   const router = useRouter();
@@ -106,6 +108,8 @@ export function NewStory({ byline }: { byline: string }) {
    * the document had none). Entries point into this. */
   const [docPhotos, setDocPhotos] = useState<ImportPhoto[]>([]);
   const [entries, setEntries] = useState<PhotoEntry[]>([]);
+  /** Document photos the writer removed (their words go to another scene). */
+  const [removed, setRemoved] = useState<Removed[]>([]);
   const [title, setTitle] = useState("");
   const [mode, setMode] = useState<StoryMode>("slide");
   const [pairing, setPairing] = useState<Pairing>("before");
@@ -142,12 +146,16 @@ export function NewStory({ byline }: { byline: string }) {
     [content, pairing]
   );
   const beatCount = scenes.reduce((n, s) => n + s.beats.length, 0);
+  const planned = useMemo(
+    () => planScenes(entries, removed, scenes, docPhotos),
+    [entries, removed, scenes, docPhotos]
+  );
   const small = docPhotos.filter((p) => longSide(p) < SHARP_PX).length;
 
   // The story as it would import, for the preview: the photos stay on the
   // device (blob URLs); ids are stable so the stage doesn't restart.
   const preview = useMemo<Story | null>(() => {
-    if (!entries.length) return null;
+    if (!planned.length) return null;
     const mediaId = (entry: PhotoEntry) => `media-${entry.key}`;
     return {
       id: "import",
@@ -157,33 +165,30 @@ export function NewStory({ byline }: { byline: string }) {
       slug: "",
       status: "draft",
       mode,
-      coverMediaId: mediaId(entries[0]),
+      coverMediaId: mediaId(planned[0].entry),
       publishedAt: null,
       settings: NEW_STORY_SETTINGS,
-      scenes: entries.map((entry) => ({
+      scenes: planned.map(({ entry, beats }) => ({
         id: `scene-${entry.key}`,
         mediaId: mediaId(entry),
         settings: {},
-        beats: entryBeats(entry, scenes).map((beat, i) => ({
-          id: `${entry.key}-${i}`,
+        beats: beats.map((beat) => ({
+          id: `beat-${beat.at}`,
           text: beat.text,
           settings: beat.heading ? { style: "heading" as const } : {},
         })),
       })),
-      media: entries.map((entry) => {
-        const photo = entryPhoto(entry, docPhotos);
-        return {
-          id: mediaId(entry),
-          kind: "image" as const,
-          storagePath: photo.url,
-          width: photo.width,
-          height: photo.height,
-          alt: "",
-          focal: DEFAULT_FOCAL,
-        };
-      }),
+      media: planned.map(({ entry, photo }) => ({
+        id: mediaId(entry),
+        kind: "image" as const,
+        storagePath: photo.url,
+        width: photo.width,
+        height: photo.height,
+        alt: "",
+        focal: DEFAULT_FOCAL,
+      })),
     };
-  }, [entries, scenes, docPhotos, title, byline, mode]);
+  }, [planned, title, byline, mode]);
 
   const close = () => {
     if (progress?.kind === "importing") return;
@@ -192,6 +197,7 @@ export function NewStory({ byline }: { byline: string }) {
     setContent(null);
     setDocPhotos([]);
     setEntries([]);
+    setRemoved([]);
     setNotice(null);
     setProgress(null);
     prints.current.clear();
@@ -212,6 +218,7 @@ export function NewStory({ byline }: { byline: string }) {
       setPairing("before");
       setDocPhotos(doc.photos);
       setEntries(docEntries(doc.photos.length));
+      setRemoved([]);
       setStep(doc.photos.length ? { kind: "intro" } : { kind: "needs-photo" });
     } catch {
       setStep({
@@ -240,10 +247,10 @@ export function NewStory({ byline }: { byline: string }) {
   };
 
   /**
-   * Add photos: each file is matched against the document's photos that
-   * haven't been swapped yet. A match at least as big swaps in (ORIGINAL);
-   * a smaller one is the same photo, so it's left out; the rest come in as
-   * new scenes at the end.
+   * Add originals (Photos): each file is matched against the document's
+   * photos that haven't been swapped yet. A match at least as big swaps in
+   * (ORIGINAL); a smaller one is the same photo (ALREADY IN); the rest are
+   * reported, not added: adding photos to the story is Match's job.
    */
   const addPhotos = async (files: File[]) => {
     setAdding(true);
@@ -270,19 +277,18 @@ export function NewStory({ byline }: { byline: string }) {
           swaps.set(entry.key, photo);
         } else same++;
       });
-      const added = addedEntries(photos.filter((_, i) => !matches.has(i)));
-      setEntries((current) => [
-        ...current.map((e) =>
+      const unmatched = photos.length - matches.size;
+      setEntries((current) =>
+        current.map((e) =>
           e.kind === "doc" && swaps.has(e.key)
             ? { ...e, original: swaps.get(e.key) }
             : e
-        ),
-        ...added,
-      ]);
+        )
+      );
       setNotice(
         [
           swaps.size && `${swaps.size} SWAPPED`,
-          added.length && `${added.length} NEW`,
+          unmatched && `${unmatched} DIDN'T MATCH`,
           same && `${same} ALREADY IN`,
           unread && `${unread} COULDN'T BE READ`,
         ]
@@ -308,23 +314,74 @@ export function NewStory({ byline }: { byline: string }) {
     );
   };
 
-  /** A wrong match: the document's photo back, and the file as a new photo
-   * right after it, to place. */
+  /** A wrong match: the document's photo back. */
   const unmatch = (key: string) =>
     setEntries((current) =>
-      current.flatMap((e) =>
-        e.key === key && e.kind === "doc" && e.original
-          ? [{ ...e, original: undefined }, ...addedEntries([e.original])]
-          : [e]
+      current.map((e) =>
+        e.key === key && e.kind === "doc" ? { ...e, original: undefined } : e
       )
     );
 
-  const remove = (key: string) =>
+  /**
+   * Remove a scene's photo. A document photo's words join the scene before
+   * it (after, when it's first), and follow that scene wherever it goes; an
+   * added photo's taken words go back where they came from.
+   */
+  const remove = (key: string) => {
+    const at = entries.findIndex((e) => e.key === key);
+    const entry = entries[at];
+    if (!entry || entries.length < 2) return;
+    if (entry.kind === "doc") {
+      const into = entries[at > 0 ? at - 1 : 1].key;
+      setRemoved((current) => [
+        ...current.map((r) => (r.into === key ? { ...r, into } : r)),
+        { key, index: entry.index, into },
+      ]);
+    } else {
+      setRemoved((current) =>
+        current.map((r) =>
+          r.into === key ? { ...r, into: entries[at > 0 ? at - 1 : 1].key } : r
+        )
+      );
+    }
     setEntries((current) => current.filter((e) => e.key !== key));
+  };
+
+  /** Match: the scenes in a new order. */
+  const reorder = (keys: string[]) =>
+    setEntries((current) =>
+      keys.flatMap((k) => current.filter((e) => e.key === k))
+    );
+
+  /** Match's +: photos added after a scene (-1: first), as breathers. */
+  const addAt = async (after: number, files: File[]) => {
+    const photos = keep(await Promise.all(files.map(measured))).filter(
+      (p): p is ImportPhoto => !!p
+    );
+    if (!photos.length) return;
+    const added = addedEntries(photos);
+    setEntries((current) => [
+      ...current.slice(0, after + 1),
+      ...added,
+      ...current.slice(after + 1),
+    ]);
+  };
+
+  /** Take words: an added photo claims beats (or gives them back). */
+  const claim = (key: string, ats: number[] | undefined) =>
+    setEntries((current) =>
+      current.map((e) => {
+        if (e.kind !== "added") return e;
+        if (e.key === key) return { ...e, claims: ats };
+        // A beat belongs to one photo: taking it from another added photo.
+        const left = e.claims?.filter((at) => !ats?.includes(at));
+        return left?.length === e.claims?.length ? e : { ...e, claims: left };
+      })
+    );
 
   const build = async () => {
-    if (!content || !entries.length) return;
-    const total = entries.length;
+    if (!content || !planned.length) return;
+    const total = planned.length;
     setProgress({ kind: "importing", done: 0, total });
     const created = await createDraftStory({ title, mode }).catch(() => null);
     if (!created?.ok) {
@@ -341,9 +398,8 @@ export function NewStory({ byline }: { byline: string }) {
     // Each photo, sent as it is when it's small enough (the server encodes
     // it once), else resized here first.
     const mediaIds: (string | null)[] = [];
-    for (const [i, entry] of entries.entries()) {
+    for (const [i, { photo }] of planned.entries()) {
       setProgress({ kind: "importing", done: i, total });
-      const photo = entryPhoto(entry, docPhotos);
       const upload = await photoForUpload(photo.blob, photo);
       if (!upload) {
         mediaIds.push(null);
@@ -362,9 +418,8 @@ export function NewStory({ byline }: { byline: string }) {
     // scene before (or the first scene).
     const built: { mediaId: string; beats: ImportBeat[] }[] = [];
     let orphans: ImportBeat[] = [];
-    entries.forEach((entry, i) => {
+    planned.forEach(({ beats }, i) => {
       const mediaId = mediaIds[i];
-      const beats = entryBeats(entry, scenes);
       if (mediaId) {
         built.push({ mediaId, beats: [...orphans, ...beats] });
         orphans = [];
@@ -520,8 +575,7 @@ export function NewStory({ byline }: { byline: string }) {
       {open && step.kind === "photos" && (
         <ImportPhotos
           title={title}
-          entries={entries}
-          onEntries={setEntries}
+          planned={planned}
           docPhotos={docPhotos}
           skipped={content?.skipped ?? 0}
           notice={notice}
@@ -538,11 +592,14 @@ export function NewStory({ byline }: { byline: string }) {
       {open && step.kind === "words" && (
         <ImportWords
           title={title}
-          entries={entries}
-          docPhotos={docPhotos}
-          scenes={scenes}
+          planned={planned}
           pairing={content?.photos.length ? pairing : null}
           onPairing={setPairing}
+          onReorder={reorder}
+          onAddAt={(after, files) => void addAt(after, files)}
+          onTake={claim}
+          onGiveBack={(key) => claim(key, undefined)}
+          onRemove={remove}
           onBack={() => setStep({ kind: "photos" })}
           onNext={() => setStep({ kind: "mode" })}
         />

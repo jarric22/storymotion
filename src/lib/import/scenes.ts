@@ -12,6 +12,9 @@ export type ImportBlock =
 export interface ImportBeat {
   text: string;
   heading: boolean;
+  /** Where it is in the document (its block's index): beats keep their
+   * document order, and a beat moved by hand is known by it. */
+  at: number;
 }
 
 export interface ImportScene {
@@ -39,10 +42,10 @@ export function pairScenes(
   const groups: { photo: number | null; beats: ImportBeat[] }[] = [];
   let words: ImportBeat[] = [];
 
-  for (const block of blocks) {
+  for (const [at, block] of blocks.entries()) {
     if (block.kind === "text") {
       if (block.title) continue;
-      words.push({ text: block.text, heading: block.heading });
+      words.push({ text: block.text, heading: block.heading, at });
       continue;
     }
     if (pairing === "before") {
