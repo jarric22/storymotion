@@ -179,9 +179,11 @@ export function ImportPhotos({
                         entry={scene.entry}
                         number={number}
                         photo={scene.photo}
-                        onOpen={() => setOpenKey(scene.entry.key)}
+                        onOpen={() => !adding && setOpenKey(scene.entry.key)}
                         replace={
-                          longSide(scene.photo) >= SHARP_PX
+                          // Not while a batch is matching: it could
+                          // overwrite the choice.
+                          longSide(scene.photo) >= SHARP_PX || adding
                             ? null
                             : unmatched.length
                               ? { choose: () => setReplacing(scene.entry.key) }
@@ -209,7 +211,7 @@ export function ImportPhotos({
                   <li key={photo.url} className="relative">
                     <button
                       type="button"
-                      onClick={() => setPlacing(photo)}
+                      onClick={() => !adding && setPlacing(photo)}
                       aria-label={`Unmatched photo, ${sizeLabel(photo)}. Use it in place of a scene's photo`}
                       className="relative block aspect-[4/3] w-full overflow-hidden rounded-sm bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >

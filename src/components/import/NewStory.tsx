@@ -43,7 +43,10 @@ import { ImportPhotos } from "./ImportPhotos";
 import { ImportPreview } from "./ImportPreview";
 import { type ImportProgress, ImportWords } from "./ImportWords";
 
-/** The save's limits: beats per scene, characters per beat. */
+/** The save's limits (`storyDraftSchema`): title characters, scenes,
+ * beats per scene, characters per beat. */
+const MAX_TITLE = 200;
+const MAX_SCENES = 500;
 const MAX_BEATS = 200;
 const MAX_CHARS = 5000;
 
@@ -221,9 +224,13 @@ export function NewStory({ byline }: { byline: string }) {
       keep(read.photos);
       // Opening lines (a title, a date, "Chapter 1") aren't the story's
       // first paragraph.
-      const doc = { ...read, blocks: markFrontMatter(read.blocks) };
+      const doc = {
+        ...read,
+        blocks: markFrontMatter(read.blocks, file.name),
+      };
       setContent(doc);
-      setTitle(importTitle(doc.blocks, file.name));
+      // A title is at most MAX_TITLE characters (the save checks it).
+      setTitle(importTitle(doc.blocks, file.name).slice(0, MAX_TITLE));
       setMode(suggestMode(doc.blocks));
       setPairing("before");
       setDocPhotos(doc.photos);
@@ -288,9 +295,10 @@ export function NewStory({ byline }: { byline: string }) {
       });
       const unmatchedNow = photos.filter((_, i) => !matches.has(i));
       setUnmatched((current) => [...current, ...unmatchedNow]);
+      // Never over a photo the writer has since chosen by hand.
       setEntries((current) =>
         current.map((e) =>
-          e.kind === "doc" && swaps.has(e.key)
+          e.kind === "doc" && !e.original && swaps.has(e.key)
             ? { ...e, original: swaps.get(e.key) }
             : e
         )
@@ -375,9 +383,32 @@ export function NewStory({ byline }: { byline: string }) {
 
   const build = async () => {
     if (!content || !planned.length) return;
+    // The save's limits, checked before anything is uploaded: each photo is
+    // at least one scene, and a long scene goes on in more on its photo.
+    const sceneCount = planned.reduce(
+      (n, { beats }) =>
+        n +
+        Math.max(
+          1,
+          Math.ceil(
+            beats.reduce((k, b) => k + chunks(b.text).length, 0) / MAX_BEATS
+          )
+        ),
+      0
+    );
+    if (sceneCount > MAX_SCENES) {
+      setProgress({
+        kind: "failed",
+        message: `This story would have ${sceneCount} scenes; a story can have up to ${MAX_SCENES}. Remove some photos in Photo Check, then import.`,
+      });
+      return;
+    }
+    const storyTitle = title.trim().slice(0, MAX_TITLE) || "Untitled";
     const total = planned.length;
     setProgress({ kind: "importing", done: 0, total });
-    const created = await createDraftStory({ title, mode }).catch(() => null);
+    const created = await createDraftStory({ title: storyTitle, mode }).catch(
+      () => null
+    );
     if (!created?.ok) {
       setProgress({
         kind: "failed",
@@ -433,7 +464,7 @@ export function NewStory({ byline }: { byline: string }) {
     }
 
     const draft: StoryDraft = {
-      title,
+      title: storyTitle,
       byline: created.byline,
       mode,
       coverMediaId: built[0].mediaId,

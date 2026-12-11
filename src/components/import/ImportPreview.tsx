@@ -152,6 +152,9 @@ export function ImportPreview({
   if (place.key !== key) setPlace({ key, at: firstWriting(story) });
   const at = place.key === key ? place.at : firstWriting(story);
   const importing = progress?.kind === "importing";
+  // A draft already exists (the import failed partway): importing again
+  // would make a second story, so only Open the draft is offered.
+  const drafted = progress?.kind === "failed" && !!progress.storyId;
 
   return (
     <ImportScreen
@@ -170,7 +173,7 @@ export function ImportPreview({
       actions={
         <>
           {screenSwitch}
-          <Button onClick={onImport} disabled={importing}>
+          <Button onClick={onImport} disabled={importing || drafted}>
             {importing ? "Importing…" : "Import"}
           </Button>
         </>
