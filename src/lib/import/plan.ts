@@ -29,8 +29,22 @@ export interface PlannedScene {
   beats: ImportBeat[];
 }
 
-/** Under this on its long side, a photo may look soft full screen on desktop. */
-export const SHARP_PX = 1600;
+/**
+ * Is a photo small: soft full screen on phones *and* desktops? A phone
+ * (tall) fills by the photo's height, a desktop (wide) by its width, so a
+ * photo shaped against one screen is cropped and stretched there: that's
+ * its shape, not a compressed copy, and no swap fixes it. A photo soft on
+ * both is short of pixels every way (a document's compressed copy): the
+ * kind an original fixes.
+ * - Fine on a phone: about 1350px tall and 625px wide (a 390 × 844 screen
+ *   at twice the pixels, stretched at most a quarter).
+ * - Fine on a desktop: about 1280px wide and 800px tall.
+ */
+export function isSmall(photo: { width: number; height: number }): boolean {
+  const phone = photo.height >= 1350 && photo.width >= 625;
+  const desktop = photo.width >= 1280 && photo.height >= 800;
+  return !phone && !desktop;
+}
 
 export const longSide = (photo: ImportPhoto) =>
   Math.max(photo.width, photo.height);
