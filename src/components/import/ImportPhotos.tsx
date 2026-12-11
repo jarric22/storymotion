@@ -119,43 +119,41 @@ export function ImportPhotos({
         </Button>
       }
       controls={
-        <div className="flex flex-col gap-2 sm:max-w-sm">
-          {/* Small photos: the batch upload. All full size: the way on
+        (small.length > 0 || notice || skipped > 0) && (
+          <div className="flex flex-col gap-2 sm:max-w-sm">
+            {/* Small photos: the batch upload. All full size: the way on
               (each tile's Replace still swaps one). */}
-          {small.length > 0 ? (
-            <label
-              className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress opacity-50" : "cursor-pointer"}`}
-            >
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                className="sr-only"
-                disabled={adding}
-                onChange={(event) => {
-                  const files = Array.from(event.target.files ?? []);
-                  event.target.value = "";
-                  if (files.length) onAdd(files);
-                }}
-              />
-              <PlusIcon />
-              <span aria-live="polite">
-                {adding ? "Matching…" : "Batch upload replacement photos"}
-              </span>
-            </label>
-          ) : (
-            <Button onClick={onNext} disabled={adding}>
-              Continue to Text Match
-            </Button>
-          )}
-          {(notice || skipped > 0) && (
-            <p aria-live="polite" className="type-label text-ink-muted">
-              {[notice, skipped > 0 && `${skipped} LEFT OUT`]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          )}
-        </div>
+            {small.length > 0 ? (
+              <label
+                className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress opacity-50" : "cursor-pointer"}`}
+              >
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="sr-only"
+                  disabled={adding}
+                  onChange={(event) => {
+                    const files = Array.from(event.target.files ?? []);
+                    event.target.value = "";
+                    if (files.length) onAdd(files);
+                  }}
+                />
+                <PlusIcon />
+                <span aria-live="polite">
+                  {adding ? "Matching…" : "Batch upload replacement photos"}
+                </span>
+              </label>
+            ) : null}
+            {(notice || skipped > 0) && (
+              <p aria-live="polite" className="type-label text-ink-muted">
+                {[notice, skipped > 0 && `${skipped} LEFT OUT`]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            )}
+          </div>
+        )
       }
     >
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -183,12 +181,14 @@ export function ImportPhotos({
                         photo={scene.photo}
                         onOpen={() => setOpenKey(scene.entry.key)}
                         replace={
-                          unmatched.length
-                            ? { choose: () => setReplacing(scene.entry.key) }
-                            : {
-                                file: (file) =>
-                                  onReplace(scene.entry.key, file),
-                              }
+                          longSide(scene.photo) >= SHARP_PX
+                            ? null
+                            : unmatched.length
+                              ? { choose: () => setReplacing(scene.entry.key) }
+                              : {
+                                  file: (file) =>
+                                    onReplace(scene.entry.key, file),
+                                }
                         }
                       />
                     ))}
@@ -199,7 +199,7 @@ export function ImportPhotos({
 
           {/* Uploaded photos that matched nothing: tap one to put it in
               place of a scene's photo; ✕ drops it. */}
-          {unmatched.length > 0 && (
+          {unmatched.length > 0 && small.length > 0 && (
             <section className="flex flex-col gap-2">
               <h3 className="type-label text-ink-muted">
                 DIDN&rsquo;T MATCH · {unmatched.length}
@@ -311,7 +311,7 @@ export function ImportPhotos({
           <div className="flex flex-col gap-4">
             <SheetPhoto photo={placing} caption={sizeLabel(placing)} />
             <ol className="grid grid-cols-3 gap-2">
-              {[...small, ...full].map(({ scene, number }) => (
+              {small.map(({ scene, number }) => (
                 <li key={scene.entry.key}>
                   <button
                     type="button"
@@ -391,7 +391,8 @@ function PhotoTile({
   number: number;
   photo: ImportPhoto;
   onOpen: () => void;
-  replace: TileReplace;
+  /** Small photos only: a full-size one needs no replacing. */
+  replace: TileReplace | null;
 }) {
   const isSmall = longSide(photo) < SHARP_PX;
   const tag =
@@ -428,7 +429,7 @@ function PhotoTile({
           </span>
         )}
       </button>
-      {"file" in replace ? (
+      {!replace ? null : "file" in replace ? (
         <label
           aria-label={`Replace ${label}'s photo`}
           className={replaceClasses}
@@ -538,21 +539,10 @@ function PhotoSheet({
                 Not a match
               </Button>
             ) : (
-              <label
-                className={`${buttonClasses("secondary", "tool")} w-full cursor-pointer gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}
-              >
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (file) onReplace(file);
-                  }}
-                />
-                Replace photo
-              </label>
+              // Only a small photo needs replacing.
+              longSide(docPhotos[entry.index]) < SHARP_PX && (
+                <FileButton label="Replace photo" onFile={onReplace} />
+              )
             )}
           </>
         )}
