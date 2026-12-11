@@ -109,7 +109,7 @@ export function ImportPhotos({
           : "Every photo is full size."
       }
       back={{
-        label: "Back to Title",
+        label: "Back to Begin Import",
         icon: <ChevronLeftIcon />,
         onClick: onBack,
       }}

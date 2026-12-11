@@ -11,7 +11,8 @@ import { ImportScreen } from "./ImportScreen";
 const TITLE_PAGE = { scene: -1, beat: 0 };
 
 /**
- * The import's first step, Title (DESIGN-SYSTEM.md → New story → Title):
+ * The import's first step, Begin Import (DESIGN-SYSTEM.md → New story →
+ * Begin Import):
  * the story's title page as readers will first see it (the first photo,
  * the title, the byline), the title to correct, and what the file holds.
  * Start goes on.
@@ -38,8 +39,8 @@ export function ImportIntro({
       step={0}
       onStep={onStep}
       title={story.title}
-      heading="Title"
-      lead="This is how your story opens. Check the title, then start."
+      heading="Begin Import"
+      lead="Select a title, then start the initial import of photos and text. Editing the story comes later."
       stage
       back={{ label: "Cancel import", icon: <CloseIcon />, onClick: onCancel }}
       actions={

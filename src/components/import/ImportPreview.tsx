@@ -158,7 +158,7 @@ export function ImportPreview({
       step={3}
       onStep={importing ? undefined : onStep}
       title={story.title}
-      heading="Mode"
+      heading="Choose Mode"
       lead="Slide shows your story a beat at a time; Scroll reads like an essay. Tap the preview to read on."
       stage
       back={{

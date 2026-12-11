@@ -5,10 +5,10 @@ import { ColorBars } from "@/components/ui/ColorBars";
 
 /** The import's steps, the intro first. */
 export const IMPORT_STEPS = [
-  "TITLE",
+  "BEGIN IMPORT",
   "PHOTO CHECK",
   "TEXT MATCH",
-  "MODE",
+  "CHOOSE MODE",
 ] as const;
 
 /** The column every step's band and list share. */
@@ -25,7 +25,7 @@ const iconButton =
  * 2. the steps as progress, centred; tap one to go there
  * 3. the band: the step's heading and one line, then its controls, in the
  *    shared column
- * 4. the body: the stage (Title, Mode) or a scrolling list (Photo Check,
+ * 4. the body: the stage (Begin Import, Choose Mode) or a scrolling list (Photo Check,
  *    Text Match), in the same column
  */
 export function ImportScreen({
