@@ -110,6 +110,8 @@ export function NewStory({ byline }: { byline: string }) {
   const [entries, setEntries] = useState<PhotoEntry[]>([]);
   /** Document photos the writer removed (their words go to another scene). */
   const [removed, setRemoved] = useState<Removed[]>([]);
+  /** Photo Check: uploaded photos not in use (no match, or swapped out). */
+  const [unmatched, setUnmatched] = useState<ImportPhoto[]>([]);
   const [title, setTitle] = useState("");
   const [mode, setMode] = useState<StoryMode>("slide");
   const [pairing, setPairing] = useState<Pairing>("before");
@@ -198,6 +200,7 @@ export function NewStory({ byline }: { byline: string }) {
     setDocPhotos([]);
     setEntries([]);
     setRemoved([]);
+    setUnmatched([]);
     setNotice(null);
     setProgress(null);
     prints.current.clear();
@@ -277,7 +280,8 @@ export function NewStory({ byline }: { byline: string }) {
           swaps.set(entry.key, photo);
         } else same++;
       });
-      const unmatched = photos.length - matches.size;
+      const unmatchedNow = photos.filter((_, i) => !matches.has(i));
+      setUnmatched((current) => [...current, ...unmatchedNow]);
       setEntries((current) =>
         current.map((e) =>
           e.kind === "doc" && swaps.has(e.key)
@@ -288,7 +292,7 @@ export function NewStory({ byline }: { byline: string }) {
       setNotice(
         [
           swaps.size && `${swaps.size} SWAPPED`,
-          unmatched && `${unmatched} DIDN'T MATCH`,
+          unmatchedNow.length && `${unmatchedNow.length} DIDN'T MATCH`,
           same && `${same} ALREADY IN`,
           unread && `${unread} COULDN'T BE READ`,
         ]
@@ -300,27 +304,51 @@ export function NewStory({ byline }: { byline: string }) {
     }
   };
 
-  /** Swap a document photo by hand: no matching, the writer knows. */
+  /**
+   * Replace a scene's photo by hand (no matching: the writer knows): a
+   * document photo takes it as its original, an added one simply changes.
+   * The photo it replaces, if the writer uploaded it, goes to the unmatched
+   * photos so it isn't lost; one taken from there leaves them.
+   */
+  const replaceWith = (key: string, photo: ImportPhoto) => {
+    const entry = entries.find((e) => e.key === key);
+    if (!entry) return;
+    const old = entry.kind === "doc" ? entry.original : entry.photo;
+    setUnmatched((current) => [
+      ...current.filter((p) => p !== photo),
+      ...(old ? [old] : []),
+    ]);
+    setEntries((current) =>
+      current.map((e) =>
+        e.key !== key
+          ? e
+          : e.kind === "doc"
+            ? { ...e, original: photo }
+            : { ...e, photo }
+      )
+    );
+  };
+
   const replace = async (key: string, file: File) => {
     const [photo] = keep([await measured(file)]);
     if (!photo) {
       setNotice("THAT PHOTO COULDN'T BE READ");
       return;
     }
-    setEntries((current) =>
-      current.map((e) =>
-        e.key === key && e.kind === "doc" ? { ...e, original: photo } : e
-      )
-    );
+    replaceWith(key, photo);
   };
 
-  /** A wrong match: the document's photo back. */
-  const unmatch = (key: string) =>
+  /** A wrong match: the document's photo back; the file to the unmatched. */
+  const unmatch = (key: string) => {
+    const entry = entries.find((e) => e.key === key);
+    if (entry?.kind !== "doc" || !entry.original) return;
+    setUnmatched((current) => [...current, entry.original!]);
     setEntries((current) =>
       current.map((e) =>
         e.key === key && e.kind === "doc" ? { ...e, original: undefined } : e
       )
     );
+  };
 
   /**
    * Remove a scene's photo. A document photo's words join the scene before
@@ -578,6 +606,11 @@ export function NewStory({ byline }: { byline: string }) {
           title={title}
           planned={planned}
           docPhotos={docPhotos}
+          unmatched={unmatched}
+          onReplaceWith={replaceWith}
+          onDiscard={(photo) =>
+            setUnmatched((current) => current.filter((p) => p !== photo))
+          }
           skipped={content?.skipped ?? 0}
           notice={notice}
           adding={adding}
