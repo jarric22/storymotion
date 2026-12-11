@@ -92,9 +92,9 @@ async function measured(file: File): Promise<ImportPhoto | null> {
  * The dashboard's New story button and the import it starts
  * (DESIGN-SYSTEM.md → New story). A Word file is read on the device, in a
  * sheet; then an intro (the title page, the title) and three full-screen
- * steps, one decision each: Photos (every photo looking its best: swap in
- * originals, replace, remove), Match (the structure: words before or after
- * each photo, scene order, added photos, Take words) and Mode (Slide or
+ * steps, one decision each: Photo Check (every photo at full size: swap
+ * in originals, replace, remove), Text Match (words before or after each
+ * photo) and Mode (Slide or
  * Scroll, the finished story on the real stage). Import, on Mode, builds
  * the draft and opens it. `planScenes()` is the one place scenes and their
  * words are worked out, for every step and the import.
