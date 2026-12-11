@@ -71,12 +71,7 @@ export function pairScenes(
 export function importTitle(blocks: ImportBlock[], fileName: string): string {
   const title = blocks.find((b) => b.kind === "text" && b.title);
   if (title?.kind === "text") return title.text.trim();
-  return (
-    fileName
-      .replace(/\.[^.]+$/, "")
-      .replace(/[_-]+/g, " ")
-      .trim() || "Untitled"
-  );
+  return fileTitle(fileName) || "Untitled";
 }
 
 /** Words in a paragraph. */
@@ -116,15 +111,37 @@ function isFrontLine(text: string): boolean {
   return wordCount(t) <= FRONT_WORDS && !/[.!?…:;,"”]$/.test(t);
 }
 
+/** A title's letters and digits only, for comparing two of them. */
+const plain = (text: string) =>
+  text
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+
+/** The file's name as a title: no extension, separators as spaces. */
+function fileTitle(fileName: string): string {
+  return fileName
+    .replace(/\.[^.]+$/, "")
+    .replace(/[_-]+/g, " ")
+    .trim();
+}
+
 /**
  * The document's opening lines (a title, a date, "Chapter 1") before its
- * first real paragraph: the first that isn't a date or marker becomes the
- * title when Word has no Title-styled one; the others become heading
- * beats, kept (a date is sometimes meant to be read) but not the story's
- * first paragraph. Only at the very top, and only when real writing
+ * first real paragraph. Only at the very top, and only when real writing
  * follows within a few lines, so a poem's short lines are left alone.
+ * - Dates and part markers become heading beats: kept (a date is sometimes
+ *   meant to be read), but not the story's first paragraph.
+ * - With no Title-styled line in Word, the first other line is the title
+ *   (and leaves the words) only when something says so: it matches the
+ *   file's name, or a date or marker sits right next to it (the classic
+ *   title block). Otherwise it stays an ordinary paragraph: a poem's first
+ *   line is never lost, and the title falls back to the file's name.
  */
-export function markFrontMatter(blocks: ImportBlock[]): ImportBlock[] {
+export function markFrontMatter(
+  blocks: ImportBlock[],
+  fileName: string
+): ImportBlock[] {
   const text = blocks
     .map((block, at) => ({ block, at }))
     .filter(
@@ -142,17 +159,29 @@ export function markFrontMatter(blocks: ImportBlock[]): ImportBlock[] {
   }
   if (!found || !front.length) return blocks;
 
+  const line = (at: number) => {
+    const b = blocks[at];
+    return b.kind === "text" ? b.text : "";
+  };
   const hasTitle = blocks.some((b) => b.kind === "text" && b.title);
-  const titleAt = hasTitle
-    ? -1
-    : (front.find((at) => {
-        const b = blocks[at];
-        return b.kind === "text" && !isMarker(b.text);
-      }) ?? -1);
+  const candidate = front.find((at) => !isMarker(line(at)));
+  let titleAt = -1;
+  if (!hasTitle && candidate !== undefined) {
+    const at = front.indexOf(candidate);
+    const near = [front[at - 1], front[at + 1]];
+    const matchesFile =
+      plain(line(candidate)) !== "" &&
+      plain(line(candidate)) === plain(fileTitle(fileName));
+    const titleBlock = near.some((n) => n !== undefined && isMarker(line(n)));
+    if (matchesFile || titleBlock) titleAt = candidate;
+  }
+
   return blocks.map((block, at) => {
     if (block.kind !== "text" || !front.includes(at)) return block;
     if (at === titleAt) return { ...block, heading: true, title: true };
-    return { ...block, heading: true };
+    // Dates and markers read as headings; other lines keep their own style
+    // (a Word heading stays one, a plain line stays a paragraph).
+    return isMarker(block.text) ? { ...block, heading: true } : block;
   });
 }
 

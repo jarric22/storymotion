@@ -38,15 +38,8 @@ async function measure(
   }
 }
 
-/** A paragraph's words, with its line breaks kept and spacing tidied. */
-function textOf(el: Element): string {
-  const parts: string[] = [];
-  const walk = (node: Node) => {
-    if (node.nodeType === Node.TEXT_NODE) parts.push(node.textContent ?? "");
-    else if ((node as Element).tagName === "BR") parts.push("\n");
-    else if ((node as Element).tagName !== "IMG") node.childNodes.forEach(walk);
-  };
-  walk(el);
+/** Words pieced together, with their line breaks kept and spacing tidied. */
+function tidy(parts: string[]): string {
   return parts
     .join("")
     .split("\n")
@@ -54,6 +47,32 @@ function textOf(el: Element): string {
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+/**
+ * A paragraph's words and photos in the order they're in: words before a
+ * photo, the photo (its `src`), words after it. Most paragraphs are one
+ * piece of words, or a photo on its own.
+ */
+function piecesOf(el: Element): ({ text: string } | { src: string })[] {
+  const pieces: ({ text: string } | { src: string })[] = [];
+  let parts: string[] = [];
+  const flush = () => {
+    const text = tidy(parts);
+    if (text) pieces.push({ text });
+    parts = [];
+  };
+  const walk = (node: Node) => {
+    if (node.nodeType === Node.TEXT_NODE) parts.push(node.textContent ?? "");
+    else if ((node as Element).tagName === "BR") parts.push("\n");
+    else if ((node as Element).tagName === "IMG") {
+      flush();
+      pieces.push({ src: (node as Element).getAttribute("src") ?? "" });
+    } else node.childNodes.forEach(walk);
+  };
+  walk(el);
+  flush();
+  return pieces;
 }
 
 /**
@@ -97,7 +116,7 @@ export async function readDocx(file: File): Promise<DocxContent> {
   const blocks: ImportBlock[] = [];
   let sawText = false;
   const visit = (el: Element) => {
-    // Photos first, in place: a paragraph may hold a photo and words.
+    // A paragraph may hold words and photos: each in its own place.
     const tag = el.tagName;
     if (
       tag === "UL" ||
@@ -112,24 +131,24 @@ export async function readDocx(file: File): Promise<DocxContent> {
       [...el.children].forEach(visit);
       return;
     }
-    for (const img of el.querySelectorAll("img")) {
-      const n = Number(img.getAttribute("src")?.replace("#photo-", ""));
-      const index = photoIndex.get(n);
-      if (index !== undefined) blocks.push({ kind: "photo", photo: index });
-    }
-    const text = textOf(el);
-    if (!text) return;
     const heading = /^H[1-6]$/.test(tag);
-    // The title: a Title-style paragraph, or a Heading 1 before any words.
-    const title =
-      (tag === "H1" && el.classList.contains("title")) ||
-      (tag === "H1" && !sawText);
-    blocks.push(
-      title && !blocks.some((b) => b.kind === "text" && b.title)
-        ? { kind: "text", text, heading: true, title: true }
-        : { kind: "text", text, heading }
-    );
-    sawText = true;
+    for (const piece of piecesOf(el)) {
+      if ("src" in piece) {
+        const index = photoIndex.get(Number(piece.src.replace("#photo-", "")));
+        if (index !== undefined) blocks.push({ kind: "photo", photo: index });
+        continue;
+      }
+      // The title: a Title-style paragraph, or a Heading 1 before any words.
+      const title =
+        (tag === "H1" && el.classList.contains("title")) ||
+        (tag === "H1" && !sawText);
+      blocks.push(
+        title && !blocks.some((b) => b.kind === "text" && b.title)
+          ? { kind: "text", text: piece.text, heading: true, title: true }
+          : { kind: "text", text: piece.text, heading }
+      );
+      sawText = true;
+    }
   };
   [...doc.body.children].forEach(visit);
 
