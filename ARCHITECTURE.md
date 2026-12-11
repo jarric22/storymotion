@@ -112,7 +112,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/components/editor/DeviceFrame.tsx` | The desktop editor's preview frame: a phone or desktop screen at real size, scaled to fit; `data-screen` picks the story's layout |
 | `src/components/import/NewStory.tsx` | The dashboard's New story button and the import it starts: a Word file read on the device (sheet), then an intro, Photo Check, Text Match and Mode (full screen), then built as a draft |
 | `src/components/import/ImportPreview.tsx` | Import step 3, Mode: the finished story on the real stage (`StagePreview`, a read-only `StoryView` in a `DeviceFrame`), Slide · Scroll, Import |
-| `src/components/import/ImportIntro.tsx` | The import's intro: the title page on the stage, the title, what the file holds |
+| `src/components/import/ImportIntro.tsx` | Import step Title: the title page on the stage, the title, what the file holds |
 | `src/components/import/ImportPhotos.tsx` | Import step Photo Check: quality only. A grid of every photo, SMALL flags, Add originals (matched files swap in), compare, replace, remove |
 | `src/components/import/ImportWords.tsx` | Import step Text Match: Before photo · After photo, every scene as a card (photo beside its words) |
 | `src/components/import/ImportScreen.tsx` | The import's full-screen frame: the editor's header (colour bars, back, eyebrow and title, actions) |

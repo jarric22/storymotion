@@ -1,56 +1,66 @@
 "use client";
 
 import { inputClasses } from "@/components/editor/field";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { CloseIcon } from "@/components/ui/icons";
 import type { Story } from "@/lib/story/types";
-import { StagePreview, useDefaultScreen } from "./ImportPreview";
+import { StagePreview, useScreenSwitch } from "./ImportPreview";
 import { ImportScreen } from "./ImportScreen";
 
 const TITLE_PAGE = { scene: -1, beat: 0 };
 
 /**
- * The import's intro (DESIGN-SYSTEM.md → New story → Intro): the story's
- * title page as readers will first see it (the first photo, the title, the
- * byline), the steps ahead in the header (Scenes · Match · Mode), the title
- * to correct, and what the file holds. Start goes on.
+ * The import's first step, Title (DESIGN-SYSTEM.md → New story → Title):
+ * the story's title page as readers will first see it (the first photo,
+ * the title, the byline), the title to correct, and what the file holds.
+ * Start goes on.
  */
 export function ImportIntro({
   story,
   onTitle,
   counts,
+  onStep,
   onCancel,
   onStart,
 }: {
   story: Story;
   onTitle: (title: string) => void;
   /** What was found, e.g. "12 PHOTOS · 48 BEATS". */
-  counts: React.ReactNode;
+  counts: ReactNode;
+  onStep: (step: number) => void;
   onCancel: () => void;
   onStart: () => void;
 }) {
-  const screen = useDefaultScreen();
+  const [screen, screenSwitch] = useScreenSwitch();
   return (
     <ImportScreen
       step={0}
+      onStep={onStep}
       title={story.title}
+      heading="Title"
+      lead="This is how your story opens. Check the title, then start."
+      stage
       back={{ label: "Cancel import", icon: <CloseIcon />, onClick: onCancel }}
-      actions={<Button onClick={onStart}>Start</Button>}
-    >
-      <div className="flex shrink-0 justify-center border-b border-border px-4 py-3">
-        <div className="flex w-full max-w-md flex-col gap-2">
-          <label className="flex flex-col gap-1.5 type-label text-ink-muted">
-            Title
-            <input
-              className={inputClasses}
-              value={story.title}
-              maxLength={200}
-              onChange={(event) => onTitle(event.target.value)}
-            />
-          </label>
+      actions={
+        <>
+          {screenSwitch}
+          <Button onClick={onStart}>Start</Button>
+        </>
+      }
+      controls={
+        <div className="flex flex-col gap-2 sm:max-w-sm">
+          <input
+            aria-label="Title"
+            className={inputClasses}
+            value={story.title}
+            maxLength={200}
+            onChange={(event) => onTitle(event.target.value)}
+          />
           <p className="type-label text-ink-muted">{counts}</p>
         </div>
-      </div>
+      }
+    >
       <StagePreview story={story} at={TITLE_PAGE} screen={screen} />
     </ImportScreen>
   );

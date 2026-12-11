@@ -13,7 +13,7 @@ import {
   type PlannedScene,
   SHARP_PX,
 } from "@/lib/import/plan";
-import { ImportScreen } from "./ImportScreen";
+import { IMPORT_COLUMN, ImportScreen } from "./ImportScreen";
 
 export const pad = (n: number) => String(n).padStart(2, "0");
 export const sizeLabel = (p: ImportPhoto) => `${p.width} × ${p.height}`;
@@ -57,6 +57,7 @@ export function ImportPhotos({
   onDiscard,
   onUnmatch,
   onRemove,
+  onStep,
   onBack,
   onNext,
 }: {
@@ -76,6 +77,7 @@ export function ImportPhotos({
   onDiscard: (photo: ImportPhoto) => void;
   onUnmatch: (key: string) => void;
   onRemove: (key: string) => void;
+  onStep: (step: number) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
@@ -98,9 +100,16 @@ export function ImportPhotos({
   return (
     <ImportScreen
       step={1}
+      onStep={adding ? undefined : onStep}
       title={title}
+      heading="Photo Check"
+      lead={
+        small.length > 0
+          ? "Some of your DOCX photos were compressed. Upload the originals from your photo library for better viewing."
+          : "Every photo is full size."
+      }
       back={{
-        label: "Back to the title page",
+        label: "Back to Title",
         icon: <ChevronLeftIcon />,
         onClick: onBack,
       }}
@@ -109,53 +118,40 @@ export function ImportPhotos({
           Next
         </Button>
       }
+      controls={
+        <div className="flex flex-col gap-2 sm:max-w-sm">
+          <label
+            className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress opacity-50" : "cursor-pointer"}`}
+          >
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              disabled={adding}
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []);
+                event.target.value = "";
+                if (files.length) onAdd(files);
+              }}
+            />
+            <PlusIcon />
+            <span aria-live="polite">
+              {adding ? "Matching…" : "Batch upload replacement photos"}
+            </span>
+          </label>
+          {(notice || skipped > 0) && (
+            <p aria-live="polite" className="type-label text-ink-muted">
+              {[notice, skipped > 0 && `${skipped} LEFT OUT`]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
+        </div>
+      }
     >
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
-          <div className="flex flex-col gap-2">
-            <h2 className="type-display-title">Photo Check</h2>
-            <p className="type-ui-body text-ink-muted">
-              {small.length > 0
-                ? "Some of your DOCX photos were compressed. Upload the originals from your photo library for better viewing."
-                : "Every photo is full size."}
-            </p>
-          </div>
-          <div className="flex flex-col gap-2">
-            <label
-              className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent sm:max-w-sm ${adding ? "cursor-progress opacity-50" : "cursor-pointer"}`}
-            >
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                className="sr-only"
-                disabled={adding}
-                onChange={(event) => {
-                  const files = Array.from(event.target.files ?? []);
-                  event.target.value = "";
-                  if (files.length) onAdd(files);
-                }}
-              />
-              <PlusIcon />
-              <span aria-live="polite">
-                {adding ? "Matching…" : "Batch upload replacement photos"}
-              </span>
-            </label>
-            {notice && (
-              <p aria-live="polite" className="type-label text-ink">
-                {notice}
-              </p>
-            )}
-            {skipped > 0 && (
-              <p
-                className="type-label text-ink-muted"
-                title="Images in the document that couldn't be read"
-              >
-                {skipped} LEFT OUT
-              </p>
-            )}
-          </div>
-
+        <div className={`${IMPORT_COLUMN} flex flex-col gap-5 pt-2 pb-8`}>
           {/* Small first (what needs doing); a replacement moves a photo
               down into full size. */}
           {[

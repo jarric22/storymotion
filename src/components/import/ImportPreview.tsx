@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { DeviceFrame } from "@/components/editor/DeviceFrame";
 import { type StoryPlace, StoryView } from "@/components/editor/StoryView";
 import { Button } from "@/components/ui/Button";
@@ -97,9 +97,27 @@ export function StagePreview({
   );
 }
 
-/** The screen a preview shows: the device in use, until a switch picks. */
-export function useDefaultScreen(): Screen {
-  return useIsDesktop() ? "desktop" : "phone";
+/**
+ * The screen a preview shows: the device in use, until the switch (a quiet
+ * Phone · Desktop, on wide screens, for the header) picks the other.
+ */
+export function useScreenSwitch(): [Screen, ReactNode] {
+  const isWide = useIsWide();
+  const device: Screen = useIsDesktop() ? "desktop" : "phone";
+  const [chosen, setChosen] = useState<Screen | null>(null);
+  const screen = chosen ?? device;
+  return [
+    screen,
+    isWide ? (
+      <Segmented<Screen>
+        label="Preview on"
+        quiet
+        value={screen}
+        options={SCREEN_OPTIONS}
+        onChange={setChosen}
+      />
+    ) : null,
+  ];
 }
 
 /**
@@ -112,6 +130,7 @@ export function ImportPreview({
   story,
   onMode,
   progress,
+  onStep,
   onBack,
   onImport,
   onOpenDraft,
@@ -120,15 +139,13 @@ export function ImportPreview({
   story: Story;
   onMode: (mode: StoryMode) => void;
   progress: ImportProgress | null;
+  onStep: (step: number) => void;
   onBack: () => void;
   onImport: () => void;
   onOpenDraft: (storyId: string) => void;
   onRetry: () => void;
 }) {
-  const isWide = useIsWide();
-  const deviceScreen = useDefaultScreen();
-  const [chosenScreen, setScreen] = useState<Screen | null>(null);
-  const screen = chosenScreen ?? deviceScreen;
+  const [screen, screenSwitch] = useScreenSwitch();
   // A change of mode starts again at the first real paragraph.
   const key = story.mode;
   const [place, setPlace] = useState(() => ({ key, at: firstWriting(story) }));
@@ -139,7 +156,11 @@ export function ImportPreview({
   return (
     <ImportScreen
       step={3}
+      onStep={importing ? undefined : onStep}
       title={story.title}
+      heading="Mode"
+      lead="Slide shows your story a beat at a time; Scroll reads like an essay. Tap the preview to read on."
+      stage
       back={{
         label: "Back to Text Match",
         icon: <ChevronLeftIcon />,
@@ -148,24 +169,15 @@ export function ImportPreview({
       }}
       actions={
         <>
-          {isWide && (
-            <Segmented<Screen>
-              label="Preview on"
-              quiet
-              value={screen}
-              options={SCREEN_OPTIONS}
-              onChange={setScreen}
-            />
-          )}
+          {screenSwitch}
           <Button onClick={onImport} disabled={importing}>
             {importing ? "Importing…" : "Import"}
           </Button>
         </>
       }
-    >
-      <div className="flex shrink-0 flex-col items-center gap-3 border-b border-border px-4 py-3">
-        {progress?.kind === "failed" ? (
-          <div className="flex flex-wrap items-center justify-center gap-3">
+      controls={
+        progress?.kind === "failed" ? (
+          <div className="flex flex-wrap items-center gap-3">
             <p role="alert" className="type-ui-body text-ink">
               {progress.message}
             </p>
@@ -182,24 +194,26 @@ export function ImportPreview({
         ) : importing ? (
           <p
             aria-live="polite"
-            className="flex min-h-16 items-center type-ui-body text-ink"
+            className="flex min-h-[42px] items-center type-ui-body text-ink"
           >
             {progress.done < progress.total
               ? `Adding photo ${progress.done + 1} of ${progress.total}…`
               : "Saving…"}
           </p>
         ) : (
-          <div className="w-full max-w-60">
+          <div className="sm:max-w-sm">
             <Segmented<StoryMode>
               label="Mode"
+              hideLabel
               tone="mode"
               value={story.mode}
               options={MODE_OPTIONS}
               onChange={onMode}
             />
           </div>
-        )}
-      </div>
+        )
+      }
+    >
       <StagePreview
         story={story}
         at={at}

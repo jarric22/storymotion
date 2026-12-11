@@ -11,7 +11,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import type { PlannedScene } from "@/lib/import/plan";
 import type { ImportBeat, Pairing } from "@/lib/import/scenes";
 import { pad } from "./ImportPhotos";
-import { ImportScreen } from "./ImportScreen";
+import { IMPORT_COLUMN, ImportScreen } from "./ImportScreen";
 
 /** Where a photo's words sit in the document: before it, or after. */
 const PAIRING_OPTIONS = [
@@ -42,6 +42,7 @@ export function ImportWords({
   planned,
   pairing,
   onPairing,
+  onStep,
   onBack,
   onNext,
 }: {
@@ -50,6 +51,7 @@ export function ImportWords({
   /** Null when the document had no photos (all its words are one scene). */
   pairing: Pairing | null;
   onPairing: (pairing: Pairing) => void;
+  onStep: (step: number) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
@@ -58,37 +60,37 @@ export function ImportWords({
   return (
     <ImportScreen
       step={2}
+      onStep={onStep}
       title={title}
+      heading="Text Match"
+      lead="How should we import your story? You can edit individual scenes later."
       back={{
         label: "Back to Photo Check",
         icon: <ChevronLeftIcon />,
         onClick: onBack,
       }}
       actions={<Button onClick={onNext}>Next</Button>}
-    >
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6">
-          <div className="flex flex-col gap-2">
-            <h2 className="type-display-title">Text Match</h2>
-            <p className="type-ui-body text-ink-muted">
-              How should we import your story? You can edit individual scenes
-              later.
-            </p>
-          </div>
+      controls={
+        <div className="flex flex-col gap-2 sm:max-w-sm">
           {pairing && (
-            <div className="sm:max-w-sm">
-              <Segmented<Pairing>
-                label="Words"
-                value={pairing}
-                options={PAIRING_OPTIONS}
-                onChange={onPairing}
-              />
-            </div>
+            <Segmented<Pairing>
+              label="Words"
+              hideLabel
+              tone="mode"
+              value={pairing}
+              options={PAIRING_OPTIONS}
+              onChange={onPairing}
+            />
           )}
           <p className="type-label text-ink-muted">
             {planned.length} {planned.length === 1 ? "SCENE" : "SCENES"} ·{" "}
             {beatCount} {beatCount === 1 ? "BEAT" : "BEATS"}
           </p>
+        </div>
+      }
+    >
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className={`${IMPORT_COLUMN} pt-2 pb-8`}>
           <ol className="flex flex-col gap-3">
             {planned.map((scene, i) => (
               <SceneCard key={scene.entry.key} scene={scene} number={i + 1} />

@@ -192,6 +192,13 @@ export function NewStory({ byline }: { byline: string }) {
     };
   }, [planned, title, byline, mode]);
 
+  /** The steps, in order, for the progress: tap one to go there. */
+  const STEP_KINDS = ["intro", "photos", "words", "mode"] as const;
+  const goTo = (i: number) => {
+    setProgress(null);
+    setStep({ kind: STEP_KINDS[i] });
+  };
+
   const close = () => {
     if (progress?.kind === "importing") return;
     setOpen(false);
@@ -545,6 +552,7 @@ export function NewStory({ byline }: { byline: string }) {
         <ImportIntro
           story={preview}
           onTitle={setTitle}
+          onStep={goTo}
           counts={
             <>
               {planned.length} {planned.length === 1 ? "PHOTO" : "PHOTOS"} ·{" "}
@@ -574,6 +582,7 @@ export function NewStory({ byline }: { byline: string }) {
           onReplace={(key, file) => void replace(key, file)}
           onUnmatch={unmatch}
           onRemove={remove}
+          onStep={goTo}
           onBack={() => setStep({ kind: "intro" })}
           onNext={() => setStep({ kind: "words" })}
         />
@@ -585,6 +594,7 @@ export function NewStory({ byline }: { byline: string }) {
           planned={planned}
           pairing={content?.photos.length ? pairing : null}
           onPairing={setPairing}
+          onStep={goTo}
           onBack={() => setStep({ kind: "photos" })}
           onNext={() => setStep({ kind: "mode" })}
         />
@@ -595,6 +605,7 @@ export function NewStory({ byline }: { byline: string }) {
           story={preview}
           onMode={setMode}
           progress={progress}
+          onStep={goTo}
           onBack={() => {
             setProgress(null);
             setStep({ kind: "words" });
