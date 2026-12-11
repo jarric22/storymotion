@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { inputClasses } from "@/components/editor/field";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import { PlusIcon } from "@/components/ui/icons";
+import { DocumentIcon, PlusIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
+import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
 import type { ImportSource } from "@/lib/import/source";
 import { ImportIntro } from "./ImportIntro";
@@ -31,9 +32,9 @@ const STEP_KINDS = ["intro", "photos", "words", "mode"] as const;
 /**
  * Bringing a story in, on Your stories (DESIGN-SYSTEM.md → New story): a
  * link field right on the page (a Google Doc shared with anyone who has
- * the link, or a Substack post) with New story. Larger as the first
- * visit's whole page (`first`). (`readDocx` can still read a Word file;
- * nothing offers it for now.) Then four full-screen steps, one decision each: Begin
+ * the link, or a Substack post) with New story, and a document button inside
+ * the bar for a Word file when there's no link. Larger as the first
+ * visit's whole page (`first`). Then four full-screen steps, one decision each: Begin
  * Import (the title page, the title), Photo Check (every photo at full
  * size), Text Match (words before or after each photo) and Choose Mode,
  * where Import builds the draft and opens it. The engine (`useImport`) is
@@ -82,6 +83,13 @@ export function NewStory({
     }
   };
 
+  const readFile = (file: File) =>
+    begin(
+      "Reading the document…",
+      () => readDocx(file),
+      () => "That file couldn't be read. Is it a Word (.docx) file?"
+    );
+
   const readUrl = () =>
     begin(
       "Reading the page…",
@@ -127,16 +135,39 @@ export function NewStory({
             if (link.trim() && !reading) void readUrl();
           }}
         >
-          <input
-            type="url"
-            inputMode="url"
-            aria-label="Paste a link"
-            placeholder="Paste a Google Docs or Substack link"
-            className={`${inputClasses} ${first ? "h-13" : ""} sm:flex-1`}
-            value={link}
-            disabled={reading}
-            onChange={(event) => setLink(event.target.value)}
-          />
+          <div className="relative sm:flex-1">
+            <input
+              type="url"
+              inputMode="url"
+              aria-label="Paste a link"
+              placeholder="Paste a Google Docs or Substack link"
+              className={`${inputClasses} ${first ? "h-13" : ""} pr-12`}
+              value={link}
+              disabled={reading}
+              onChange={(event) => setLink(event.target.value)}
+            />
+            {/* The fallback, inside the bar on the far right: a Word file,
+                for a writer with no link (its photos come out compressed,
+                so the link stays the main way in). */}
+            <label
+              title="No link? Upload a Word file"
+              className={`absolute inset-y-0 right-1 my-auto flex size-9 items-center justify-center rounded-sm text-ink-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${reading ? "cursor-progress opacity-50" : "cursor-pointer hover:bg-control hover:text-ink"}`}
+            >
+              <input
+                type="file"
+                aria-label="Upload a Word file"
+                accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                className="sr-only"
+                disabled={reading}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void readFile(file);
+                }}
+              />
+              <DocumentIcon />
+            </label>
+          </div>
           <Button
             type="submit"
             size={first ? "page" : "tool"}
