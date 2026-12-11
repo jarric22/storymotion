@@ -37,8 +37,16 @@ interface Article {
   photoUrl: (src: string) => string;
 }
 
-/** A Google Doc's HTML export: the doc's name, and its body. Comments and
- * footnote lists at the end are left out. */
+/**
+ * A Google Doc's photo links ask for a display size (`=s800`); `=s0` asks
+ * for the size Google keeps (up to 2048px).
+ */
+export function googleOriginal(src: string): string {
+  return src.replace(/=s\d+$/, "=s0");
+}
+
+/** A Google Doc's mobile view: the doc's name, and its words and photos.
+ * Comments and footnote lists at the end are left out. */
 function googleDoc(doc: Document): Article {
   doc.querySelectorAll('a[href^="#cmnt"], a[href^="#ftnt"]').forEach((a) => {
     // A comment or footnote list item: its whole block goes; a marker in
@@ -48,10 +56,10 @@ function googleDoc(doc: Document): Article {
     else a.closest("sup")?.remove();
   });
   return {
-    title: doc.title.trim(),
-    body: doc.body,
+    title: doc.title.replace(/\s+-\s+Google Docs$/, "").trim(),
+    body: doc.querySelector(".doc-content") ?? doc.body,
     notes: [],
-    photoUrl: (src) => src,
+    photoUrl: googleOriginal,
   };
 }
 

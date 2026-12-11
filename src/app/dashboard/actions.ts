@@ -135,7 +135,7 @@ export type FetchPageResult =
 
 /**
  * A page's HTML, for reading on the device. A Google Doc's link becomes its
- * HTML export (the doc as plain HTML, its photos as links to Google); a doc
+ * plain mobile view (the doc's words, its photos as links to Google); a doc
  * that isn't shared sends the server to Google's sign-in, which means
  * "not shared".
  */
@@ -149,10 +149,10 @@ export async function fetchPage(link: string): Promise<FetchPageResult> {
     return { ok: false, reason: "not-a-link" };
   }
   const docId = googleDocId(url);
+  // A Google Doc: its plain mobile view. Its photos are links (the HTML
+  // export packs them into the page, too big to pass on).
   if (docId) {
-    url = new URL(
-      `https://docs.google.com/document/d/${docId}/export?format=html`
-    );
+    url = new URL(`https://docs.google.com/document/d/${docId}/mobilebasic`);
   }
   const result = await fetchRemote(url, {
     // Google's sign-in page is where an unshared doc sends us: stop there.
@@ -192,6 +192,8 @@ export async function fetchPage(link: string): Promise<FetchPageResult> {
 function isPhotoHost(url: URL): boolean {
   const host = url.hostname;
   return (
+    (host === "docs.google.com" &&
+      url.pathname.startsWith("/docs-images-rt/")) ||
     host.endsWith(".googleusercontent.com") ||
     host === "substackcdn.com" ||
     (host.endsWith(".s3.amazonaws.com") &&
