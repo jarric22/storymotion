@@ -2,11 +2,7 @@
 
 import Image from "next/image";
 import { Button } from "@/components/ui/Button";
-import {
-  ChevronLeftIcon,
-  WordsAfterIcon,
-  WordsBeforeIcon,
-} from "@/components/ui/icons";
+import { ChevronLeftIcon } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/Segmented";
 import type { PlannedScene } from "@/lib/import/plan";
 import type { ImportBeat, Pairing } from "@/lib/import/scenes";
@@ -15,12 +11,8 @@ import { IMPORT_COLUMN, ImportScreen } from "./ImportScreen";
 
 /** Where a photo's words sit in the document: before it, or after. */
 const PAIRING_OPTIONS = [
-  {
-    value: "before" as const,
-    label: "Before photo",
-    icon: <WordsBeforeIcon />,
-  },
-  { value: "after" as const, label: "After photo", icon: <WordsAfterIcon /> },
+  { value: "before" as const, label: "Text before photo" },
+  { value: "after" as const, label: "Text after photo" },
 ];
 /** A scene with more beats than this shows its first two, then its last. */
 const SHOWN_BEATS = 4;

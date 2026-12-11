@@ -150,22 +150,6 @@ export const DesktopIcon = () => (
   </Icon>
 );
 
-/** Words before the photo: lines of text above a picture. */
-export const WordsBeforeIcon = () => (
-  <Icon>
-    <path d="M4 4h16M4 8h11" />
-    <rect x="4" y="12" width="16" height="9" rx="1" />
-  </Icon>
-);
-
-/** Words after the photo: a picture, then lines of text. */
-export const WordsAfterIcon = () => (
-  <Icon>
-    <rect x="4" y="3" width="16" height="9" rx="1" />
-    <path d="M4 16h16M4 20h11" />
-  </Icon>
-);
-
 /** Slide: a screen, then the next one. */
 export const SlideIcon = () => (
   <Icon>
