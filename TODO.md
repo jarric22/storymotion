@@ -22,7 +22,7 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [x] 8a (part 2). Editor: add photos from the camera roll (resized, metadata stripped, stored per story; delete unused), change the song (Find song from a link, cover art copied in, old art cleaned up), new scene from a beat or the "+" between scenes
 - [x] 8b. Editor: edit in the reader + Preview
 - [x] 8c. Editor: desktop three-panel layout
-- [ ] 🔨 @jarric — 9 (part 1). New story from a Word upload (.docx: text into scenes and beats, embedded photos resized in the browser)
+- [x] 9 (part 1). New story from a Word upload: Begin Import → Photo Check (originals matched and swapped in) → Text Match → Choose Mode, then a draft in the editor
 - [ ] 9. New story sheet: Word upload first, then paste/blank, then Google Docs and Substack; photos before or after text; luminance at import; mode recommendation, fit check
 - [ ] 9 (part 2). One import flow for every source: Begin Import → Photos → Text → Choose Mode, the same screens whatever the way in. Each source only fills in different parts up front:
   - Pull the import engine out of `NewStory.tsx` (title, photos, swaps, removals, scene breaks, mode, build) so every source shares it; source readers each give blocks, photos and a title (`readDocx` is the first)
