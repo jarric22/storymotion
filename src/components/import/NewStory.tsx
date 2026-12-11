@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { inputClasses } from "@/components/editor/field";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import { PlusIcon } from "@/components/ui/icons";
+import { DocumentIcon, PlusIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
@@ -30,18 +30,25 @@ type Step =
 const STEP_KINDS = ["intro", "photos", "words", "mode"] as const;
 
 /**
- * The dashboard's New story button and the import it starts
- * (DESIGN-SYSTEM.md → New story). A sheet takes the source: a link (a
- * Google Doc shared with anyone who has the link, or a Substack post),
- * or a Word file. Then four full-screen steps, one decision each: Begin
+ * Bringing a story in, on Your stories (DESIGN-SYSTEM.md → New story): a
+ * link field right on the page (a Google Doc shared with anyone who has
+ * the link, or a Substack post) with New story, and a document button inside
+ * the bar for a Word file when there's no link. Larger as the first
+ * visit's whole page (`first`). Then four full-screen steps, one decision each: Begin
  * Import (the title page, the title), Photo Check (every photo at full
  * size), Text Match (words before or after each photo) and Choose Mode,
  * where Import builds the draft and opens it. The engine (`useImport`) is
  * the same for every source.
  */
-export function NewStory({ byline }: { byline: string }) {
+export function NewStory({
+  byline,
+  first = false,
+}: {
+  byline: string;
+  /** The first visit: no stories yet, so this is the page. */
+  first?: boolean;
+}) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>({ kind: "choose" });
   const [link, setLink] = useState("");
   const story = useImport(byline);
@@ -54,7 +61,6 @@ export function NewStory({ byline }: { byline: string }) {
 
   const close = () => {
     if (reading || story.progress?.kind === "importing") return;
-    setOpen(false);
     setStep({ kind: "choose" });
     setLink("");
     story.reset();
@@ -79,7 +85,7 @@ export function NewStory({ byline }: { byline: string }) {
 
   const readFile = (file: File) =>
     begin(
-      "Reading…",
+      "Reading the document…",
       () => readDocx(file),
       () => "That file couldn't be read. Is it a Word (.docx) file?"
     );
@@ -120,97 +126,103 @@ export function NewStory({ byline }: { byline: string }) {
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>New story</Button>
-
-      {open &&
-        (step.kind === "choose" ||
-          step.kind === "reading" ||
-          step.kind === "needs-photo") && (
-          <Sheet open onClose={close} title="New story">
-            {step.kind === "needs-photo" ? (
-              <div className="flex flex-col gap-3">
-                <p className="type-label text-ink-muted">
-                  NO PHOTOS · {beatCount} {beatCount === 1 ? "BEAT" : "BEATS"}
-                </p>
-                <label
-                  className={`${buttonClasses("secondary", "tool")} w-full cursor-pointer gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}
-                >
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="sr-only"
-                    onChange={(event) => {
-                      const files = Array.from(event.target.files ?? []);
-                      event.target.value = "";
-                      if (files.length) void pickFirst(files);
-                    }}
-                  />
-                  <PlusIcon />
-                  Upload photo
-                </label>
-                {step.error && (
-                  <p role="alert" className="type-ui-small text-ink-muted">
-                    {step.error}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {/* A link first: a shared Google Doc or a Substack post. */}
-                <form
-                  className="flex flex-col gap-2"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (link.trim() && !reading) void readUrl();
-                  }}
-                >
-                  <input
-                    type="url"
-                    inputMode="url"
-                    aria-label="Paste a link"
-                    placeholder="Paste a Google Docs or Substack link"
-                    className={inputClasses}
-                    value={link}
-                    disabled={reading}
-                    onChange={(event) => setLink(event.target.value)}
-                  />
-                  <Button type="submit" disabled={reading || !link.trim()}>
-                    Get story
-                  </Button>
-                </form>
-                {/* The fallback: a Word file's photos come out compressed, so
-                    a link is the way in; this is a quiet text link. */}
-                <label
-                  className={`self-center rounded-sm type-ui-small text-ink-muted underline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${reading ? "cursor-progress opacity-50" : "cursor-pointer hover:text-ink"}`}
-                >
-                  <input
-                    type="file"
-                    accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                    className="sr-only"
-                    disabled={reading}
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      event.target.value = "";
-                      if (file) void readFile(file);
-                    }}
-                  />
-                  Or upload a Word file
-                </label>
-                <p aria-live="polite" className="type-ui-small text-ink-muted">
-                  {step.kind === "reading" ? step.status : null}
-                </p>
-                {step.kind === "choose" && step.error && (
-                  <p role="alert" className="type-ui-small text-ink">
-                    {step.error}
-                  </p>
-                )}
-              </div>
-            )}
-          </Sheet>
+      <div className="flex flex-col gap-2">
+        {/* A link first: a shared Google Doc or a Substack post. */}
+        <form
+          className="flex flex-col gap-2 sm:flex-row"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (link.trim() && !reading) void readUrl();
+          }}
+        >
+          <div className="relative sm:flex-1">
+            <input
+              type="url"
+              inputMode="url"
+              aria-label="Paste a link"
+              placeholder="Paste a Google Docs or Substack link"
+              className={`${inputClasses} ${first ? "h-13" : ""} pr-12`}
+              value={link}
+              disabled={reading}
+              onChange={(event) => setLink(event.target.value)}
+            />
+            {/* The fallback, inside the bar on the far right: a Word file,
+                for a writer with no link (its photos come out compressed,
+                so the link stays the main way in). */}
+            <label
+              title="No link? Upload a Word file"
+              className={`absolute inset-y-0 right-1 my-auto flex size-9 items-center justify-center rounded-sm text-ink-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${reading ? "cursor-progress opacity-50" : "cursor-pointer hover:bg-control hover:text-ink"}`}
+            >
+              <input
+                type="file"
+                aria-label="Upload a Word file"
+                accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                className="sr-only"
+                disabled={reading}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void readFile(file);
+                }}
+              />
+              <DocumentIcon />
+            </label>
+          </div>
+          <Button
+            type="submit"
+            size={first ? "page" : "tool"}
+            disabled={reading || !link.trim()}
+          >
+            New story
+          </Button>
+        </form>
+        <p
+          aria-live="polite"
+          className="type-ui-small text-ink-muted empty:hidden"
+        >
+          {step.kind === "reading" ? step.status : null}
+        </p>
+        {step.kind === "choose" && step.error && (
+          <p role="alert" className="type-ui-small text-ink">
+            {step.error}
+          </p>
         )}
+      </div>
 
-      {open && step.kind === "intro" && preview && (
+      {/* A source with no photos: one is needed before the steps. */}
+      {step.kind === "needs-photo" && (
+        <Sheet open onClose={close} title="Add a photo">
+          <div className="flex flex-col gap-3">
+            <p className="type-label text-ink-muted">
+              NO PHOTOS · {beatCount} {beatCount === 1 ? "BEAT" : "BEATS"}
+            </p>
+            <label
+              className={`${buttonClasses("secondary", "tool")} w-full cursor-pointer gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}
+            >
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="sr-only"
+                onChange={(event) => {
+                  const files = Array.from(event.target.files ?? []);
+                  event.target.value = "";
+                  if (files.length) void pickFirst(files);
+                }}
+              />
+              <PlusIcon />
+              Upload photo
+            </label>
+            {step.error && (
+              <p role="alert" className="type-ui-small text-ink-muted">
+                {step.error}
+              </p>
+            )}
+          </div>
+        </Sheet>
+      )}
+
+      {step.kind === "intro" && preview && (
         <ImportIntro
           story={preview}
           onTitle={story.setTitle}
@@ -222,7 +234,7 @@ export function NewStory({ byline }: { byline: string }) {
         />
       )}
 
-      {open && step.kind === "photos" && (
+      {step.kind === "photos" && (
         <ImportPhotos
           title={story.title}
           sourceKind={source?.kind ?? "docx"}
@@ -244,7 +256,7 @@ export function NewStory({ byline }: { byline: string }) {
         />
       )}
 
-      {open && step.kind === "words" && (
+      {step.kind === "words" && (
         <ImportWords
           title={story.title}
           planned={planned}
@@ -256,7 +268,7 @@ export function NewStory({ byline }: { byline: string }) {
         />
       )}
 
-      {open && step.kind === "mode" && preview && (
+      {step.kind === "mode" && preview && (
         <ImportPreview
           story={preview}
           onMode={story.setMode}
@@ -270,7 +282,10 @@ export function NewStory({ byline }: { byline: string }) {
             const id = await story.build();
             if (id) router.push(`/edit/${id}`);
           }}
-          onOpenDraft={(id) => router.push(`/edit/${id}`)}
+          onRetrySave={async () => {
+            const id = await story.retrySave();
+            if (id) router.push(`/edit/${id}`);
+          }}
           onRetry={() => story.setProgress(null)}
         />
       )}

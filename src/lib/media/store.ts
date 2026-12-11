@@ -57,6 +57,29 @@ export async function removeFile(...paths: string[]): Promise<void> {
     await createAdminClient().storage.from(BUCKET).remove(paths);
 }
 
+/**
+ * Remove every file in a story's own folder (`stories/<id>/`): its photos
+ * and cover art, when the story is deleted. Files anywhere else (seed
+ * photos) are never touched. Lists and removes in pages, so a large story
+ * goes whole.
+ */
+export async function removeStoryFolder(storyId: string): Promise<void> {
+  const storage = createAdminClient().storage.from(BUCKET);
+  const folder = storyFolder(storyId);
+  for (;;) {
+    const { data, error } = await storage.list(folder, { limit: 100 });
+    if (error || !data?.length) return;
+    const paths = data
+      .filter((item) => item.id !== null)
+      .map((item) => `${folder}/${item.name}`);
+    if (!paths.length) return;
+    const { data: removed, error: removeError } = await storage.remove(paths);
+    // Stop when a pass removes nothing, so a file that won't go can't keep
+    // the delete waiting.
+    if (removeError || !removed?.length) return;
+  }
+}
+
 /** Cover art younger than this may belong to a song found but not saved yet. */
 const ARTWORK_GRACE_MS = 60 * 60 * 1000;
 

@@ -65,24 +65,47 @@ export function canRead(story: Story, userId: string | undefined): boolean {
 export interface StorySummary {
   id: string;
   title: string;
+  byline: string;
   slug: string;
   mode: Story["mode"];
   status: Story["status"];
   updatedAt: Date;
+  /** The title page's photo, where it's cropped. Null for a story with no
+   * photo yet. */
+  cover: { storagePath: string; focalX: number; focalY: number } | null;
 }
 
-/** A writer's stories for the dashboard, most recently changed first. */
-export function listStoriesByOwner(userId: string): Promise<StorySummary[]> {
-  return prisma.story.findMany({
+/** A writer's stories for Your stories, most recently changed first:
+ * enough for each card (its cover). */
+export async function listStoriesByOwner(
+  userId: string
+): Promise<StorySummary[]> {
+  const rows = await prisma.story.findMany({
     where: { authorId: userId },
     orderBy: { updatedAt: "desc" },
     select: {
       id: true,
       title: true,
+      byline: true,
       slug: true,
       mode: true,
       status: true,
       updatedAt: true,
+      coverMediaId: true,
+      media: {
+        select: { id: true, storagePath: true, focalX: true, focalY: true },
+      },
     },
+  });
+  return rows.map(({ coverMediaId, media, ...story }) => {
+    const cover = media.find((m) => m.id === coverMediaId) ?? null;
+    return {
+      ...story,
+      cover: cover && {
+        storagePath: cover.storagePath,
+        focalX: cover.focalX,
+        focalY: cover.focalY,
+      },
+    };
   });
 }

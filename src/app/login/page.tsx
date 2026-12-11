@@ -6,7 +6,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const mode = params.mode === "signup" ? "signup" : "signin";
   const error = typeof params.error === "string" ? params.error : null;
   const message = typeof params.message === "string" ? params.message : null;
-  const next = typeof params.next === "string" ? params.next : "/dashboard";
+  const next = typeof params.next === "string" ? params.next : "/stories";
   const isSignup = mode === "signup";
 
   return (

@@ -1,4 +1,4 @@
-import { fetchPage } from "@/app/dashboard/actions";
+import { fetchPage } from "@/app/stories/actions";
 import { markFrontMatter } from "./scenes";
 import {
   htmlToBlocks,
@@ -160,10 +160,15 @@ export async function readLink(
       const res = await fetch(
         `/api/import/photo?url=${encodeURIComponent(article.photoUrl(src))}`
       ).catch(() => null);
-      if (res?.ok) {
-        const blob = await res.blob();
-        const size = await measure(blob);
-        if (size) fetched.set(src, { blob, ...size });
+      // A photo that fails partway is counted as left out, not fatal.
+      try {
+        if (res?.ok) {
+          const blob = await res.blob();
+          const size = await measure(blob);
+          if (size) fetched.set(src, { blob, ...size });
+        }
+      } catch {
+        // Left out.
       }
       onPhotos(++done, unique.length);
     }

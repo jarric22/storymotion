@@ -14,7 +14,7 @@ export default async function Home() {
         readers move through it on their phone.
       </p>
       <Link
-        href={user ? "/dashboard" : "/login"}
+        href={user ? "/stories" : "/login"}
         className="flex h-13 items-center px-6 rounded-md bg-ink text-on-ink type-ui-button hover:bg-ink-soft"
       >
         {user ? "Your stories" : "Bring your story"}

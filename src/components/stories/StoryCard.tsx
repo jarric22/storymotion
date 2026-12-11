@@ -1,0 +1,122 @@
+import Image from "next/image";
+import Link from "next/link";
+import { PhotoIcon } from "@/components/ui/icons";
+import { StatusDot } from "@/components/ui/StatusDot";
+import { focalPosition } from "@/lib/story/focal";
+import { mediaUrl } from "@/lib/story/media";
+import type { StorySummary } from "@/lib/story/db";
+import { StoryActions } from "./StoryActions";
+
+/** When a story was last edited, in a few characters: "2H AGO", "DEC 3". */
+export function editedLabel(at: Date, now = new Date()): string {
+  const minutes = Math.floor((now.getTime() - at.getTime()) / 60_000);
+  if (minutes < 1) return "JUST NOW";
+  if (minutes < 60) return `${minutes}M AGO`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}H AGO`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "YESTERDAY";
+  if (days < 7) return `${days}D AGO`;
+  const date = at.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    ...(at.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+  });
+  return date.toUpperCase();
+}
+
+/**
+ * A story on Your stories (DESIGN-SYSTEM.md → Your stories): its title page in
+ * miniature (the cover cropped at its focal point, darkened from the
+ * bottom and deepest behind the title, the title in Gloock and the byline),
+ * which opens the editor. On the photo: Live or Draft (top left) and ⋯ for
+ * the story's actions (top right, beside the link, not in it). A hairline
+ * border keeps dark covers off the page; it brightens on hover.
+ */
+export function StoryCard({
+  story,
+  readHref,
+}: {
+  story: StorySummary;
+  /** The reader route (`/<username>/<slug>`). */
+  readHref: string;
+}) {
+  const live = story.status === "published";
+
+  return (
+    <li className="group relative">
+      <Link
+        href={`/edit/${story.id}`}
+        aria-label={`Edit ${story.title}`}
+        className="relative block aspect-[16/10] overflow-hidden rounded-md border border-border bg-bg-sunken transition-colors group-hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        {/* No photo yet: a quiet photo mark where the cover will be. */}
+        {!story.cover && (
+          <span
+            aria-hidden
+            className="absolute inset-0 flex items-center justify-center text-ink-faint"
+          >
+            <PhotoIcon />
+          </span>
+        )}
+        {story.cover && (
+          <Image
+            src={mediaUrl(story.cover.storagePath)}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+            quality={75}
+            className="object-cover transition-transform duration-[4000ms] ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+            style={{
+              objectPosition: focalPosition({
+                x: story.cover.focalX,
+                y: story.cover.focalY,
+              }),
+              transformOrigin: focalPosition({
+                x: story.cover.focalX,
+                y: story.cover.focalY,
+              }),
+            }}
+          />
+        )}
+        {/* The title page's darkening: from the bottom, and deepest in the
+            bottom-left corner, where the title sits. */}
+        <span
+          aria-hidden
+          className="absolute inset-0 bg-linear-to-t from-scrim/70 via-scrim/25 to-scrim/5"
+        />
+        <span
+          aria-hidden
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(130% 100% at 0% 100%, color-mix(in srgb, var(--color-scrim) 70%, transparent) 0%, color-mix(in srgb, var(--color-scrim) 35%, transparent) 40%, transparent 75%)",
+          }}
+        />
+        <span className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-4 text-shadow-beat">
+          <span className="line-clamp-3 type-display-title text-ink">
+            {story.title}
+          </span>
+          <span className="type-ui-small text-ink-soft">by {story.byline}</span>
+        </span>
+      </Link>
+      {/* On the photo, outside the link: the status, top left, and the
+          story's ⋯, top right (each a translucent chip). */}
+      <span className="pointer-events-none absolute top-3 left-3 rounded-sm bg-bg/70 px-2 py-1 backdrop-blur-sm">
+        <StatusDot
+          status={live ? "live" : "draft"}
+          label={live ? "Live" : "Draft"}
+        />
+      </span>
+      <span className="absolute top-2 right-2">
+        <StoryActions
+          id={story.id}
+          title={story.title}
+          live={live}
+          edited={editedLabel(story.updatedAt)}
+          readHref={readHref}
+        />
+      </span>
+    </li>
+  );
+}

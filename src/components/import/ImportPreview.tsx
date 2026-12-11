@@ -133,7 +133,7 @@ export function ImportPreview({
   onStep,
   onBack,
   onImport,
-  onOpenDraft,
+  onRetrySave,
   onRetry,
 }: {
   story: Story;
@@ -142,7 +142,8 @@ export function ImportPreview({
   onStep: (step: number) => void;
   onBack: () => void;
   onImport: () => void;
-  onOpenDraft: (storyId: string) => void;
+  /** Send the built story's words again (after a failed save). */
+  onRetrySave: () => void;
   onRetry: () => void;
 }) {
   const [screen, screenSwitch] = useScreenSwitch();
@@ -153,8 +154,8 @@ export function ImportPreview({
   const at = place.key === key ? place.at : firstWriting(story);
   const importing = progress?.kind === "importing";
   // A draft already exists (the import failed partway): importing again
-  // would make a second story, so only Open the draft is offered.
-  const drafted = progress?.kind === "failed" && !!progress.storyId;
+  // would make a second story, so only Try again is offered.
+  const drafted = progress?.kind === "failed" && !!progress.retry;
 
   return (
     <ImportScreen
@@ -184,10 +185,8 @@ export function ImportPreview({
             <p role="alert" className="type-ui-body text-ink">
               {progress.message}
             </p>
-            {progress.storyId ? (
-              <Button onClick={() => onOpenDraft(progress.storyId!)}>
-                Open the draft
-              </Button>
+            {progress.retry ? (
+              <Button onClick={onRetrySave}>Try again</Button>
             ) : (
               <Button variant="secondary" onClick={onRetry}>
                 Back

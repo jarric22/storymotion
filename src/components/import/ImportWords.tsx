@@ -20,7 +20,9 @@ const SHOWN_BEATS = 4;
 /** The import's progress, shown on the Mode step while it runs. */
 export type ImportProgress =
   | { kind: "importing"; done: number; total: number }
-  | { kind: "failed"; message: string; storyId?: string };
+  /** `retry`: the story is built and only its words' save failed; Try
+   * again sends them (nothing uploads again). */
+  | { kind: "failed"; message: string; retry?: boolean };
 
 /**
  * The import's Text Match step (DESIGN-SYSTEM.md → New story → Text

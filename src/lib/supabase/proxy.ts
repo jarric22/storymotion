@@ -3,7 +3,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from "./env";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Paths that require a signed-in user. Everything else is public. */
-const PROTECTED_PREFIXES = ["/dashboard", "/edit"];
+const PROTECTED_PREFIXES = ["/stories", "/edit"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });

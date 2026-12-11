@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createDraftStory } from "@/app/dashboard/actions";
+import { createDraftStory, deleteStory } from "@/app/stories/actions";
 import { addPhoto, saveStory } from "@/app/edit/[storyId]/actions";
 import { type Fingerprint, fingerprint, matchPhotos } from "@/lib/import/match";
 import {
@@ -94,6 +94,12 @@ export function useImport(byline: string) {
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [progress, setProgress] = useState<ImportProgress | null>(null);
+  /** A built story whose words haven't saved yet (Try again sends them). */
+  const pending = useRef<{
+    id: string;
+    draft: StoryDraft;
+    savedAt: string;
+  } | null>(null);
 
   // Every photo read here has a blob URL (to show it before it's
   // uploaded); they're all freed when the import is reset.
@@ -178,6 +184,9 @@ export function useImport(byline: string) {
     setNotice(null);
     setProgress(null);
     prints.current.clear();
+    // A built story whose words never saved can't be edited: let it go.
+    if (pending.current) void deleteStory(pending.current.id).catch(() => {});
+    pending.current = null;
     freeUrls();
   };
 
@@ -326,6 +335,12 @@ export function useImport(byline: string) {
    * says why). */
   const build = async (): Promise<string | null> => {
     if (!source || !planned.length) return null;
+    // Importing again after a failed save (the writer went back and
+    // changed something): build afresh, without the half-made draft.
+    if (pending.current) {
+      await deleteStory(pending.current.id).catch(() => null);
+      pending.current = null;
+    }
     // The save's limits, checked before anything is uploaded: each photo is
     // at least one scene, and a long scene goes on in more on its photo.
     const sceneCount = planned.reduce(
@@ -398,10 +413,13 @@ export function useImport(byline: string) {
       }
     });
     if (!built.length) {
+      // A story with no photos can't be edited: let the half-made draft go,
+      // so Import can start over cleanly.
+      await deleteStory(created.id).catch(() => null);
       setProgress({
         kind: "failed",
-        message: "The photos couldn't be added. Open the draft to add them.",
-        storyId: created.id,
+        message:
+          "The photos couldn't be added. Check your connection, then try again.",
       });
       return null;
     }
@@ -435,22 +453,40 @@ export function useImport(byline: string) {
         }));
       }),
     };
-    // A failed save changes nothing (it's all or none), so it's tried once
-    // more before giving up: the words exist only here until it lands.
+    pending.current = { id: created.id, draft, savedAt: created.savedAt };
+    return saveWords();
+  };
+
+  /**
+   * Save the built story's words (the last step of Import). A failed save
+   * changes nothing (it's all or none), so it's tried once more; if it
+   * still fails, the import stays open with Try again (`retrySave`): the
+   * words exist only here until a save lands, so the writer is never sent
+   * to a draft without them. Resolves to the story's id, or null.
+   */
+  const saveWords = async (): Promise<string | null> => {
+    const job = pending.current;
+    if (!job) return null;
+    setProgress({
+      kind: "importing",
+      done: planned.length,
+      total: planned.length,
+    });
     const save = () =>
-      saveStory(created.id, draft, created.savedAt).catch(() => null);
+      saveStory(job.id, job.draft, job.savedAt).catch(() => null);
     let saved = await save();
     if (!saved?.ok && saved?.reason !== "conflict") saved = await save();
     if (!saved?.ok) {
       setProgress({
         kind: "failed",
-        message: "The words couldn't be saved. Open the draft to try again.",
-        storyId: created.id,
+        message:
+          "The words couldn't be saved. Check your connection, then try again.",
+        retry: true,
       });
       return null;
     }
-    setProgress({ kind: "importing", done: total, total });
-    return created.id;
+    pending.current = null;
+    return job.id;
   };
 
   return {
@@ -481,5 +517,6 @@ export function useImport(byline: string) {
     discard,
     remove,
     build,
+    retrySave: saveWords,
   };
 }

@@ -185,3 +185,18 @@ export const CloseIcon = () => (
     <path d="M6 6l12 12M18 6L6 18" />
   </Icon>
 );
+
+/** More: three dots in a column, for a thing's actions. */
+export const MoreIcon = () => (
+  <Icon>
+    <path d="M12 5.5v.01M12 12v.01M12 18.5v.01" strokeWidth={3} />
+  </Icon>
+);
+
+/** A document: a page with a folded corner and lines of text. */
+export const DocumentIcon = () => (
+  <Icon>
+    <path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z" />
+    <path d="M14 3v4h4M9 12h6M9 16h4" />
+  </Icon>
+);
