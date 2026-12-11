@@ -106,7 +106,7 @@ export function ImportPhotos({
       lead={
         small.length > 0
           ? "Some of your DOCX photos were compressed. Upload the originals from your photo library for better viewing."
-          : "Every photo is full size."
+          : "All your photos are full size, so they'll look great. Next, check how your text matches up."
       }
       back={{
         label: "Back to Begin Import",
@@ -120,26 +120,34 @@ export function ImportPhotos({
       }
       controls={
         <div className="flex flex-col gap-2 sm:max-w-sm">
-          <label
-            className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress opacity-50" : "cursor-pointer"}`}
-          >
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              className="sr-only"
-              disabled={adding}
-              onChange={(event) => {
-                const files = Array.from(event.target.files ?? []);
-                event.target.value = "";
-                if (files.length) onAdd(files);
-              }}
-            />
-            <PlusIcon />
-            <span aria-live="polite">
-              {adding ? "Matching…" : "Batch upload replacement photos"}
-            </span>
-          </label>
+          {/* Small photos: the batch upload. All full size: the way on
+              (each tile's Replace still swaps one). */}
+          {small.length > 0 ? (
+            <label
+              className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress opacity-50" : "cursor-pointer"}`}
+            >
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="sr-only"
+                disabled={adding}
+                onChange={(event) => {
+                  const files = Array.from(event.target.files ?? []);
+                  event.target.value = "";
+                  if (files.length) onAdd(files);
+                }}
+              />
+              <PlusIcon />
+              <span aria-live="polite">
+                {adding ? "Matching…" : "Batch upload replacement photos"}
+              </span>
+            </label>
+          ) : (
+            <Button onClick={onNext} disabled={adding}>
+              Continue to Text Match
+            </Button>
+          )}
           {(notice || skipped > 0) && (
             <p aria-live="polite" className="type-label text-ink-muted">
               {[notice, skipped > 0 && `${skipped} LEFT OUT`]
