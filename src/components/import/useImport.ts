@@ -19,6 +19,7 @@ import {
   type Pairing,
   pairScenes,
   suggestMode,
+  suggestPairing,
 } from "@/lib/import/scenes";
 import type { ImportPhoto, ImportSource } from "@/lib/import/source";
 import type { StoryDraft } from "@/lib/story/draft";
@@ -188,7 +189,7 @@ export function useImport(byline: string) {
     // A title is at most MAX_TITLE characters (the save checks it).
     setTitle(importTitle(next.blocks, next.name).slice(0, MAX_TITLE));
     setMode(suggestMode(next.blocks));
-    setPairing("before");
+    setPairing(suggestPairing(next.blocks));
     setDocPhotos(next.photos);
     setEntries(docEntries(next.photos.length));
     setRemoved([]);

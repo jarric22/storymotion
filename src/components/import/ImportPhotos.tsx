@@ -247,6 +247,7 @@ export function ImportPhotos({
 
       {open && (
         <PhotoSheet
+          sourceKind={sourceKind}
           entry={open.entry}
           number={openIndex + 1}
           docPhotos={docPhotos}
@@ -496,6 +497,7 @@ export function SheetPhoto({
  * alone. Each can be removed, saying where its words go.
  */
 function PhotoSheet({
+  sourceKind,
   entry,
   number,
   docPhotos,
@@ -505,6 +507,7 @@ function PhotoSheet({
   onUnmatch,
   onRemove,
 }: {
+  sourceKind: "docx" | "link";
   entry: PhotoEntry;
   number: number;
   docPhotos: ImportPhoto[];
@@ -532,7 +535,7 @@ function PhotoSheet({
             <div className="flex gap-3">
               <SheetPhoto
                 photo={docPhotos[entry.index]}
-                caption={`IN WORD · ${sizeLabel(docPhotos[entry.index])}`}
+                caption={`${sourceKind === "docx" ? "IN WORD" : "FROM LINK"} · ${sizeLabel(docPhotos[entry.index])}`}
               />
               {entry.original && (
                 <SheetPhoto

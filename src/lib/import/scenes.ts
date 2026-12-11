@@ -205,3 +205,14 @@ export function suggestMode(blocks: ImportBlock[]): "slide" | "scroll" {
   const median = counts[Math.floor(counts.length / 2)];
   return median <= 40 ? "slide" : "scroll";
 }
+
+/**
+ * Which side of a photo its words sit on, from the document's shape: one
+ * that opens with a photo (before any writing) puts its photos first, so
+ * its words come after them; otherwise words come before (the common
+ * draft, and the default).
+ */
+export function suggestPairing(blocks: ImportBlock[]): Pairing {
+  const first = blocks.find((b) => b.kind === "photo" || !b.title);
+  return first?.kind === "photo" ? "after" : "before";
+}
