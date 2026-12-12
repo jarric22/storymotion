@@ -56,7 +56,7 @@ export default async function StoriesPage({
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 pt-8 pb-16 md:px-6">
         <header className="flex items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h1 className="type-display-title">Your stories</h1>
+            <h1 className="type-display-page">Your stories</h1>
             {stories.length > 0 && (
               <p className="type-label text-ink-muted">{counts}</p>
             )}

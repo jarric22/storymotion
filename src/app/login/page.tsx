@@ -53,7 +53,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           >
             <Wordmark />
           </Link>
-          <h1 className="type-display-title text-ink">
+          <h1 className="type-display-page text-ink">
             {isSignup ? "Create your account" : "Welcome back"}
           </h1>
 

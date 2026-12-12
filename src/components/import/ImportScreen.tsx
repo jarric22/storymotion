@@ -132,7 +132,7 @@ export function ImportScreen({
 
         <div className={`${IMPORT_COLUMN} flex flex-col gap-4 pt-3`}>
           <div className="flex flex-col gap-1">
-            <h1 className="type-display-title">{heading}</h1>
+            <h1 className="type-display-page">{heading}</h1>
             <p className="type-ui-body text-ink-muted">{lead}</p>
           </div>
           {controls}
