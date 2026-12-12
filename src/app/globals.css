@@ -288,18 +288,21 @@ body {
  * (`-webkit-touch-callout` is WebKit on iOS), fields set in our small UI
  * styles (or none) type at 16px; their line heights and everything else stay. A
  * field already 16px or bigger (a beat edited in the reader's own type)
- * isn't touched. Unlayered, so it outranks the type utilities.
+ * isn't touched. Unlayered, so it outranks the type utilities. Something
+ * drawn to look like a field it turns into (the Script's "Write a beat")
+ * carries `data-field-text`, so it matches the field's size. Every text
+ * field should use a named type style (DESIGN-SYSTEM.md → Text fields on iOS).
  */
 @supports (-webkit-touch-callout: none) {
-  :is(input, textarea, select):is(
-      .type-ui-body,
-      .type-ui-button,
-      .type-ui-small,
-      .type-script-beat,
-      .type-beat-preview,
-      .type-label,
-      .type-label-small
-    ) {
+  :is(input, textarea, select, [data-field-text]):is(
+    .type-ui-body,
+    .type-ui-button,
+    .type-ui-small,
+    .type-script-beat,
+    .type-beat-preview,
+    .type-label,
+    .type-label-small
+  ) {
     font-size: 16px;
   }
   /* A field with no type style inherits its parent's size: at least 16px

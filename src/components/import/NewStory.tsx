@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { inputClasses } from "@/components/editor/field";
+import { leadInputClasses } from "@/components/editor/field";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { PencilIcon, PlusIcon, UploadIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
@@ -19,12 +19,6 @@ import { ScratchText } from "./ScratchText";
 import { ScratchTitle } from "./ScratchTitle";
 import { ImportWords } from "./ImportWords";
 import { useImport } from "./useImport";
-
-/** The link field: the shared input, its edge brightened. */
-const linkFieldClasses = inputClasses.replace(
-  "border-border-strong",
-  "border-ink-faint"
-);
 
 /** Does it look like a web address (the server decides if it can read it:
  * a Google Doc or a Substack post, on any domain)? */
@@ -67,7 +61,7 @@ const SCRATCH_KINDS = [
  * Bringing a story in, on Your stories (DESIGN-SYSTEM.md → New story): a
  * link field right on the page (a Google Doc shared with anyone who has
  * the link, or a Substack post). Empty, it sits beside two buttons, New
- * (start from scratch) and Upload (a Word file); once it holds a link,
+ * (start from scratch) and .docx (a Word file); once it holds a link,
  * they give way to Import story. Larger as the first visit's whole page
  * (`first`). An import then has four full-screen steps, one decision
  * each: Begin Import (the title page, the title), Photo Check (every photo
@@ -220,13 +214,13 @@ export function NewStory({
             // The way in that matters most: a brighter edge than other
             // fields (`ink-faint`), and the only filled button is Import
             // story, once there's a link.
-            className={`${linkFieldClasses} ${first ? "h-13" : ""} sm:flex-1`}
+            className={`${leadInputClasses} ${first ? "h-13" : ""} sm:flex-1`}
             value={link}
             disabled={reading}
             onChange={(event) => setLink(event.target.value)}
           />
           {/* A link that looks real: Import story. Otherwise the two ways
-              in without one: New (start from scratch) and Upload (a Word
+              in without one: New (start from scratch) and .docx (a Word
               file; its photos come out compressed, so a link stays the
               main way in). */}
           {isLink(link) ? (
@@ -255,7 +249,7 @@ export function NewStory({
               >
                 <input
                   type="file"
-                  aria-label="Upload a Word file"
+                  aria-label="Choose a Word file"
                   accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                   className="sr-only"
                   disabled={reading}
