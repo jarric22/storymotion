@@ -17,8 +17,8 @@ export const metadata: Metadata = {
 
 /**
  * The landing page (DESIGN-SYSTEM.md → Landing), from the Claude Design
- * "Antenna · home page hero": the wordmark, Sign in and Bring your story
- * (Your stories once signed in); the hero, "Pages worth watching.", beside
+ * "Antenna · home page hero": the wordmark and Log in (Your stories once
+ * signed in); the hero, "Pages worth watching.", beside
  * a phone playing the phone story (PHONE_STORY, else FEATURED_STORY while
  * it's Live), with the call to action below the words (below the phone on
  * phones); the footer between the colour bars.
@@ -46,17 +46,13 @@ export default async function Home() {
             Your stories
           </Link>
         ) : (
-          <>
-            <Link
-              href="/login"
-              className="rounded-sm type-ui-body text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              Sign in
-            </Link>
-            <Link href={SIGN_UP} className={buttonClasses("primary", "tool")}>
-              Bring your story
-            </Link>
-          </>
+          // Sign-up is the hero's Bring your story; up here, only Log in.
+          <Link
+            href="/login"
+            className="rounded-sm type-ui-body text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            Log in
+          </Link>
         )}
       </header>
 
