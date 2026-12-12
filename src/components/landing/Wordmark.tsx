@@ -1,31 +1,10 @@
-import { useId } from "react";
-
-/** The striped dot's colours, left to right: the colour bars. */
-const DOT_STRIPES = [
-  "fill-bar-white",
-  "fill-bar-yellow",
-  "fill-bar-cyan",
-  "fill-bar-green",
-  "fill-bar-magenta",
-  "fill-bar-red",
-  "fill-bar-blue",
-];
-
 /**
  * The Antenna mark (Claude Design "Antenna · final logo"): a TV page with
  * bent rabbit ears and three lines of text ending in a dot. Drawn in the
  * current text colour; sized in em so it follows the wordmark's type. The
- * dot is cyan; `striped` makes it the seven colour bars, for large sizes
- * only (the stripes blur together small).
+ * dot is cyan (the board's large sizes stripe it in the seven colour bars).
  */
-export function AntennaMark({
-  className = "",
-  striped = false,
-}: {
-  className?: string;
-  striped?: boolean;
-}) {
-  const clip = useId();
+export function AntennaMark({ className = "" }: { className?: string }) {
   return (
     <svg
       viewBox="10 -26 120 151"
@@ -41,27 +20,7 @@ export function AntennaMark({
       <line x1="32" y1="64" x2="108" y2="64" strokeWidth="5" />
       <line x1="32" y1="82" x2="108" y2="82" strokeWidth="5" />
       <line x1="32" y1="100" x2="76" y2="100" strokeWidth="5" />
-      {striped ? (
-        <>
-          <clipPath id={clip}>
-            <circle cx="87" cy="96.5" r="6" />
-          </clipPath>
-          <g clipPath={`url(#${clip})`} stroke="none">
-            {DOT_STRIPES.map((fill, i) => (
-              <rect
-                key={fill}
-                x={81 + (i * 12) / 7}
-                y="90.5"
-                width="2.01"
-                height="12"
-                className={fill}
-              />
-            ))}
-          </g>
-        </>
-      ) : (
-        <circle cx="87" cy="96.5" r="6" stroke="none" className="fill-accent" />
-      )}
+      <circle cx="87" cy="96.5" r="6" stroke="none" className="fill-accent" />
       <line x1="70" y1="38" x2="50.7" y2="24.6" strokeWidth="6" />
       <line x1="50.7" y1="24.6" x2="35.5" y2="14" strokeWidth="4.5" />
       <line x1="35.5" y1="14" x2="24" y2="6" strokeWidth="3" />

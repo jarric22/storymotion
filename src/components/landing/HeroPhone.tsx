@@ -33,27 +33,15 @@ const SCALE = 0.62;
  */
 const SCENE_MS = 6300;
 /**
- * Changing channel: out of the plain page, a flash of TV static held just
- * long enough (`BRAND_MS`) to catch the Antenna mark over it, the answer to
- * the page; back to the page, a bare flash of static; between scenes, a
- * flash of colour bars (`BARS_MS`). The next cuts in beneath. (Reduced
- * motion: a soft fade instead.)
+ * Changing channel, between every scene (and from the last back to the
+ * first): a flash of TV static (`STATIC_MS`), then the colour bars
+ * (`BARS_MS`), with the small Antenna mark over both. The next scene cuts
+ * in beneath. (Reduced motion: a soft fade instead.)
  */
-const STATIC_MS = 120;
-const BRAND_MS = 450;
-/** Scene one starts later by what the mark adds, and keeps its time. */
-const BRAND_EXTRA_MS = BRAND_MS - STATIC_MS;
+const STATIC_MS = 150;
 /** Long enough to show every time (one frame alone can be dropped), short
  * enough to read as a flash: about three frames at 60Hz. */
 const BARS_MS = 50;
-/**
- * Each loop opens on the story as a plain page: warm paper, dark ink, its
- * title and every line, a blinking cursor. It holds this long, then the
- * channel changes to the first scene: before and after.
- */
-const PAGE_MS = 2500;
-/** The cursor's blink, on then off. */
-const BLINK_MS = 1060;
 /** The glow behind the phone, scene by scene: colour-bar hues, cycling. */
 const GLOWS = [
   "bg-bar-magenta",
@@ -104,32 +92,25 @@ function beatSlotMs(scene: FeaturedScene): number {
  * each line in, each clearing before the next; Scroll scenes' lines rise
  * as paragraphs over the photo, starting from their first line at the
  * bottom left. Every scene is on for the same time (`SCENE_MS`); between
- * them a flash of colour bars, into and out of the plain page a quarter
- * second of TV static, the next cutting in beneath. Each photo drifts slowly at its focal point.
+ * them a flash of TV static then colour bars, the Antenna mark over it, the
+ * next cutting in beneath. Each photo drifts slowly at its focal point.
  * Progress bars along the top; the song note when it's scored. Waits while
  * the tab is hidden. Reduced motion: no drift, typing or rising, steady
- * holds. Each loop opens on the story as a plain page (warm paper, dark
- * ink, every line, a blinking cyan cursor, as in the logo) for
- * `PAGE_MS`, then the channel changes to scene one: before and after.
- * With no story, a dark screen with the colour bars and wordmark.
+ * holds. With no story, a dark screen with the colour bars and wordmark.
  */
 export function HeroPhone({ story }: { story: FeaturedStory | null }) {
   const reduced = useReducedMotion();
   const scenes = story?.scenes ?? [];
   const count = scenes.length;
-  /** Where the loop is: the plain page, then each scene, then again. Ever
-   * rising, so each showing of a scene is new (its typing restarts). */
+  /** Where the loop is: each scene, then again. Ever rising, so each
+   * showing of a scene is new (its typing restarts). */
   const [step, setStep] = useState(0);
-  const onPage = count > 0 && step % (count + 1) === 0;
-  /** The scene showing, or -1 on the page. */
-  const at = onPage || !count ? -1 : (step % (count + 1)) - 1;
+  /** The scene showing (-1 with none). */
+  const at = count ? step % count : -1;
   const [beat, setBeat] = useState(0);
   const [leaving, setLeaving] = useState(false);
-  /** The channel change showing: static with the mark (leaving the
-   * page), static (back to it), or colour bars (between scenes). */
-  const [channel, setChannel] = useState<"brand" | "static" | "bars" | null>(
-    null
-  );
+  /** The channel change showing: static, then colour bars. */
+  const [channel, setChannel] = useState<"static" | "bars" | null>(null);
   const scene: FeaturedScene | undefined = scenes[at];
   const isSlide = !!scene && scene.play !== "scroll";
   const isTyper = scene?.play === "typer";
@@ -146,12 +127,8 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
     !isTyper || reduced ? line.length : typing ? typer.revealed : 0;
 
   const riseRef = useRef<HTMLDivElement | null>(null);
-  const cursorRef = useRef<HTMLSpanElement | null>(null);
 
-  /** Leaving the page, or the last scene for it. */
-  const toOrFromPage = onPage || at === count - 1;
-
-  /** On to the next scene (or the page), once the tab is showing. */
+  /** On to the next scene, once the tab is showing. */
   const nextScene = useCallback(() => {
     if (!count) return;
     const go = () => {
@@ -162,23 +139,15 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
       setStep((i) => i + 1);
       setBeat(0);
       setLeaving(false);
-      // Static with the mark out of the page, static back to it, colour
-      // bars between scenes.
-      if (!reduced) {
-        setChannel(onPage ? "brand" : toOrFromPage ? "static" : "bars");
-      }
+      if (!reduced) setChannel("static");
     };
     go();
-  }, [count, reduced, onPage, toOrFromPage]);
+  }, [count, reduced]);
 
-  // The static clears after a quarter second; the colour bars after a
-  // flash.
+  // The static flashes, then the colour bars, then the scene.
   useEffect(() => {
-    if (channel === "static" || channel === "brand") {
-      const t = setTimeout(
-        () => setChannel(null),
-        channel === "brand" ? BRAND_MS : STATIC_MS
-      );
+    if (channel === "static") {
+      const t = setTimeout(() => setChannel("bars"), STATIC_MS);
       return () => clearTimeout(t);
     }
     if (channel === "bars") {
@@ -187,37 +156,22 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
     }
   }, [channel]);
 
-  // The page, then every scene for the same time, then the next.
+  // Every scene for the same time, then the next.
   useEffect(() => {
     if (!count) return;
-    const t = setTimeout(
-      nextScene,
-      onPage ? PAGE_MS : SCENE_MS + (at === 0 && !reduced ? BRAND_EXTRA_MS : 0)
-    );
+    const t = setTimeout(nextScene, SCENE_MS);
     return () => clearTimeout(t);
-  }, [step, count, onPage, at, reduced, nextScene]);
-
-  // The page's cursor blinks (on, then off) while it shows.
-  useEffect(() => {
-    const el = cursorRef.current;
-    if (!onPage || !el || reduced) return;
-    const blink = el.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: BLINK_MS,
-      iterations: Infinity,
-      easing: "steps(2, jump-none)",
-    });
-    return () => blink.cancel();
-  }, [onPage, reduced]);
+  }, [step, count, nextScene]);
 
   // Slide: start the beat.
   useEffect(() => {
     if (!isSlide || reduced) return;
     const t = setTimeout(
       () => setStartedKey(beatKey),
-      beat === 0 ? TYPE_AT_MS + (at === 0 ? BRAND_EXTRA_MS : 0) : 0
+      beat === 0 ? TYPE_AT_MS : 0
     );
     return () => clearTimeout(t);
-  }, [isSlide, reduced, beat, beatKey, at]);
+  }, [isSlide, reduced, beat, beatKey]);
 
   // Slide: each beat has an even share of the scene; at the end of it, it
   // clears and the next starts. The last holds until the scene changes.
@@ -254,14 +208,9 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
       ],
       // From the scene change, under the static: already moving when the
       // scene appears.
-      {
-        duration: ms,
-        delay: at === 0 && !reduced ? BRAND_EXTRA_MS : 0,
-        easing: "linear",
-        fill: "both",
-      }
+      { duration: ms, easing: "linear", fill: "both" }
     );
-  }, [step, scene, isSlide, reduced, at]);
+  }, [step, scene, isSlide, reduced]);
 
   /** The on scene's drift lasts its whole time on screen. */
   const driftMs = SCENE_MS + MOTION.dissolveMs;
@@ -274,7 +223,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
     <div className="relative shrink-0">
       <div
         aria-hidden
-        className={`absolute -inset-12 rounded-full opacity-20 blur-3xl transition-colors duration-1000 ${onPage ? "bg-ink" : GLOWS[Math.max(0, at) % GLOWS.length]}`}
+        className={`absolute -inset-12 rounded-full opacity-20 blur-3xl transition-colors duration-1000 ${GLOWS[Math.max(0, at) % GLOWS.length]}`}
       />
       <div
         role="img"
@@ -410,41 +359,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
             );
           })}
 
-          {/* The plain page: the story as a document, before it plays. */}
-          {story && count > 0 && (
-            <div
-              aria-hidden
-              className="absolute inset-0 overflow-hidden bg-ink px-7 pt-20 text-on-ink"
-              style={{
-                opacity: onPage ? 1 : 0,
-                // A cut under the static; reduced motion, a soft fade.
-                transition: reduced
-                  ? `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.inOut}`
-                  : "none",
-              }}
-            >
-              <p className="type-display-section">{story.title}</p>
-              <p className="mt-1 mb-6 type-ui-body opacity-60">by antenna</p>
-              {scenes
-                .flatMap((s) => s.lines)
-                .map((text, i) => (
-                  <p
-                    key={i}
-                    className={`mb-4 whitespace-pre-line ${font.family} text-[19px] leading-[29px]`}
-                  >
-                    {text}
-                    {i === 0 && (
-                      <span
-                        ref={cursorRef}
-                        className="ml-0.5 inline-block h-[1em] w-[0.45em] bg-accent align-[-0.15em]"
-                      />
-                    )}
-                  </p>
-                ))}
-            </div>
-          )}
-
-          {count > 1 && !onPage && (
+          {count > 1 && (
             <div
               aria-hidden
               className="absolute top-5 right-4 left-4 flex gap-1"
@@ -458,7 +373,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
             </div>
           )}
 
-          {story?.scored && count > 0 && !onPage && (
+          {story?.scored && count > 0 && (
             <p
               aria-hidden
               className="absolute bottom-7 left-6 flex items-center gap-2 type-label-small text-ink-soft"
@@ -470,18 +385,18 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
             </p>
           )}
           {/* Over everything, as a channel change would be. */}
-          <TvStatic on={channel === "static" || channel === "brand"} />
-          {channel === "brand" && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              {/* A soft dark halo, so the mark reads over the noise. */}
-              <div className="absolute size-[300px] rounded-full bg-scrim/70 blur-2xl" />
-              <span className="relative text-[96px] text-ink">
-                <AntennaMark striped />
-              </span>
-            </div>
-          )}
+          <TvStatic on={channel === "static"} />
           {channel === "bars" && (
             <ColorBars className="absolute inset-0 h-full!" />
+          )}
+          {channel && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              {/* A soft dark halo, so the mark reads over the flash. */}
+              <div className="absolute size-[120px] rounded-full bg-scrim/70 blur-xl" />
+              <span className="relative text-[32px] text-ink">
+                <AntennaMark />
+              </span>
+            </div>
           )}
         </div>
       </div>
