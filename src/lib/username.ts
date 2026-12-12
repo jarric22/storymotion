@@ -1,5 +1,5 @@
 /**
- * Usernames are a writer's link name: storymotion.com/<username>/<slug>.
+ * Usernames are a writer's link name: antenna.page/<username>/<slug>.
  * The format matches the `profiles_username_format` check in the database.
  */
 export const USERNAME_PATTERN = /^[a-z][a-z0-9-]{1,28}[a-z0-9]$/;
@@ -15,6 +15,7 @@ const RESERVED = new Set([
   "about",
   "account",
   "admin",
+  "antenna",
   "api",
   "app",
   "auth",
