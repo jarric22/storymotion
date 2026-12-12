@@ -13,8 +13,9 @@ import { Sheet } from "@/components/ui/Sheet";
 /**
  * A story's ⋯ (DESIGN-SYSTEM.md → Your stories), a translucent chip on its
  * card: a sheet (eyebrow: Live or Draft, when it was edited) with Edit,
- * Preview, then for a Live story Copy link and Unpublish, for a draft
- * Publish… (the editor's Publish sheet), and Delete story.
+ * then for a Live story Copy link and Unpublish (its card opens it as
+ * readers see it), for a draft Preview and Publish… (the editor's Publish
+ * sheet), and Delete story.
  */
 export function StoryActions({
   id,
@@ -99,12 +100,15 @@ export function StoryActions({
             >
               Edit
             </Link>
-            <Link
-              href={readHref}
-              className={`${buttonClasses("secondary", "tool")} w-full`}
-            >
-              Preview
-            </Link>
+            {/* A Live story's card already opens it as readers see it. */}
+            {!live && (
+              <Link
+                href={readHref}
+                className={`${buttonClasses("secondary", "tool")} w-full`}
+              >
+                Preview
+              </Link>
+            )}
             {live ? (
               <>
                 <Button
