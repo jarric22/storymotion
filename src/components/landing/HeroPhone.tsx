@@ -34,10 +34,13 @@ const SCALE = 0.62;
 const SCENE_MS = 6300;
 /**
  * Changing channel: into and out of the plain page, a quarter second of TV
- * static; between scenes, a flash of colour bars (one painted frame). The
+ * static; between scenes, a flash of colour bars (`BARS_MS`). The
  * next cuts in beneath. (Reduced motion: a soft fade instead.)
  */
 const STATIC_MS = 250;
+/** Long enough to show every time (one frame alone can be dropped), short
+ * enough to read as a flash: about three frames at 60Hz. */
+const BARS_MS = 50;
 /**
  * Each loop opens on the story as a plain page: warm paper, dark ink, its
  * title and every line, a blinking cursor. It holds this long, then the
@@ -157,17 +160,16 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
     go();
   }, [count, reduced, toOrFromPage]);
 
-  // The static clears after a quarter second; the colour bars after one
-  // painted frame (the shortest a screen can show).
+  // The static clears after a quarter second; the colour bars after a
+  // flash.
   useEffect(() => {
     if (channel === "static") {
       const t = setTimeout(() => setChannel(null), STATIC_MS);
       return () => clearTimeout(t);
     }
     if (channel === "bars") {
-      // Effects run after the bars are painted; clear them before the next.
-      const frame = requestAnimationFrame(() => setChannel(null));
-      return () => cancelAnimationFrame(frame);
+      const t = setTimeout(() => setChannel(null), BARS_MS);
+      return () => clearTimeout(t);
     }
   }, [channel]);
 
