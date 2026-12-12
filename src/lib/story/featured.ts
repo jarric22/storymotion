@@ -17,10 +17,10 @@ const DEFAULT_FEATURED = "jarric/baseball-love-letter2";
 /** The phone plays at most this many scenes. */
 const PHONE_SCENES = 8;
 /**
- * How the phone plays each scene, in turn (repeating past five), to show
+ * How the phone plays each scene, in turn (repeating past six), to show
  * every way a story can play: Slide typed, Scroll, Slide faded in.
  */
-const PLAYS = ["typer", "scroll", "fade", "scroll", "typer"] as const;
+const PLAYS = ["typer", "scroll", "fade", "scroll", "typer", "fade"] as const;
 /** At most this many of a scene's lines: Slide beats, Scroll paragraphs. */
 const PHONE_LINES = { typer: 3, fade: 3, scroll: 4 };
 
