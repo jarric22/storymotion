@@ -48,10 +48,10 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 ### Pages
 | Route | File | Notes |
 |-------|------|-------|
-| `/` | `src/app/page.tsx` | Landing page |
-| `/login` | `src/app/login/page.tsx` | Sign in; `?mode=signup` for sign up (email, username, password) |
+| `/login` | `src/app/login/page.tsx` | Sign in, split with the example story's cover; `?mode=signup` for sign up (email, username, password) |
 | `/[username]/[slug]` | `src/app/[username]/[slug]/page.tsx` | A story in its StoryMode's reader (Slide or Scroll). Published stories open for anyone; drafts only for their signed-in owner. 404 on Vercel production (`VERCEL_ENV`) until publishing (build step 10) |
 | `/dev/scene-engine` | `src/app/dev/scene-engine/page.tsx` | Dev only (404 in production). Tune the scene engine on Baseball Love Letter (signed in as its owner) |
+| `/` | `src/app/page.tsx` | The landing page: the hero beside a phone playing the example story (`FEATURED_STORY`, while Live), a closing call, the footer |
 | `/stories` | `src/app/stories/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link and Delete; the account chip (Sign out) |
 | `/edit/[storyId]` | `src/app/edit/[storyId]/page.tsx` | Protected. The phone script editor for one of your own stories (404 otherwise) |
 
@@ -111,6 +111,9 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/components/editor/StoryView.tsx` | The editor's Story view: the real stage page by page, beats editable in place, Preview from here |
 | `src/components/editor/DeviceFrame.tsx` | The desktop editor's preview frame: a phone or desktop screen at real size, scaled to fit; `data-screen` picks the story's layout |
 | `src/components/import/NewStory.tsx` | Bringing a story in, right on Your stories: the link field and New story, a document button in the bar for a Word file; then the import's full-screen steps |
+| `src/components/landing/HeroPhone.tsx` | The landing page's phone: the example story's first scenes dissolving, lines fading in |
+| `src/components/landing/Wordmark.tsx` | Story*motion* in Gloock |
+| `src/lib/story/featured.ts` | `getFeaturedStory()`: the example story (`FEATURED_STORY`), only while Live |
 | `src/components/editor/PublishSheet.tsx` | Publish: the link (editable until it locks), Publish, then Copy link, Copy for your newsletter, Unpublish |
 | `src/lib/story/slug.ts` / `slug-server.ts` | A story's link name: from the title, valid form, the first free -2, -3… (and, server-only, the writer's names in use) |
 | `src/lib/site.ts` | `siteUrl()`: the site's own address for absolute links |

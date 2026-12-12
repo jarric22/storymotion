@@ -404,6 +404,20 @@ Built: `StoryEditor.tsx` (at 1024px and up, `useIsWide`) with `src/components/ed
 
 **The `desktop:` variant** (`globals.css`): the story's desktop layout. In readers it's Tailwind's `md` (768px); inside an element with `data-screen="desktop"` or `"phone"` that choice wins, whatever the window's width. Every story layout class uses it in place of `md:`.
 
+### Landing
+
+Built: `src/app/page.tsx`, from the Claude Design "Broadcast · Landing page", in a column up to 1200px:
+- **The colour bars**, then a header: the **`Wordmark`** (`src/components/landing/Wordmark.tsx`: Story*motion*, Gloock, `display-title`) left; **Sign in** (`ui-body`, `ink-muted`) and **Bring your story** (primary) right, or **Your stories** once signed in.
+- **The hero:** left, a `● LIVE` label (`label`, the `live` dot with its ring), **Your story, *in motion.*** (`display-cover`, `display-hero` from `lg`), one paragraph (`essay`, `ink-soft`), **Bring your story** (primary, page size, to sign up) and **▶ Watch an example** (secondary, page size, the example story). Right, **`HeroPhone`**.
+- **`HeroPhone`** (`src/components/landing/HeroPhone.tsx`): a 300 × 620 phone (36px corners, `surface` ring, `shadow-float`) playing the example story: its first five scenes dissolve into each other every 4.2s (`MOTION.dissolveMs`), each photo drifting to 108% at its focal point; the scene's first line (six lines at most) fades in over a bottom darkening in the story's font (`essay` size); progress bars along the top; `♪ SCORED · SONG FROM YOUR MUSIC APP` (`label-small`, the note in `accent`) when it has a song. Paused while the tab is hidden; reduced motion: no drift, quicker fades. No example: a dark screen with the colour bars and the wordmark.
+- **A closing call:** "You already wrote it. Now let them feel it." (`display-cover`) beside **Bring your story**.
+- **Footer:** the wordmark (`display-header`) and `MADE FOR STORYTELLERS` (`label`, `ink-faint`), the colour bars beneath.
+- **The example story:** `FEATURED_STORY` (`username/slug`, default `jarric/baseball-love-letter2`), read on the server by `getFeaturedStory()` (`src/lib/story/featured.ts`), used only while it's Live.
+
+### Sign in
+
+Built: `src/app/login/page.tsx`. Split on desktop: the example story's cover fills the left half (darkened from the bottom, the colour bars along the top, its title in `display-header` and "by …" small at the bottom); the form on the right (up to 384px): the wordmark (home), **Welcome back** or **Create your account** (`display-title`), a **Sign in · Create account** switch (links on a `surface-alt` track, the chosen one on `control`, keeping `?next=`), the fields (`inputClasses`, `label` captions; the username hint "Your stories live at storymotion.com/username" in `ui-small`, `ink-faint`), and **Sign in** / **Create account** (primary, page size). On phones the photo is a 30%-tall band with the wordmark on it, the form below. Errors and messages in one `ui-small` line. The actions (`signIn`, `signUp`) are unchanged.
+
 ### Your stories
 
 Built: `src/app/stories/page.tsx`, the writer's home, from the Claude Design "Broadcast · Your motions" mock-up. The colour bars across the top, then a column up to 1152px wide:
