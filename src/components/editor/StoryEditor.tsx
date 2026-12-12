@@ -974,7 +974,7 @@ export function StoryEditor({
           <ChevronLeftIcon />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate type-display-title">
+          <h1 className="truncate descender-room type-display-title">
             {draft.title || "Untitled"}
           </h1>
           <p className="truncate type-label-small text-ink-muted">

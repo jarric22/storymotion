@@ -113,6 +113,16 @@
   line-height: 32px;
   font-weight: 400;
 }
+/*
+ * Room for descenders in clipped text (`truncate`, `line-clamp-*`): a
+ * display face's g, j, p, y reach a little below its line, and clipping
+ * shaves them flat. Extra space inside the clip, taken back outside it, so
+ * nothing else moves.
+ */
+@utility descender-room {
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
 @utility type-display-header {
   font-family: var(--font-display);
   font-size: 20px;

@@ -96,7 +96,7 @@ export function StoryCard({
           }}
         />
         <span className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-4 text-shadow-beat">
-          <span className="line-clamp-3 type-display-title text-ink">
+          <span className="line-clamp-3 descender-room type-display-title text-ink">
             {story.title}
           </span>
           <span className="type-ui-small text-ink-soft">by {story.byline}</span>
