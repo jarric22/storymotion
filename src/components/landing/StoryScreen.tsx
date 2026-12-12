@@ -1,13 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Scrim } from "@/components/scene/Scrim";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { MusicIcon } from "@/components/ui/icons";
@@ -158,22 +152,6 @@ export function StoryScreen({
 
   useEffect(() => onScene?.(at), [at, onScene]);
 
-  /** On to the next scene, once the tab is showing. */
-  const nextScene = useCallback(() => {
-    if (!count) return;
-    const go = () => {
-      if (document.visibilityState !== "visible") {
-        setTimeout(go, 1000);
-        return;
-      }
-      setStep((i) => i + 1);
-      setBeat(0);
-      setLeaving(false);
-      if (!reduced) setChannel("static");
-    };
-    go();
-  }, [count, reduced]);
-
   // The static flashes, then the colour bars, then the scene.
   useEffect(() => {
     if (channel === "static") {
@@ -186,12 +164,31 @@ export function StoryScreen({
     }
   }, [channel]);
 
-  // Every scene for the same time, then the next.
+  // Every scene for the same time, then the next: at once if the tab is
+  // showing, else when it's shown again (both cancelled on cleanup, so a
+  // re-run or leaving the page never leaves a second clock going).
   useEffect(() => {
     if (!count) return;
-    const t = setTimeout(nextScene, SCENE_MS);
-    return () => clearTimeout(t);
-  }, [step, count, nextScene]);
+    const advance = () => {
+      setStep((i) => i + 1);
+      setBeat(0);
+      setLeaving(false);
+      if (!reduced) setChannel("static");
+    };
+    const onShown = () => {
+      if (document.visibilityState !== "visible") return;
+      document.removeEventListener("visibilitychange", onShown);
+      advance();
+    };
+    const t = setTimeout(() => {
+      if (document.visibilityState === "visible") advance();
+      else document.addEventListener("visibilitychange", onShown);
+    }, SCENE_MS);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("visibilitychange", onShown);
+    };
+  }, [step, count, reduced]);
 
   // Slide: start the beat.
   useEffect(() => {
@@ -221,7 +218,9 @@ export function StoryScreen({
       }, beatSlotMs(scene))
     );
     return () => timers.forEach(clearTimeout);
-  }, [isSlide, started, lastBeat, scene]);
+    // `beat`: each beat sets its own timer (with reduced motion `started`
+    // stays true, so nothing else would change between beats).
+  }, [isSlide, started, lastBeat, scene, beat]);
 
   // Scroll: the rise runs as an animation, not a style, so it carries on
   // while the scene fades out after the next one starts.

@@ -4,7 +4,7 @@ import { LoginTv } from "@/components/landing/LoginTv";
 import { Wordmark } from "@/components/landing/Wordmark";
 import { Button } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
-import { getFeaturedStory, getPhoneStory } from "@/lib/story/featured";
+import { getPhoneStory } from "@/lib/story/featured";
 import { signIn, signUp } from "./actions";
 
 const MODES = [
@@ -25,7 +25,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const message = typeof params.message === "string" ? params.message : null;
   const next = typeof params.next === "string" ? params.next : "/stories";
   const isSignup = mode === "signup";
-  const story = await getPhoneStory(await getFeaturedStory());
+  const story = await getPhoneStory();
   const keepNext =
     next !== "/stories" ? `&next=${encodeURIComponent(next)}` : "";
 

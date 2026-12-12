@@ -39,7 +39,9 @@ export function LoginTv({ story }: { story: FeaturedStory | null }) {
           alt=""
           fill
           priority
-          sizes="(min-width: 768px) 75vw, 190vw"
+          // As drawn (`--w`): desktop, 115% of covering a half-width, full-
+          // height panel; phones, 190% of the screen's width.
+          sizes="(min-width: 768px) max(57.5vw, 172.5vh), 190vw"
           quality={75}
           className="object-cover"
         />
