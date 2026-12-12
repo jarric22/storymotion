@@ -7,7 +7,7 @@ import { siteUrl } from "@/lib/site";
 import { getEditableStory } from "@/lib/story/db";
 
 export const metadata: Metadata = {
-  title: "Edit · Storymotion",
+  title: "Edit · Antenna",
   robots: { index: false },
 };
 

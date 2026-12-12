@@ -82,7 +82,7 @@ function once(
         method: "GET",
         lookup: safeLookup,
         signal,
-        headers: { accept, "user-agent": "Storymotion import" },
+        headers: { accept, "user-agent": "Antenna import" },
       },
       (res) => {
         const status = res.statusCode ?? 0;

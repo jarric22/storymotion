@@ -28,8 +28,8 @@ export async function generateMetadata({
 }: PageProps<"/[username]/[slug]">): Promise<Metadata> {
   const { username, slug } = await params;
   const story = await readableStory(username, slug);
-  if (!story) return { title: "Storymotion", robots: { index: false } };
-  const title = `${story.title} · Storymotion`;
+  if (!story) return { title: "Antenna", robots: { index: false } };
+  const title = `${story.title} · Antenna`;
   const description = `A story by ${story.byline}`;
   return {
     title,
@@ -43,7 +43,7 @@ export async function generateMetadata({
         title: story.title,
         description,
         url: `/${username.toLowerCase()}/${slug}`,
-        siteName: "Storymotion",
+        siteName: "Antenna",
       },
       twitter: {
         card: "summary_large_image",

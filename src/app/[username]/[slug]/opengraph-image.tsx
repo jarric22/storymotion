@@ -4,7 +4,7 @@ import { ImageResponse } from "next/og";
 import { getStoryByLink } from "@/lib/story/db";
 import { getMedia, mediaUrl } from "@/lib/story/media";
 
-export const alt = "A story on Storymotion";
+export const alt = "A story on Antenna";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -109,7 +109,7 @@ export default async function Image({
             textShadow: "0 2px 16px rgba(0,0,0,0.5)",
           }}
         >
-          {live ? live.title : "Storymotion"}
+          {live ? live.title : "Antenna"}
         </div>
         <div
           style={{
@@ -120,11 +120,9 @@ export default async function Image({
             color: "#d8d4cc",
           }}
         >
-          <span>{live ? `by ${live.byline}` : "Stories in motion"}</span>
+          <span>{live ? `by ${live.byline}` : "Pages worth watching."}</span>
           {live && (
-            <span style={{ fontFamily: "Gloock", fontSize: 30 }}>
-              Storymotion
-            </span>
+            <span style={{ fontFamily: "Gloock", fontSize: 30 }}>antenna</span>
           )}
         </div>
       </div>
