@@ -325,7 +325,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
                       {s.lines.map((text, j) => (
                         <p
                           key={j}
-                          className={`mb-6 whitespace-pre-line ${font.family} type-essay text-ink`}
+                          className={`mb-6 whitespace-pre-line ${font.className} text-ink`}
                         >
                           {text}
                         </p>
