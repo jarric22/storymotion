@@ -281,3 +281,30 @@ body {
   color: var(--color-ink);
   font-family: var(--font-ui);
 }
+
+/*
+ * iOS zooms the page in when a text field under 16px gets focus, and
+ * doesn't zoom back out when the keyboard closes. So on iOS only
+ * (`-webkit-touch-callout` is WebKit on iOS), fields set in our small UI
+ * styles (or none) type at 16px; their line heights and everything else stay. A
+ * field already 16px or bigger (a beat edited in the reader's own type)
+ * isn't touched. Unlayered, so it outranks the type utilities.
+ */
+@supports (-webkit-touch-callout: none) {
+  :is(input, textarea, select):is(
+      .type-ui-body,
+      .type-ui-button,
+      .type-ui-small,
+      .type-script-beat,
+      .type-beat-preview,
+      .type-label,
+      .type-label-small
+    ) {
+    font-size: 16px;
+  }
+  /* A field with no type style inherits its parent's size: at least 16px
+     (1em here is that inherited size, so bigger stays bigger). */
+  :is(input, textarea, select):not([class*="type-"]) {
+    font-size: max(16px, 1em);
+  }
+}

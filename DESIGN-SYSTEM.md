@@ -198,6 +198,8 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | `label` | mono | 11px | 16px | 500 | 0.06em | Scene and beat labels, counts, status words, small tags (Now, Default, Heading, screen names). Always uppercase. |
 | `label-small` | mono | 10px | 14px | 500 | 0.04em | Only where 11px doesn't fit: toolbar captions under icons and the editor header's counts line. |
 
+**Text fields on iOS:** iOS zooms in on a field under 16px when it's focused (and stays zoomed). So on iOS only, fields set in the small UI styles (`ui-body`, `script-beat`, …) type at 16px, line heights unchanged (`globals.css`, `@supports (-webkit-touch-callout: none)`). Desktop and Android are unchanged; never fix this by turning off zoom in the viewport (that stops pinch-zoom on Android).
+
 **The scale.** Every text size is one of the styles above; never a raw size (`text-[18px]`) in a component. Line heights are whole pixels, snapped to the 4px grid where that's within 1px. Adjacent sizes in one context should differ by at least 2px, or they read as the same. The beat and font-option sizes are tuned by eye so every font looks equally large: keep them as they are. If a new size is truly needed, add a named style here, to `tokens.json` and to `globals.css` first.
 
 ### Spacing
