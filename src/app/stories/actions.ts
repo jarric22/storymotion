@@ -2,7 +2,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { getUser, requireUser } from "@/lib/auth";
+import { getUser } from "@/lib/auth";
 import { firstFree, slugFrom } from "@/lib/story/slug";
 import { takenSlugs } from "@/lib/story/slug-server";
 import { fetchRemote } from "@/lib/import/remote";
@@ -175,7 +175,7 @@ export async function fetchPage(link: string): Promise<FetchPageResult> {
 }
 
 export type DeleteStoryResult =
-  { ok: true } | { ok: false; reason: "not-found" | "failed" };
+  { ok: true } | { ok: false; reason: "signed-out" | "not-found" | "failed" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -185,8 +185,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * cover art; seed photos elsewhere are kept). Can't be undone.
  */
 export async function deleteStory(storyId: string): Promise<DeleteStoryResult> {
-  // Nothing unsaved to lose here, so the usual redirect when signed out.
-  const user = await requireUser();
+  // No redirect when signed out: the import calls this mid-flow (to clear
+  // a half-made draft), and a redirect would lose its photos and choices.
+  const user = await getUser();
+  if (!user) return { ok: false, reason: "signed-out" };
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
   const story = await prisma.story.findFirst({
     where: { id: storyId, authorId: user.id },
