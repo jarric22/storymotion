@@ -10,8 +10,8 @@ const RANGE = 200;
 
 /**
  * TV static (DESIGN-SYSTEM.md → Landing): grey noise redrawn every frame
- * while `on`, filling its (positioned) parent, fading out quickly when it
- * stops. The landing phone shows it between scenes, like changing channel.
+ * while `on`, filling its (positioned) parent, gone the moment it stops.
+ * The landing phone shows it between scenes, like changing channel.
  */
 export function TvStatic({ on }: { on: boolean }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
@@ -42,7 +42,7 @@ export function TvStatic({ on }: { on: boolean }) {
       width={GRAIN.w}
       height={GRAIN.h}
       aria-hidden
-      className="pointer-events-none absolute inset-0 size-full transition-opacity duration-150 [image-rendering:pixelated]"
+      className="pointer-events-none absolute inset-0 size-full [image-rendering:pixelated]"
       style={{ opacity: on ? 1 : 0 }}
     />
   );

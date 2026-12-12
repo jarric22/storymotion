@@ -32,9 +32,10 @@ const SCALE = 0.62;
  * next. Slide beats beyond what fits are cut off by the next scene.
  */
 const SCENE_MS = 6300;
-/** Between scenes, half a second of TV static, like changing channel; the
- * next scene cuts in beneath it. (Reduced motion: a soft fade instead.) */
-const STATIC_MS = 500;
+/** Between scenes, a quarter second of TV static, then a flash of colour
+ * bars (one painted frame), like changing channel; the next scene cuts in
+ * beneath. (Reduced motion: a soft fade instead.) */
+const STATIC_MS = 250;
 /** Reduced motion: no typing; each Slide beat holds this long. */
 const STILL_HOLD_MS = 4200;
 /**
@@ -75,7 +76,8 @@ function holdMs(scene: FeaturedScene, line: string): number {
  * each line in, each clearing before the next; Scroll scenes' lines rise
  * as paragraphs over the photo, starting from their first line at the
  * bottom left. Every scene is on for the same time (`SCENE_MS`); between
- * them, half a second of TV static, the next cutting in beneath it. Each photo drifts slowly at its focal point.
+ * them, a quarter second of TV static and a flash of colour bars, the next
+ * cutting in beneath. Each photo drifts slowly at its focal point.
  * Progress bars along the top; the song note when it's scored. Waits while
  * the tab is hidden. Reduced motion: no drift, typing or rising, steady
  * holds. With no story, a dark screen with the colour bars and wordmark.
@@ -87,7 +89,8 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
   const [at, setAt] = useState(0);
   const [beat, setBeat] = useState(0);
   const [leaving, setLeaving] = useState(false);
-  const [staticOn, setStaticOn] = useState(false);
+  /** The channel change between scenes: static, then colour bars. */
+  const [channel, setChannel] = useState<"static" | "bars" | null>(null);
   const scene = scenes[at];
   const isSlide = !!scene && scene.play !== "scroll";
   const isTyper = scene?.play === "typer";
@@ -116,17 +119,24 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
       setAt((i) => (i + 1) % count);
       setBeat(0);
       setLeaving(false);
-      setStaticOn(!reduced);
+      if (!reduced) setChannel("static");
     };
     go();
   }, [count, reduced]);
 
-  // The static clears after its half second.
+  // The static gives way to the colour bars, which show for one painted
+  // frame (the shortest a screen can show), then the scene.
   useEffect(() => {
-    if (!staticOn) return;
-    const t = setTimeout(() => setStaticOn(false), STATIC_MS);
-    return () => clearTimeout(t);
-  }, [staticOn]);
+    if (channel === "static") {
+      const t = setTimeout(() => setChannel("bars"), STATIC_MS);
+      return () => clearTimeout(t);
+    }
+    if (channel === "bars") {
+      // Effects run after the bars are painted; clear them before the next.
+      const frame = requestAnimationFrame(() => setChannel(null));
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [channel]);
 
   // Every scene: the same time on screen, then the next.
   useEffect(() => {
@@ -363,7 +373,10 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
             </p>
           )}
           {/* Over everything, as a channel change would be. */}
-          <TvStatic on={staticOn} />
+          <TvStatic on={channel === "static"} />
+          {channel === "bars" && (
+            <ColorBars className="absolute inset-0 h-full!" />
+          )}
         </div>
       </div>
     </div>
