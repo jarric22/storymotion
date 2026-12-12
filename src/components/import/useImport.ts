@@ -15,6 +15,7 @@ import {
 } from "@/lib/import/plan";
 import {
   type ImportBeat,
+  type ImportBlock,
   importTitle,
   type Pairing,
   pairScenes,
@@ -22,6 +23,7 @@ import {
   suggestPairing,
 } from "@/lib/import/scenes";
 import type { ImportPhoto, ImportSource } from "@/lib/import/source";
+import { type Placement, scratchLayout } from "@/lib/import/scratch";
 import { textToBlocks } from "@/lib/import/text";
 import type { StoryDraft } from "@/lib/story/draft";
 import { photoForUpload } from "@/lib/story/resize-photo";
@@ -186,6 +188,9 @@ export function useImport(byline: string) {
     setRemoved([]);
     setUnmatched([]);
     setExtras([]);
+    setScratchAll([]);
+    setScratchWords([]);
+    setPlaced([]);
     setNotice(null);
     setProgress(null);
     prints.current.clear();
@@ -211,6 +216,32 @@ export function useImport(byline: string) {
     return next.photos.length > 0;
   };
 
+  /** Start from scratch: every photo picked, the words as typed (as
+   * blocks), and the photos placed among them (`Placement`). The import's
+   * source, photos and extras follow from these (`applyScratch`). */
+  const [scratchPhotos, setScratchAll] = useState<ImportPhoto[]>([]);
+  const [scratchWords, setScratchWords] = useState<ImportBlock[]>([]);
+  const [placed, setPlaced] = useState<Placement[]>([]);
+
+  const applyScratch = (
+    all: ImportPhoto[],
+    words: ImportBlock[],
+    nextPlaced: Placement[]
+  ) => {
+    setScratchAll(all);
+    setScratchWords(words);
+    setPlaced(nextPlaced);
+    const layout = scratchLayout(all, words, nextPlaced);
+    setSource((current) =>
+      current?.kind === "scratch"
+        ? { ...current, blocks: layout.blocks, photos: layout.photos }
+        : current
+    );
+    setDocPhotos(layout.photos);
+    setEntries(docEntries(layout.photos.length));
+    setExtras(layout.extras);
+  };
+
   /** Start from scratch: no words or photos yet, no title. */
   const startScratch = () => {
     setSource({
@@ -222,24 +253,11 @@ export function useImport(byline: string) {
     });
     setTitle("");
     setMode("slide");
-    setPairing("before");
-    setDocPhotos([]);
-    setEntries([]);
+    // Each placed photo's scene holds the words after it.
+    setPairing("after");
     setRemoved([]);
     setUnmatched([]);
-    setExtras([]);
-  };
-
-  /** Start from scratch's photos, in order: the first holds the words (the
-   * one scene), the rest are extras. */
-  const scratchPhotos = useMemo(
-    () => [...docPhotos, ...extras],
-    [docPhotos, extras]
-  );
-  const setScratchPhotos = (photos: ImportPhoto[]) => {
-    setDocPhotos(photos.slice(0, 1));
-    setEntries(docEntries(Math.min(1, photos.length)));
-    setExtras(photos.slice(1));
+    applyScratch([], [], []);
   };
 
   /** Add picked photos after the others. Resolves to how many couldn't be
@@ -250,7 +268,7 @@ export function useImport(byline: string) {
       const picked = keep(await Promise.all(files.map(measured))).filter(
         (p): p is ImportPhoto => !!p
       );
-      setScratchPhotos([...scratchPhotos, ...picked]);
+      applyScratch([...scratchPhotos, ...picked], scratchWords, placed);
       return files.length - picked.length;
     } finally {
       setAdding(false);
@@ -258,14 +276,29 @@ export function useImport(byline: string) {
   };
 
   const removeScratchPhoto = (photo: ImportPhoto) =>
-    setScratchPhotos(scratchPhotos.filter((p) => p !== photo));
+    applyScratch(
+      scratchPhotos.filter((p) => p !== photo),
+      scratchWords,
+      placed.filter((p) => p.photo !== photo)
+    );
 
-  /** Start from scratch's words: one paragraph per beat, all on the first
-   * photo; the mode suggested from them. */
+  /** Start from scratch's words: one paragraph per beat; the mode
+   * suggested from them. */
   const setScratchText = (text: string) => {
-    const blocks = textToBlocks(text);
-    setSource((current) => (current ? { ...current, blocks } : current));
-    setMode(suggestMode(blocks));
+    const words = textToBlocks(text);
+    applyScratch(scratchPhotos, words, placed);
+    setMode(suggestMode(words));
+  };
+
+  /** Place a photo just before beat `gap` (after any already there), or
+   * back in the tray (`gap` null). */
+  const placeScratchPhoto = (photo: ImportPhoto, gap: number | null) => {
+    const rest = placed.filter((p) => p.photo !== photo);
+    applyScratch(
+      scratchPhotos,
+      scratchWords,
+      gap === null ? rest : [...rest, { photo, gap }]
+    );
   };
 
   /** No photos in the source: the first picked carries every word; any
@@ -585,9 +618,12 @@ export function useImport(byline: string) {
     start,
     startScratch,
     scratchPhotos,
+    scratchWords,
+    placed,
     addScratchPhotos,
     removeScratchPhoto,
     setScratchText,
+    placeScratchPhoto,
     pickFirst,
     addPhotos,
     replace,

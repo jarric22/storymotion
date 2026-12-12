@@ -128,6 +128,7 @@ export function useScreenSwitch(): [Screen, ReactNode] {
  */
 export function ImportPreview({
   story,
+  step = 3,
   steps,
   backLabel = "Back to Text Match",
   actionLabel = "Import",
@@ -141,6 +142,8 @@ export function ImportPreview({
   onRetry,
 }: {
   story: Story;
+  /** Which step this is: the last. */
+  step?: number;
   /** The steps' names (Start from scratch's, or the import's). */
   steps?: readonly string[];
   backLabel?: string;
@@ -170,7 +173,7 @@ export function ImportPreview({
 
   return (
     <ImportScreen
-      step={3}
+      step={step}
       steps={steps}
       onStep={importing ? undefined : onStep}
       title={story.title}

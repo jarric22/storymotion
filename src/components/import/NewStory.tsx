@@ -14,6 +14,7 @@ import { ImportPhotos } from "./ImportPhotos";
 import { ImportPreview } from "./ImportPreview";
 import { SCRATCH_STEPS } from "./ImportScreen";
 import { ScratchPhotos } from "./ScratchPhotos";
+import { ScratchPlace } from "./ScratchPlace";
 import { ScratchText } from "./ScratchText";
 import { ScratchTitle } from "./ScratchTitle";
 import { ImportWords } from "./ImportWords";
@@ -32,7 +33,8 @@ type Step =
   /** Start from scratch: its own first three steps, then Mode. */
   | { kind: "scratch-title" }
   | { kind: "scratch-photos" }
-  | { kind: "scratch-text" };
+  | { kind: "scratch-text" }
+  | { kind: "scratch-place" };
 
 /** The steps, in order, for the progress: tap one to go there. */
 const STEP_KINDS = ["intro", "photos", "words", "mode"] as const;
@@ -40,6 +42,7 @@ const SCRATCH_KINDS = [
   "scratch-title",
   "scratch-photos",
   "scratch-text",
+  "scratch-place",
   "mode",
 ] as const;
 
@@ -74,6 +77,11 @@ export function NewStory({
   const story = useImport(byline);
   const reading = step.kind === "reading";
   const scratch = story.source?.kind === "scratch";
+  /** Start from scratch: more than one photo, so there's placing to do
+   * (one photo simply holds every word). */
+  const placing = story.scratchPhotos.length > 1;
+  /** The first scene has its photo (Mode can show the story). */
+  const firstScene = !placing || story.placed.some((p) => p.gap === 0);
 
   const goTo = (i: number) => {
     story.setProgress(null);
@@ -81,10 +89,12 @@ export function NewStory({
       setStep({ kind: STEP_KINDS[i] });
       return;
     }
-    // Text and Mode need a photo; Mode needs words too.
+    // Text on needs a photo; Place needs words and photos to place; Mode
+    // needs words and a first scene.
     const kind = SCRATCH_KINDS[i];
     if (i >= 2 && !story.scratchPhotos.length) return;
-    if (kind === "mode" && !story.beatCount) return;
+    if (kind === "scratch-place" && (!story.beatCount || !placing)) return;
+    if (kind === "mode" && (!story.beatCount || !firstScene)) return;
     setStep({ kind });
   };
 
@@ -332,6 +342,7 @@ export function NewStory({
         <ImportPreview
           story={preview}
           {...(scratch && {
+            step: 4,
             steps: SCRATCH_STEPS,
             backLabel: "Back to Text",
             actionLabel: "Create story",
@@ -342,7 +353,13 @@ export function NewStory({
           onStep={goTo}
           onBack={() => {
             story.setProgress(null);
-            setStep({ kind: scratch ? "scratch-text" : "words" });
+            setStep({
+              kind: !scratch
+                ? "words"
+                : placing
+                  ? "scratch-place"
+                  : "scratch-text",
+            });
           }}
           onImport={() => void create()}
           onRetrySave={() => void retrySave()}
@@ -395,10 +412,23 @@ export function NewStory({
             story.setProgress(null);
             setStep({ kind: "scratch-photos" });
           }}
-          onNext={() => setStep({ kind: "mode" })}
+          onNext={() => setStep({ kind: placing ? "scratch-place" : "mode" })}
           onCreate={() => void create()}
           onRetrySave={() => void retrySave()}
           onRetry={() => story.setProgress(null)}
+        />
+      )}
+
+      {step.kind === "scratch-place" && (
+        <ScratchPlace
+          title={story.title}
+          words={story.scratchWords}
+          photos={story.scratchPhotos}
+          placed={story.placed}
+          onPlace={story.placeScratchPhoto}
+          onStep={goTo}
+          onBack={() => setStep({ kind: "scratch-text" })}
+          onNext={() => setStep({ kind: "mode" })}
         />
       )}
     </>

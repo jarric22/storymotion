@@ -11,8 +11,14 @@ export const IMPORT_STEPS = [
   "CHOOSE MODE",
 ] as const;
 
-/** Start from scratch's steps: the same four, named for what's brought. */
-export const SCRATCH_STEPS = ["TITLE", "PHOTOS", "TEXT", "MODE"] as const;
+/** Start from scratch's steps: what's brought, then where the photos go. */
+export const SCRATCH_STEPS = [
+  "TITLE",
+  "PHOTOS",
+  "TEXT",
+  "PLACE",
+  "MODE",
+] as const;
 
 /** The column every step's band and list share. */
 export const IMPORT_COLUMN = "mx-auto w-full max-w-2xl px-4";
