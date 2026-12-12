@@ -11,6 +11,9 @@ export const IMPORT_STEPS = [
   "CHOOSE MODE",
 ] as const;
 
+/** Start from scratch's steps: the same four, named for what's brought. */
+export const SCRATCH_STEPS = ["TITLE", "PHOTOS", "TEXT", "MODE"] as const;
+
 /** The column every step's band and list share. */
 export const IMPORT_COLUMN = "mx-auto w-full max-w-2xl px-4";
 
@@ -30,6 +33,7 @@ const iconButton =
  */
 export function ImportScreen({
   step,
+  steps = IMPORT_STEPS,
   onStep,
   title,
   heading,
@@ -40,8 +44,10 @@ export function ImportScreen({
   stage = false,
   children,
 }: {
-  /** Which of IMPORT_STEPS this is (0: the intro). */
+  /** Which of `steps` this is (0: the first). */
   step: number;
+  /** The steps' names, in order: the import's, or Start from scratch's. */
+  steps?: readonly string[];
   /** Go to a step; left out while the steps can't be left (importing). */
   onStep?: (step: number) => void;
   /** The story's title, in the header. */
@@ -94,7 +100,7 @@ export function ImportScreen({
             its name (this step's in ink). Each goes to its step. */}
         <nav aria-label="Import steps" className={`${IMPORT_COLUMN} pt-4`}>
           <ol className="flex gap-2">
-            {IMPORT_STEPS.map((name, i) => (
+            {steps.map((name, i) => (
               <li key={name} className="flex-1">
                 <button
                   type="button"

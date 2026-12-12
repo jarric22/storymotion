@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { inputClasses } from "@/components/editor/field";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import { DocumentIcon, PlusIcon } from "@/components/ui/icons";
+import { DocumentIcon, PencilIcon, PlusIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
@@ -12,6 +12,10 @@ import type { ImportSource } from "@/lib/import/source";
 import { ImportIntro } from "./ImportIntro";
 import { ImportPhotos } from "./ImportPhotos";
 import { ImportPreview } from "./ImportPreview";
+import { SCRATCH_STEPS } from "./ImportScreen";
+import { ScratchPhotos } from "./ScratchPhotos";
+import { ScratchText } from "./ScratchText";
+import { ScratchTitle } from "./ScratchTitle";
 import { ImportWords } from "./ImportWords";
 import { useImport } from "./useImport";
 
@@ -24,10 +28,20 @@ type Step =
   | { kind: "intro" }
   | { kind: "photos" }
   | { kind: "words" }
-  | { kind: "mode" };
+  | { kind: "mode" }
+  /** Start from scratch: its own first three steps, then Mode. */
+  | { kind: "scratch-title" }
+  | { kind: "scratch-photos" }
+  | { kind: "scratch-text" };
 
 /** The steps, in order, for the progress: tap one to go there. */
 const STEP_KINDS = ["intro", "photos", "words", "mode"] as const;
+const SCRATCH_KINDS = [
+  "scratch-title",
+  "scratch-photos",
+  "scratch-text",
+  "mode",
+] as const;
 
 /**
  * Bringing a story in, on Your stories (DESIGN-SYSTEM.md → New story): a
@@ -37,7 +51,9 @@ const STEP_KINDS = ["intro", "photos", "words", "mode"] as const;
  * visit's whole page (`first`). Then four full-screen steps, one decision each: Begin
  * Import (the title page, the title), Photo Check (every photo at full
  * size), Text Match (words before or after each photo) and Choose Mode,
- * where Import builds the draft and opens it. The engine (`useImport`) is
+ * where Import builds the draft and opens it. A pencil button beside the
+ * document button starts from scratch instead: Title, Photos, Text (may be
+ * left empty: then no Mode, Slide) and Mode. The engine (`useImport`) is
  * the same for every source.
  */
 export function NewStory({
@@ -51,19 +67,52 @@ export function NewStory({
   const router = useRouter();
   const [step, setStep] = useState<Step>({ kind: "choose" });
   const [link, setLink] = useState("");
+  /** Start from scratch's words, as typed (kept going back and forth). */
+  const [text, setText] = useState("");
+  /** Start from scratch: a line about the last photo upload. */
+  const [photoNotice, setPhotoNotice] = useState<string | null>(null);
   const story = useImport(byline);
   const reading = step.kind === "reading";
+  const scratch = story.source?.kind === "scratch";
 
   const goTo = (i: number) => {
     story.setProgress(null);
-    setStep({ kind: STEP_KINDS[i] });
+    if (!scratch) {
+      setStep({ kind: STEP_KINDS[i] });
+      return;
+    }
+    // Text and Mode need a photo; Mode needs words too.
+    const kind = SCRATCH_KINDS[i];
+    if (i >= 2 && !story.scratchPhotos.length) return;
+    if (kind === "mode" && !story.beatCount) return;
+    setStep({ kind });
   };
 
   const close = () => {
     if (reading || story.progress?.kind === "importing") return;
     setStep({ kind: "choose" });
     setLink("");
+    setText("");
+    setPhotoNotice(null);
     story.reset();
+  };
+
+  const startScratch = () => {
+    story.reset();
+    story.startScratch();
+    setText("");
+    setPhotoNotice(null);
+    setStep({ kind: "scratch-title" });
+  };
+
+  /** Build the story and open it in the editor. */
+  const create = async () => {
+    const id = await story.build();
+    if (id) router.push(`/edit/${id}`);
+  };
+  const retrySave = async () => {
+    const id = await story.retrySave();
+    if (id) router.push(`/edit/${id}`);
   };
 
   /** Read a source, then begin (or ask for a photo first). */
@@ -141,7 +190,7 @@ export function NewStory({
               inputMode="url"
               aria-label="Paste a link"
               placeholder="Paste a Google Docs or Substack link"
-              className={`${inputClasses} ${first ? "h-13" : ""} pr-12`}
+              className={`${inputClasses} ${first ? "h-13" : ""} pr-22`}
               value={link}
               disabled={reading}
               onChange={(event) => setLink(event.target.value)}
@@ -167,6 +216,17 @@ export function NewStory({
               />
               <DocumentIcon />
             </label>
+            {/* No doc or link at all: start from scratch. */}
+            <button
+              type="button"
+              title="No doc? Start from scratch"
+              aria-label="Start from scratch"
+              disabled={reading}
+              onClick={startScratch}
+              className="absolute inset-y-0 right-10 my-auto flex size-9 items-center justify-center rounded-sm text-ink-muted focus-visible:outline-2 focus-visible:outline-accent enabled:cursor-pointer enabled:hover:bg-control enabled:hover:text-ink disabled:cursor-progress disabled:opacity-50"
+            >
+              <PencilIcon />
+            </button>
           </div>
           <Button
             type="submit"
@@ -237,7 +297,7 @@ export function NewStory({
       {step.kind === "photos" && (
         <ImportPhotos
           title={story.title}
-          sourceKind={source?.kind ?? "docx"}
+          sourceKind={source?.kind === "link" ? "link" : "docx"}
           planned={planned}
           docPhotos={story.docPhotos}
           unmatched={story.unmatched}
@@ -271,21 +331,73 @@ export function NewStory({
       {step.kind === "mode" && preview && (
         <ImportPreview
           story={preview}
+          {...(scratch && {
+            steps: SCRATCH_STEPS,
+            backLabel: "Back to Text",
+            actionLabel: "Create story",
+            busyLabel: "Creating…",
+          })}
           onMode={story.setMode}
           progress={story.progress}
           onStep={goTo}
           onBack={() => {
             story.setProgress(null);
-            setStep({ kind: "words" });
+            setStep({ kind: scratch ? "scratch-text" : "words" });
           }}
-          onImport={async () => {
-            const id = await story.build();
-            if (id) router.push(`/edit/${id}`);
+          onImport={() => void create()}
+          onRetrySave={() => void retrySave()}
+          onRetry={() => story.setProgress(null)}
+        />
+      )}
+
+      {step.kind === "scratch-title" && (
+        <ScratchTitle
+          title={story.title}
+          onTitle={story.setTitle}
+          onStep={goTo}
+          onCancel={close}
+          onStart={() => setStep({ kind: "scratch-photos" })}
+        />
+      )}
+
+      {step.kind === "scratch-photos" && (
+        <ScratchPhotos
+          title={story.title}
+          photos={story.scratchPhotos}
+          adding={story.adding}
+          notice={photoNotice}
+          onAdd={async (files) => {
+            setPhotoNotice(null);
+            const unread = await story.addScratchPhotos(files);
+            if (unread) {
+              setPhotoNotice(`${unread} COULDN'T BE READ · TRY A JPEG OR PNG`);
+            }
           }}
-          onRetrySave={async () => {
-            const id = await story.retrySave();
-            if (id) router.push(`/edit/${id}`);
+          onRemove={story.removeScratchPhoto}
+          onStep={goTo}
+          onBack={() => setStep({ kind: "scratch-title" })}
+          onNext={() => setStep({ kind: "scratch-text" })}
+        />
+      )}
+
+      {step.kind === "scratch-text" && (
+        <ScratchText
+          title={story.title}
+          text={text}
+          beats={beatCount}
+          progress={story.progress}
+          onText={(next) => {
+            setText(next);
+            story.setScratchText(next);
           }}
+          onStep={goTo}
+          onBack={() => {
+            story.setProgress(null);
+            setStep({ kind: "scratch-photos" });
+          }}
+          onNext={() => setStep({ kind: "mode" })}
+          onCreate={() => void create()}
+          onRetrySave={() => void retrySave()}
           onRetry={() => story.setProgress(null)}
         />
       )}

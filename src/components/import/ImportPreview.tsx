@@ -128,6 +128,10 @@ export function useScreenSwitch(): [Screen, ReactNode] {
  */
 export function ImportPreview({
   story,
+  steps,
+  backLabel = "Back to Text Match",
+  actionLabel = "Import",
+  busyLabel = "Importing…",
   onMode,
   progress,
   onStep,
@@ -137,6 +141,13 @@ export function ImportPreview({
   onRetry,
 }: {
   story: Story;
+  /** The steps' names (Start from scratch's, or the import's). */
+  steps?: readonly string[];
+  backLabel?: string;
+  /** The button that builds the story: Import, or Create story. */
+  actionLabel?: string;
+  /** It, while the story is being built. */
+  busyLabel?: string;
   onMode: (mode: StoryMode) => void;
   progress: ImportProgress | null;
   onStep: (step: number) => void;
@@ -160,13 +171,14 @@ export function ImportPreview({
   return (
     <ImportScreen
       step={3}
+      steps={steps}
       onStep={importing ? undefined : onStep}
       title={story.title}
       heading="Choose Mode"
       lead="Slide shows your story a beat at a time; Scroll reads like an essay. Tap the preview to read on."
       stage
       back={{
-        label: "Back to Text Match",
+        label: backLabel,
         icon: <ChevronLeftIcon />,
         onClick: onBack,
         disabled: importing,
@@ -175,7 +187,7 @@ export function ImportPreview({
         <>
           {screenSwitch}
           <Button onClick={onImport} disabled={importing || drafted}>
-            {importing ? "Importing…" : "Import"}
+            {importing ? busyLabel : actionLabel}
           </Button>
         </>
       }
