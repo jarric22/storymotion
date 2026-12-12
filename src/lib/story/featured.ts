@@ -28,14 +28,14 @@ export interface FeaturedStory {
   scenes: FeaturedScene[];
 }
 
-/** A Live story from a `username/slug` setting, or null. */
-async function liveStory(link: string | undefined) {
+/** A story from a `username/slug` setting (Live only, unless `drafts`). */
+async function storyAt(link: string | undefined, drafts = false) {
   const [username, slug] = (link ?? "").trim().replace(/^\//, "").split("/");
   if (!username || !slug) return null;
   const story = await getStoryByLink(username.toLowerCase(), slug).catch(
     () => null
   );
-  if (!story || story.status !== "published") return null;
+  if (!story || (!drafts && story.status !== "published")) return null;
   return { story, href: `/${username.toLowerCase()}/${slug}` };
 }
 
@@ -50,19 +50,22 @@ export async function getFeaturedStory(): Promise<FeaturedStory | null> {
 
 /**
  * What the landing page's phone plays: PHONE_STORY (`username/slug`), a
- * short Live story made for it (one photo and one line per scene), or the
- * example story when that isn't set or isn't Live.
+ * short story made for it (one photo and one line per scene), or the
+ * example story when that isn't set. It may stay a draft: the phone is its
+ * only audience, and only the site's owner sets PHONE_STORY. Its edits
+ * show on the landing page straight away.
  */
 export async function getPhoneStory(
   featured: FeaturedStory | null
 ): Promise<FeaturedStory | null> {
-  return (await featuredFrom(process.env.PHONE_STORY)) ?? featured;
+  return (await featuredFrom(process.env.PHONE_STORY, true)) ?? featured;
 }
 
 async function featuredFrom(
-  link: string | undefined
+  link: string | undefined,
+  drafts = false
 ): Promise<FeaturedStory | null> {
-  const found = await liveStory(link);
+  const found = await storyAt(link, drafts);
   if (!found) return null;
   const { story, href } = found;
 
