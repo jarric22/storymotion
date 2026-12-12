@@ -18,7 +18,7 @@ import {
 import { useTyper } from "@/hooks/useTyper";
 import { MOTION } from "@/lib/story/motion";
 import { TvStatic } from "./TvStatic";
-import { Wordmark } from "./Wordmark";
+import { Wordmark, WordmarkStacked } from "./Wordmark";
 
 /** Typing starts this far into a scene's dissolve, as in the reader. */
 const TYPE_AT_MS = MOTION.dissolveMs * MOTION.firstBeatAt;
@@ -33,11 +33,16 @@ const SCALE = 0.62;
  */
 const SCENE_MS = 6300;
 /**
- * Changing channel: into and out of the plain page, a quarter second of TV
- * static; between scenes, a flash of colour bars (`BARS_MS`). The
- * next cuts in beneath. (Reduced motion: a soft fade instead.)
+ * Changing channel: out of the plain page, TV static held a beat longer
+ * (`BRAND_MS`) with the stacked Antenna lockup over it, the answer to the
+ * page; back to the page, a quarter second of static; between scenes, a
+ * flash of colour bars (`BARS_MS`). The next cuts in beneath. (Reduced
+ * motion: a soft fade instead.)
  */
 const STATIC_MS = 250;
+const BRAND_MS = 1200;
+/** Scene one starts later by what the lockup adds, and keeps its time. */
+const BRAND_EXTRA_MS = BRAND_MS - STATIC_MS;
 /** Long enough to show every time (one frame alone can be dropped), short
  * enough to read as a flash: about three frames at 60Hz. */
 const BARS_MS = 50;
@@ -120,8 +125,11 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
   const at = onPage || !count ? -1 : (step % (count + 1)) - 1;
   const [beat, setBeat] = useState(0);
   const [leaving, setLeaving] = useState(false);
-  /** The channel change showing: static (at the page) or colour bars. */
-  const [channel, setChannel] = useState<"static" | "bars" | null>(null);
+  /** The channel change showing: static with the lockup (leaving the
+   * page), static (back to it), or colour bars (between scenes). */
+  const [channel, setChannel] = useState<"brand" | "static" | "bars" | null>(
+    null
+  );
   const scene: FeaturedScene | undefined = scenes[at];
   const isSlide = !!scene && scene.play !== "scroll";
   const isTyper = scene?.play === "typer";
@@ -154,17 +162,23 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
       setStep((i) => i + 1);
       setBeat(0);
       setLeaving(false);
-      // Static into and out of the page; colour bars between scenes.
-      if (!reduced) setChannel(toOrFromPage ? "static" : "bars");
+      // Static with the lockup out of the page, static back to it, colour
+      // bars between scenes.
+      if (!reduced) {
+        setChannel(onPage ? "brand" : toOrFromPage ? "static" : "bars");
+      }
     };
     go();
-  }, [count, reduced, toOrFromPage]);
+  }, [count, reduced, onPage, toOrFromPage]);
 
   // The static clears after a quarter second; the colour bars after a
   // flash.
   useEffect(() => {
-    if (channel === "static") {
-      const t = setTimeout(() => setChannel(null), STATIC_MS);
+    if (channel === "static" || channel === "brand") {
+      const t = setTimeout(
+        () => setChannel(null),
+        channel === "brand" ? BRAND_MS : STATIC_MS
+      );
       return () => clearTimeout(t);
     }
     if (channel === "bars") {
@@ -176,9 +190,12 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
   // The page, then every scene for the same time, then the next.
   useEffect(() => {
     if (!count) return;
-    const t = setTimeout(nextScene, onPage ? PAGE_MS : SCENE_MS);
+    const t = setTimeout(
+      nextScene,
+      onPage ? PAGE_MS : SCENE_MS + (at === 0 && !reduced ? BRAND_EXTRA_MS : 0)
+    );
     return () => clearTimeout(t);
-  }, [step, count, onPage, nextScene]);
+  }, [step, count, onPage, at, reduced, nextScene]);
 
   // The page's cursor blinks (on, then off) while it shows.
   useEffect(() => {
@@ -197,10 +214,10 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
     if (!isSlide || reduced) return;
     const t = setTimeout(
       () => setStartedKey(beatKey),
-      beat === 0 ? TYPE_AT_MS : 0
+      beat === 0 ? TYPE_AT_MS + (at === 0 ? BRAND_EXTRA_MS : 0) : 0
     );
     return () => clearTimeout(t);
-  }, [isSlide, reduced, beat, beatKey]);
+  }, [isSlide, reduced, beat, beatKey, at]);
 
   // Slide: each beat has an even share of the scene; at the end of it, it
   // clears and the next starts. The last holds until the scene changes.
@@ -237,9 +254,14 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
       ],
       // From the scene change, under the static: already moving when the
       // scene appears.
-      { duration: ms, easing: "linear", fill: "both" }
+      {
+        duration: ms,
+        delay: at === 0 && !reduced ? BRAND_EXTRA_MS : 0,
+        easing: "linear",
+        fill: "both",
+      }
     );
-  }, [step, scene, isSlide, reduced]);
+  }, [step, scene, isSlide, reduced, at]);
 
   /** The on scene's drift lasts its whole time on screen. */
   const driftMs = SCENE_MS + MOTION.dissolveMs;
@@ -450,7 +472,14 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
             </p>
           )}
           {/* Over everything, as a channel change would be. */}
-          <TvStatic on={channel === "static"} />
+          <TvStatic on={channel === "static" || channel === "brand"} />
+          {channel === "brand" && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              {/* A soft dark halo, so the lockup reads over the noise. */}
+              <div className="absolute size-[340px] rounded-full bg-scrim/70 blur-2xl" />
+              <WordmarkStacked className="relative type-display-cover-wide text-ink" />
+            </div>
+          )}
           {channel === "bars" && (
             <ColorBars className="absolute inset-0 h-full!" />
           )}

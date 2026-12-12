@@ -59,3 +59,23 @@ export function Wordmark({
     </span>
   );
 }
+
+/**
+ * The stacked lockup (Claude Design "Antenna · final logo", 12): the mark
+ * above "antenna", centred. `className` is a display type style; the mark
+ * scales with it.
+ */
+export function WordmarkStacked({
+  className = "type-display-title",
+}: {
+  className?: string;
+}) {
+  return (
+    <span
+      className={`inline-flex flex-col items-center gap-[0.25em] ${className}`}
+    >
+      <AntennaMark />
+      antenna
+    </span>
+  );
+}
