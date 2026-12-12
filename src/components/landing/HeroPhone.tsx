@@ -32,9 +32,11 @@ const SCALE = 0.62;
  * next. A Slide scene's beats share it evenly (`beatSlotMs`).
  */
 const SCENE_MS = 6300;
-/** Between scenes, a quarter second of TV static, then a flash of colour
- * bars (one painted frame), like changing channel; the next scene cuts in
- * beneath. (Reduced motion: a soft fade instead.) */
+/**
+ * Changing channel: into and out of the plain page, a quarter second of TV
+ * static; between scenes, a flash of colour bars (one painted frame). The
+ * next cuts in beneath. (Reduced motion: a soft fade instead.)
+ */
 const STATIC_MS = 250;
 /**
  * Each loop opens on the story as a plain page: warm paper, dark ink, its
@@ -94,8 +96,8 @@ function beatSlotMs(scene: FeaturedScene): number {
  * each line in, each clearing before the next; Scroll scenes' lines rise
  * as paragraphs over the photo, starting from their first line at the
  * bottom left. Every scene is on for the same time (`SCENE_MS`); between
- * them, a quarter second of TV static and a flash of colour bars, the next
- * cutting in beneath. Each photo drifts slowly at its focal point.
+ * them a flash of colour bars, into and out of the plain page a quarter
+ * second of TV static, the next cutting in beneath. Each photo drifts slowly at its focal point.
  * Progress bars along the top; the song note when it's scored. Waits while
  * the tab is hidden. Reduced motion: no drift, typing or rising, steady
  * holds. Each loop opens on the story as a plain page (warm paper, dark
@@ -115,7 +117,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
   const at = onPage || !count ? -1 : (step % (count + 1)) - 1;
   const [beat, setBeat] = useState(0);
   const [leaving, setLeaving] = useState(false);
-  /** The channel change between scenes: static, then colour bars. */
+  /** The channel change showing: static (at the page) or colour bars. */
   const [channel, setChannel] = useState<"static" | "bars" | null>(null);
   const scene: FeaturedScene | undefined = scenes[at];
   const isSlide = !!scene && scene.play !== "scroll";
@@ -135,6 +137,9 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
   const riseRef = useRef<HTMLDivElement | null>(null);
   const cursorRef = useRef<HTMLSpanElement | null>(null);
 
+  /** Leaving the page, or the last scene for it. */
+  const toOrFromPage = onPage || at === count - 1;
+
   /** On to the next scene (or the page), once the tab is showing. */
   const nextScene = useCallback(() => {
     if (!count) return;
@@ -146,16 +151,17 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
       setStep((i) => i + 1);
       setBeat(0);
       setLeaving(false);
-      if (!reduced) setChannel("static");
+      // Static into and out of the page; colour bars between scenes.
+      if (!reduced) setChannel(toOrFromPage ? "static" : "bars");
     };
     go();
-  }, [count, reduced]);
+  }, [count, reduced, toOrFromPage]);
 
-  // The static gives way to the colour bars, which show for one painted
-  // frame (the shortest a screen can show), then the scene.
+  // The static clears after a quarter second; the colour bars after one
+  // painted frame (the shortest a screen can show).
   useEffect(() => {
     if (channel === "static") {
-      const t = setTimeout(() => setChannel("bars"), STATIC_MS);
+      const t = setTimeout(() => setChannel(null), STATIC_MS);
       return () => clearTimeout(t);
     }
     if (channel === "bars") {
