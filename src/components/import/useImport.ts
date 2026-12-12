@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createDraftStory, deleteStory } from "@/app/stories/actions";
-import { addPhoto, saveStory } from "@/app/edit/[storyId]/actions";
+import {
+  addPhoto,
+  loadStoryIfChanged,
+  saveStory,
+} from "@/app/edit/[storyId]/actions";
 import { type Fingerprint, fingerprint, matchPhotos } from "@/lib/import/match";
 import {
   addedEntries,
@@ -590,9 +594,24 @@ export function useImport(byline: string) {
     setProgress({ kind: "importing", done: total, total });
     const save = () =>
       saveStory(job.id, job.draft, job.savedAt).catch(() => null);
+    /** A conflict on a story only this import has touched: an earlier save
+     * landed but its reply was lost. It did if the story now holds the
+     * scenes sent (their ids are ours). */
+    const landed = async () => {
+      const now = await loadStoryIfChanged(job.id, job.savedAt).catch(
+        () => null
+      );
+      const sent = job.draft.scenes.map((scene) => scene.id);
+      return (
+        !!now &&
+        now.story.scenes.length === sent.length &&
+        now.story.scenes.every((scene, i) => scene.id === sent[i])
+      );
+    };
     let saved = await save();
     if (!saved?.ok && saved?.reason !== "conflict") saved = await save();
-    if (!saved?.ok) {
+    const ok = saved?.ok || (saved?.reason === "conflict" && (await landed()));
+    if (!ok) {
       setProgress({
         kind: "failed",
         message:
