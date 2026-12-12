@@ -61,7 +61,7 @@ const SCRATCH_KINDS = [
  * Bringing a story in, on Your stories (DESIGN-SYSTEM.md → New story): a
  * link field right on the page (a Google Doc shared with anyone who has
  * the link, or a Substack post). Empty, it sits beside two buttons, New
- * (start from scratch) and .docx (a Word file); once it holds a link,
+ * (start from scratch) and Word (a Word file); once it holds a link,
  * they give way to Import story. Larger as the first visit's whole page
  * (`first`). An import then has four full-screen steps, one decision
  * each: Begin Import (the title page, the title), Photo Check (every photo
@@ -220,7 +220,7 @@ export function NewStory({
             onChange={(event) => setLink(event.target.value)}
           />
           {/* A link that looks real: Import story. Otherwise the two ways
-              in without one: New (start from scratch) and .docx (a Word
+              in without one: New (start from scratch) and Word (a Word
               file; its photos come out compressed, so a link stays the
               main way in). */}
           {isLink(link) ? (
@@ -260,7 +260,7 @@ export function NewStory({
                   }}
                 />
                 <UploadIcon />
-                .docx
+                Word
               </label>
             </div>
           )}
