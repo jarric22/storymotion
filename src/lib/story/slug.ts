@@ -30,9 +30,17 @@ export function isValidSlug(slug: string): boolean {
   );
 }
 
+/** The base with a number (`-2`, `-3`…), trimmed to stay within
+ * MAX_SLUG. */
+export function numberedSlug(base: string, n: number): string {
+  const suffix = `-${n}`;
+  const room = base.slice(0, MAX_SLUG - suffix.length).replace(/-+$/, "");
+  return `${room}${suffix}`;
+}
+
 /** The base, or the first -2, -3… not taken. */
 export function firstFree(base: string, taken: Set<string>): string {
   let slug = base;
-  for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+  for (let n = 2; taken.has(slug); n++) slug = numberedSlug(base, n);
   return slug;
 }

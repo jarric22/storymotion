@@ -361,6 +361,14 @@ export function StoryEditor({
   const [sheet, setSheet] = useState<OpenSheet>(
     openPublish ? { kind: "publish" } : null
   );
+  // Opened with ?publish (from Your stories): drop it from the address, so
+  // a reload doesn't open the sheet again.
+  useEffect(() => {
+    if (!openPublish) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("publish");
+    window.history.replaceState(window.history.state, "", url);
+  }, [openPublish]);
   /** Script (the words' structure) or Story (the reader, editable). */
   const [chosenView, setView] = useState<"script" | "story">("script");
   // Scroll's Story view is for desktop: on a phone, Scroll's reading is the
@@ -1522,12 +1530,10 @@ export function StoryEditor({
           title={draft.title || "Untitled"}
           live={published.live}
           lockedSlug={published.lockedSlug}
-          ready={draft.scenes.length > 0}
+          ready={draft.scenes.length > 0 && !!draft.coverMediaId}
           saved={status === "saved" && isClean()}
           onClose={() => setSheet(null)}
-          onChange={({ live, slug }) =>
-            setPublished({ live, lockedSlug: slug })
-          }
+          onChange={setPublished}
         />
       )}
       {sheet?.kind === "story" && (

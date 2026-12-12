@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  getPublishState,
   isSlugFree,
+  type PublishState,
   publishStory,
   unpublishStory,
 } from "@/app/edit/[storyId]/actions";
@@ -10,7 +12,12 @@ import { Button } from "@/components/ui/Button";
 import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Sheet } from "@/components/ui/Sheet";
 import { StatusDot } from "@/components/ui/StatusDot";
-import { isValidSlug, MAX_SLUG, slugFrom } from "@/lib/story/slug";
+import {
+  isValidSlug,
+  MAX_SLUG,
+  numberedSlug,
+  slugFrom,
+} from "@/lib/story/slug";
 import { inputClasses } from "./field";
 
 /** The link as shown, without the scheme: "storymotion.com/jarric/". */
@@ -58,24 +65,49 @@ export function PublishSheet({
   /** Every change is saved (Publish waits for that). */
   saved: boolean;
   onClose: () => void;
-  /** It went live (with its locked link), or back to draft. */
-  onChange: (next: { live: boolean; slug: string }) => void;
+  /** It went live or back to draft (its link locked once published), or
+   * the server says it already had (another window, Your stories). */
+  onChange: (next: PublishState) => void;
 }) {
   const base = `${siteUrl}/${username}/`;
   const [slug, setSlug] = useState(lockedSlug ?? slugFrom(title));
-  const [check, setCheck] = useState<"checking" | "free" | "taken" | "bad">(
-    "checking"
-  );
+  const [check, setCheck] = useState<
+    "checking" | "free" | "taken" | "bad" | "error"
+  >("checking");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
   // A new link is checked as it's typed (and the title's own one when the
   // sheet opens: if it's taken, the next free -2, -3… is offered).
+  // As it opens (and after a change here): the state as it is now; it may
+  // have been published or unpublished elsewhere since this editor loaded.
+  const report = useRef(onChange);
+  useEffect(() => {
+    report.current = onChange;
+  });
+  useEffect(() => {
+    let stop = false;
+    void getPublishState(storyId)
+      .then((now) => {
+        if (stop || !now) return;
+        if (now.live !== live || now.lockedSlug !== lockedSlug) {
+          report.current(now);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      stop = true;
+    };
+  }, [storyId, live, lockedSlug]);
+
   const [suggested, setSuggested] = useState(!!lockedSlug);
   useEffect(() => {
     if (lockedSlug) return;
     let stop = false;
+    /** Is it free? Null when the check itself failed. */
+    const freeOrNull = (candidate: string) =>
+      isSlugFree(storyId, candidate).catch(() => null);
     const timer = setTimeout(
       async () => {
         if (!isValidSlug(slug)) {
@@ -84,20 +116,22 @@ export function PublishSheet({
         }
         setCheck("checking");
         if (!suggested) {
-          // The title's link, or the first free -2, -3…
-          let candidate = slug;
-          for (let n = 2; n < 8; n++) {
-            if (await isSlugFree(storyId, candidate).catch(() => true)) break;
-            candidate = `${slug}-${n}`;
+          // The title's link, or the first free -2, -3… (each checked).
+          const base = slug;
+          let candidate = base;
+          let free = await freeOrNull(candidate);
+          for (let n = 2; free === false && n < 20; n++) {
+            candidate = numberedSlug(base, n);
+            free = await freeOrNull(candidate);
           }
           if (stop) return;
           setSuggested(true);
           setSlug(candidate);
-          setCheck("free");
+          setCheck(free === null ? "error" : free ? "free" : "taken");
           return;
         }
-        const free = await isSlugFree(storyId, slug).catch(() => true);
-        if (!stop) setCheck(free ? "free" : "taken");
+        const free = await freeOrNull(slug);
+        if (!stop) setCheck(free === null ? "error" : free ? "free" : "taken");
       },
       suggested ? 400 : 0
     );
@@ -130,7 +164,7 @@ export function PublishSheet({
       return;
     }
     setNote("It's live.");
-    onChange({ live: true, slug: result.slug });
+    onChange({ live: true, lockedSlug: result.slug });
   };
 
   const unpublish = async () => {
@@ -143,7 +177,7 @@ export function PublishSheet({
       return;
     }
     setNote(null);
-    onChange({ live: false, slug: lockedSlug ?? slug });
+    onChange({ live: false, lockedSlug: lockedSlug ?? slug });
   };
 
   const linkProblem =
@@ -151,7 +185,9 @@ export function PublishSheet({
       ? PUBLISH_ERRORS["bad-link"]
       : check === "taken"
         ? PUBLISH_ERRORS["link-taken"]
-        : null;
+        : check === "error"
+          ? "The link couldn't be checked. Check your connection."
+          : null;
 
   return (
     <Sheet

@@ -7,17 +7,18 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { listStoriesByOwner, storyPath } from "@/lib/story/db";
 
-/**
- * The writer's home (DESIGN-SYSTEM.md → Your stories): Your stories, a link
- * field to bring one in, and every story as its title page in miniature.
- * The first visit is just the bring-in, larger.
- */
+/** The tabs, once anything is live: `?show=`. */
 const TABS = [
   { show: "all", label: "All" },
   { show: "live", label: "Live" },
   { show: "drafts", label: "Drafts" },
 ] as const;
 
+/**
+ * The writer's home (DESIGN-SYSTEM.md → Your stories): Your stories, a link
+ * field to bring one in, and every story as its title page in miniature.
+ * The first visit is just the bring-in, larger.
+ */
 export default async function StoriesPage({
   searchParams,
 }: PageProps<"/stories">) {
@@ -113,6 +114,11 @@ export default async function StoriesPage({
                     </Link>
                   ))}
                 </nav>
+              )}
+              {shown.length === 0 && (
+                <p className="type-ui-body text-ink-muted">
+                  {show === "live" ? "Nothing's live." : "No drafts."}
+                </p>
               )}
               <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {shown.map((story) => (

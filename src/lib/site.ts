@@ -6,7 +6,8 @@
  */
 export function siteUrl(): string {
   return (
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ??
+    // Empty counts as not set.
+    process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "") ||
     (process.env.VERCEL_PROJECT_PRODUCTION_URL &&
     process.env.VERCEL_ENV === "production"
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`

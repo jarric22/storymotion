@@ -182,7 +182,6 @@ export async function saveStory(
           where: { id: story.id, updatedAt: story.updatedAt },
           data: {
             title,
-            ...(slug ? { slug } : {}),
             byline: draft.byline,
             mode: draft.mode,
             coverMediaId: draft.coverMediaId,
@@ -270,6 +269,19 @@ export async function saveStory(
   }
 
   if (!saved) return { ok: false, reason: "conflict" };
+
+  // The link follows the new title, apart from the save itself: only while
+  // the story is still unpublished at this moment (a publish in another
+  // window locks it), and a clash with a link just taken elsewhere simply
+  // keeps the old one. `updatedAt` stays the save's own.
+  if (slug) {
+    await prisma.story
+      .updateMany({
+        where: { id: story.id, publishedAt: null, updatedAt: now },
+        data: { slug, updatedAt: now },
+      })
+      .catch(() => {});
+  }
 
   // The songs changed: clear cover art no song page uses any more.
   const artOf = (settings: SceneSettings[]) =>
@@ -632,4 +644,28 @@ export async function isSlugFree(
   const user = await getUser();
   if (!user) return false;
   return !(await takenSlugs(user.id, slug, storyId)).has(slug);
+}
+
+export type PublishState = { live: boolean; lockedSlug: string | null };
+
+/**
+ * A story's publish state as it is now (for the Publish sheet as it opens:
+ * another window, or Your stories, may have published or unpublished it).
+ * Null when it isn't one of your stories.
+ */
+export async function getPublishState(
+  storyId: string
+): Promise<PublishState | null> {
+  if (!UUID.test(storyId)) return null;
+  const user = await getUser();
+  if (!user) return null;
+  const story = await prisma.story.findFirst({
+    where: { id: storyId, authorId: user.id },
+    select: { status: true, slug: true, publishedAt: true },
+  });
+  if (!story) return null;
+  return {
+    live: story.status === "published",
+    lockedSlug: story.publishedAt ? story.slug : null,
+  };
 }
