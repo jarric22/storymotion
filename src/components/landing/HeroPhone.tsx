@@ -1,20 +1,22 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { MusicIcon } from "@/components/ui/icons";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import type { FeaturedStory } from "@/lib/story/featured";
 import { focalPosition } from "@/lib/story/focal";
 import { mediaUrl } from "@/lib/story/media";
-import { MOTION } from "@/lib/story/motion";
+import { useTyper } from "@/hooks/useTyper";
+import { beatHoldMs, MOTION } from "@/lib/story/motion";
+import { typerSchedule } from "@/lib/story/typer";
 import { Wordmark } from "./Wordmark";
 
-/** How long each scene holds before the next dissolves in. */
-const HOLD_MS = 4200;
-/** How long a scene drifts while it's on (a little past its hold). */
-const DRIFT_MS = 6000;
+/** Typing starts this far into a scene's dissolve, as in the reader. */
+const TYPE_AT_MS = MOTION.dissolveMs * MOTION.firstBeatAt;
+/** Reduced motion: no typing; each scene holds this long. */
+const STILL_HOLD_MS = 4200;
 
 /** Does the visitor ask for less motion? */
 function useReducedMotion(): boolean {
@@ -31,27 +33,60 @@ function useReducedMotion(): boolean {
 
 /**
  * The landing page's phone (DESIGN-SYSTEM.md → Landing): the example story
- * playing as readers meet it. Its first scenes dissolve into each other
- * every few seconds, each photo drifting slowly at its focal point, the
- * scene's first line fading in over the darkening in the story's font,
- * progress bars along the top, and the song note when it's scored. Paused
- * while the tab is hidden; no drift with reduced motion. Without an
- * example (none Live), a dark screen with the colour bars and wordmark.
+ * story (PHONE_STORY, else the example) playing as readers meet it in
+ * typer mode: each scene's photo dissolves in, drifting slowly at its
+ * focal point, and its first line types out over the darkening in the
+ * story's font (the reader's typer pace), holds as long as the reader's
+ * auto-play would, then the next scene dissolves in. Progress bars along
+ * the top; the song note when it's scored. Waits while the tab is hidden.
+ * Reduced motion: no drift, no typing, a steady hold. With no Live story,
+ * a dark screen with the colour bars and wordmark.
  */
 export function HeroPhone({ story }: { story: FeaturedStory | null }) {
   const reduced = useReducedMotion();
   const [at, setAt] = useState(0);
   const scenes = story?.scenes ?? [];
 
+  const line = scenes[at]?.line ?? "";
+  // Typing starts once the photo is most of the way in; keyed by scene.
+  const [typingAt, setTypingAt] = useState(-1);
+  const typing = typingAt === at && !reduced;
+  const typer = useTyper(line, `${at}`, typing);
+  const revealed = reduced ? line.length : typing ? typer.revealed : 0;
+  const typedFor = useMemo(() => {
+    const schedule = typerSchedule(line);
+    return schedule.length ? schedule[schedule.length - 1] : 0;
+  }, [line]);
+
   useEffect(() => {
-    if (scenes.length < 2) return;
-    const timer = setInterval(() => {
+    if (reduced || !scenes.length) return;
+    const t = setTimeout(() => setTypingAt(at), TYPE_AT_MS);
+    return () => clearTimeout(t);
+  }, [at, reduced, scenes.length]);
+
+  // Next scene: after the line is typed and has held, or a steady hold
+  // with reduced motion. Waits while the tab is hidden.
+  const finished = reduced || (typing && typer.done);
+  useEffect(() => {
+    if (scenes.length < 2 || !finished) return;
+    let t: ReturnType<typeof setTimeout>;
+    const advance = () => {
       if (document.visibilityState === "visible") {
         setAt((i) => (i + 1) % scenes.length);
+      } else {
+        t = setTimeout(advance, 1000);
       }
-    }, HOLD_MS);
-    return () => clearInterval(timer);
-  }, [scenes.length]);
+    };
+    t = setTimeout(
+      advance,
+      reduced ? STILL_HOLD_MS : beatHoldMs(line, "typed")
+    );
+    return () => clearTimeout(t);
+  }, [finished, reduced, line, scenes.length]);
+
+  /** The on scene's drift lasts its whole time on screen. */
+  const driftMs =
+    TYPE_AT_MS + typedFor + beatHoldMs(line, "typed") + MOTION.dissolveMs;
 
   const font = BEAT_FONTS[story?.beatFont ?? "plex-sans"];
 
@@ -102,23 +137,25 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
                 // Drift while on; snap back only once it has faded out.
                 transition:
                   on && !reduced
-                    ? `transform ${DRIFT_MS}ms linear`
+                    ? `transform ${driftMs}ms linear`
                     : `transform 0ms linear ${MOTION.dissolveMs}ms`,
               }}
             />
             <div className="absolute inset-0 bg-linear-to-t from-scrim/85 via-scrim/40 to-scrim/20" />
             <p
               className={`${font.family} absolute right-6 bottom-[72px] left-6 line-clamp-6 type-essay text-ink text-shadow-beat`}
-              style={{
-                opacity: on ? 1 : 0,
-                transform: on ? "none" : `translateY(${MOTION.beatRisePx}px)`,
-                transition: `opacity ${MOTION.beatInMs}ms ease-out, transform ${MOTION.beatInMs}ms ease-out`,
-                transitionDelay: on
-                  ? `${MOTION.dissolveMs * MOTION.firstBeatAt}ms`
-                  : "0ms",
-              }}
             >
-              {scene.line}
+              {on ? (
+                <>
+                  {scene.line.slice(0, revealed)}
+                  {/* The rest, invisible, so the line doesn't reflow. */}
+                  <span className="invisible">
+                    {scene.line.slice(revealed)}
+                  </span>
+                </>
+              ) : (
+                scene.line
+              )}
             </p>
           </div>
         );

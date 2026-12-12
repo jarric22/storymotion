@@ -6,7 +6,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { PlayIcon } from "@/components/ui/icons";
 import { getUser } from "@/lib/auth";
-import { getFeaturedStory } from "@/lib/story/featured";
+import { getFeaturedStory, getPhoneStory } from "@/lib/story/featured";
 
 const SIGN_UP = "/login?mode=signup";
 
@@ -25,6 +25,7 @@ export const metadata: Metadata = {
  */
 export default async function Home() {
   const [user, featured] = await Promise.all([getUser(), getFeaturedStory()]);
+  const phone = await getPhoneStory(featured);
   const start = user ? "/stories" : SIGN_UP;
 
   return (
@@ -86,7 +87,7 @@ export default async function Home() {
               )}
             </div>
           </div>
-          <HeroPhone story={featured} />
+          <HeroPhone story={phone} />
         </section>
 
         <section className="border-t border-border">

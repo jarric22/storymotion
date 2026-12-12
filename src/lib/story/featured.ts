@@ -6,8 +6,8 @@ import { type Story, sceneKind, storySongs } from "./types";
 /** The example story: `username/slug`, Live, shown on the landing page and
  * beside sign in. */
 const DEFAULT_FEATURED = "jarric/baseball-love-letter2";
-/** The phone plays this many of its scenes. */
-const PHONE_SCENES = 5;
+/** The phone plays at most this many scenes. */
+const PHONE_SCENES = 8;
 
 /** One scene for the landing page's phone: its photo and first line. */
 export interface FeaturedScene {
@@ -28,21 +28,43 @@ export interface FeaturedStory {
   scenes: FeaturedScene[];
 }
 
+/** A Live story from a `username/slug` setting, or null. */
+async function liveStory(link: string | undefined) {
+  const [username, slug] = (link ?? "").trim().replace(/^\//, "").split("/");
+  if (!username || !slug) return null;
+  const story = await getStoryByLink(username.toLowerCase(), slug).catch(
+    () => null
+  );
+  if (!story || story.status !== "published") return null;
+  return { story, href: `/${username.toLowerCase()}/${slug}` };
+}
+
 /**
  * The example story (DESIGN-SYSTEM.md → Landing), from FEATURED_STORY
  * (`username/slug`), only while it's Live; null otherwise (the pages then
  * show their quiet fallbacks). Its first scenes with words, for the phone.
  */
 export async function getFeaturedStory(): Promise<FeaturedStory | null> {
-  const [username, slug] = (process.env.FEATURED_STORY || DEFAULT_FEATURED)
-    .trim()
-    .replace(/^\//, "")
-    .split("/");
-  if (!username || !slug) return null;
-  const story = await getStoryByLink(username.toLowerCase(), slug).catch(
-    () => null
-  );
-  if (!story || story.status !== "published") return null;
+  return featuredFrom(process.env.FEATURED_STORY || DEFAULT_FEATURED);
+}
+
+/**
+ * What the landing page's phone plays: PHONE_STORY (`username/slug`), a
+ * short Live story made for it (one photo and one line per scene), or the
+ * example story when that isn't set or isn't Live.
+ */
+export async function getPhoneStory(
+  featured: FeaturedStory | null
+): Promise<FeaturedStory | null> {
+  return (await featuredFrom(process.env.PHONE_STORY)) ?? featured;
+}
+
+async function featuredFrom(
+  link: string | undefined
+): Promise<FeaturedStory | null> {
+  const found = await liveStory(link);
+  if (!found) return null;
+  const { story, href } = found;
 
   const scenes = story.scenes
     .filter((s) => sceneKind(s) === "scene" && s.beats.length > 0)
@@ -58,7 +80,7 @@ export async function getFeaturedStory(): Promise<FeaturedStory | null> {
     });
   const cover = getMedia(story, story.coverMediaId);
   return {
-    href: `/${username.toLowerCase()}/${slug}`,
+    href,
     title: story.title,
     byline: story.byline,
     beatFont: story.settings.beatFont,
