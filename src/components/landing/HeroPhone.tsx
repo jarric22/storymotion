@@ -49,6 +49,7 @@ const GLOWS = [
   "bg-bar-yellow",
   "bg-bar-green",
   "bg-bar-red",
+  "bg-bar-blue",
 ];
 /**
  * Scroll: the paragraphs start with only their first line on screen, above
