@@ -38,11 +38,11 @@ const SCENE_MS = 6300;
 const STATIC_MS = 250;
 /** The glow behind the phone, scene by scene: colour-bar hues, cycling. */
 const GLOWS = [
-  "bg-bar-blue",
-  "bg-bar-green",
-  "bg-bar-yellow",
-  "bg-bar-red",
   "bg-bar-magenta",
+  "bg-bar-blue",
+  "bg-bar-yellow",
+  "bg-bar-green",
+  "bg-bar-red",
 ];
 /**
  * Scroll: the paragraphs start with only their first line on screen, above
