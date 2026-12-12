@@ -135,7 +135,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/import/photo.ts` | `loadPhoto()`: one linked photo from Google's or Substack's photo servers, as it is or shrunk to 2048px |
 | `src/app/api/import/photo/route.ts` | `GET /api/import/photo?url=` (`requireAuth`): linked photos for the import, a route so several load at once |
 | `src/components/import/useImport.ts` | The import engine, the same for every source: title, photos, matching, pairing, mode, building the draft |
-| `src/lib/import/scratch.ts` | `scratchLayout()`: Start from scratch's photos placed among its words, as the parser's blocks (and the photos left unplaced) |
+| `src/lib/import/scratch.ts` | `scratchLayout()`: Start from scratch's photos placed among its words, as the parser's blocks (and the photos left unplaced); `remapPlacements()`/`alignParagraphs()`: placed photos follow their paragraphs when the text changes |
 | `src/lib/import/text.ts` | `textToBlocks()`: typed or pasted text (Start from scratch) into the parser's blocks, one paragraph per beat |
 | `src/lib/import/scenes.ts` | The import pipeline's one parser: `pairScenes()` (words before or after a photo), `importTitle()`, `suggestMode()` |
 | `src/app/stories/actions.ts` | `createDraftStory()`: an empty draft with a unique slug, byline and default settings |
