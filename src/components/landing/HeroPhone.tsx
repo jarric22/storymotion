@@ -18,7 +18,7 @@ import {
 import { useTyper } from "@/hooks/useTyper";
 import { MOTION } from "@/lib/story/motion";
 import { TvStatic } from "./TvStatic";
-import { Wordmark, WordmarkStacked } from "./Wordmark";
+import { AntennaMark, Wordmark } from "./Wordmark";
 
 /** Typing starts this far into a scene's dissolve, as in the reader. */
 const TYPE_AT_MS = MOTION.dissolveMs * MOTION.firstBeatAt;
@@ -33,15 +33,15 @@ const SCALE = 0.62;
  */
 const SCENE_MS = 6300;
 /**
- * Changing channel: out of the plain page, TV static held a beat longer
- * (`BRAND_MS`) with the stacked Antenna lockup over it, the answer to the
- * page; back to the page, a quarter second of static; between scenes, a
+ * Changing channel: out of the plain page, a flash of TV static held just
+ * long enough (`BRAND_MS`) to catch the Antenna mark over it, the answer to
+ * the page; back to the page, a bare flash of static; between scenes, a
  * flash of colour bars (`BARS_MS`). The next cuts in beneath. (Reduced
  * motion: a soft fade instead.)
  */
-const STATIC_MS = 250;
-const BRAND_MS = 1200;
-/** Scene one starts later by what the lockup adds, and keeps its time. */
+const STATIC_MS = 120;
+const BRAND_MS = 450;
+/** Scene one starts later by what the mark adds, and keeps its time. */
 const BRAND_EXTRA_MS = BRAND_MS - STATIC_MS;
 /** Long enough to show every time (one frame alone can be dropped), short
  * enough to read as a flash: about three frames at 60Hz. */
@@ -125,7 +125,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
   const at = onPage || !count ? -1 : (step % (count + 1)) - 1;
   const [beat, setBeat] = useState(0);
   const [leaving, setLeaving] = useState(false);
-  /** The channel change showing: static with the lockup (leaving the
+  /** The channel change showing: static with the mark (leaving the
    * page), static (back to it), or colour bars (between scenes). */
   const [channel, setChannel] = useState<"brand" | "static" | "bars" | null>(
     null
@@ -162,7 +162,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
       setStep((i) => i + 1);
       setBeat(0);
       setLeaving(false);
-      // Static with the lockup out of the page, static back to it, colour
+      // Static with the mark out of the page, static back to it, colour
       // bars between scenes.
       if (!reduced) {
         setChannel(onPage ? "brand" : toOrFromPage ? "static" : "bars");
@@ -423,16 +423,14 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
                   : "none",
               }}
             >
-              <p className="type-display-title">{story.title}</p>
-              <p className="mt-1 mb-6 type-ui-small opacity-60">
-                by {story.byline}
-              </p>
+              <p className="type-display-section">{story.title}</p>
+              <p className="mt-1 mb-6 type-ui-body opacity-60">by antenna</p>
               {scenes
                 .flatMap((s) => s.lines)
                 .map((text, i) => (
                   <p
                     key={i}
-                    className={`mb-4 whitespace-pre-line ${font.family} text-[17px] leading-[26px]`}
+                    className={`mb-4 whitespace-pre-line ${font.family} text-[19px] leading-[29px]`}
                   >
                     {text}
                     {i === 0 && (
@@ -475,9 +473,11 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
           <TvStatic on={channel === "static" || channel === "brand"} />
           {channel === "brand" && (
             <div className="absolute inset-0 flex items-center justify-center">
-              {/* A soft dark halo, so the lockup reads over the noise. */}
-              <div className="absolute size-[340px] rounded-full bg-scrim/70 blur-2xl" />
-              <WordmarkStacked className="relative type-display-cover-wide text-ink" />
+              {/* A soft dark halo, so the mark reads over the noise. */}
+              <div className="absolute size-[300px] rounded-full bg-scrim/70 blur-2xl" />
+              <span className="relative text-[96px] text-ink">
+                <AntennaMark striped />
+              </span>
             </div>
           )}
           {channel === "bars" && (
