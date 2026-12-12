@@ -377,6 +377,25 @@ export function StoryEditor({
    */
   const [previewScreen, setScreen] = useState<Screen>("desktop");
   const [panelOpen, setPanelOpen] = useState(false);
+  /**
+   * The panel shows Story settings in place of the page's: opened from the
+   * header's settings button, for the page selected then. Selecting
+   * another page (a different `activeSceneId`) brings that page's back.
+   */
+  const [storyPanelAt, setStoryPanelAt] = useState<string | null | undefined>(
+    undefined
+  );
+  const panelShowsStory =
+    storyPanelAt !== undefined && storyPanelAt === activeSceneId;
+  const toggleStoryPanel = () => {
+    if (panelOpen && panelShowsStory) {
+      setPanelOpen(false);
+      setStoryPanelAt(undefined);
+      return;
+    }
+    setStoryPanelAt(activeSceneId);
+    setPanelOpen(true);
+  };
   // Widened past the phone layout with a page's sheet open: the settings
   // panel shows that page now, so the sheet closes (no second copy).
   if (isWide && (sheet?.kind === "title" || sheet?.kind === "scene")) {
@@ -646,6 +665,7 @@ export function StoryEditor({
     setActiveBeatId((id) =>
       picked?.beats.some((b) => b.id === id) ? id : null
     );
+    setStoryPanelAt(undefined);
     setPanelOpen(true);
   };
 
@@ -975,20 +995,25 @@ export function StoryEditor({
             </div>
             <button
               type="button"
-              onClick={() => setPanelOpen(!panelOpen)}
+              onClick={() => {
+                // The page's settings (Story settings has its own button).
+                setStoryPanelAt(undefined);
+                setPanelOpen(!panelOpen || panelShowsStory);
+              }}
               aria-label={
                 panelOpen ? "Hide page settings" : "Show page settings"
               }
-              aria-pressed={panelOpen}
+              aria-pressed={panelOpen && !panelShowsStory}
               className={`${headerButton} aria-pressed:text-accent`}
             >
               <PanelIcon />
             </button>
             <button
               type="button"
-              onClick={() => setSheet({ kind: "story" })}
+              onClick={toggleStoryPanel}
               aria-label="Story settings"
-              className={headerButton}
+              aria-pressed={panelOpen && panelShowsStory}
+              className={`${headerButton} aria-pressed:text-accent`}
             >
               <SettingsIcon />
             </button>
@@ -1645,14 +1670,26 @@ export function StoryEditor({
           </section>
           {panelOpen && (
             <aside
-              aria-label="Page settings"
+              aria-label={panelShowsStory ? "Story settings" : "Page settings"}
               className="w-[340px] shrink-0 overflow-y-auto border-l border-border"
             >
               <SheetPanel>
-                {pageSettings(
-                  wideAt.scene < 0 || !draft.scenes[wideAt.scene]
-                    ? { kind: "title" }
-                    : { kind: "scene", sceneId: draft.scenes[wideAt.scene].id }
+                {panelShowsStory ? (
+                  <StorySettingsSheet
+                    open
+                    onClose={() => setStoryPanelAt(undefined)}
+                    draft={draft}
+                    onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+                  />
+                ) : (
+                  pageSettings(
+                    wideAt.scene < 0 || !draft.scenes[wideAt.scene]
+                      ? { kind: "title" }
+                      : {
+                          kind: "scene",
+                          sceneId: draft.scenes[wideAt.scene].id,
+                        }
+                  )
                 )}
               </SheetPanel>
             </aside>
