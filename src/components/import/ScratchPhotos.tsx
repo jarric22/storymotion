@@ -6,16 +6,11 @@ import { ChevronLeftIcon, CloseIcon, PlusIcon } from "@/components/ui/icons";
 import type { ImportPhoto } from "@/lib/import/source";
 import { IMPORT_COLUMN, ImportScreen, SCRATCH_STEPS } from "./ImportScreen";
 
-/** A small chip over a tile's photo: `bg`/80, `label-small`. */
-const chip =
-  "rounded-sm bg-bg/80 px-1.5 py-0.5 type-label-small backdrop-blur-sm";
-
 /**
  * Start from scratch's Photos step (DESIGN-SYSTEM.md → New story → Start
  * from scratch): a batch upload from the camera roll, then the photos in
- * the order picked. The first is the cover and holds the words; the rest
- * join the story in no scene, to place in the editor. At least one is
- * needed to go on.
+ * the order picked, each with a ✕. Where they go comes later (Place). At
+ * least one is needed to go on.
  */
 export function ScratchPhotos({
   title,
@@ -46,7 +41,7 @@ export function ScratchPhotos({
       onStep={adding ? undefined : onStep}
       title={title}
       heading="Photos"
-      lead="Add the photos for your story. The first one is the cover and holds your words; the rest wait in the editor for you to place."
+      lead="Add the photos for your story. You'll place them among your words in a later step."
       back={{
         label: "Back to Title",
         icon: <ChevronLeftIcon />,
@@ -102,19 +97,12 @@ export function ScratchPhotos({
                     unoptimized
                     className="object-cover"
                   />
-                  <span
-                    className={`absolute top-1.5 left-1.5 ${chip} ${i === 0 ? "text-ink" : "text-ink-muted"}`}
-                  >
-                    {i === 0 ? "SC 01 · COVER" : "NOT IN A SCENE YET"}
-                  </span>
                 </span>
                 <button
                   type="button"
                   onClick={() => onRemove(photo)}
                   disabled={adding}
-                  aria-label={
-                    i === 0 ? "Remove the cover photo" : `Remove photo ${i + 1}`
-                  }
+                  aria-label={`Remove photo ${i + 1}`}
                   className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-bg/80 text-ink backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   <CloseIcon />
