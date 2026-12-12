@@ -565,19 +565,14 @@ export async function publishStory(
     const taken = await takenSlugs(user.id, link, story.id);
     if (taken.has(link)) return { ok: false, reason: "link-taken" };
   }
+  const publishedAt = story.publishedAt ?? new Date();
   try {
-    const saved = await prisma.story.update({
-      where: { id: story.id },
-      data: {
-        status: "published",
-        slug: link,
-        publishedAt: story.publishedAt ?? new Date(),
-        // Status isn't an edit: the editor's save check (`savedAt`) stays
-        // valid, so the next autosave doesn't see a conflict.
-        updatedAt: story.updatedAt,
-      },
-      select: { publishedAt: true },
+    const changed = await setStatusKeepingSave(story.id, story.updatedAt, {
+      status: "published",
+      slug: link,
+      publishedAt,
     });
+    if (!changed) return { ok: false, reason: "failed" };
     refreshStoryPages(story.author.username, link);
     if (link !== story.slug) {
       revalidatePath(`/${story.author.username}/${story.slug}`);
@@ -585,7 +580,7 @@ export async function publishStory(
     return {
       ok: true,
       slug: link,
-      publishedAt: saved.publishedAt!.toISOString(),
+      publishedAt: publishedAt.toISOString(),
     };
   } catch (error) {
     const clash =
@@ -595,6 +590,36 @@ export async function publishStory(
       error.code === "P2002";
     return { ok: false, reason: clash ? "link-taken" : "failed" };
   }
+}
+
+/**
+ * Publish or unpublish without touching the editor's save check: status
+ * isn't an edit, so the story keeps its `updatedAt` (the next autosave
+ * doesn't see a conflict). Written only while `updatedAt` is still what
+ * was read, so an autosave landing in between is never wound back; then
+ * read again and retried. False when the story is gone, or it kept
+ * changing.
+ */
+async function setStatusKeepingSave(
+  id: string,
+  updatedAt: Date,
+  data: Prisma.StoryUpdateManyMutationInput
+): Promise<boolean> {
+  let seen: Date | undefined = updatedAt;
+  for (let attempt = 0; attempt < 3 && seen; attempt++) {
+    const { count } = await prisma.story.updateMany({
+      where: { id, updatedAt: seen },
+      data: { ...data, updatedAt: seen },
+    });
+    if (count) return true;
+    seen = (
+      await prisma.story.findUnique({
+        where: { id },
+        select: { updatedAt: true },
+      })
+    )?.updatedAt;
+  }
+  return false;
 }
 
 export type UnpublishResult =
@@ -621,10 +646,10 @@ export async function unpublishStory(
   });
   if (!story) return { ok: false, reason: "not-found" };
   try {
-    await prisma.story.update({
-      where: { id: story.id },
-      data: { status: "draft", updatedAt: story.updatedAt },
+    const changed = await setStatusKeepingSave(story.id, story.updatedAt, {
+      status: "draft",
     });
+    if (!changed) return { ok: false, reason: "failed" };
   } catch {
     return { ok: false, reason: "failed" };
   }
