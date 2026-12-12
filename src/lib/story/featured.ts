@@ -8,6 +8,7 @@ import {
   sceneKind,
   sceneTextPosition,
   storySongs,
+  storyTextPosition,
 } from "./types";
 
 /** The example story: `username/slug`, Live, shown on the landing page and
@@ -15,13 +16,24 @@ import {
 const DEFAULT_FEATURED = "jarric/baseball-love-letter2";
 /** The phone plays at most this many scenes. */
 const PHONE_SCENES = 8;
+/**
+ * How the phone plays each scene, in turn (repeating past five), to show
+ * every way a story can play: Slide typed, Scroll, Slide faded in.
+ */
+const PLAYS = ["typer", "scroll", "fade", "scroll", "typer"] as const;
+/** At most this many of a scene's lines: Slide beats, Scroll paragraphs. */
+const PHONE_LINES = { typer: 3, fade: 3, scroll: 4 };
 
-/** One scene for the landing page's phone: its photo and first line. */
+/** One scene for the landing page's phone: its photo and lines. */
 export interface FeaturedScene {
   storagePath: string;
   focalX: number;
   focalY: number;
-  line: string;
+  /** How the phone plays it: Slide, its lines typed (`typer`) or faded in
+   * (`fade`) one by one; or Scroll, its lines as paragraphs rising over the
+   * photo. */
+  play: (typeof PLAYS)[number];
+  lines: string[];
   /** Where its text sits and how strong its scrim is, as in the reader. */
   position: TextPosition;
   scrim: ScrimStrength;
@@ -52,7 +64,8 @@ async function storyAt(link: string | undefined, drafts = false) {
 /**
  * The example story (DESIGN-SYSTEM.md → Landing), from FEATURED_STORY
  * (`username/slug`), only while it's Live; null otherwise (the pages then
- * show their quiet fallbacks). Its first scenes with words, for the phone.
+ * show their quiet fallbacks). Its first scenes with words, for the phone,
+ * each played as `PLAYS` says, whatever the story's own mode and pace.
  */
 export async function getFeaturedStory(): Promise<FeaturedStory | null> {
   return featuredFrom(process.env.FEATURED_STORY || DEFAULT_FEATURED);
@@ -80,16 +93,27 @@ async function featuredFrom(
   const { story, href } = found;
 
   const scenes = story.scenes
-    .filter((s) => sceneKind(s) === "scene" && s.beats.length > 0)
+    .filter(
+      (s) => sceneKind(s) === "scene" && s.beats.some((b) => b.text.trim())
+    )
     .slice(0, PHONE_SCENES)
-    .map((s) => {
+    .map((s, i): FeaturedScene => {
       const media = getMedia(story, s.mediaId);
+      const play = PLAYS[i % PLAYS.length];
       return {
         storagePath: media.storagePath,
         focalX: media.focal.x,
         focalY: media.focal.y,
-        line: s.beats[0].text,
-        position: sceneTextPosition(story, s),
+        play,
+        lines: s.beats
+          .slice(0, PHONE_LINES[play])
+          .map((b) => b.text)
+          .filter((t) => t.trim()),
+        // Scroll: where the Scroll reader puts its text (bottom left on a phone).
+        position:
+          play === "scroll"
+            ? storyTextPosition({ ...story, mode: "scroll" })
+            : sceneTextPosition(story, s),
         scrim: sceneScrim(media, s),
       };
     });

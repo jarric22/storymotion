@@ -1,15 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Scrim } from "@/components/scene/Scrim";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { MusicIcon } from "@/components/ui/icons";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
-import type { FeaturedStory } from "@/lib/story/featured";
+import type { FeaturedScene, FeaturedStory } from "@/lib/story/featured";
 import { focalPosition } from "@/lib/story/focal";
 import { mediaUrl } from "@/lib/story/media";
-import { textBlockClasses, textFrameClasses } from "@/lib/story/text-layout";
+import {
+  scrollBlockClasses,
+  scrollColumnClasses,
+  textBlockClasses,
+  textFrameClasses,
+} from "@/lib/story/text-layout";
 import { useTyper } from "@/hooks/useTyper";
 import { beatHoldMs, MOTION } from "@/lib/story/motion";
 import { typerSchedule } from "@/lib/story/typer";
@@ -21,8 +26,14 @@ const TYPE_AT_MS = MOTION.dissolveMs * MOTION.firstBeatAt;
  * readers see it, then scaled down to fit beside the hero. */
 const SCREEN = { w: 390, h: 844 };
 const SCALE = 0.62;
-/** Reduced motion: no typing; each scene holds this long. */
+/** Reduced motion: no typing or rising; each beat or scene holds this long. */
 const STILL_HOLD_MS = 4200;
+/** Scroll: the paragraphs start with their top this far down the screen… */
+const SCROLL_FROM = 0.72;
+/** …and rise until their bottom is this far down. */
+const SCROLL_TO = 0.45;
+/** …at a gentle reading pace, in screen px a second. */
+const SCROLL_PX_PER_S = 55;
 
 /** Does the visitor ask for less motion? */
 function useReducedMotion(): boolean {
@@ -37,63 +48,161 @@ function useReducedMotion(): boolean {
   return reduced;
 }
 
+/** How long a Slide scene is on screen, roughly: its beats typed and held. */
+function slideSceneMs(scene: FeaturedScene): number {
+  return scene.lines.reduce((ms, line) => {
+    const schedule = typerSchedule(line);
+    const shown =
+      scene.play === "typer"
+        ? schedule.length
+          ? schedule[schedule.length - 1]
+          : 0
+        : MOTION.beatInMs;
+    return ms + shown + holdMs(scene, line) + MOTION.beatOutMs;
+  }, TYPE_AT_MS);
+}
+
+/** How long a Slide beat holds once shown: as the reader's auto-play would
+ * after typing; faded in, long enough to read it. */
+function holdMs(scene: FeaturedScene, line: string): number {
+  return beatHoldMs(line, scene.play === "typer" ? "typed" : "revisit");
+}
+
+/** Scroll: where the paragraphs start and stop, and how long they rise. */
+function scrollPath(height: number) {
+  const from = SCREEN.h * SCROLL_FROM;
+  const to = SCREEN.h * SCROLL_TO - height;
+  return { from, to, ms: ((from - to) / SCROLL_PX_PER_S) * 1000 };
+}
+
 /**
- * The landing page's phone (DESIGN-SYSTEM.md → Landing): the example story
- * story (PHONE_STORY, else the example) playing as readers meet it in
- * typer mode: each scene's photo dissolves in, drifting slowly at its
- * focal point, and its first line types out over the reader's scrim, where
- * and how the reader sets it on a phone (a 390 × 844 screen, scaled down),
- * in the story's font (the reader's typer pace), holds as long as the reader's
- * auto-play would, then the next scene dissolves in. Progress bars along
- * the top; the song note when it's scored. Waits while the tab is hidden.
- * Reduced motion: no drift, no typing, a steady hold. With no Live story,
- * a dark screen with the colour bars and wordmark.
+ * The landing page's phone (DESIGN-SYSTEM.md → Landing): a story
+ * (PHONE_STORY, else the example) playing as readers meet it, on a real
+ * 390 × 844 phone screen scaled down, laid out as the reader lays it out on
+ * a phone (text position, scrim, beat type). It mixes both StoryModes and
+ * both Slide paces, scene by scene (`play`): typer scenes type their lines
+ * one after another (the reader's typer pace and holds), fade scenes fade
+ * each line in, each clearing before the next; Scroll scenes' lines rise
+ * as paragraphs over the photo from the bottom left. Each photo dissolves in and drifts slowly at its focal point.
+ * Progress bars along the top; the song note when it's scored. Waits while
+ * the tab is hidden. Reduced motion: no drift, typing or rising, steady
+ * holds. With no story, a dark screen with the colour bars and wordmark.
  */
 export function HeroPhone({ story }: { story: FeaturedStory | null }) {
   const reduced = useReducedMotion();
-  const [at, setAt] = useState(0);
   const scenes = story?.scenes ?? [];
+  const count = scenes.length;
+  const [at, setAt] = useState(0);
+  const [beat, setBeat] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+  const scene = scenes[at];
+  const isSlide = !!scene && scene.play !== "scroll";
+  const isTyper = scene?.play === "typer";
 
-  const line = scenes[at]?.line ?? "";
-  // Typing starts once the photo is most of the way in; keyed by scene.
-  const [typingAt, setTypingAt] = useState(-1);
-  const typing = typingAt === at && !reduced;
-  const typer = useTyper(line, `${at}`, typing);
-  const revealed = reduced ? line.length : typing ? typer.revealed : 0;
-  const typedFor = useMemo(() => {
-    const schedule = typerSchedule(line);
-    return schedule.length ? schedule[schedule.length - 1] : 0;
-  }, [line]);
+  // Slide: the current beat starts (types, or fades in) once the photo is
+  // most of the way in (the first beat) or the last one has cleared.
+  const beatKey = `${at}:${beat}`;
+  const line = isSlide ? (scene.lines[beat] ?? "") : "";
+  const [startedKey, setStartedKey] = useState("");
+  const started = reduced || startedKey === beatKey;
+  const typing = isTyper && !reduced && started;
+  const typer = useTyper(line, beatKey, typing);
+  const revealed =
+    !isTyper || reduced ? line.length : typing ? typer.revealed : 0;
 
-  useEffect(() => {
-    if (reduced || !scenes.length) return;
-    const t = setTimeout(() => setTypingAt(at), TYPE_AT_MS);
-    return () => clearTimeout(t);
-  }, [at, reduced, scenes.length]);
+  // Scroll: the paragraphs' height, measured, sets how far they rise.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [rise, setRise] = useState<{ at: number; height: number } | null>(null);
+  const rising = !isSlide && rise?.at === at ? rise : null;
+  const path = useMemo(
+    () => (rising ? scrollPath(rising.height) : null),
+    [rising]
+  );
 
-  // Next scene: after the line is typed and has held, or a steady hold
-  // with reduced motion. Waits while the tab is hidden.
-  const finished = reduced || (typing && typer.done);
-  useEffect(() => {
-    if (scenes.length < 2 || !finished) return;
-    let t: ReturnType<typeof setTimeout>;
-    const advance = () => {
-      if (document.visibilityState === "visible") {
-        setAt((i) => (i + 1) % scenes.length);
-      } else {
-        t = setTimeout(advance, 1000);
+  /** On to the next scene, once the tab is showing. */
+  const nextScene = useCallback(() => {
+    if (count < 2) return;
+    const go = () => {
+      if (document.visibilityState !== "visible") {
+        setTimeout(go, 1000);
+        return;
       }
+      setAt((i) => (i + 1) % count);
+      setBeat(0);
+      setLeaving(false);
     };
-    t = setTimeout(
-      advance,
-      reduced ? STILL_HOLD_MS : beatHoldMs(line, "typed")
+    go();
+  }, [count]);
+
+  // Slide: start the beat.
+  useEffect(() => {
+    if (!isSlide || reduced) return;
+    const t = setTimeout(
+      () => setStartedKey(beatKey),
+      beat === 0 ? TYPE_AT_MS : 0
     );
     return () => clearTimeout(t);
-  }, [finished, reduced, line, scenes.length]);
+  }, [isSlide, reduced, beat, beatKey]);
+
+  // Slide: once a beat is typed (or shown, with reduced motion) and has
+  // held, it clears and the next types; after the last, the next scene.
+  const beatShown = reduced || (isTyper ? typing && typer.done : started);
+  const lastBeat = isSlide && beat >= scene.lines.length - 1;
+  useEffect(() => {
+    if (!isSlide || !beatShown) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    timers.push(
+      setTimeout(
+        () => {
+          if (lastBeat) {
+            nextScene();
+            return;
+          }
+          setLeaving(true);
+          timers.push(
+            setTimeout(() => {
+              setBeat((b) => b + 1);
+              setLeaving(false);
+            }, MOTION.beatOutMs)
+          );
+        },
+        reduced
+          ? STILL_HOLD_MS
+          : holdMs(scene, line) + (isTyper ? 0 : MOTION.beatInMs)
+      )
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [isSlide, isTyper, beatShown, lastBeat, reduced, scene, line, nextScene]);
+
+  // Scroll: measure the paragraphs, let them rise, then the next scene.
+  useEffect(() => {
+    if (isSlide || !count) return;
+    let frame = requestAnimationFrame(() => {
+      // A second frame, so the start position is painted before rising.
+      frame = requestAnimationFrame(() =>
+        setRise({ at, height: scrollRef.current?.offsetHeight ?? 0 })
+      );
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isSlide, count, at]);
+  useEffect(() => {
+    if (!path) return;
+    const t = setTimeout(
+      () => nextScene(),
+      reduced ? STILL_HOLD_MS : TYPE_AT_MS + path.ms
+    );
+    return () => clearTimeout(t);
+  }, [path, reduced, nextScene]);
 
   /** The on scene's drift lasts its whole time on screen. */
-  const driftMs =
-    TYPE_AT_MS + typedFor + beatHoldMs(line, "typed") + MOTION.dissolveMs;
+  const driftMs = useMemo(() => {
+    if (!scene) return 0;
+    const onFor =
+      scene.play !== "scroll"
+        ? slideSceneMs(scene)
+        : TYPE_AT_MS + (path?.ms ?? 8000);
+    return onFor + MOTION.dissolveMs;
+  }, [scene, path]);
 
   const font = BEAT_FONTS[story?.beatFont ?? "plex-sans"];
 
@@ -102,7 +211,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
       role="img"
       aria-label={
         story
-          ? `${story.title}, playing on a phone: photos dissolve into each other while lines of the story appear over them`
+          ? `${story.title}, playing on a phone: photos dissolve into each other while lines of the story type out or scroll up over them`
           : "An Antenna story on a phone"
       }
       className="relative shrink-0 overflow-hidden rounded-[24px] bg-bg-sunken shadow-float ring-6 ring-surface outline outline-1 outline-control"
@@ -119,7 +228,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
           transform: `scale(${SCALE})`,
         }}
       >
-        {!scenes.length && (
+        {!count && (
           <div className="absolute inset-0 flex flex-col">
             <ColorBars />
             <div className="flex flex-1 items-center justify-center text-ink">
@@ -128,12 +237,12 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
           </div>
         )}
 
-        {scenes.map((scene, i) => {
+        {scenes.map((s, i) => {
           const on = i === at;
-          const focus = focalPosition({ x: scene.focalX, y: scene.focalY });
+          const focus = focalPosition({ x: s.focalX, y: s.focalY });
           return (
             <div
-              key={`${scene.storagePath}-${i}`}
+              key={`${s.storagePath}-${i}`}
               aria-hidden
               className="absolute inset-0 overflow-hidden"
               style={{
@@ -142,7 +251,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
               }}
             >
               <Image
-                src={mediaUrl(scene.storagePath)}
+                src={mediaUrl(s.storagePath)}
                 alt=""
                 fill
                 sizes="390px"
@@ -160,44 +269,87 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
                       : `transform 0ms linear ${MOTION.dissolveMs}ms`,
                 }}
               />
-              <Scrim
-                strength={scene.scrim}
-                position={scene.position}
-                screen="phone"
-              />
-              <div className={textFrameClasses(scene.position)}>
-                <p
-                  className={`${textBlockClasses(scene.position)} ${font.className} whitespace-pre-line text-ink text-shadow-beat`}
+              <Scrim strength={s.scrim} position={s.position} screen="phone" />
+
+              {s.play !== "scroll" ? (
+                <div className={textFrameClasses(s.position)}>
+                  <p
+                    className={`${textBlockClasses(s.position)} ${font.className} whitespace-pre-line text-ink text-shadow-beat`}
+                    style={(() => {
+                      // Fade: each beat rises in once started; any beat
+                      // fades out before the next.
+                      const waiting = on && s.play === "fade" && !started;
+                      return {
+                        opacity: on && (leaving || waiting) ? 0 : 1,
+                        transform: waiting
+                          ? `translateY(${MOTION.beatRisePx}px)`
+                          : "none",
+                        transition: leaving
+                          ? `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.in}`
+                          : waiting
+                            ? "none"
+                            : `opacity ${MOTION.beatInMs}ms ${MOTION.ease.out}, transform ${MOTION.beatInMs}ms ${MOTION.ease.out}`,
+                      };
+                    })()}
+                  >
+                    {on ? (
+                      <>
+                        {line.slice(0, revealed)}
+                        {/* The rest, invisible, so the line doesn't reflow. */}
+                        <span className="invisible">
+                          {line.slice(revealed)}
+                        </span>
+                      </>
+                    ) : (
+                      // Fading out: the beat it ended on.
+                      s.lines[s.lines.length - 1]
+                    )}
+                  </p>
+                </div>
+              ) : (
+                <div
+                  className="absolute inset-x-0 top-0"
+                  style={{
+                    transform: `translateY(${on && path ? path.to : SCREEN.h * SCROLL_FROM}px)`,
+                    transition:
+                      on && path && !reduced
+                        ? `transform ${path.ms}ms linear ${TYPE_AT_MS}ms`
+                        : "none",
+                  }}
                 >
-                  {on ? (
-                    <>
-                      {scene.line.slice(0, revealed)}
-                      {/* The rest, invisible, so the line doesn't reflow. */}
-                      <span className="invisible">
-                        {scene.line.slice(revealed)}
-                      </span>
-                    </>
-                  ) : (
-                    scene.line
-                  )}
-                </p>
-              </div>
+                  <div className={scrollColumnClasses(s.position)}>
+                    <div
+                      ref={on ? scrollRef : undefined}
+                      className={`${scrollBlockClasses(s.position)} text-shadow-beat`}
+                    >
+                      {s.lines.map((text, j) => (
+                        <p
+                          key={j}
+                          className={`mb-6 whitespace-pre-line ${font.family} type-essay text-ink`}
+                        >
+                          {text}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}
 
-        {scenes.length > 1 && (
+        {count > 1 && (
           <div aria-hidden className="absolute top-5 right-4 left-4 flex gap-1">
-            {scenes.map((scene, i) => (
+            {scenes.map((s, i) => (
               <span
-                key={`${scene.storagePath}-bar-${i}`}
+                key={`${s.storagePath}-bar-${i}`}
                 className={`h-[3px] flex-1 rounded-full transition-colors duration-500 ${i <= at ? "bg-ink" : "bg-ink/30"}`}
               />
             ))}
           </div>
         )}
 
-        {story?.scored && scenes.length > 0 && (
+        {story?.scored && count > 0 && (
           <p
             aria-hidden
             className="absolute bottom-7 left-6 flex items-center gap-2 type-label-small text-ink-soft"
