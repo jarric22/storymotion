@@ -4,7 +4,6 @@ import { HeroPhone } from "@/components/landing/HeroPhone";
 import { Wordmark } from "@/components/landing/Wordmark";
 import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
-import { PlayIcon } from "@/components/ui/icons";
 import { getUser } from "@/lib/auth";
 import { getFeaturedStory, getPhoneStory } from "@/lib/story/featured";
 
@@ -20,8 +19,9 @@ export const metadata: Metadata = {
  * The landing page (DESIGN-SYSTEM.md → Landing), from the Claude Design
  * "Antenna · home page hero": the wordmark, Sign in and Bring your story
  * (Your stories once signed in); the hero, "Pages worth watching.", beside
- * a phone playing the example story (FEATURED_STORY, while it's Live); the
- * footer between the colour bars.
+ * a phone playing the phone story (PHONE_STORY, else FEATURED_STORY while
+ * it's Live), with the call to action below the words (below the phone on
+ * phones); the footer between the colour bars.
  */
 export default async function Home() {
   const [user, featured] = await Promise.all([getUser(), getFeaturedStory()]);
@@ -61,8 +61,11 @@ export default async function Home() {
       </header>
 
       <main className="flex-1">
-        <section className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-center gap-x-24 gap-y-14 px-6 pt-12 pb-24 md:px-8">
-          <div className="min-w-0 max-w-[560px] flex-1 basis-[420px]">
+        {/* Two columns from md: the words above the call to action, beside
+            the phone. On phones: the words, the phone, then the call to
+            action. */}
+        <section className="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-y-12 px-6 pt-12 pb-24 md:grid-cols-[minmax(0,560px)_auto] md:justify-center md:gap-x-24 md:gap-y-0 md:px-8">
+          <div className="min-w-0 md:self-end">
             <h1 className="type-display-cover text-ink lg:type-display-hero">
               Pages worth
               <br />
@@ -72,22 +75,15 @@ export default async function Home() {
               Antenna turns your image-rich blogs and docs into immersive
               stories on the screen.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href={start} className={buttonClasses("primary", "page")}>
-                {user ? "Your stories" : "Bring your story"}
-              </Link>
-              {featured && (
-                <Link
-                  href={featured.href}
-                  className={`${buttonClasses("secondary", "page")} gap-2.5`}
-                >
-                  <PlayIcon />
-                  Watch an example
-                </Link>
-              )}
-            </div>
           </div>
-          <HeroPhone story={phone} />
+          <div className="justify-self-center md:col-start-2 md:row-span-2 md:row-start-1">
+            <HeroPhone story={phone} />
+          </div>
+          <div className="justify-self-center md:mt-8 md:self-start md:justify-self-start">
+            <Link href={start} className={buttonClasses("primary", "page")}>
+              {user ? "Your stories" : "Bring your story"}
+            </Link>
+          </div>
         </section>
       </main>
 
