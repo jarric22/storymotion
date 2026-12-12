@@ -1,4 +1,4 @@
-You are starting a new session on the Storymotion project. This is the entry point — do everything the user needs to get oriented and productive.
+You are starting a new session on the Antenna project. This is the entry point — do everything the user needs to get oriented and productive.
 
 ## Step 1: Restore context (if resuming)
 

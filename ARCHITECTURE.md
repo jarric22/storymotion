@@ -1,8 +1,8 @@
-# Storymotion — Architecture & Project Reference
+# Antenna — Architecture & Project Reference
 
 Keep this file current. `/letsstory` reads it at the start of every session, and `/promote` checks it on every release.
 
-## What is Storymotion?
+## What is Antenna?
 
 An app that turns finished personal writing — from a few lines that read like a poem to a full essay — into a scored, cinematic story readers move through on their phone. Product spec, StoryModes (Slide and Scroll) and the build order: [`PRD.md`](PRD.md).
 

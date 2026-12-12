@@ -1,12 +1,12 @@
-# Storymotion — Design System
+# Antenna — Design System
 
-The single source of truth for Storymotion UI. `/new-feature` and `/review` check UI work against this file. Scope, StoryModes and the build order live in [`PRD.md`](PRD.md).
+The single source of truth for Antenna UI. `/new-feature` and `/review` check UI work against this file. Scope, StoryModes and the build order live in [`PRD.md`](PRD.md).
 
-- **Visual reference (Broadcast dark):** [Storymotion Design System](https://claude.ai/artifact/GACgHrEy4dffQE3YP55MM6) — tokens, type specimens and component previews
+- **Visual reference (Broadcast dark):** [Antenna Design System](https://claude.ai/artifact/GACgHrEy4dffQE3YP55MM6) — tokens, type specimens and component previews
 - **Screen designs:** [Storyboard editor designs](https://claude.ai/artifact/ELpU6Rr3DJ23ZsEo3LXB8x) — use the **Broadcast** boards (reader, script view, new scene, desktop) plus Landing, Library, New story and Start blank
 - **Machine-readable tokens:** [`design-system/tokens.json`](design-system/tokens.json). They are in the Tailwind v4 `@theme` in `src/app/globals.css`; see "Using the tokens in code" below.
 
-Storymotion turns a finished piece of personal writing into a scored, cinematic piece that readers move through on their phone. It is for writers and storytellers: a Slide of short, emotional lines reads like a poem; a Scroll of longer paragraphs reads like an essay. This system is the **Broadcast** direction: a dark, sharp-cornered editor that steps back so the writer's photos and words carry all the colour, with a thin strip of TV colour bars as its signature.
+Antenna turns a finished piece of personal writing into a scored, cinematic piece that readers move through on their phone. It is for writers and storytellers: a Slide of short, emotional lines reads like a poem; a Scroll of longer paragraphs reads like an essay. This system is the **Broadcast** direction: a dark, sharp-cornered editor that steps back so the writer's photos and words carry all the colour, with a thin strip of TV colour bars as its signature.
 
 Two rules come before everything else:
 
@@ -107,7 +107,7 @@ In code these live in `MOTION` (`src/lib/story/motion.ts`); never hardcode a dur
 
 ## Photos
 
-The author's photos are the only imagery. Marketing uses real Storymotion pieces, never stock.
+The author's photos are the only imagery. Marketing uses real Antenna pieces, never stock.
 
 ## Two StoryModes, two voices
 
@@ -416,7 +416,7 @@ Built: `src/app/page.tsx` (its own title, "Antenna · Pages worth watching."), f
 
 ### Sign in
 
-Built: `src/app/login/page.tsx`. Split on desktop: **`LoginTv`** (`src/components/landing/LoginTv.tsx`) fills the left half, the colour bars along the top: a photo of an old CRT TV by a lamp (`public/login/tv.jpg`, Unsplash, 2400 × 1600) cropped to cover at 115% (zoomed in), centred on the whole TV as far as the photo allows, with the landing phone's story playing on its glass (`StoryScreen` in the reader's **desktop** layout, `layout="desktop"`: desktop text places, scrim and wide beat type, laid out at 1024 × 803, the glass's shape; Scroll scenes are desktop columns, the first on the right, the next on the left, alternating; without progress bars or song note; rounded corners, the tube's dark edges an inset `scrim` shadow); the form on the right (up to 384px): the wordmark (home), **Welcome back** or **Create your account** (`display-page`), a **Sign in · Create account** switch (links on a `surface-alt` track, the chosen one on `control`, keeping `?next=`), the fields (`inputClasses`, `label` captions; the username hint "Your stories live at storymotion.com/username" in `ui-small`, `ink-faint`), and **Sign in** / **Create account** (primary, page size). On phones the TV is a 42%-tall band, zoomed in (the photo 190% of the screen's width) and centred on the whole TV, not just its screen, the wordmark top left on a soft dark top edge, the form below. Errors and messages in one `ui-small` line. The actions (`signIn`, `signUp`) are unchanged.
+Built: `src/app/login/page.tsx`. Split on desktop: **`LoginTv`** (`src/components/landing/LoginTv.tsx`) fills the left half, the colour bars along the top: a photo of an old CRT TV by a lamp (`public/login/tv.jpg`, Unsplash, 2400 × 1600) cropped to cover at 115% (zoomed in), centred on the whole TV as far as the photo allows, with the landing phone's story playing on its glass (`StoryScreen` in the reader's **desktop** layout, `layout="desktop"`: desktop text places, scrim and wide beat type, laid out at 1024 × 803, the glass's shape; Scroll scenes are desktop columns, the first on the right, the next on the left, alternating; without progress bars or song note; rounded corners, the tube's dark edges an inset `scrim` shadow); the form on the right (up to 384px): the wordmark (home), **Welcome back** or **Create your account** (`display-page`), a **Sign in · Create account** switch (links on a `surface-alt` track, the chosen one on `control`, keeping `?next=`), the fields (`inputClasses`, `label` captions; the username hint "Your stories live at antenna.page/username" in `ui-small`, `ink-faint`), and **Sign in** / **Create account** (primary, page size). On phones the TV is a 42%-tall band, zoomed in (the photo 190% of the screen's width) and centred on the whole TV, not just its screen, the wordmark top left on a soft dark top edge, the form below. Errors and messages in one `ui-small` line. The actions (`signIn`, `signUp`) are unchanged.
 
 ### Your stories
 
@@ -434,7 +434,7 @@ Built: `src/app/stories/page.tsx`, the writer's home, from the Claude Design "Br
 ### Publish
 
 Built: `src/components/editor/PublishSheet.tsx` (actions `publishStory`, `unpublishStory`, `isSlugFree` in `src/app/edit/[storyId]/actions.ts`; link rules in `src/lib/story/slug.ts`).
-- **The link** (`storymotion.com/<username>/<slug>`): while a story has never been published, it follows the title on every save (`slugFrom`, made unique among the writer's stories with -2, -3…). At the first publish it locks for good (`publishedAt` set): renames and unpublishing never move it, so a shared link never breaks.
+- **The link** (`antenna.page/<username>/<slug>`): while a story has never been published, it follows the title on every save (`slugFrom`, made unique among the writer's stories with -2, -3…). At the first publish it locks for good (`publishedAt` set): renames and unpublishing never move it, so a shared link never breaks.
 - **The editor's header:** **Publish** (primary, compact; once live, a `LIVE` chip: `StatusDot` in a `control`-bordered 36px pill), both opening the sheet. On desktop it's last, on the far right after Play. On phones and tablets the header is back, the title and **☰** (`MenuIcon`, ✕ while open): it drops down a row under the header (solid `bg`, `border` below, `shadow-float`) of icons over `label-small` captions, spread across: **STORY VIEW** (when offered), **PREVIEW**, **SETTINGS** and **PUBLISH** (`PublishIcon`; once live, a `live` dot and **LIVE**). A choice, a press outside the header or Escape closes it. Your stories' ⋯ → **Publish…** opens the editor with the sheet up (`?publish`).
 - **For a draft:**
   - **Link** (`label`): the site and username (`ui-small`, `ink-faint`) before an editable name (`inputClasses`), lowercase letters, numbers and hyphens, checked as it's typed ("That link is taken by another of your stories."). The title's link is offered first, or its next free -2, -3….
@@ -446,7 +446,7 @@ Built: `src/components/editor/PublishSheet.tsx` (actions `publishStory`, `unpubl
 
 ### Share preview
 
-Built: `src/app/[username]/[slug]/opengraph-image.tsx` (`next/og`, 1200 × 630, PNG), with the page's Open Graph and Twitter tags (`generateMetadata`; absolute links from `siteUrl()`, `src/lib/site.ts`). For Live stories only: the title page as a card, the cover at its focal point darkened from the bottom, the colour bars across the top edge (8px), the title in Gloock (80px, 64 when long) and "by Byline" bottom left, "Storymotion" in Gloock bottom right. A draft or unknown link gets a plain Storymotion card. Gloock is bundled for it (`assets/fonts/`, OFL). Stories stay `noindex` during the pilot: shared links unfurl, search engines don't list them.
+Built: `src/app/[username]/[slug]/opengraph-image.tsx` (`next/og`, 1200 × 630, PNG), with the page's Open Graph and Twitter tags (`generateMetadata`; absolute links from `siteUrl()`, `src/lib/site.ts`). For Live stories only: the title page as a card, the cover at its focal point darkened from the bottom, the colour bars across the top edge (8px), the title in Gloock (80px, 64 when long) and "by Byline" bottom left, "Antenna" in Gloock bottom right. A draft or unknown link gets a plain Antenna card. Gloock is bundled for it (`assets/fonts/`, OFL). Stories stay `noindex` during the pilot: shared links unfurl, search engines don't list them.
 
 ### New story
 

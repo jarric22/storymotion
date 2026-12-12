@@ -1,4 +1,4 @@
-Help a new collaborator set up the Storymotion project for local development. Walk through each step interactively — check for problems and explain what each step does.
+Help a new collaborator set up the Antenna project for local development. Walk through each step interactively — check for problems and explain what each step does.
 
 ## Steps
 

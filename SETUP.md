@@ -1,4 +1,4 @@
-# Setting Up Storymotion
+# Setting Up Antenna
 
 Get the project running on your machine. This should take about 10 minutes.
 
@@ -64,7 +64,7 @@ If this passes, you're good!
 npm run dev
 ```
 
-Visit [http://localhost:3000](http://localhost:3000). You should see the Storymotion landing page, and be able to sign up at `/login?mode=signup`.
+Visit [http://localhost:3000](http://localhost:3000). You should see the Antenna landing page, and be able to sign up at `/login?mode=signup`.
 
 ## Using Claude Code
 

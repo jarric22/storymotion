@@ -1,6 +1,8 @@
-# Storymotion
+# Antenna
 
-**Storymotion** turns finished personal writing into scored, cinematic stories readers move through on their phone — for writers and storytellers, from poems to essays. Built with Next.js 16 (App Router), Prisma, Tailwind, and Supabase (Postgres, Auth, Storage), deployed on Vercel.
+**Antenna** turns finished personal writing into scored, cinematic stories readers move through on their phone — for writers and storytellers, from poems to essays. Built with Next.js 16 (App Router), Prisma, Tailwind, and Supabase (Postgres, Auth, Storage), deployed on Vercel. Live at **antenna.page**.
+
+**Formerly Storymotion.** The product is Antenna everywhere people see it. The repo (`jarric22/storymotion`), the local folder, the Vercel project (`storymotion`) and the Supabase projects (`storymotion-dev`, `storymotion-prod`) keep the old name: they're real identifiers, so leave them.
 
 ## Getting Started
 
