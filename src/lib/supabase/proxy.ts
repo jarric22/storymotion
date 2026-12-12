@@ -41,9 +41,10 @@ export async function updateSession(request: NextRequest) {
   // sign-in banner rather than a failed save.
   const isPage = request.method === "GET" || request.method === "HEAD";
   if (!user && isProtected && isPage) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("next", path);
+    // A fresh /login with the whole address to come back to, query and
+    // all (`?publish` opens the Publish sheet, `?show=live` the Live tab).
+    const url = new URL("/login", request.nextUrl.origin);
+    url.searchParams.set("next", `${path}${request.nextUrl.search}`);
     return NextResponse.redirect(url);
   }
 
