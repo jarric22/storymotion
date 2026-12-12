@@ -69,7 +69,11 @@ export function StoryActions({
     const result = await deleteStory(id).catch(() => null);
     setDeleting(false);
     if (!result?.ok) {
-      setError("The story couldn't be deleted. Try again.");
+      setError(
+        result?.reason === "signed-out"
+          ? "You're signed out. Sign in again, then delete it."
+          : "The story couldn't be deleted. Try again."
+      );
       return;
     }
     setOpen(false);

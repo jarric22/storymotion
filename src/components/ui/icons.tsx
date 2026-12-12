@@ -201,6 +201,14 @@ export const DocumentIcon = () => (
   </Icon>
 );
 
+/** Pencil: writing from scratch. */
+export const PencilIcon = () => (
+  <Icon>
+    <path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4z" />
+    <path d="M14.5 6.5l3 3" />
+  </Icon>
+);
+
 /** Menu: three lines, for a header's tucked-away actions. */
 export const MenuIcon = () => (
   <Icon>

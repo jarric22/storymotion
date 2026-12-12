@@ -664,18 +664,44 @@ export function StoryView({
   );
 }
 
-/** Grow a textarea with its text, like the words it replaces. */
+/**
+ * Grow a textarea with its text, like the words it replaces: measured when
+ * the words or their style change (`style`: a paragraph made a heading
+ * takes the bigger type), when its width changes (lines rewrap), and once
+ * the fonts have loaded (a heading's display font measures differently
+ * from the fallback).
+ */
 function useAutoHeight(
   ref: React.RefObject<HTMLTextAreaElement | null>,
   text: string,
-  active = true
+  active = true,
+  style?: string
 ) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !active) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [ref, text, active]);
+    const fit = () => {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    fit();
+    // Only a change of width rewraps; the height is ours to set.
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fit();
+    });
+    observer.observe(el);
+    let live = true;
+    void document.fonts?.ready.then(() => {
+      if (live) fit();
+    });
+    return () => {
+      live = false;
+      observer.disconnect();
+    };
+  }, [ref, text, active, style]);
 }
 
 /**
@@ -710,7 +736,7 @@ function EditableBeat({
   onText: (text: string) => void;
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
-  useAutoHeight(field, beat.text, editing);
+  useAutoHeight(field, beat.text, editing, beat.settings.style);
   // Editing starts with the cursor at the end of the words.
   useEffect(() => {
     if (!editing) return;
@@ -823,7 +849,7 @@ function EditableParagraph({
   onText: (text: string) => void;
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
-  useAutoHeight(field, beat.text);
+  useAutoHeight(field, beat.text, true, beat.settings.style);
   const heading = beat.settings.style === "heading";
   return (
     <textarea

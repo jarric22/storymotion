@@ -368,7 +368,10 @@ export function ScrollReader({
                     // A section opens with its title over its photo.
                     <div
                       ref={beatRef}
-                      className="mb-6 text-shadow-beat desktop:mt-[70svh]"
+                      // Desktop: room for the photo before a section, but
+                      // not at the opening (the photo has had the hint's
+                      // screen already).
+                      className={`mb-6 text-shadow-beat ${i === 0 ? "" : "desktop:mt-[70svh]"}`}
                       style={{ opacity: 0 }}
                     >
                       {scene.settings.section?.label && (
@@ -390,13 +393,20 @@ export function ScrollReader({
                       />
                     </div>
                   )}
-                  {scene.beats.map((beat) => (
+                  {scene.beats.map((beat, j) => (
                     <p
                       key={beat.id}
                       ref={beatRef}
                       className={`whitespace-pre-line text-ink text-shadow-beat ${
                         beat.settings.style === "heading"
-                          ? "mt-4 mb-6 type-display-section desktop:mt-[70svh] desktop:mb-8 desktop:type-display-section-wide"
+                          ? // Desktop: room for the photo before a heading,
+                            // but not when it opens the story (the photo
+                            // has had the hint's screen already).
+                            `mt-4 mb-6 type-display-section desktop:mb-8 desktop:type-display-section-wide ${
+                              i === 0 && j === 0 && kind === "scene"
+                                ? ""
+                                : "desktop:mt-[70svh]"
+                            }`
                           : `mb-6 ${font.family} type-essay desktop:type-essay-wide`
                       }`}
                       style={{ opacity: 0 }}

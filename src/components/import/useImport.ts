@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createDraftStory, deleteStory } from "@/app/stories/actions";
-import { addPhoto, saveStory } from "@/app/edit/[storyId]/actions";
+import {
+  addPhoto,
+  loadStoryIfChanged,
+  saveStory,
+} from "@/app/edit/[storyId]/actions";
 import { type Fingerprint, fingerprint, matchPhotos } from "@/lib/import/match";
 import {
   addedEntries,
@@ -15,6 +19,7 @@ import {
 } from "@/lib/import/plan";
 import {
   type ImportBeat,
+  type ImportBlock,
   importTitle,
   type Pairing,
   pairScenes,
@@ -22,6 +27,12 @@ import {
   suggestPairing,
 } from "@/lib/import/scenes";
 import type { ImportPhoto, ImportSource } from "@/lib/import/source";
+import {
+  type Placement,
+  remapPlacements,
+  scratchLayout,
+} from "@/lib/import/scratch";
+import { textToBlocks } from "@/lib/import/text";
 import type { StoryDraft } from "@/lib/story/draft";
 import { photoForUpload } from "@/lib/story/resize-photo";
 import {
@@ -88,6 +99,9 @@ export function useImport(byline: string) {
   const [removed, setRemoved] = useState<Removed[]>([]);
   /** Photo Check: uploaded photos not in use (no match, or swapped out). */
   const [unmatched, setUnmatched] = useState<ImportPhoto[]>([]);
+  /** Start from scratch: photos after the first, added to the story but
+   * in no scene (they wait under Not in a scene yet in the editor). */
+  const [extras, setExtras] = useState<ImportPhoto[]>([]);
   const [title, setTitle] = useState("");
   const [mode, setMode] = useState<StoryMode>("slide");
   const [pairing, setPairing] = useState<Pairing>("before");
@@ -181,6 +195,10 @@ export function useImport(byline: string) {
     setEntries([]);
     setRemoved([]);
     setUnmatched([]);
+    setExtras([]);
+    setScratchAll([]);
+    setScratchWords([]);
+    setPlaced([]);
     setNotice(null);
     setProgress(null);
     prints.current.clear();
@@ -204,6 +222,96 @@ export function useImport(byline: string) {
     setRemoved([]);
     setUnmatched([]);
     return next.photos.length > 0;
+  };
+
+  /** Start from scratch: every photo picked, the words as typed (as
+   * blocks), and the photos placed among them (`Placement`). The import's
+   * source, photos and extras follow from these (`applyScratch`). */
+  const [scratchPhotos, setScratchAll] = useState<ImportPhoto[]>([]);
+  const [scratchWords, setScratchWords] = useState<ImportBlock[]>([]);
+  const [placed, setPlaced] = useState<Placement[]>([]);
+
+  const applyScratch = (
+    all: ImportPhoto[],
+    words: ImportBlock[],
+    nextPlaced: Placement[]
+  ) => {
+    setScratchAll(all);
+    setScratchWords(words);
+    setPlaced(nextPlaced);
+    const layout = scratchLayout(all, words, nextPlaced);
+    setSource((current) =>
+      current?.kind === "scratch"
+        ? { ...current, blocks: layout.blocks, photos: layout.photos }
+        : current
+    );
+    setDocPhotos(layout.photos);
+    setEntries(docEntries(layout.photos.length));
+    setExtras(layout.extras);
+  };
+
+  /** Start from scratch: no words or photos yet, no title. */
+  const startScratch = () => {
+    setSource({
+      kind: "scratch",
+      blocks: [],
+      photos: [],
+      skipped: 0,
+      name: "",
+    });
+    setTitle("");
+    setMode("slide");
+    // Each placed photo's scene holds the words after it.
+    setPairing("after");
+    setRemoved([]);
+    setUnmatched([]);
+    applyScratch([], [], []);
+  };
+
+  /** Add picked photos after the others. Resolves to how many couldn't be
+   * read. */
+  const addScratchPhotos = async (files: File[]): Promise<number> => {
+    setAdding(true);
+    try {
+      const picked = keep(await Promise.all(files.map(measured))).filter(
+        (p): p is ImportPhoto => !!p
+      );
+      applyScratch([...scratchPhotos, ...picked], scratchWords, placed);
+      return files.length - picked.length;
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const removeScratchPhoto = (photo: ImportPhoto) =>
+    applyScratch(
+      scratchPhotos.filter((p) => p !== photo),
+      scratchWords,
+      placed.filter((p) => p.photo !== photo)
+    );
+
+  /** Start from scratch's words: one paragraph per beat; the mode
+   * suggested from them. Placed photos stay with their paragraphs
+   * (`remapPlacements`), wherever the edit moved them. */
+  const setScratchText = (text: string) => {
+    const words = textToBlocks(text);
+    applyScratch(
+      scratchPhotos,
+      words,
+      remapPlacements(placed, scratchWords, words)
+    );
+    setMode(suggestMode(words));
+  };
+
+  /** Place a photo just before beat `gap` (after any already there), or
+   * back in the tray (`gap` null). */
+  const placeScratchPhoto = (photo: ImportPhoto, gap: number | null) => {
+    const rest = placed.filter((p) => p.photo !== photo);
+    applyScratch(
+      scratchPhotos,
+      scratchWords,
+      gap === null ? rest : [...rest, { photo, gap }]
+    );
   };
 
   /** No photos in the source: the first picked carries every word; any
@@ -362,7 +470,7 @@ export function useImport(byline: string) {
       return null;
     }
     const storyTitle = title.trim().slice(0, MAX_TITLE) || "Untitled";
-    const total = planned.length;
+    const total = planned.length + extras.length;
     setProgress({ kind: "importing", done: 0, total });
     const created = await createDraftStory({ title: storyTitle, mode }).catch(
       () => null
@@ -395,6 +503,21 @@ export function useImport(byline: string) {
       );
       const added = await addPhoto(created.id, form).catch(() => null);
       mediaIds.push(added?.ok ? added.media.id : null);
+    }
+    // Start from scratch's other photos: added to the story, in no scene
+    // (one that fails is simply left out).
+    for (const [i, photo] of extras.entries()) {
+      setProgress({ kind: "importing", done: planned.length + i, total });
+      const upload = await photoForUpload(photo.blob, photo);
+      if (!upload) continue;
+      const form = new FormData();
+      form.append(
+        "photo",
+        new File([upload], `photo-${planned.length + i + 1}`, {
+          type: upload.type,
+        })
+      );
+      await addPhoto(created.id, form).catch(() => null);
     }
 
     // Scenes on the photos that made it: a missing photo's words join the
@@ -467,16 +590,28 @@ export function useImport(byline: string) {
   const saveWords = async (): Promise<string | null> => {
     const job = pending.current;
     if (!job) return null;
-    setProgress({
-      kind: "importing",
-      done: planned.length,
-      total: planned.length,
-    });
+    const total = planned.length + extras.length;
+    setProgress({ kind: "importing", done: total, total });
     const save = () =>
       saveStory(job.id, job.draft, job.savedAt).catch(() => null);
+    /** A conflict on a story only this import has touched: an earlier save
+     * landed but its reply was lost. It did if the story now holds the
+     * scenes sent (their ids are ours). */
+    const landed = async () => {
+      const now = await loadStoryIfChanged(job.id, job.savedAt).catch(
+        () => null
+      );
+      const sent = job.draft.scenes.map((scene) => scene.id);
+      return (
+        !!now &&
+        now.story.scenes.length === sent.length &&
+        now.story.scenes.every((scene, i) => scene.id === sent[i])
+      );
+    };
     let saved = await save();
     if (!saved?.ok && saved?.reason !== "conflict") saved = await save();
-    if (!saved?.ok) {
+    const ok = saved?.ok || (saved?.reason === "conflict" && (await landed()));
+    if (!ok) {
       setProgress({
         kind: "failed",
         message:
@@ -509,6 +644,14 @@ export function useImport(byline: string) {
     setProgress,
     reset,
     start,
+    startScratch,
+    scratchPhotos,
+    scratchWords,
+    placed,
+    addScratchPhotos,
+    removeScratchPhoto,
+    setScratchText,
+    placeScratchPhoto,
     pickFirst,
     addPhotos,
     replace,
