@@ -39,7 +39,7 @@ export default async function Home() {
           href="/"
           className="flex-1 rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
         >
-          <Wordmark />
+          <Wordmark className="type-display-section" />
         </Link>
         {user ? (
           <Link href="/stories" className={buttonClasses("primary", "tool")}>
@@ -93,7 +93,7 @@ export default async function Home() {
 
       <footer className="border-t border-border">
         <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 pt-5 pb-7 md:px-8">
-          <Wordmark className="type-display-header text-ink" />
+          <Wordmark className="type-display-title text-ink" />
           <span className="type-label text-ink-faint">
             MADE FOR STORYTELLERS
           </span>
