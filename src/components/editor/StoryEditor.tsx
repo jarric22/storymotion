@@ -40,8 +40,10 @@ import { ColorBars } from "@/components/ui/ColorBars";
 import {
   ChevronLeftIcon,
   HeadingIcon,
+  CloseIcon,
   MenuIcon,
   MergeIcon,
+  PublishIcon,
   PhotoIcon,
   DesktopIcon,
   MusicIcon,
@@ -119,15 +121,15 @@ import { type StoryPlace, StoryView } from "./StoryView";
 import { DeviceFrame } from "./DeviceFrame";
 import { PublishSheet } from "./PublishSheet";
 import { Segmented } from "@/components/ui/Segmented";
-import { Sheet, SheetPanel } from "@/components/ui/Sheet";
+import { SheetPanel } from "@/components/ui/Sheet";
 import { useIsWide } from "@/hooks/useIsWide";
 
 /** A 44px icon button in the header. */
 const headerButton =
   "flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent";
-/** A row in the header's menu sheet: its icon, then its name. */
-const menuRow =
-  "flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-left type-ui-button text-ink hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-accent";
+/** An item in the phone header's drop-down: its icon over a caption. */
+const menuItem =
+  "flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 rounded-md px-2 type-label-small text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent";
 
 /** The desktop editor's preview: the screen its frame shows. */
 const SCREEN_OPTIONS = [
@@ -137,7 +139,6 @@ const SCREEN_OPTIONS = [
 
 type OpenSheet =
   | { kind: "story" }
-  | { kind: "menu" }
   | { kind: "publish" }
   | { kind: "scene"; sceneId: string }
   | { kind: "title" }
@@ -241,6 +242,24 @@ export function StoryEditor({
 
   // Sheets rise to just below this header: share its height with them.
   const headerRef = useRef<HTMLElement>(null);
+  /** The phone header's drop-down (☰): open, and closing on a choice. */
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuAction = (action: () => void) => {
+    setMenuOpen(false);
+    action();
+  };
+  // A press outside the header closes it.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (event: PointerEvent) => {
+      if (!headerRef.current?.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", close, true);
+    return () => document.removeEventListener("pointerdown", close, true);
+  }, [menuOpen]);
+
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
@@ -908,6 +927,9 @@ export function StoryEditor({
       ref={headerRef}
       hidden={view === "story"}
       className="sticky top-0 z-10 border-b border-border bg-bg/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && menuOpen) setMenuOpen(false);
+      }}
     >
       <ColorBars />
       {/* The back chevron's and play button's drawn shapes both sit on
@@ -982,20 +1004,74 @@ export function StoryEditor({
             <div className="ml-2 flex items-center">{publishControl}</div>
           </div>
         ) : (
-          // Phones and tablets: Publish, and the rest behind ☰.
-          <div className="flex shrink-0 items-center gap-1">
-            {publishControl}
-            <button
-              type="button"
-              onClick={() => setSheet({ kind: "menu" })}
-              aria-label="Menu"
-              className={headerButton}
-            >
-              <MenuIcon />
-            </button>
-          </div>
+          // Phones and tablets: everything behind ☰, which drops down a
+          // row of captioned icons under the header.
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label={menuOpen ? "Close menu" : "Menu"}
+            aria-expanded={menuOpen}
+            aria-controls="editor-menu"
+            className={headerButton}
+          >
+            {menuOpen ? <CloseIcon /> : <MenuIcon />}
+          </button>
         )}
       </div>
+      {!isWide && menuOpen && (
+        <nav
+          id="editor-menu"
+          aria-label="Story actions"
+          className="absolute inset-x-0 top-full border-b border-border bg-bg shadow-float"
+        >
+          <div className="mx-auto flex max-w-md justify-around px-2 py-1">
+            {storyViewOffered && (
+              <button
+                type="button"
+                onClick={() => menuAction(() => switchView("story"))}
+                className={menuItem}
+              >
+                <StoryViewIcon />
+                STORY VIEW
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => menuAction(playFromSelected)}
+              aria-label={playLabel}
+              className={menuItem}
+            >
+              <PlayIcon />
+              PREVIEW
+            </button>
+            <button
+              type="button"
+              onClick={() => menuAction(() => setSheet({ kind: "story" }))}
+              className={menuItem}
+            >
+              <SettingsIcon />
+              SETTINGS
+            </button>
+            <button
+              type="button"
+              onClick={() => menuAction(() => setSheet({ kind: "publish" }))}
+              aria-label={
+                published.live ? "Live: share or unpublish" : "Publish"
+              }
+              className={menuItem}
+            >
+              {published.live ? (
+                <span className="flex size-5 items-center justify-center">
+                  <span className="size-2.5 rounded-full bg-live shadow-ring-live" />
+                </span>
+              ) : (
+                <PublishIcon />
+              )}
+              {published.live ? "LIVE" : "PUBLISH"}
+            </button>
+          </div>
+        </nav>
+      )}
     </header>
   );
 
@@ -1413,45 +1489,6 @@ export function StoryEditor({
 
   const sheets = (
     <>
-      {/* Phones and tablets: the header's tucked-away actions. */}
-      {sheet?.kind === "menu" && (
-        <Sheet open onClose={() => setSheet(null)} title="Menu">
-          <div className="flex flex-col gap-2">
-            {storyViewOffered && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSheet(null);
-                  switchView("story");
-                }}
-                className={menuRow}
-              >
-                <StoryViewIcon />
-                Story view
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setSheet(null);
-                playFromSelected();
-              }}
-              className={menuRow}
-            >
-              <PlayIcon />
-              {activeSceneIndex >= 0 ? "Preview from here" : "Preview"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSheet({ kind: "story" })}
-              className={menuRow}
-            >
-              <SettingsIcon />
-              Story settings
-            </button>
-          </div>
-        </Sheet>
-      )}
       {sheet?.kind === "publish" && (
         <PublishSheet
           siteUrl={siteUrl}
