@@ -1,5 +1,5 @@
 /**
- * Music links. Storymotion never plays, embeds or controls a commercial
+ * Music links. Antenna never plays, embeds or controls a commercial
  * recording (PRD → Pillar 2); it only links to one in the reader's own app.
  * No imports, so this runs on the server, in the browser and in scripts.
  */

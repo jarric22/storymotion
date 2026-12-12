@@ -1,5 +1,5 @@
 /**
- * The shape of a Storymotion story, shared by the readers, the editor and
+ * The shape of an Antenna story, shared by the readers, the editor and
  * the database. See PRD.md → "Editor: scenes and beats"
  * and "Build plan for Claude Code → Data model".
  *
@@ -74,7 +74,7 @@ export interface CoverPosition {
 }
 
 /**
- * A song the reader puts on in their own music app; Storymotion only links
+ * A song the reader puts on in their own music app; Antenna only links
  * out and never plays it (PRD → Pillar 2). Each lives on a Song page in the
  * story's sequence; a story with none is silent.
  */

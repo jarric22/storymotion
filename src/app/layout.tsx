@@ -5,9 +5,9 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: "Storymotion",
+  title: "Antenna",
   description:
-    "Turn finished personal writing into scored, cinematic stories readers move through on their phone.",
+    "Antenna turns your image-rich blogs and docs into immersive stories on the screen.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

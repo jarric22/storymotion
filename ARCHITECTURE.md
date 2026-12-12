@@ -1,8 +1,8 @@
-# Storymotion — Architecture & Project Reference
+# Antenna — Architecture & Project Reference
 
 Keep this file current. `/letsstory` reads it at the start of every session, and `/promote` checks it on every release.
 
-## What is Storymotion?
+## What is Antenna?
 
 An app that turns finished personal writing — from a few lines that read like a poem to a full essay — into a scored, cinematic story readers move through on their phone. Product spec, StoryModes (Slide and Scroll) and the build order: [`PRD.md`](PRD.md).
 
@@ -165,7 +165,7 @@ Deleting a story deletes its scenes, beats and media rows.
 
 **Adding photos and songs.** The editor's server actions (`src/app/edit/[storyId]/actions.ts`) check the signed-in user owns the story, then write to storage with the admin client: `addPhoto` re-encodes each photo with sharp (2048px, JPEG, no GPS or other metadata) and adds its media row; `removePhoto` deletes a photo nothing uses (no scene, not the title page), row and file; `findSong` resolves a Spotify or Apple Music link and copies the cover art from the services' own image hosts, and when a save changes which songs the story's song pages use, `saveStory` removes cover art no song page uses any more (and any copy over an hour old that was never kept). Storage budget: the free tier's 1 GB holds a few thousand photos at ~300–700 KB each. The browser never writes to storage, so the bucket needs no upload policy. Reader-only settings live in the JSON `settings` columns, typed by `src/lib/story/types.ts`, so a new setting needs no migration.
 
-RLS is on for every public table. The policies are **read-only** (migration `20261209231447_security_access`): a signed-in writer can read their own profile and stories (with their scenes, beats and media) through Supabase's public API, and anyone can read published stories, but nobody can write through it. Every write goes through the app's server: Prisma, which bypasses RLS, behind server code that validates input and checks ownership (`canRead()`, the editor's actions). A new client-side write would need a policy added on purpose.
+RLS is on for every public table. The policies are **read-only** (migration `20261209231447_security_access`): a signed-in writer can read their own profile and stories (with their scenes, beats and media) through Supabase's public API, and anyone can read published stories, but nobody can write through it. Every write goes through the app's server: Prisma, which bypasses RLS, behind server code that validates input and checks ownership (`canRead()`, the editor's actions). A new client-side write would need a policy added on purpose. The sign-up trigger's function (`handle_new_user`, SECURITY DEFINER) can't be called through the API either (`20261212200000_revoke_handle_new_user`: EXECUTE revoked from `anon` and `authenticated`; the trigger still fires). Photo storage: the `media` bucket is public (a photo's exact address works, as the reader needs) with no storage policies, so nobody can list, upload or delete through the API; uploads go through the server's service-role client.
 
 Usernames: the database enforces the format and the reserved words too (`is_reserved_username()`, the same list as `RESERVED` in `src/lib/username.ts`: keep them in step), and the sign-up trigger falls back to an email-based name for a reserved one.
 

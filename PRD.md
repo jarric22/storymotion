@@ -1,4 +1,4 @@
-# Storymotion PRD v2: Mobile-First
+# Antenna PRD v2: Mobile-First
 
 > Source of truth is the Claude Doc version of this PRD; this copy is for building. Design system: [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
 
@@ -6,7 +6,7 @@ Dec 6, 2026 · @Jarric
 
 ## Summary
 
-Storymotion turns a finished piece of personal writing into a scored, cinematic reading experience on the phone, shared by a single link. It is for writers and storytellers, and fits anything from a few short, emotional lines that read like a poem to a full personal essay. This PRD replaces the Replit POC and adds three things the POC never had:
+Antenna turns a finished piece of personal writing into a scored, cinematic reading experience on the phone, shared by a single link. It is for writers and storytellers, and fits anything from a few short, emotional lines that read like a poem to a full personal essay. This PRD replaces the Replit POC and adds three things the POC never had:
 
 1. **Mobile-first.** Readers and writers both work on a phone first. Desktop gets its own full design too, never just a phone-width column.
 2. **The soundtrack flow.** Music comes from licensed in-app audio (mood-scored) or from the reader's own Spotify or Apple Music app (song-scored). The POC's hidden YouTube playback is retired.
@@ -18,7 +18,7 @@ Two StoryModes, Slide and Scroll, replace the POC's six. Each essay uses one.
 
 Personal writing, from essays to poems, is often built around a place, a season or a song, but it reaches readers as flat text in an inbox. Immersive versions have historically taken a newsroom team to make.
 
-**Writer (primary user).** A writer or storyteller: essayists, poets and anyone publishing personal writing on Substack or a similar platform. They use Storymotion for special-edition pieces, such as the flagship essay or the one they are proudest of, not every weekly post. The first writers are Jarric and his write club.
+**Writer (primary user).** A writer or storyteller: essayists, poets and anyone publishing personal writing on Substack or a similar platform. They use Antenna for special-edition pieces, such as the flagship essay or the one they are proudest of, not every weekly post. The first writers are Jarric and his write club.
 
 **Reader.** Taps a link on their phone from a newsletter, a text or a social post. No account and no app install stand between the link and the first screen.
 
@@ -31,7 +31,7 @@ Personal writing, from essays to poems, is often built around a place, a season 
 
 ## Pillar 1: Mobile-first
 
-Storymotion ships as a phone-first web app on the existing stack (Next.js, Supabase, Vercel), designed at 390 px wide first. Readers arrive from links, and the soundtrack flow works from a mobile browser, so an app install would only add friction for readers.
+Antenna ships as a phone-first web app on the existing stack (Next.js, Supabase, Vercel), designed at 390 px wide first. Readers arrive from links, and the soundtrack flow works from a mobile browser, so an app install would only add friction for readers.
 
 **Native app later, when one of these is needed:** push notifications, offline reading, or authoring polish the web can't match (camera roll handling, haptics). Expo with the same Supabase backend is the expected path.
 
@@ -50,7 +50,7 @@ Storymotion ships as a phone-first web app on the existing stack (Next.js, Supab
 
 ## Pillar 2: Music
 
-Every essay is either mood-scored, song-scored or silent. The difference is who owns the audio, which decides what Storymotion is allowed to control.
+Every essay is either mood-scored, song-scored or silent. The difference is who owns the audio, which decides what Antenna is allowed to control.
 
 **MVP ships silent and song-scored essays.** A song-scored story has one or more **song pages** in its sequence; a story with none is silent (there's no separate setting). Mood scores and music timing cues come after the MVP.
 
@@ -58,25 +58,25 @@ Every essay is either mood-scored, song-scored or silent. The difference is who 
 | --- | --- | --- |
 | Best for | Essays where music sets mood and pacing | Essays tied to a specific, recognizable song |
 | Audio source | Licensed library, author upload, or generated in-app | The reader's own Spotify or Apple Music app |
-| Who presses play | Storymotion, after "tap to begin" | The reader, in their music app |
-| Storymotion controls | Start, stop, fades and cues per beat | Nothing about playback |
-| Rights | Storymotion holds or verifies a license | Reader streams under their own subscription |
+| Who presses play | Antenna, after "tap to begin" | The reader, in their music app |
+| Antenna controls | Start, stop, fades and cues per beat | Nothing about playback |
+| Rights | Antenna holds or verifies a license | Reader streams under their own subscription |
 
-**Why song-scored works this way.** Spotify's developer policy prohibits synchronizing sound recordings with visual media, including slideshows. Apple's MusicKit terms bar synchronizing its content with other content, and Amazon Music has the same rule. A scored essay is that kind of pairing, so Storymotion never plays, embeds or controls a commercial recording. It only links to one.
+**Why song-scored works this way.** Spotify's developer policy prohibits synchronizing sound recordings with visual media, including slideshows. Apple's MusicKit terms bar synchronizing its content with other content, and Amazon Music has the same rule. A scored essay is that kind of pairing, so Antenna never plays, embeds or controls a commercial recording. It only links to one.
 
 ### The soundtrack card (song-scored)
 
-- The author pastes a Spotify or Apple Music link. Storymotion fills in the title, artist and cover art and finds the matching link on the other service, using public, keyless sources: the Spotify track page's link-preview metadata and Apple's iTunes Search and Lookup API. (Odesli, the link-matching service first planned, shut down its public API.) From an Apple link the Spotify side is a search link, since there's no keyless exact match. Cover art is copied into the `media` bucket.
+- The author pastes a Spotify or Apple Music link. Antenna fills in the title, artist and cover art and finds the matching link on the other service, using public, keyless sources: the Spotify track page's link-preview metadata and Apple's iTunes Search and Lookup API. (Odesli, the link-matching service first planned, shut down its public API.) From an Apple link the Spotify side is a search link, since there's no keyless exact match. Cover art is copied into the `media` bucket.
 - A song is a **song page** in the story's sequence, so a story can change songs between parts. The first usually comes right after the title page ("Soundtrack", then Begin); a later one says "Next song" and Continue (Skip song to pass). Each is placed, moved or removed in the script like any page; auto-play waits at it; the end card credits every song. In Scroll, a first song stays a page before the essay and later songs sit inline as a small card with the two links, without stopping the scroll.
 - The order is cover → soundtrack page → story. Tapping the cover of a song-scored story opens the soundtrack page over the same photo: art, song, artist, "Put it on" with Spotify and Apple Music buttons styled the same (Spotify first unless the reader last used Apple Music; the choice is remembered on their device), and "Skip soundtrack". After "Put it on" the page shows Begin. Stray taps don't skip the page; ← returns to the cover. Silent stories go straight from cover to story.
 - Before the first beat, the reader sees the card: song title, artist, cover art, "Put it on", and "Begin".
 - "Put it on" opens the track in the reader's music app through a plain link. No Spotify or Apple developer SDK is used.
-- The reader presses play and returns using the iOS "◀" back link or Android back. Storymotion shows the full-screen "Begin" moment.
+- The reader presses play and returns using the iOS "◀" back link or Android back. Antenna shows the full-screen "Begin" moment.
 - Song-scored pieces make no sound of their own. Video plays muted and inline, because any page audio would stop the reader's song.
 - Fallback: "Skip soundtrack". (No YouTube link: cut for the MVP.)
-- Storymotion never reads what is playing to time content. In a future native app, the system's "other audio is playing" signal may be used only to nudge a reader who skipped the card.
+- Antenna never reads what is playing to time content. In a future native app, the system's "other audio is playing" signal may be used only to nudge a reader who skipped the card.
 
-**Handoff:** cover → soundtrack page → "Put it on" opens Spotify or Apple Music → reader presses play → back to Storymotion → "Begin". Fallback: "Skip soundtrack" goes straight to the story.
+**Handoff:** cover → soundtrack page → "Put it on" opens Spotify or Apple Music → reader presses play → back to Antenna → "Begin". Fallback: "Skip soundtrack" goes straight to the story.
 
 Every path ends at the same "Begin" moment, with or without the reader's song playing underneath.
 
@@ -90,27 +90,27 @@ Mood scores ship after the MVP, together with music timing cues.
 
 ## Pillar 3: Essay-to-motion
 
-The writer starts from a finished essay with its photos already in place, not a blank mode picker. Photos are the heart of a motion piece, so import keeps each one exactly where the writer put it. Storymotion does the structuring and suggests a StoryMode; the writer adjusts and publishes, all on a phone, in under 20 minutes.
+The writer starts from a finished essay with its photos already in place, not a blank mode picker. Photos are the heart of a motion piece, so import keeps each one exactly where the writer put it. Antenna does the structuring and suggests a StoryMode; the writer adjusts and publishes, all on a phone, in under 20 minutes.
 
-1. **Bring the essay, photos included.** Paste the link to a published post (Substack first), upload a Word or Google Docs file, or paste rich text. Storymotion keeps every photo exactly where it sits in the essay, with its caption, and copies it into Storymotion's own storage so the piece never depends on the original host. Pasting plain text is the fallback, with photos added by hand. A writer can also **start blank**: an empty script with one scene, where each line typed is a beat and each photo added starts a scene. Writing from scratch stays plain (beats and photos, no rich formatting), so Storymotion never becomes a full writing app.
+1. **Bring the essay, photos included.** Paste the link to a published post (Substack first), upload a Word or Google Docs file, or paste rich text. Antenna keeps every photo exactly where it sits in the essay, with its caption, and copies it into Antenna's own storage so the piece never depends on the original host. Pasting plain text is the fallback, with photos added by hand. A writer can also **start blank**: an empty script with one scene, where each line typed is a beat and each photo added starts a scene. Writing from scratch stays plain (beats and photos, no rich formatting), so Antenna never becomes a full writing app.
 2. **Import in four steps, one decision each.** Every way in uses the same flow, **Begin Import → Photo Check → Text Match → Choose Mode**, each opening on a sensible default so a writer with nothing to change taps straight through, and editing scene by scene comes after, in the editor:
    - **Begin Import:** the title page as readers will first see it, and the title to confirm.
    - **Photo Check:** documents save compressed copies of photos, so small ones are flagged and the writer can batch-upload the originals from their photo library; each is matched to its photo by its look (a fingerprint that survives resizing) and swapped in. Replace and remove one by hand. Skipped when every photo is already full size.
    - **Text Match:** which words go with which photo (text before or after each photo), seen as the scenes it makes.
    - **Choose Mode** (step 4 below), then Import builds the draft and opens the editor.
-3. **Build the storyboard.** Storymotion turns the essay into a storyboard of scenes and beats (see Editor): one paragraph per beat, headings as heading beats. In the editor the writer merges or splits beats, moves scene breaks, reorders scenes, swaps or adds photos and short video from the camera roll.
-4. **Get a recommended StoryMode.** Storymotion reads length, tone and image count, then recommends Slide or Scroll with a starting pace or layout and a one-line reason, such as "Short, lyrical, lots of photos: Slide at typer pace." If the essay has too few photos to carry the visuals, Storymotion says so before going further. It previews the piece in that mode using the writer's own words and photos. The other modes are one tap away, and the recommendation never locks.
+3. **Build the storyboard.** Antenna turns the essay into a storyboard of scenes and beats (see Editor): one paragraph per beat, headings as heading beats. In the editor the writer merges or splits beats, moves scene breaks, reorders scenes, swaps or adds photos and short video from the camera roll.
+4. **Get a recommended StoryMode.** Antenna reads length, tone and image count, then recommends Slide or Scroll with a starting pace or layout and a one-line reason, such as "Short, lyrical, lots of photos: Slide at typer pace." If the essay has too few photos to carry the visuals, Antenna says so before going further. It previews the piece in that mode using the writer's own words and photos. The other modes are one tap away, and the recommendation never locks.
 5. **Score it.** Add song pages where the music should start or change (Pillar 2); none means silent. Mood scores come after the MVP.
 6. **Preview as a reader.** The editor is the reader with a quiet edit layer. Tapping a beat edits it in place. Preview switches between phone and desktop.
-7. **Publish and share.** A public link with a share preview (title, cover image, author), plus a short snippet to paste into a newsletter: "Read this one in Storymotion."
+7. **Publish and share.** A public link with a share preview (title, cover image, author), plus a short snippet to paste into a newsletter: "Read this one in Antenna."
 
 The recommendation starts rule-based on length, tone and image count. AI-suggested beat breaks and placements are an option to test, not an MVP dependency.
 
 ## StoryModes
 
-Storymotion launches with two StoryModes, both built for the phone first and given their own desktop design. The POC's six modes are retired, and anything worth keeping returns as a setting inside one of these two.
+Antenna launches with two StoryModes, both built for the phone first and given their own desktop design. The POC's six modes are retired, and anything worth keeping returns as a setting inside one of these two.
 
-**When a piece fits Storymotion.** It has enough photos to carry the visuals, and the author feels that visuals and music make the story better. Not every essay should be a motion piece.
+**When a piece fits Antenna.** It has enough photos to carry the visuals, and the author feels that visuals and music make the story better. Not every essay should be a motion piece.
 
 | StoryMode | Feels like | How it reads | Author settings | Phone | Desktop |
 | --- | --- | --- | --- | --- | --- |
@@ -154,7 +154,7 @@ A new StoryMode must fit this model with a new renderer and a few settings. If i
 
 ## Scene motion and text overlays
 
-A Storymotion piece should feel like a film unfolding, not slides changing. Both StoryModes share one scene engine built on four rules:
+An Antenna piece should feel like a film unfolding, not slides changing. Both StoryModes share one scene engine built on four rules:
 
 1. **Something is always on screen.** No hard cuts and no flashes to black.
 2. **Images and text run on separate clocks.** Text changes many times while its image holds. Image changes are slower and overlap their neighbors.
@@ -199,7 +199,7 @@ A Storymotion piece should feel like a film unfolding, not slides changing. Both
 
 - **Two layers.** A base dim over the whole image, plus a gradient concentrated behind the text that is darkest where the text sits and fades toward the open part of the image.
 - **Placement follows the text.** In Slide, text position is one cell of a 3 × 3 grid per screen shape. On a phone, up/down places a full-width band (top, center or bottom; never a half-width column) and left/right aligns its lines. On desktop, up/down places a column (top, center or bottom) and left/right picks its side, with lines aligned to match; the center cell is dead center. The story sets a default and a scene can override it (for a photo whose subject is where the text would sit). In Scroll only the desktop column (left, center or right) is a choice and lines are always left-aligned; on a phone the essay always reads full width in the lower band, over the bottom darkening. The title page has its own title position with fewer places, in both modes: a phone band (top and bottom left-aligned, center centered) and a desktop column, vertically centered, its lines centered in the middle column and left-aligned on either side. It starts centered on both screens. Bottom and top text get a gradient from that edge, center text a soft radial vignette, column text a side gradient, and a desktop corner a soft fade out from that corner.
-- **Adaptive strength.** At import, Storymotion measures each image's brightness and busyness in the text area and sets the scrim so body text meets a 4.5:1 contrast ratio. Authors set a scene's darkness on a 0–100 slider that starts at the automatic value (78 until brightness is measured), with a tick marking it; they can go darker or lighter, but once the image is measured, never below that floor.
+- **Adaptive strength.** At import, Antenna measures each image's brightness and busyness in the text area and sets the scrim so body text meets a 4.5:1 contrast ratio. Authors set a scene's darkness on a 0–100 slider that starts at the automatic value (78 until brightness is measured), with a tick marking it; they can go darker or lighter, but once the image is measured, never below that floor.
 - **Steady through transitions.** When two scenes' scrims differ, the scrim interpolates between them. It never drops to zero mid-dissolve, so the text area never flashes bright.
 - **Type treatment.** Warm off-white text rather than pure white, with a soft shadow for edge definition. No outlined text.
 - **Focal point.** Each image stores a focal point (author-adjustable, center by default). It drives cropping across phone portrait and desktop landscape, and the direction of the drift.
@@ -233,7 +233,7 @@ These are starting values to tune by eye on real photos, then lock in the design
 
 The editor ships dark-only, in the Broadcast direction from the [storyboard editor designs](https://claude.ai/artifact/ELpU6Rr3DJ23ZsEo3LXB8x). The most-used screen, edit in the reader, is a full-bleed photo with darkened text over it, so a dark editor matches what the writer is making and keeps Edit and Preview from switching between paper and cinema.
 
-Build against the [Storymotion Design System](https://claude.ai/artifact/GACgHrEy4dffQE3YP55MM6): its tokens, type styles, motion values and component guidelines are the source of truth for every screen.
+Build against the [Antenna Design System](https://claude.ai/artifact/GACgHrEy4dffQE3YP55MM6): its tokens, type styles, motion values and component guidelines are the source of truth for every screen.
 
 **Theme**
 
@@ -246,7 +246,7 @@ Build against the [Storymotion Design System](https://claude.ai/artifact/GACgHrE
 
 | Role | Font | Where |
 | --- | --- | --- |
-| Logo and titles | Gloock | The Storymotion wordmark, story titles, display headings |
+| Logo and titles | Gloock | The Antenna wordmark, story titles, display headings |
 | Beats | The author's choice; default IBM Plex Sans | Beat text in the reader, Preview and the published piece |
 | Editor UI | Space Grotesk | Buttons, settings, sheets |
 | Script view | IBM Plex Sans | Beat text in the script view and the desktop script panel |
@@ -268,7 +268,7 @@ Build against the [Storymotion Design System](https://claude.ai/artifact/GACgHrE
 | Anton | Bold condensed sans | Short, punchy lines in Slide only |
 | Caveat | Handwritten | Notes and letters, very short lines |
 
-Anton and Caveat only work for short beats; Storymotion warns when a beat is too long for the chosen font.
+Anton and Caveat only work for short beats; Antenna warns when a beat is too long for the chosen font.
 
 ## Scope
 
@@ -289,13 +289,13 @@ Anton and Caveat only work for short beats; Storymotion warns when a beat is too
 - More StoryModes, only ones that work well on a phone
 - Import from other platforms (Medium, Ghost, personal blogs)
 - A native app (Expo) for writers, then readers
-- Export from Riff into Storymotion
+- Export from Riff into Antenna
 
 **Non-goals**
 
 - Hosting, streaming, embedding or remote-controlling commercial recordings
 - Spotify or Apple Music developer SDK integrations
-- Comments, feeds or a social layer inside Storymotion
+- Comments, feeds or a social layer inside Antenna
 - Paid plans and monetization
 
 ## Build plan for Claude Code
@@ -339,7 +339,7 @@ Build the product first and launch once, at the end: the readers, then the datab
 4. ✅ Slide reader: typer and fade, cover with "tap to begin", Instagram-Stories taps, progress bars, end card, phone and desktop
 5. ✅ Song scoring: soundtrack page between the cover and the story, link resolution, Skip soundtrack. Tested on desktop; real-phone checks happen in step 10
 6. ✅ Scroll reader: scroll-linked dissolves that reverse on the way up, pinned full-screen photos, scroll-linked drift, beats that fade within a readable band, section headings, desktop columns. Photo captions are stored with each photo but not shown in the reader. Built on "Someday, Somewhere in Baja"
-7. ✅ Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later. Reconcile with the existing `essays` table. Move Baseball Love Letter from the seed file into the database, so story text no longer lives in the public repo. Done: story links are `storymotion.com/<username>/<slug>` (username picked at sign-up, slugs unique per writer); drafts open only for their owner; both stories are in the dev database, and copying them to prod comes with step 10
+7. ✅ Database tables and migrations, built from the types as refined by the readers, tied to Supabase Auth: every story has an owner, row-level security lets writers edit only their own stories, and live stories are readable by anyone. Writers sign in with email and password; Google sign-in comes later. Reconcile with the existing `essays` table. Move Baseball Love Letter from the seed file into the database, so story text no longer lives in the public repo. Done: story links are `antenna.page/<username>/<slug>` (username picked at sign-up, slugs unique per writer); drafts open only for their owner; both stories are in the dev database, and copying them to prod comes with step 10
 8. Editor, in three parts:
    - 8a. Phone script view and story settings: reorder, split and merge beats, move scene breaks, swap photos, focal point, beat font picker, autosave
    - 8b. ✅ Edit in the reader: Story view and Script view buttons switch between the two. Story is the real stage, page by page, with beats edited in place in the story's font (Slide beat by beat, Scroll scene by scene); title, section and song pages open their sheets. Preview plays the real reader from the page on screen; the header's Play previews from the selected page
@@ -386,6 +386,6 @@ Build the product first and launch once, at the end: the readers, then the datab
 - [ ] Which production-music library to partner with, and on what terms?
 - [ ] Verify the terms for reading Spotify's public track-page metadata and Apple's iTunes Search API at scale (both used keyless for song lookup)
 - [ ] How do Spotify and Apple Music links behave when opened from in-app browsers?
-- [ ] What is Storymotion's relationship to Riff and Riff in Motion?
+- [ ] What is Antenna's relationship to Riff and Riff in Motion?
 - [ ] Which three essayists to approach for the pilot?
 - [ ] Test the six alternate beat fonts over real photos at typer speed

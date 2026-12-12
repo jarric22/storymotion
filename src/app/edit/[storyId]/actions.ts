@@ -386,6 +386,33 @@ export async function addPhoto(
 const ARTWORK_HOST = /(^|\.)(scdn\.co|spotifycdn\.com|mzstatic\.com)$/;
 const MAX_ARTWORK_BYTES = 5 * 1024 * 1024;
 
+/**
+ * A response's body, or null once it passes `max` bytes: refused by its
+ * stated length up front, and otherwise read in pieces and stopped as soon
+ * as it goes over (never held whole first).
+ */
+async function readCapped(res: Response, max: number): Promise<Buffer | null> {
+  if (Number(res.headers.get("content-length") ?? 0) > max) {
+    await res.body?.cancel().catch(() => {});
+    return null;
+  }
+  if (!res.body) return Buffer.alloc(0);
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks);
+}
+
 /** Fetch cover art and store our own copy; its path, or undefined. */
 async function copyArtwork(
   storyId: string,
@@ -409,8 +436,8 @@ async function copyArtwork(
       res = null;
     }
     if (!res?.ok) return undefined;
-    const bytes = Buffer.from(await res.arrayBuffer());
-    if (bytes.length > MAX_ARTWORK_BYTES) return undefined;
+    const bytes = await readCapped(res, MAX_ARTWORK_BYTES);
+    if (!bytes) return undefined;
     const path = `${storyFolder(storyId)}/soundtrack-${randomUUID()}.jpg`;
     return (await storeJpeg(path, await prepareArtwork(bytes)))
       ? path

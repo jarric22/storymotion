@@ -29,7 +29,7 @@ async function get(url: string): Promise<Response | null> {
   try {
     const res = await fetch(url, {
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; Storymotion)" },
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; Antenna)" },
     });
     return res.ok ? res : null;
   } catch {

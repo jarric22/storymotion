@@ -4,7 +4,7 @@ import { useCallback, useSyncExternalStore } from "react";
 
 type Area = "local" | "session";
 
-const EVENT = "storymotion:storage";
+const EVENT = "antenna:storage";
 
 const storage = (area: Area) =>
   area === "local" ? window.localStorage : window.sessionStorage;

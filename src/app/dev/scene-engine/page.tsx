@@ -5,7 +5,7 @@ import { getOwnStory } from "@/lib/story/db";
 import { SceneEngineSandbox } from "./SceneEngineSandbox";
 
 export const metadata: Metadata = {
-  title: "Scene engine sandbox · Storymotion",
+  title: "Scene engine sandbox · Antenna",
   robots: { index: false },
 };
 

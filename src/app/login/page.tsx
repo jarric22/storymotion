@@ -110,7 +110,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
                   id="username-hint"
                   className="type-ui-small normal-case text-ink-faint"
                 >
-                  Your stories live at storymotion.com/username
+                  Your stories live at antenna.page/username
                 </span>
               </label>
             )}
