@@ -52,6 +52,8 @@ const BARS_MS = 50;
  */
 const scrollFrom = (screenH: number) => screenH - 64 - 36;
 const SCROLL_PX_PER_S = 55;
+/** That pace is for a phone's height; other screens rise in proportion. */
+const PHONE_H = 844;
 
 /** Does the visitor ask for less motion? */
 function useReducedMotion(): boolean {
@@ -79,7 +81,8 @@ function beatSlotMs(scene: FeaturedScene): number {
 /**
  * A story playing as readers meet it (DESIGN-SYSTEM.md → Landing), for the
  * landing page's phone and the sign-in page's TV: laid out at `screen`'s
- * size in CSS px, in the reader's phone layout (text position, scrim, beat
+ * size in CSS px, in the reader's phone or desktop layout (`layout`: text
+ * position, scrim, beat
  * type), and scaled down: by `scale`, or to fill its positioned parent's
  * width. It mixes both StoryModes and
  * both Slide paces, scene by scene (`play`): typer scenes type their lines
@@ -98,6 +101,7 @@ export function StoryScreen({
   story,
   screen,
   scale,
+  layout = "phone",
   chrome = false,
   onScene,
 }: {
@@ -105,6 +109,8 @@ export function StoryScreen({
   screen: { w: number; h: number };
   /** Omitted: fit the parent's width. */
   scale?: number;
+  /** The reader's phone or desktop layout (text place, scrim, type). */
+  layout?: "phone" | "desktop";
   chrome?: boolean;
   onScene?: (at: number) => void;
 }) {
@@ -224,7 +230,7 @@ export function StoryScreen({
     if (!scene || isSlide || !el) return;
     const ms = SCENE_MS + MOTION.dissolveMs * 2;
     const from = scrollFrom(screen.h);
-    const to = from - (ms * SCROLL_PX_PER_S) / 1000;
+    const to = from - (ms * SCROLL_PX_PER_S * (screen.h / PHONE_H)) / 1000;
     el.getAnimations().forEach((a) => a.cancel());
     el.animate(
       [
@@ -244,10 +250,10 @@ export function StoryScreen({
 
   return (
     <div ref={fillRef} className="absolute inset-0 overflow-hidden">
-      {/* The screen at full size: the reader's phone layout (the
-          `desktop:` styles stay off inside data-screen="phone"). */}
+      {/* The screen at full size, in the reader's phone or desktop layout
+          (`data-screen` turns the `desktop:` styles off or on). */}
       <div
-        data-screen="phone"
+        data-screen={layout}
         className={`${font.variable} absolute top-0 left-0 origin-top-left overflow-hidden`}
         style={{
           width: screen.w,
@@ -300,12 +306,12 @@ export function StoryScreen({
                       : `transform 0ms linear ${MOTION.dissolveMs}ms`,
                 }}
               />
-              <Scrim strength={s.scrim} position={s.position} screen="phone" />
+              <Scrim strength={s.scrim} position={s.position} screen={layout} />
 
               {s.play !== "scroll" ? (
                 <div className={textFrameClasses(s.position)}>
                   <p
-                    className={`${textBlockClasses(s.position)} ${font.className} whitespace-pre-line text-ink text-shadow-beat`}
+                    className={`${textBlockClasses(s.position)} ${font.className} ${font.wideClassName} whitespace-pre-line text-ink text-shadow-beat`}
                     style={(() => {
                       // Fade: each beat rises in once started; any beat
                       // fades out before the next.
@@ -352,7 +358,7 @@ export function StoryScreen({
                       {s.lines.map((text, j) => (
                         <p
                           key={j}
-                          className={`mb-6 whitespace-pre-line ${font.className} text-ink`}
+                          className={`mb-6 whitespace-pre-line ${font.className} ${font.wideClassName} text-ink`}
                         >
                           {text}
                         </p>

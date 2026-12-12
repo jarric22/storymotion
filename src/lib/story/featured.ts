@@ -71,6 +71,26 @@ export async function getFeaturedStory(): Promise<FeaturedStory | null> {
   return featuredFrom(process.env.FEATURED_STORY || DEFAULT_FEATURED);
 }
 
+/** How many Scroll scenes come before scene `at`. */
+function scrollsBefore(at: number): number {
+  return Array.from({ length: at }, (_, j) => PLAYS[j % PLAYS.length]).filter(
+    (p) => p === "scroll"
+  ).length;
+}
+
+/** A Scroll scene's text position: the Scroll reader's, its desktop column
+ * alternating right, left, right… (`nth` counts the Scroll scenes before). */
+function scrollPosition(
+  story: Parameters<typeof storyTextPosition>[0],
+  nth: number
+): TextPosition {
+  const position = storyTextPosition({ ...story, mode: "scroll" });
+  return {
+    ...position,
+    desktop: { ...position.desktop, h: nth % 2 === 0 ? "right" : "left" },
+  };
+}
+
 /**
  * What the landing page's phone plays: PHONE_STORY (`username/slug`), a
  * short story made for it (one photo and one line per scene), or the
@@ -109,10 +129,12 @@ async function featuredFrom(
           .slice(0, PHONE_LINES[play])
           .map((b) => b.text)
           .filter((t) => t.trim()),
-        // Scroll: where the Scroll reader puts its text (bottom left on a phone).
+        // Scroll: where the Scroll reader puts its text (bottom left on a
+        // phone); on desktop (the sign-in TV) a column, the first on the
+        // right, the next on the left, and so on.
         position:
           play === "scroll"
-            ? storyTextPosition({ ...story, mode: "scroll" })
+            ? scrollPosition(story, scrollsBefore(i))
             : sceneTextPosition(story, s),
         scrim: sceneScrim(media, s),
       };
