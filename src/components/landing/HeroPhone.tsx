@@ -28,12 +28,21 @@ const SCREEN = { w: 390, h: 844 };
 const SCALE = 0.62;
 /** Reduced motion: no typing or rising; each beat or scene holds this long. */
 const STILL_HOLD_MS = 4200;
-/** Scroll: the paragraphs start with their top this far down the screen… */
-const SCROLL_FROM = 0.72;
-/** …and rise until their bottom is this far down. */
-const SCROLL_TO = 0.45;
-/** …at a gentle reading pace, in screen px a second. */
+/** Scroll: the paragraphs rise at a gentle reading pace (screen px a
+ * second), starting with their top this far down the screen… */
 const SCROLL_PX_PER_S = 55;
+const SCROLL_FROM = 0.72;
+/**
+ * …but Scroll is for the feel of it, not for reading it all: the next scene
+ * dissolves in before the text's end comes up from below the screen (its
+ * bottom still this far under the edge), the text rising on as it fades.
+ * At least this long; a short block starts lower to rise that long (but
+ * shows two lines at first), and none longer than this.
+ */
+const SCROLL_END_BELOW = 40;
+const SCROLL_MIN_MS = 3000;
+const SCROLL_MAX_MS = 7000;
+const SCROLL_FIRST_LINES_PX = 72;
 
 /** Does the visitor ask for less motion? */
 function useReducedMotion(): boolean {
@@ -68,11 +77,20 @@ function holdMs(scene: FeaturedScene, line: string): number {
   return beatHoldMs(line, scene.play === "typer" ? "typed" : "revisit");
 }
 
-/** Scroll: where the paragraphs start and stop, and how long they rise. */
+/** Scroll: where the paragraphs start, how fast they rise and when the
+ * next scene takes over (`shownMs`, from the start of the rise). */
 function scrollPath(height: number) {
-  const from = SCREEN.h * SCROLL_FROM;
-  const to = SCREEN.h * SCROLL_TO - height;
-  return { from, to, ms: ((from - to) / SCROLL_PX_PER_S) * 1000 };
+  const speed = SCROLL_PX_PER_S / 1000;
+  const endsBelow = SCREEN.h + SCROLL_END_BELOW;
+  const from = Math.min(
+    SCREEN.h - SCROLL_FIRST_LINES_PX,
+    Math.max(SCREEN.h * SCROLL_FROM, endsBelow + SCROLL_MIN_MS * speed - height)
+  );
+  const untilEnd = (from + height - endsBelow) / speed;
+  const shownMs = Math.min(SCROLL_MAX_MS, Math.max(SCROLL_MIN_MS, untilEnd));
+  // The rise runs on past `shownMs`, through the fade-out.
+  const ms = shownMs + MOTION.dissolveMs * 2;
+  return { from, to: from - ms * speed, ms, shownMs };
 }
 
 /**
@@ -112,6 +130,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
 
   // Scroll: the paragraphs' height, measured, sets how far they rise.
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const riseRef = useRef<HTMLDivElement | null>(null);
   const [rise, setRise] = useState<{ at: number; height: number } | null>(null);
   const rising = !isSlide && rise?.at === at ? rise : null;
   const path = useMemo(
@@ -189,10 +208,33 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
     if (!path) return;
     const t = setTimeout(
       () => nextScene(),
-      reduced ? STILL_HOLD_MS : TYPE_AT_MS + path.ms
+      reduced ? STILL_HOLD_MS : TYPE_AT_MS + path.shownMs
     );
     return () => clearTimeout(t);
   }, [path, reduced, nextScene]);
+
+  // Scroll: the rise runs as an animation, not a style, so it carries on
+  // while the scene fades out after the next one starts.
+  useEffect(() => {
+    const el = riseRef.current;
+    if (!path || !el) return;
+    el.getAnimations().forEach((a) => a.cancel());
+    el.animate(
+      [
+        { transform: `translateY(${path.from}px)` },
+        { transform: `translateY(${path.to}px)` },
+      ],
+      reduced
+        ? { duration: 0, fill: "forwards" }
+        : {
+            duration: path.ms,
+            delay: TYPE_AT_MS,
+            easing: "linear",
+            // Hold the start through the delay, the end after.
+            fill: "both",
+          }
+    );
+  }, [path, reduced]);
 
   /** The on scene's drift lasts its whole time on screen. */
   const driftMs = useMemo(() => {
@@ -200,7 +242,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
     const onFor =
       scene.play !== "scroll"
         ? slideSceneMs(scene)
-        : TYPE_AT_MS + (path?.ms ?? 8000);
+        : TYPE_AT_MS + (path?.shownMs ?? SCROLL_MAX_MS);
     return onFor + MOTION.dissolveMs;
   }, [scene, path]);
 
@@ -308,13 +350,10 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
                 </div>
               ) : (
                 <div
+                  ref={on ? riseRef : undefined}
                   className="absolute inset-x-0 top-0"
                   style={{
-                    transform: `translateY(${on && path ? path.to : SCREEN.h * SCROLL_FROM}px)`,
-                    transition:
-                      on && path && !reduced
-                        ? `transform ${path.ms}ms linear ${TYPE_AT_MS}ms`
-                        : "none",
+                    transform: `translateY(${SCREEN.h * SCROLL_FROM}px)`,
                   }}
                 >
                   <div className={scrollColumnClasses(s.position)}>
