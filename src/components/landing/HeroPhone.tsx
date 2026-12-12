@@ -36,6 +36,14 @@ const SCENE_MS = 6300;
  * bars (one painted frame), like changing channel; the next scene cuts in
  * beneath. (Reduced motion: a soft fade instead.) */
 const STATIC_MS = 250;
+/**
+ * Each loop opens on the story as a plain page: warm paper, dark ink, its
+ * title and every line, a blinking cursor. It holds this long, then the
+ * channel changes to the first scene: before and after.
+ */
+const PAGE_MS = 2500;
+/** The cursor's blink, on then off. */
+const BLINK_MS = 1060;
 /** The glow behind the phone, scene by scene: colour-bar hues, cycling. */
 const GLOWS = [
   "bg-bar-magenta",
@@ -90,24 +98,32 @@ function beatSlotMs(scene: FeaturedScene): number {
  * cutting in beneath. Each photo drifts slowly at its focal point.
  * Progress bars along the top; the song note when it's scored. Waits while
  * the tab is hidden. Reduced motion: no drift, typing or rising, steady
- * holds. With no story, a dark screen with the colour bars and wordmark.
+ * holds. Each loop opens on the story as a plain page (warm paper, dark
+ * ink, every line, a blinking cyan cursor, as in the logo) for
+ * `PAGE_MS`, then the channel changes to scene one: before and after.
+ * With no story, a dark screen with the colour bars and wordmark.
  */
 export function HeroPhone({ story }: { story: FeaturedStory | null }) {
   const reduced = useReducedMotion();
   const scenes = story?.scenes ?? [];
   const count = scenes.length;
-  const [at, setAt] = useState(0);
+  /** Where the loop is: the plain page, then each scene, then again. Ever
+   * rising, so each showing of a scene is new (its typing restarts). */
+  const [step, setStep] = useState(0);
+  const onPage = count > 0 && step % (count + 1) === 0;
+  /** The scene showing, or -1 on the page. */
+  const at = onPage || !count ? -1 : (step % (count + 1)) - 1;
   const [beat, setBeat] = useState(0);
   const [leaving, setLeaving] = useState(false);
   /** The channel change between scenes: static, then colour bars. */
   const [channel, setChannel] = useState<"static" | "bars" | null>(null);
-  const scene = scenes[at];
+  const scene: FeaturedScene | undefined = scenes[at];
   const isSlide = !!scene && scene.play !== "scroll";
   const isTyper = scene?.play === "typer";
 
   // Slide: the current beat starts (types, or fades in) once the photo is
   // most of the way in (the first beat) or the last one has cleared.
-  const beatKey = `${at}:${beat}`;
+  const beatKey = `${step}:${beat}`;
   const line = isSlide ? (scene.lines[beat] ?? "") : "";
   const [startedKey, setStartedKey] = useState("");
   const started = reduced || startedKey === beatKey;
@@ -117,16 +133,17 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
     !isTyper || reduced ? line.length : typing ? typer.revealed : 0;
 
   const riseRef = useRef<HTMLDivElement | null>(null);
+  const cursorRef = useRef<HTMLSpanElement | null>(null);
 
-  /** On to the next scene, once the tab is showing. */
+  /** On to the next scene (or the page), once the tab is showing. */
   const nextScene = useCallback(() => {
-    if (count < 2) return;
+    if (!count) return;
     const go = () => {
       if (document.visibilityState !== "visible") {
         setTimeout(go, 1000);
         return;
       }
-      setAt((i) => (i + 1) % count);
+      setStep((i) => i + 1);
       setBeat(0);
       setLeaving(false);
       if (!reduced) setChannel("static");
@@ -148,12 +165,24 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
     }
   }, [channel]);
 
-  // Every scene: the same time on screen, then the next.
+  // The page, then every scene for the same time, then the next.
   useEffect(() => {
-    if (count < 2) return;
-    const t = setTimeout(nextScene, SCENE_MS);
+    if (!count) return;
+    const t = setTimeout(nextScene, onPage ? PAGE_MS : SCENE_MS);
     return () => clearTimeout(t);
-  }, [at, count, nextScene]);
+  }, [step, count, onPage, nextScene]);
+
+  // The page's cursor blinks (on, then off) while it shows.
+  useEffect(() => {
+    const el = cursorRef.current;
+    if (!onPage || !el || reduced) return;
+    const blink = el.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: BLINK_MS,
+      iterations: Infinity,
+      easing: "steps(2, jump-none)",
+    });
+    return () => blink.cancel();
+  }, [onPage, reduced]);
 
   // Slide: start the beat.
   useEffect(() => {
@@ -167,9 +196,9 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
 
   // Slide: each beat has an even share of the scene; at the end of it, it
   // clears and the next starts. The last holds until the scene changes.
-  const lastBeat = isSlide && beat >= scene.lines.length - 1;
+  const lastBeat = !!scene && isSlide && beat >= scene.lines.length - 1;
   useEffect(() => {
-    if (!isSlide || !started || lastBeat) return;
+    if (!scene || !isSlide || !started || lastBeat) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
     timers.push(
       setTimeout(() => {
@@ -189,7 +218,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
   // while the scene fades out after the next one starts.
   useEffect(() => {
     const el = riseRef.current;
-    if (isSlide || !el) return;
+    if (!scene || isSlide || !el) return;
     const ms = SCENE_MS + MOTION.dissolveMs * 2;
     const to = SCROLL_FROM - (ms * SCROLL_PX_PER_S) / 1000;
     el.getAnimations().forEach((a) => a.cancel());
@@ -202,7 +231,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
       // scene appears.
       { duration: ms, easing: "linear", fill: "both" }
     );
-  }, [at, isSlide, reduced]);
+  }, [step, scene, isSlide, reduced]);
 
   /** The on scene's drift lasts its whole time on screen. */
   const driftMs = SCENE_MS + MOTION.dissolveMs;
@@ -215,7 +244,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
     <div className="relative shrink-0">
       <div
         aria-hidden
-        className={`absolute -inset-12 rounded-full opacity-20 blur-3xl transition-colors duration-1000 ${GLOWS[at % GLOWS.length]}`}
+        className={`absolute -inset-12 rounded-full opacity-20 blur-3xl transition-colors duration-1000 ${onPage ? "bg-ink" : GLOWS[Math.max(0, at) % GLOWS.length]}`}
       />
       <div
         role="img"
@@ -351,7 +380,43 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
             );
           })}
 
-          {count > 1 && (
+          {/* The plain page: the story as a document, before it plays. */}
+          {story && count > 0 && (
+            <div
+              aria-hidden
+              className="absolute inset-0 overflow-hidden bg-ink px-7 pt-20 text-on-ink"
+              style={{
+                opacity: onPage ? 1 : 0,
+                // A cut under the static; reduced motion, a soft fade.
+                transition: reduced
+                  ? `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.inOut}`
+                  : "none",
+              }}
+            >
+              <p className="type-display-title">{story.title}</p>
+              <p className="mt-1 mb-6 type-ui-small opacity-60">
+                by {story.byline}
+              </p>
+              {scenes
+                .flatMap((s) => s.lines)
+                .map((text, i) => (
+                  <p
+                    key={i}
+                    className={`mb-4 whitespace-pre-line ${font.family} text-[17px] leading-[26px]`}
+                  >
+                    {text}
+                    {i === 0 && (
+                      <span
+                        ref={cursorRef}
+                        className="ml-0.5 inline-block h-[1em] w-[0.45em] bg-accent align-[-0.15em]"
+                      />
+                    )}
+                  </p>
+                ))}
+            </div>
+          )}
+
+          {count > 1 && !onPage && (
             <div
               aria-hidden
               className="absolute top-5 right-4 left-4 flex gap-1"
@@ -365,7 +430,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
             </div>
           )}
 
-          {story?.scored && count > 0 && (
+          {story?.scored && count > 0 && !onPage && (
             <p
               aria-hidden
               className="absolute bottom-7 left-6 flex items-center gap-2 type-label-small text-ink-soft"
