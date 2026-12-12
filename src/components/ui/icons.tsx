@@ -193,11 +193,11 @@ export const MoreIcon = () => (
   </Icon>
 );
 
-/** A document: a page with a folded corner and lines of text. */
-export const DocumentIcon = () => (
+/** Upload: an arrow rising out of a tray. */
+export const UploadIcon = () => (
   <Icon>
-    <path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z" />
-    <path d="M14 3v4h4M9 12h6M9 16h4" />
+    <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" />
+    <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
   </Icon>
 );
 

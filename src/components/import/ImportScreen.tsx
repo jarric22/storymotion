@@ -93,7 +93,9 @@ export function ImportScreen({
             <p className="truncate type-label-small text-ink-muted">
               NEW STORY
             </p>
-            <p className="truncate type-display-title">{title || "Untitled"}</p>
+            <p className="truncate descender-room type-display-title">
+              {title || "Untitled"}
+            </p>
           </div>
           <div className="flex shrink-0 items-center gap-3">{actions}</div>
         </div>

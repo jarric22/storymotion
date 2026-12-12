@@ -113,6 +113,16 @@
   line-height: 32px;
   font-weight: 400;
 }
+/*
+ * Room for descenders in clipped text (`truncate`, `line-clamp-*`): a
+ * display face's g, j, p, y reach a little below its line, and clipping
+ * shaves them flat. Extra space inside the clip, taken back outside it, so
+ * nothing else moves.
+ */
+@utility descender-room {
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
 @utility type-display-header {
   font-family: var(--font-display);
   font-size: 20px;
@@ -280,4 +290,34 @@ body {
   background: var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-ui);
+}
+
+/*
+ * iOS zooms the page in when a text field under 16px gets focus, and
+ * doesn't zoom back out when the keyboard closes. So on iOS only
+ * (`-webkit-touch-callout` is WebKit on iOS), fields set in our small UI
+ * styles (or none) type at 16px; their line heights and everything else stay. A
+ * field already 16px or bigger (a beat edited in the reader's own type)
+ * isn't touched. Unlayered, so it outranks the type utilities. Something
+ * drawn to look like a field it turns into (the Script's "Write a beat")
+ * carries `data-field-text`, so it matches the field's size. Every text
+ * field should use a named type style (DESIGN-SYSTEM.md → Text fields on iOS).
+ */
+@supports (-webkit-touch-callout: none) {
+  :is(input, textarea, select, [data-field-text]):is(
+    .type-ui-body,
+    .type-ui-button,
+    .type-ui-small,
+    .type-script-beat,
+    .type-beat-preview,
+    .type-label,
+    .type-label-small
+  ) {
+    font-size: 16px;
+  }
+  /* A field with no type style inherits its parent's size: at least 16px
+     (1em here is that inherited size, so bigger stays bigger). */
+  :is(input, textarea, select):not([class*="type-"]) {
+    font-size: max(16px, 1em);
+  }
 }
