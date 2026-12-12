@@ -20,8 +20,8 @@ export const metadata: Metadata = {
  * The landing page (DESIGN-SYSTEM.md → Landing), from the Claude Design
  * "Antenna · home page hero": the wordmark, Sign in and Bring your story
  * (Your stories once signed in); the hero, "Pages worth watching.", beside
- * a phone playing the example story (FEATURED_STORY, while it's Live); a
- * closing call; the footer between the colour bars.
+ * a phone playing the example story (FEATURED_STORY, while it's Live); the
+ * footer between the colour bars.
  */
 export default async function Home() {
   const [user, featured] = await Promise.all([getUser(), getFeaturedStory()]);
@@ -88,17 +88,6 @@ export default async function Home() {
             </div>
           </div>
           <HeroPhone story={phone} />
-        </section>
-
-        <section className="border-t border-border">
-          <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-8 px-6 py-20 md:px-8">
-            <h2 className="max-w-[640px] type-display-cover text-ink">
-              You already wrote it. Now let them feel it.
-            </h2>
-            <Link href={start} className={buttonClasses("primary", "page")}>
-              {user ? "Your stories" : "Bring your story"}
-            </Link>
-          </div>
         </section>
       </main>
 
