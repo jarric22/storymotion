@@ -441,6 +441,16 @@ export function NewStory({
           photos={story.scratchPhotos}
           placed={story.placed}
           onPlace={story.placeScratchPhoto}
+          onRemoveBeat={(index) => {
+            // The words without that line, a blank line between each (the
+            // same beats); the Text step shows the trimmed text.
+            const next = story.scratchWords
+              .filter((_, i) => i !== index)
+              .map((b) => (b.kind === "text" ? b.text : ""))
+              .join("\n\n");
+            setText(next);
+            story.setScratchText(next);
+          }}
           onStep={goTo}
           onBack={() => setStep({ kind: "scratch-text" })}
           onNext={() => setStep({ kind: "mode" })}

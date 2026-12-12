@@ -23,7 +23,11 @@ import {
   suggestPairing,
 } from "@/lib/import/scenes";
 import type { ImportPhoto, ImportSource } from "@/lib/import/source";
-import { type Placement, scratchLayout } from "@/lib/import/scratch";
+import {
+  type Placement,
+  remapPlacements,
+  scratchLayout,
+} from "@/lib/import/scratch";
 import { textToBlocks } from "@/lib/import/text";
 import type { StoryDraft } from "@/lib/story/draft";
 import { photoForUpload } from "@/lib/story/resize-photo";
@@ -283,10 +287,15 @@ export function useImport(byline: string) {
     );
 
   /** Start from scratch's words: one paragraph per beat; the mode
-   * suggested from them. */
+   * suggested from them. Placed photos stay with their paragraphs
+   * (`remapPlacements`), wherever the edit moved them. */
   const setScratchText = (text: string) => {
     const words = textToBlocks(text);
-    applyScratch(scratchPhotos, words, placed);
+    applyScratch(
+      scratchPhotos,
+      words,
+      remapPlacements(placed, scratchWords, words)
+    );
     setMode(suggestMode(words));
   };
 

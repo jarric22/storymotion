@@ -34,7 +34,9 @@ const gapId = (gap: number) => `gap-${gap}`;
  * photo into the space before a beat and a scene starts there with that
  * photo; drag it back to the tray to take it out. Or tap a photo, then
  * Place here. The space above the first beat needs one (the first scene,
- * and the cover). Photos left in the tray join the story in no scene.
+ * and the cover). Photos left in the tray join the story in no scene. A
+ * line can be removed here (✕); photos stay with their words, and one whose
+ * line went is marked MOVED.
  */
 export function ScratchPlace({
   title,
@@ -42,6 +44,7 @@ export function ScratchPlace({
   photos,
   placed,
   onPlace,
+  onRemoveBeat,
   onStep,
   onBack,
   onNext,
@@ -54,6 +57,8 @@ export function ScratchPlace({
   placed: Placement[];
   /** Place a photo before beat `gap`, or back in the tray (null). */
   onPlace: (photo: ImportPhoto, gap: number | null) => void;
+  /** Delete a beat (its line). */
+  onRemoveBeat: (index: number) => void;
   onStep: (step: number) => void;
   onBack: () => void;
   onNext: () => void;
@@ -96,11 +101,12 @@ export function ScratchPlace({
       choosing={choosing}
       onPlaceHere={selected ? () => place(selected, n) : undefined}
     >
-      {at(n).map(({ photo }) => (
+      {at(n).map(({ photo, moved }) => (
         <PhotoChip
           key={photo.url}
           photo={photo}
           label={`SC ${pad(sceneOf.get(photo) ?? 0)}`}
+          moved={moved}
           selected={selected === photo}
           onSelect={() => setSelected(selected === photo ? null : photo)}
           onRemove={() => place(photo, null)}
@@ -150,9 +156,22 @@ export function ScratchPlace({
             {words.map((word, n) => (
               <li key={n} className="flex flex-col">
                 {gap(n)}
-                <p className="line-clamp-3 rounded-sm bg-surface px-3 py-2 whitespace-pre-line type-ui-small text-ink-muted">
-                  {word.kind === "text" ? word.text : null}
-                </p>
+                <div className="flex items-start gap-1 rounded-sm bg-surface py-1 pr-1 pl-3">
+                  <p className="line-clamp-3 min-w-0 flex-1 py-1 whitespace-pre-line type-ui-small text-ink-muted">
+                    {word.kind === "text" ? word.text : null}
+                  </p>
+                  {/* Trim a line here (a chapter break, an old caption):
+                      photos stay with their words. */}
+                  <button
+                    type="button"
+                    onClick={() => onRemoveBeat(n)}
+                    aria-label={`Remove "${word.kind === "text" ? word.text.slice(0, 40) : ""}"`}
+                    title="Remove this line"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-sm text-ink-faint hover:bg-control hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    <CloseIcon />
+                  </button>
+                </div>
               </li>
             ))}
             <li>{gap(words.length)}</li>
@@ -274,12 +293,15 @@ function Tray({
 function PhotoChip({
   photo,
   label,
+  moved = false,
   selected,
   onSelect,
   onRemove,
 }: {
   photo: ImportPhoto;
   label?: string;
+  /** Its line was deleted, so it moved to the next: worth a look. */
+  moved?: boolean;
   selected: boolean;
   onSelect: () => void;
   onRemove?: () => void;
@@ -298,7 +320,7 @@ function PhotoChip({
         aria-pressed={selected}
         // The browser's own image drag would take over the gesture.
         onDragStart={(event) => event.preventDefault()}
-        aria-label={`${label ?? "Photo"}. Drag to place, or tap to choose`}
+        aria-label={`${label ?? "Photo"}${moved ? ", moved" : ""}. Drag to place, or tap to choose`}
         className={`relative block aspect-[4/3] w-28 touch-none overflow-hidden rounded-sm bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected ? "outline-2 outline-offset-2 outline-accent" : ""}`}
       >
         <Image
@@ -313,6 +335,11 @@ function PhotoChip({
         {label && (
           <span className={`absolute top-1 left-1 ${chip} text-ink`}>
             {label}
+          </span>
+        )}
+        {moved && (
+          <span className={`absolute bottom-1 left-1 ${chip} text-attention`}>
+            MOVED
           </span>
         )}
       </button>
