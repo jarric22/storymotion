@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { inputClasses } from "@/components/editor/field";
+import { leadInputClasses } from "@/components/editor/field";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import { DocumentIcon, PencilIcon, PlusIcon } from "@/components/ui/icons";
+import { PencilIcon, PlusIcon, UploadIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
@@ -61,7 +61,7 @@ const SCRATCH_KINDS = [
  * Bringing a story in, on Your stories (DESIGN-SYSTEM.md → New story): a
  * link field right on the page (a Google Doc shared with anyone who has
  * the link, or a Substack post). Empty, it sits beside two buttons, New
- * (start from scratch) and Upload (a Word file); once it holds a link,
+ * (start from scratch) and Word (a Word file); once it holds a link,
  * they give way to Import story. Larger as the first visit's whole page
  * (`first`). An import then has four full-screen steps, one decision
  * each: Begin Import (the title page, the title), Photo Check (every photo
@@ -211,13 +211,16 @@ export function NewStory({
             inputMode="url"
             aria-label="Paste a link"
             placeholder="Paste a Google Docs or Substack link"
-            className={`${inputClasses} ${first ? "h-13" : ""} sm:flex-1`}
+            // The way in that matters most: a brighter edge than other
+            // fields (`ink-faint`), and the only filled button is Import
+            // story, once there's a link.
+            className={`${leadInputClasses} ${first ? "h-13" : ""} sm:flex-1`}
             value={link}
             disabled={reading}
             onChange={(event) => setLink(event.target.value)}
           />
           {/* A link that looks real: Import story. Otherwise the two ways
-              in without one: New (start from scratch) and Upload (a Word
+              in without one: New (start from scratch) and Word (a Word
               file; its photos come out compressed, so a link stays the
               main way in). */}
           {isLink(link) ? (
@@ -232,6 +235,7 @@ export function NewStory({
             <div className="flex gap-2">
               <Button
                 type="button"
+                variant="secondary"
                 size={first ? "page" : "tool"}
                 disabled={reading}
                 onClick={startScratch}
@@ -245,7 +249,7 @@ export function NewStory({
               >
                 <input
                   type="file"
-                  aria-label="Upload a Word file"
+                  aria-label="Choose a Word file"
                   accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                   className="sr-only"
                   disabled={reading}
@@ -255,8 +259,8 @@ export function NewStory({
                     if (file) void readFile(file);
                   }}
                 />
-                <DocumentIcon />
-                Upload
+                <UploadIcon />
+                Word
               </label>
             </div>
           )}

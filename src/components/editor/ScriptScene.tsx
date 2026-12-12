@@ -192,6 +192,8 @@ function EmptyScene({
       type="button"
       ref={setNodeRef}
       onClick={onWrite}
+      // Looks like the beat field it turns into: the same iOS size too.
+      data-field-text
       className={`ml-[22px] cursor-text border-l py-2 pl-3.5 text-left type-script-beat focus-visible:outline-2 focus-visible:outline-accent ${isOver ? "border-accent text-accent" : "border-control text-ink-faint"}`}
     >
       Write a beat
