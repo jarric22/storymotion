@@ -3,7 +3,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from "./env";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Paths that require a signed-in user. Everything else is public. */
-const PROTECTED_PREFIXES = ["/dashboard"];
+const PROTECTED_PREFIXES = ["/stories", "/edit"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -31,10 +31,20 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  if (!user && PROTECTED_PREFIXES.some((p) => path.startsWith(p))) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("next", path);
+  // Whole path segments only: /edit/… is protected, /edith/… (a writer's
+  // story link) is not.
+  const isProtected = PROTECTED_PREFIXES.some(
+    (p) => path === p || path.startsWith(`${p}/`)
+  );
+  // Pages only: the editor's server actions (POSTs to its own path) run
+  // and answer "signed-out" themselves, so a writer mid-edit sees the
+  // sign-in banner rather than a failed save.
+  const isPage = request.method === "GET" || request.method === "HEAD";
+  if (!user && isProtected && isPage) {
+    // A fresh /login with the whole address to come back to, query and
+    // all (`?publish` opens the Publish sheet, `?show=live` the Live tab).
+    const url = new URL("/login", request.nextUrl.origin);
+    url.searchParams.set("next", `${path}${request.nextUrl.search}`);
     return NextResponse.redirect(url);
   }
 

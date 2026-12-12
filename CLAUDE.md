@@ -1,6 +1,8 @@
-# Storymotion
+# Antenna
 
-**Storymotion** is an app for immersive essays — writing you move through, not just read. Built with Next.js 16 (App Router), Prisma, Tailwind, and Supabase (Postgres, Auth, Storage), deployed on Vercel.
+**Antenna** turns finished personal writing into scored, cinematic stories readers move through on their phone — for writers and storytellers, from poems to essays. Built with Next.js 16 (App Router), Prisma, Tailwind, and Supabase (Postgres, Auth, Storage), deployed on Vercel. Live at **antenna.page**.
+
+**Formerly Storymotion.** The product is Antenna everywhere people see it. The repo (`jarric22/storymotion`), the local folder, the Vercel project (`storymotion`) and the Supabase projects (`storymotion-dev`, `storymotion-prod`) keep the old name: they're real identifiers, so leave them.
 
 ## Getting Started
 
@@ -35,7 +37,7 @@ If the user asks you to "regain context" or "catch up", run `/letsstory`.
 ### Code
 - TypeScript strict mode — no `any` unless absolutely necessary
 - Use Prisma ORM exclusively for app data — no raw SQL (migration files are the exception)
-- Auth is **Supabase Auth**. Use `requireAuth()` from `src/lib/auth.ts` on all protected API routes, and `requireUser()` in protected pages / server actions
+- Auth is **Supabase Auth**, email + password for now (Google sign-in later). Use `requireAuth()` from `src/lib/auth.ts` on all protected API routes, and `requireUser()` in protected pages / server actions. Two exceptions: the editor's server actions (`src/app/edit/[storyId]/actions.ts`) and the import's (`src/app/stories/actions.ts`: creating the draft, fetching a linked page, deleting a half-made draft) use `getUser()` and return `signed-out`, because a redirect mid-edit or mid-import would lose the writer's work; they still check ownership on every query
 - Use the Supabase clients in `src/lib/supabase/` (`server.ts` on the server, `client.ts` in client components) — never create ad-hoc clients
 - Never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser; only `NEXT_PUBLIC_*` vars are client-safe
 - Run `npm run lint` and `npm run format` before committing
@@ -51,7 +53,7 @@ If the user asks you to "regain context" or "catch up", run `/letsstory`.
 - If you need to change `prisma/schema.prisma`, coordinate with Jarric first (the schema hook asks for approval)
 - Only one person should create migrations at a time
 - Two Supabase projects: **`storymotion-dev`** (local dev + Vercel previews) and **`storymotion-prod`** (production). Env vars come from Vercel — `npm run env:pull` writes `.env.local` (dev).
-- Migration flow: edit the schema → `npm run db:diff` prints the SQL needed to bring the dev DB in line → review it (it must NOT drop `profiles_id_fkey`, the trigger, or RLS) → save it as `prisma/migrations/<YYYYMMDDHHMMSS>_<name>/migration.sql` → `npm run db:migrate:dev` → verify → `npm run env:pull:prod && npm run db:migrate:prod` right before promoting to `main`.
+- Migration flow: edit the schema → `npm run db:diff` prints the SQL from the last committed schema to your edits (what the dev DB needs; commit each migration with its schema change) → review it (it must NOT drop `profiles_id_fkey`, the trigger, or RLS) → save it as `prisma/migrations/<YYYYMMDDHHMMSS>_<name>/migration.sql` → `npm run db:migrate:dev` → verify → `npm run env:pull:prod && npm run db:migrate:prod` right before promoting to `main`.
 - `profiles` rows are created by a database trigger on `auth.users` — don't create them in app code.
 - **Never run `prisma migrate dev`, `prisma migrate reset`, or `db push`.** They can wipe a live database. The prisma hook blocks them.
 
@@ -108,8 +110,9 @@ Always sync with develop at these points (don't ask, just do it):
 
 ## Project Context
 
+- **Product spec**: `PRD.md` — what we're building, the two StoryModes (Slide, Scroll), scene motion rules, data model and the **build order** (follow it; `TODO.md` mirrors it)
 - **Architecture**: `ARCHITECTURE.md` — file map, schema, tech stack, current state
-- **Design system**: `DESIGN-SYSTEM.md` — colors, typography, spacing, borders, shadows, shared component catalog
+- **Design system**: `DESIGN-SYSTEM.md` — colors, typography, spacing, borders, shadows, shared component catalog. Tokens in `design-system/tokens.json`
 
 The `/letsstory` command reads these automatically — you shouldn't need to read them manually.
 

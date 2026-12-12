@@ -1,6 +1,6 @@
-# Storymotion — Master TODO
+# Antenna — Master TODO
 
-Last updated: December 1, 2026
+Last updated: December 10, 2026
 
 Add items as they come up with `/todo`.
 
@@ -8,15 +8,52 @@ Add items as they come up with `/todo`.
 
 ## Immediate
 
-- [ ] Define the design system (palette, essay typography, motion principles)
-- [ ] Essay editor — create and edit an essay
-- [ ] Essay reader — the immersive reading experience
+Build order from `PRD.md`: build the product first (readers → database → editor → bringing a story in), then publish and pilot once at the end. Each step works on its own with Baseball Love Letter, and every reader step gets a real-phone check.
+
+- [x] Define the design system — see `DESIGN-SYSTEM.md`
+- [x] 1. Story types in TypeScript + Baseball Love Letter hand-written as a seed file (no database yet)
+- [x] 2. Design tokens and fonts from `design-system/tokens.json` in the Tailwind v4 theme
+- [x] 3. Shared scene engine: preloading, dissolves, drift, scrims, focal-point cropping, motion tokens
+- [x] 4. Slide reader: cover, typer and fade, Instagram-Stories taps, progress bars, end card, phone and desktop
+- [x] 5. Song scoring: soundtrack page between cover and story, link resolution (`npm run song:resolve`), Skip soundtrack. Tested on desktop
+- [x] 6. Scroll reader: pinned full-screen photos, scroll-linked dissolves and drift, beats fading within a readable band, headings, captions, desktop columns. Built on "Someday, Somewhere in Baja"
+- [x] 7. Database tables + migrations from the refined types, tied to Supabase Auth (owner, RLS, live stories public). Reconcile with `essays`; move Baseball Love Letter out of the repo into the database
+- [x] 8a (part 1). Editor: phone script view + story settings (reorder, split/merge, scene breaks, photo swap among the story's photos, focal point with phone/desktop crops, font picker, autosave)
+- [x] 8a (part 2). Editor: add photos from the camera roll (resized, metadata stripped, stored per story; delete unused), change the song (Find song from a link, cover art copied in, old art cleaned up), new scene from a beat or the "+" between scenes
+- [x] 8b. Editor: edit in the reader + Preview
+- [x] 8c. Editor: desktop three-panel layout
+- [x] 9 (part 1). New story from a Word upload: Begin Import → Photo Check (originals matched and swapped in) → Text Match → Choose Mode, then a draft in the editor
+- [ ] 9. New story sheet: Word upload first, then paste/blank, then Google Docs and Substack; photos before or after text; luminance at import; mode recommendation, fit check
+- [x] 9 (part 2). New story from a link: a Google Doc shared as anyone with the link (read from its mobile view, photos at the size Google keeps: far bigger than a .docx download's) or a Substack post (photos from the original uploads), through the same four steps. The import engine (`useImport`) and one HTML walker are shared by every source; Word upload is now the fallback link; Photo Check flags a photo only when it's soft on both phone and desktop
+- [ ] 9 (part 3). More link sources: Medium, WordPress and Ghost readers (each finding its full-size photos), then a general article fallback (likely Mozilla Readability). Photos then come from each site's own address as well as known image services: relax the photo hosts with care (the address checks stay)
+- [ ] Riff link import (email-matched): paste any Riff piece link (draft, finished or private) and it imports when the signed-in writer's confirmed email matches the piece's author. No schema change in either app. Settings: a shared secret (`RIFF_ANTENNA_SECRET`) in both apps' Vercel envs; Supabase email confirmation on (dev and prod). Riff: one server-only route (e.g. `/api/antenna/piece`) that checks the signature, freshness (a few minutes), the piece, and that `User.email` matches with `emailVerified` set, then returns title, subtitle, words and photos in order (2000px URLs) and the cover; any failed check answers no without saying why. Antenna: recognise Riff links in the link bar, ask Riff server-side (piece id, confirmed email, time, signature; only when `email_confirmed_at` is set), turn the answer into an `ImportSource`, add Riff's photo storage to the photo allowlist, and clear errors (different account, confirm your email, couldn't reach Riff)
+- [x] 9.5. Dashboard (Your stories, `/stories`): the writer's home screen, designed (it was a stopgap list since step 7). Title-page story cards (cover at its focal point, title, Draft or Live on the photo), the link bar on the page (New story, a document button for Word), ⋯ for Edit, Preview, Copy link once live, Delete with the trash-can confirm; a first-visit page; phone and desktop. "stories" reserved as a username. Gives step 10's Live status and share links a home. Includes Delete a story (rows and the `stories/<storyId>/` storage folder)
+- [x] 10a. Publish: a Publish button that makes a story Live, the public reader on production, the link locked at first publish (old links redirect after a rename), share previews (cover, title, author), Copy link and All · Live · Drafts on Your stories; a Live story's card opens it as readers see it; desktop Story settings in the panel; the phone editor header's ☰ drop-down
+- [x] 10f. Landing page and sign in: the public home page (what Antenna is, from the Claude Design Broadcast landing mock-up and hero explorations) and a designed sign-in and sign-up page
+- [ ] 10e. Live embed: a Live story playable inline on other sites. An embed version of the reader (`/embed/<username>/<slug>`: compact, tap-through, "Open in Antenna"), an embed code to copy from the Publish sheet (`<iframe>`, sized for the mode), and oEmbed so platforms turn a pasted link into the embed on their own (WordPress, Ghost, Notion via Iframely). Riff: recognise an Antenna link and show the live embed (from our oEmbed, or a small Antenna block), a Riff-side change. Email and Google Docs can't run live content: a motion card (a short looping GIF/MP4 of the title page, made in the browser) is the option there, and a rich "copy for email" card with it
+- [ ] 10. Publish and pilot: real-phone + in-app browser soundtrack tests first; slugs, Live status, public route, share previews, newsletter snippet, reading events, custom domain + SMTP; then invite outside writers
 
 ## Soon
 
-- [ ] Custom SMTP for auth emails (Supabase → Authentication → Emails)
-- [ ] Custom domain on Vercel + update Supabase auth redirect URLs
+- [ ] Scroll Preview in a phone frame (desktop editor): Play on the Phone frame plays a Scroll story in a phone-sized frame, as Slide already does. The Scroll reader needs to scroll inside its frame (not the window) and take phone or desktop from the frame, not the window's width; check published Scroll stories are unchanged
+- [x] Sections and songs in the script: a story is a title page, then a sequence of Scenes, Sections (label + title over a photo) and Songs (one or more; none means silent). The script reads in that order; the "+" adds a Scene, Section or Song; each has its own sheet. Auto-play waits at sections and songs; the end card credits every song; Scroll shows a first song before the essay, later ones inline
+- [ ] Scenes without a photo (fallback, not the happy path): a scene the writer skipped adding a photo to. Its background is ambient: the previous page's photo, heavily blurred and darkened almost to black, still drifting slowly (plain near-black when there's no photo before it). Text needs no scrim there. Photo sheets keep photos first; skipping is a quiet way out, not a tile competing with them. Data: likely a settings flag (the scene keeps the previous photo's id), so no schema change; confirm in planning. Scroll: a dark stretch of the essay. Prototype the ambient look in the scene-engine sandbox first
+- [x] Slide text position grid: one 3 × 3 grid per screen for Slide (story default and scene overrides), with corner darkening; a title position for the title page; Scroll keeps its desktop column
+- [x] Slide auto-play: Typer stories advance on their own (on by default, author can turn off, reader can pause); holds after typed lines, headings and breathers (Short / Medium / Long); 150ms more at line breaks
+- [x] Type size review: every size is a named style; line heights are whole pixels on the 4px grid where close; script-beat 15px, ui-heading 20px, label-small only where 11px won't fit; font picker shows each font at 75% of its reading size; no raw sizes left
+- [x] Start from scratch: a new story with no doc or link, in the import's steps (Title, Photos, Text, Mode). Photos batch-uploaded (at least one), text typed or pasted (one paragraph per beat, may be skipped: then each photo a scene, Slide), Place (drag photos between the beats; leftovers wait under Not in a scene yet)
+- [ ] Next: Scroll preview on its phone screen. On desktop, Preview in Scroll always plays the desktop layout full-window (Slide already plays in a phone frame when the editor's screen is Phone). Make the Scroll reader scroll inside its own box and size by it (not the window and `svh`), so Preview can play it in the same `DeviceFrame`; check the public reader is unchanged
+- [ ] Private Google Docs: Google sign-in and Google's file picker (`drive.file`), so a doc needn't be shared; needs Google's app review before outside writers
+- [ ] Google sign-in (email + password is enough to start)
+- [ ] Update Supabase auth redirect URLs when the custom domain lands (step 10)
 
 ## Backlog
 
+- [ ] Paired photos (after the database step, with the editor): a scene can hold 2 photos, split along the screen's long side — side by side on desktop (best for 2 portraits), stacked on phones (best for 2 landscapes). Each keeps its own focal point and drifts on its own; the pair dissolves as one; thin dark seam; text and scrim unchanged. Data: a scene's `mediaId` becomes 1–2 photos. Editor: "Add a second photo" + swap; import can suggest a pair for back-to-back photos
+- [ ] Short muted video scenes in both readers, the editor and import (decided: after the MVP)
+- [ ] Phone check of the Scroll reader on a real device (with step 10's phone tests)
+
 ## Tech Debt
+
+- [ ] Dev server sometimes serves stale Tailwind CSS (new or changed classes missing) until `.next/dev` is cleared and the server restarted. Likely the custom `@tailwindcss/turbopack` loader in `next.config.ts`; try the standard `@tailwindcss/postcss` setup
+- [ ] Typing click sound for typer pace (parked: page audio vs the reader's own song)

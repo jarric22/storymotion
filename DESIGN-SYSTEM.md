@@ -1,30 +1,528 @@
-# Storymotion — Design System
+# Antenna — Design System
 
-This is a starter. Define the real system (palette, type, motion) as the first screens get designed, then keep this file as the single source of truth. `/new-feature` and `/review` check UI work against it.
+The single source of truth for Antenna UI. `/new-feature` and `/review` check UI work against this file. Scope, StoryModes and the build order live in [`PRD.md`](PRD.md).
 
-## Design Philosophy
-_TBD — what should reading a Storymotion essay feel like?_
+- **Visual reference (Broadcast dark):** [Antenna Design System](https://claude.ai/artifact/GACgHrEy4dffQE3YP55MM6) — tokens, type specimens and component previews
+- **Screen designs:** [Storyboard editor designs](https://claude.ai/artifact/ELpU6Rr3DJ23ZsEo3LXB8x) — use the **Broadcast** boards (reader, script view, new scene, desktop) plus Landing, Library, New story and Start blank
+- **Machine-readable tokens:** [`design-system/tokens.json`](design-system/tokens.json). They are in the Tailwind v4 `@theme` in `src/app/globals.css`; see "Using the tokens in code" below.
 
-## Colors
-| Token | Value | Use |
-|-------|-------|-----|
-| `background` | `#ffffff` / dark `#0a0a0a` | Page background (`src/app/globals.css`) |
-| `foreground` | `#171717` / dark `#ededed` | Body text |
-| neutral-900 | Tailwind | Primary button background |
-| neutral-500 | Tailwind | Secondary text |
+Antenna turns a finished piece of personal writing into a scored, cinematic piece that readers move through on their phone. It is for writers and storytellers: a Slide of short, emotional lines reads like a poem; a Scroll of longer paragraphs reads like an essay. This system is the **Broadcast** direction: a dark, sharp-cornered editor that steps back so the writer's photos and words carry all the colour, with a thin strip of TV colour bars as its signature.
 
-### Color Rules
-- Never hardcode a color that isn't listed here. Add it here first.
+Two rules come before everything else:
 
-## Typography
-- Sans: Geist (`--font-geist-sans`), Mono: Geist Mono
-- _Essay body typeface: TBD_
+1. **The story is the hero.** Photos and the author's words get the colour and the big type. The tool around them stays near-black, quiet and neutral.
+2. **Colour is a signal, not decoration.** Each accent has one job (see Colour). If a colour does not mean something, it is not there.
 
-## Spacing
-- Tailwind's 4px scale. Stay on the grid.
+The product is dark only for now. Every colour is a token, so a light theme can be added later without redesigning components.
+
+## Voice and copy
+
+- Plain, warm and short. Write like a friend who also edits: "Bring your story", "Where does this photo go?", "Every change saves itself."
+- Don't assume the form. Say "story" or "piece", not "essay", unless the writer called it that. Then use their words: scene, beat, photo, song. Avoid production jargon in UI copy (no "assets", "timeline", "render").
+- The broadcast idea lives in the visuals, not the words. Never write "On Air" in the UI. A published story is **Live**.
+- Status words and counts are mono and uppercase (`label`): `2 LIVE · 2 DRAFTS`, `SC 02 / BT 03 · 05`. Sentences are never uppercase.
+- No emoji. No exclamation marks in the tool.
+
+## Colour
+
+| Token | Meaning | Use it for | Never |
+| --- | --- | --- | --- |
+| `accent` (TV cyan) | Selected or being edited | Active beat outline and EDITING tag, selected scene, the cut line in the script, slider fills, links | Button fills, decoration |
+| `attention` (TV yellow) | Check this | A scene with too many beats, a photo too bright for its text. Always a dot plus a short label | Errors that block work |
+| `live` (TV red) | Live | The record dot labelled LIVE on a published story | Errors, deletes, decoration |
+| `draft` | Draft | The grey dot on an unpublished story | Disabled states |
+| `saved` (TV green) | Saved | The editor's `SAVED` status, once the server confirms a change. Saving is `ink-muted`; problems (not saved, changed elsewhere) are `attention` | Success messages, buttons, decoration |
+
+- **Buttons are ink.** The primary button is an `ink` fill with `on-ink` text. Secondary buttons are an outline in `border-strong`. Selected toggles use an `ink` fill when they choose a mode (Edit / Preview), `control` when they pick a setting.
+- **Surfaces step up in lightness:** `bg-sunken` < `bg` < `surface-alt` < `surface` < `control`. Divide with `border` hairlines, not shadows. Shadows (`shadow-float`, `shadow-stage`) are only for things that float over a photo or present a screen.
+- **The colour bars** (`bar-*`) appear in one place: a 3–4px strip across the top edge of a screen (and the bottom of the landing page). In order: white, yellow, cyan, green, magenta, red, blue, equal widths. Magenta and blue carry no UI meaning anywhere else; green appears once more, as `saved`.
+
+## Type
+
+| Role | Family | Styles |
+| --- | --- | --- |
+| Logo and titles | Gloock | `display-hero`, `display-page`, `display-title`, `display-header`, `display-cover`, `display-cover-wide`, `display-section`, `display-section-wide` |
+| Beats | IBM Plex Sans by default, or the author's pick | `beat`, `beat-wide` (Slide); `essay`, `essay-wide` (Scroll paragraphs) |
+| The tool | Space Grotesk | `ui-heading`, `ui-body`, `ui-button`, `ui-small` |
+| The script | IBM Plex Sans | `script-beat` |
+| Labels | IBM Plex Mono | `label`, `label-small` |
+
+- The wordmark is "Story*motion*": Gloock, with *motion* in italic. Story titles are always Gloock, whatever beat font the author picks.
+- **Beat fonts.** The author picks one in story settings. The default and six alternates (`option-*` styles) cover a range of voices:
+
+| Font | Style | Best for |
+| --- | --- | --- |
+| IBM Plex Sans (default) | Clean humanist sans | Any piece; most legible over busy photos |
+| Newsreader | Book serif | Traditional essays in Scroll |
+| Cormorant Garamond | Elegant old-style serif | Poems and quiet, lyrical pieces |
+| Fraunces | Warm, soft serif | Nostalgic, personal stories |
+| Courier Prime | Typewriter | Typer pace; letters, journals, raw drafts |
+| Anton | Bold condensed sans | Short, punchy lines in Slide only |
+| Caveat | Handwritten | Notes and letters, very short lines |
+
+- Each option has its own size so they read at the same visual weight. Anton and Caveat only suit short beats; warn the author when a beat runs long.
+- The beat font appears only where the story is shown: the reader, Preview and the published piece. The script view always uses `script-beat`, so structure work focuses on the words, not their styling.
+- Every family loads from Google Fonts.
+
+## Text over photos
+
+Text never sits on a raw photo.
+
+1. A base dim, `scrim-base`, over the whole image.
+2. A gradient behind the text, darkest (`scrim-text`) where the text sits and fading toward the open part of the photo. It follows the text position: from the bottom, top or a soft centre vignette on phone; on desktop from the column's side, the top or bottom edge, a centre vignette, or for a corner cell a soft fade out from that corner (nine shapes in all).
+3. In product the darkening adapts to each photo so body text meets 4.5:1. Authors can set a scene darker or lighter on a 0–100 slider (`DarknessSlider`, starting at the automatic value, 78 until brightness is measured, with a tick there), never below that floor once the photo is measured. The whole-photo dim scales with it, so 0 means no darkening at all.
+4. Story text is `ink` with a soft shadow for edge definition. No outlined text.
 
 ## Motion
-_TBD — scroll-driven scenes, transitions, reduced-motion behavior (always respect `prefers-reduced-motion`)._
+
+Images and text run on separate clocks. Nothing hard-cuts; images always drift slowly; only opacity and transform animate.
+
+| Motion | Value |
+| --- | --- |
+| Scene dissolve | 1,400 ms, ease-in-out |
+| Beat text out | 350 ms, ease-in |
+| Beat text in | 500 ms, ease-out, 8px rise, starting at 60% of a scene dissolve |
+| Slide drift | scale 1.00 → 1.08 across a scene, linear, never faster than over 20 s |
+| Scroll drift | scale 1.00 → 1.05 across the scene's scroll distance |
+| Scroll transition zone | 35% of the viewport height (tuned from 60%) |
+| Scroll parallax | During a dissolve the outgoing photo eases up 15% of the viewport height while the incoming one rises 15% into place (`MOTION.scrollParallax`; none with reduced motion). Phones only: desktop always plainly dissolves |
+| Typer | 30 characters/s; 250 ms pause at commas, 600 ms at sentence ends, 150 ms more at a line break (750 ms after a sentence) |
+| Auto-play hold (`MOTION.autoPlay`) | Once a beat is fully on screen: a typed line 1.6 s + 30 ms a word (up to 3.2 s); a heading 3 s; a beat revisited by going back reading time at 250 wpm + 1.6 s (up to 8 s); a breather Short 2.5 s, Medium 4.5 s or Long 8 s after its photo dissolves in |
+
+With reduced motion on, drift stops and dissolves shorten to 400 ms. Text and scrims do not change.
+
+In code these live in `MOTION` (`src/lib/story/motion.ts`); never hardcode a duration. Tune them by eye in the dev sandbox at `/dev/scene-engine` (local only).
+
+## Shape and space
+
+- Corners are sharp: `radius-sm` (3px) for thumbnails, segments and outlines; `radius-md` (4px) for buttons, cards and panels. Round only status dots (`radius-round`) and marketing phone mockups (`radius-device`).
+- Phone screens use a `space-4` gutter; floating controls sit `space-3` from the edge. Touch targets are at least 44px.
+- The landing page uses a 1200px column with a `space-8` gutter and `space-24` section padding.
+
+## Iconography
+
+- Line icons on a 24px grid, 1.8px stroke, round caps, `currentColor`. Filled only for the play triangle (Play in the editor header and Story view), the overflow dots and the drag handle (a grip of six dots).
+- Toolbar icons always carry a `label-small` caption (SPLIT, MERGE, HEADING, NEW SCENE).
+- No emoji, no illustrated icons.
+
+## Photos
+
+The author's photos are the only imagery. Marketing uses real Antenna pieces, never stock.
+
+## Two StoryModes, two voices
+
+- **Slide reads like a poem.** Short, punchy, emotional lines arrive one at a time, often typed out slowly. Suits lines of a few words to a couple of sentences.
+- **Scroll reads like an essay.** Longer paragraphs unfold continuously as the reader scrolls, with photos dissolving underneath. Each photo has a focal point that sets its crop on phone and desktop and the direction of its drift.
+
+## Tokens
+
+### Colour (dark theme)
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `bg` | `#111013` | App background: editor, library, landing page. |
+| `bg-sunken` | `#0a0a0c` | Stage behind the story preview on desktop, so the photo frame reads as a screen. |
+| `surface` | `#1b1a1f` | Panels, cards, toolbars and segmented-control tracks. |
+| `surface-alt` | `#151418` | Alternate page band on the landing page. |
+| `control` | `#2e2c34` | Selected segment in a secondary toggle; control borders. |
+| `border` | `#26242b` | Hairline dividers between panels and sections. |
+| `border-strong` | `#44414c` | Outline buttons and dashed drop targets. |
+| `ink` | `#f4f1ea` | Primary text on bg and over darkened photos. Also the fill of primary buttons. |
+| `ink-soft` | `#d8d4cc` | Secondary text over darkened photos; labels on photo chips. |
+| `ink-muted` | `#ada9b3` | Secondary text and unselected tabs on bg and surface. |
+| `ink-faint` | `#85818c` | Mono labels and counts on bg (meets 4.5:1 on bg; use ink-muted on surface). |
+| `on-ink` | `#111013` | Text and icons on an ink-filled (primary) button. |
+| `accent` | `#4cc9d8` | TV cyan. Selected or being edited: active beat outline, selected scene, cut line, slider fill, links. Never a button fill. |
+| `attention` | `#f2d23c` | TV yellow. Needs attention: a scene with too many beats, a photo too bright for its text. Dot plus a short label. |
+| `live` | `#e5483d` | Live (published) stories only, as the red record dot labelled LIVE. Never an error colour or decoration. |
+| `draft` | `#5c5964` | The grey dot for a draft story. |
+| `saved` | `#5cc46b` (= `bar-green`) | The editor's SAVED status. Nothing else. |
+| `scrim` | `#000000` | Scrim colour. Its layers set their own opacity (the `scrim-base` and `scrim-text` strengths). |
+| `scrim-base` | `rgba(0, 0, 0, 0.30)` | Base dim over the whole photo whenever text sits on it. |
+| `scrim-text` | `rgba(0, 0, 0, 0.78)` | Darkest point of the gradient behind text. Adaptive in product: never lighter than 4.5:1 for the text. |
+| `bar-white` | `#c9c6bf` | Color-bar strip only (first bar). |
+| `bar-yellow` | `{attention}` | Color-bar strip only. |
+| `bar-cyan` | `{accent}` | Color-bar strip only. |
+| `bar-green` | `#5cc46b` | Color-bar strip only. Not used for UI meaning. |
+| `bar-magenta` | `#e2539f` | Color-bar strip only. Not used for UI meaning. |
+| `bar-red` | `{live}` | Color-bar strip only. |
+| `bar-blue` | `#3f63e0` | Color-bar strip only. Not used for UI meaning. |
+
+### Type families
+
+Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex Sans, IBM Plex Mono, Space Grotesk; beat alternates Newsreader, Cormorant Garamond, Fraunces, Courier Prime, Anton, Caveat). Load the beat alternates only on pages that show a story using them.
+
+| Family token | Stack |
+| --- | --- |
+| `display` | `Gloock, Georgia, serif` |
+| `beat` | `"IBM Plex Sans", system-ui, sans-serif` |
+| `ui` | `"Space Grotesk", system-ui, sans-serif` |
+| `script` | `"IBM Plex Sans", system-ui, sans-serif` |
+| `mono` | `"IBM Plex Mono", ui-monospace, monospace` |
+| `beat-newsreader` | `Newsreader, Georgia, serif` |
+| `beat-cormorant` | `"Cormorant Garamond", Garamond, serif` |
+| `beat-fraunces` | `Fraunces, Georgia, serif` |
+| `beat-courier` | `"Courier Prime", "Courier New", monospace` |
+| `beat-anton` | `Anton, Impact, sans-serif` |
+| `beat-caveat` | `Caveat, cursive` |
+
+### Type styles
+
+| Style | Family | Size | Line height | Weight | Tracking | Use |
+| --- | --- | --- | --- | --- | --- | --- |
+| `display-hero` | display | 76px | 78px | 400 |  | Landing page hero only. |
+| `display-page` | display | 28px | 32px | 400 |  | A page's own heading: **Your stories**, sign in (Welcome back), an import or Start from scratch step's heading. A step above the story titles (`display-title`) it holds. |
+| `display-title` | display | 24px | 28px | 400 |  | Story titles: the editor and import headers (on one line), the library cards, the reader; sheet titles. |
+| `display-header` | display | 20px | 24px | 400 |  | A heading beat in the scene preview. |
+| `display-cover` | display | 44px | 46px | 400 |  | Story title on the title page and end card, and section titles (Slide section pages, Scroll section openers), phone. |
+| `display-cover-wide` | display | 64px | 65px | 400 |  | The same, desktop. |
+| `display-section` | display | 30px | 35px | 400 |  | Section headings inside a Scroll story, phone. |
+| `display-section-wide` | display | 40px | 44px | 400 |  | Section headings inside a Scroll story, desktop. |
+| `beat` | beat | 23px | 32px | 400 |  | Beat text over a photo on phone, in the default beat font. Authors can swap the family for one of the six alternates. |
+| `beat-wide` | beat | 28px | 38px | 400 |  | Beat text over a photo on desktop. |
+| `essay` | beat | 18px | 28px | 400 |  | Paragraphs in a Scroll story, phone. Size and leading only: the family is the author's beat font. |
+| `essay-wide` | beat | 20px | 32px | 400 |  | Paragraphs in a Scroll story, desktop. |
+| `option-newsreader` | beat-newsreader | 24px | 32px | 400 |  | Book serif. Traditional essays in Scroll. |
+| `option-cormorant` | beat-cormorant | 27px | 36px | 500 |  | Elegant old-style serif. Poems and quiet, lyrical pieces. Set larger: it runs small. |
+| `option-fraunces` | beat-fraunces | 23px | 32px | 400 |  | Warm, soft serif. Nostalgic, personal stories. |
+| `option-courier` | beat-courier | 21px | 30px | 400 |  | Typewriter. Typer pace; letters, journals, raw drafts. |
+| `option-anton` | beat-anton | 30px | 35px | 400 |  | Bold condensed sans. Short, punchy lines in Slide only; warn on long beats. |
+| `option-caveat` | beat-caveat | 30px | 38px | 500 |  | Handwritten. Notes and letters, very short lines; warn on long beats. |
+| `ui-heading` | ui | 20px | 26px | 600 |  | Sheet and section headings in the tool; the song title on a song page. |
+| `ui-body` | ui | 15px | 22px | 400 |  | Body text in sheets, settings and the landing page. |
+| `ui-button` | ui | 15px | 18px | 600 |  | Button labels; the song title on Scroll's inline song card. |
+| `ui-small` | ui | 13px | 18px | 500 |  | Setting labels, toggles, links in cards. |
+| `script-beat` | script | 15px | 22px | 400 |  | Beat text in the script view and desktop script panel. Always this face and size, whatever the story's font. |
+| `beat-preview` | (the story's font) | 15px | 20px | (the font's) |  | A beat in the editor's small scene preview. Size and leading only: the family comes from the story's font. |
+| `font-sample` | (each font) | 0.75em | 1.2 | (the font's) |  | A font's name in the font picker, inside that font's beat style, so each shows at 75% of its reading size and every font looks the same size. |
+| `label` | mono | 11px | 16px | 500 | 0.06em | Scene and beat labels, counts, status words, small tags (Now, Default, Heading, screen names). Always uppercase. |
+| `label-small` | mono | 10px | 14px | 500 | 0.04em | Only where 11px doesn't fit: toolbar captions under icons and the editor header's counts line. |
+
+**The scale.** Every text size is one of the styles above; never a raw size (`text-[18px]`) in a component. Line heights are whole pixels, snapped to the 4px grid where that's within 1px. Adjacent sizes in one context should differ by at least 2px, or they read as the same. The beat and font-option sizes are tuned by eye so every font looks equally large: keep them as they are. If a new size is truly needed, add a named style here, to `tokens.json` and to `globals.css` first.
+
+### Spacing
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `space-1` | `4px` | Gap between toolbar buttons; segmented-control padding. |
+| `space-2` | `8px` | Gap between a dot and its label; between stacked chips. |
+| `space-3` | `12px` | Phone screen edge inset for floating controls; card padding. |
+| `space-4` | `16px` | Phone screen side gutter; panel padding. |
+| `space-6` | `24px` | Gap between cards in a grid; desktop stage padding. |
+| `space-8` | `32px` | Landing page side gutter. |
+| `space-12` | `48px` | Space above a page section heading. |
+| `space-24` | `96px` | Vertical padding of a landing page section; gap between hero text and phone. |
+
+### Radius
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `radius-sm` | `3px` | Thumbnails, segments, beat outlines, labels on photos. |
+| `radius-md` | `4px` | Buttons, cards, panels, the toolbar. The largest radius in the tool: Broadcast is sharp. |
+| `radius-device` | `36px` | Phone mockups on marketing pages only. |
+| `radius-round` | `9999px` | Status dots and the account avatar. |
+
+### Shadows
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `shadow-float` | `0 8px 24px rgba(0, 0, 0, 0.35)` | Toolbars and sheets floating over a photo. |
+| `shadow-stage` | `0 20px 50px rgba(0, 0, 0, 0.5)` | The story preview frame on the desktop stage and device mockups. |
+| `ring-live` | `0 0 0 4px rgba(229, 72, 61, 0.2)` | Soft halo around the live dot. |
+| `text-beat` | `0 1px 12px rgba(0, 0, 0, 0.45)` | Soft text shadow on story text over a photo, for edge definition. Never an outline. |
+
+### Using the tokens in code
+
+The tokens live in the Tailwind theme in `src/app/globals.css`, so they are ordinary Tailwind classes:
+
+| Token kind | Classes |
+| --- | --- |
+| Colour | `bg-bg`, `bg-surface`, `text-ink`, `text-ink-muted`, `border-border`, `border-border-strong`, `text-accent`, `bg-live` … (every colour token above) |
+| Type style | `type-display-title`, `type-ui-body`, `type-ui-button`, `type-label` … Each sets family, size, line height and weight (and uppercase for labels). Prefer these to `text-*` sizes |
+| Family only | `font-display`, `font-ui`, `font-beat`, `font-script`, `font-mono` |
+| Radius | `rounded-sm` (3px), `rounded-md` (4px), `rounded-device`, `rounded-full` (dots) |
+| Shadow | `shadow-float`, `shadow-stage`, `shadow-ring-live`; text: `text-shadow-beat` |
+| Spacing | Tailwind's 4px scale is the token scale: `space-3` = `p-3`/`gap-3` = 12px |
+
+Fonts load with `next/font`: the four core families in `src/lib/fonts.ts` (root layout), and the six beat alternates in `src/lib/story/beat-fonts.ts`, which also maps a story's `beatFont` to its classes (`BEAT_FONTS`). Alternates are not preloaded, so a reader only downloads the one its story uses. Gloock has no italic, so the wordmark's *motion* is a synthesized italic.
+
+Tailwind's default palette (`neutral-*`, `red-*` …) is still available but is off-limits: use tokens only.
+
+### Rules
+
+- Never hardcode a colour, font, radius or shadow that isn't a token here. Add it here (and to `tokens.json`) first.
+- Dark only for now. Name things by role (`surface`, `ink`), never by value, so a light theme can slot in later.
+- Always respect `prefers-reduced-motion` (see Motion).
 
 ## Shared Component Catalog
-_None yet. When you build a reusable component (button, input, modal…), add it here with its path and props._
+
+Reuse these before creating new components. Full guidelines also live in [`design-system/components/`](design-system/components/).
+
+### Story reader (Scroll)
+
+Built: `src/components/story/ScrollReader.tsx` with `useScrollScenes()` (`src/hooks/useScrollScenes.ts`). Native scrolling only, never hijacked.
+
+- **Photos** stay pinned behind the text (`position: fixed`). Scene *i* dissolves in as its text section rises across `MOTION.scrollTransitionZone` (35%) of the viewport, and reverses on the way up. Drift follows scroll progress (1.00 → `scrollDriftScale` 1.05; none with reduced motion). One scene behind and two ahead are mounted; the next ones preload.
+- **Wide photos on phones** use the focal-point crop like every other scene: the writer picks the best crop (FOCAL in the editor). A "fit" treatment and a scroll-linked pan were both tried and dropped as clunky or distracting; paired photos (see TODO) are the planned answer for photos that need more room.
+- **Text** flows in `scrollColumnClasses()` (full width on phone, the story's column on desktop) with `textBlockClasses()`. Paragraphs use the story's beat font family at `essay` / `essay-wide`, with a normal paragraph gap (`space-6`); section headings (`beat.settings.style: "heading"`) use `display-section` / `display-section-wide`; captions aren't shown. On phones a scene's photo starts dissolving as its first line appears at the bottom of the screen and is fully in 35% of a screen later. On desktop a scene's photo starts dissolving once its first line is 30% up the screen and is fully in at 60% up, so the new section's text is established first. On phones each scene starts after a break (50svh) so its photo gets a moment; on desktop the essay reads as one continuous text with no breaks, and section headings get a chapter break of 70svh above them (the new heading enters at the bottom as the previous section's last line reaches 30% from the top) and `space-8` below, so chapters, not scenes, set the rhythm. Each fades within its readable band (phone: 30–94% of the viewport; desktop: 12–90%).
+- **Opening and end:** the same `StoryCover` and `SoundtrackCard` as Slide; `StoryEndContent` closes the essay with "Back to top" while the last photo darkens.
+- **One scrim**, fixed to the screen above every photo, so the darkening behind the text holds steady while photos slide and dissolve underneath. When the next scene's darkening differs (shape, side or strength), the new one fades in with its photo over the old one, which holds at full until covered: never lighter mid-change, never a jump. It respects the writer's `scrim` (darkness) setting.
+- The engine writes opacity and transform straight to elements once per frame; React only re-renders when the top scene changes.
+
+### Story reader (Slide)
+
+Built: `src/components/story/`. Compose these for any Slide view (the reader, and later Preview).
+
+- **`SlideReader`** — `story`. Cover → beats → end card over a `SceneStage`. Instagram-Stories input: tap the right ~70% to go forward (finishes typing first, completes a dissolve), the left ~30% to go back (revisited beats show whole). Desktop: click either side, or keys → Space Enter forward and ← back. No on-screen arrows. A Typer story auto-plays unless its author turned it off (`autoPlays()`): each beat holds once fully shown, then the next follows; taps still work, and it waits while the tab is hidden. Stops on the end card; the cover and soundtrack page still wait for the reader.
+- **`AutoPlayButton`** — the reader's pause / play while reading an auto-playing story: a 44px icon button (`PauseIcon` / `PlayIcon`, `ink`) on a translucent `bg`/50 chip with a light blur, `radius-sm`, in the top-right corner, just under the progress bars. Paused, the story moves by tapping. The choice lasts for the visit.
+- **`StoryCover`** — cover photo (or the first scene's, continuing seamlessly), title in `display-cover` / `display-cover-wide`, byline in `ui-body` `ink-soft`, placed by `coverTextPosition()`: a phone band (top and bottom left-aligned, centre centred) and a desktop column (vertically centred; lines centred in the middle column, left-aligned on either side, so a right-hand title reads like a caption), from the title page's own title position (`settings.cover.textPosition`, `{ phone: band, desktop: column }`), centred on both screens until the writer picks. It draws its own darkening, shaped for the title's position (the first scene's photo at that scene's darkness, or its own photo at the default); the scenes' darkening stays hidden under it (`SceneStage` `hideScrim`) and cross-fades in as the story begins. Phone text sits 80px below the top safe area (12px under the auto-play button) and 64px above the bottom one, so bottom text isn't on the very edge. On phones the title page uses a wider `space-8` side margin than story text (`space-6`), for its large title. "Tap to begin" (`label`, `ink`) sits apart at the bottom centre of the screen, never right under the byline.
+- **`StoryProgress`** — one 2px bar per scene, `ink` fill on `ink`/30 track, `space-1` gaps; the current bar fills a step per beat (transform only).
+- **`StoryEnd`** — "The end" label, title, byline, a credit line for every song in the story, and a primary `Button` ("Read again") over the darkened last photo. Sharing joins it when publishing lands (build step 10).
+- **`SoundtrackCard`** — a song page, over its photo (the first usually right after the title page, labelled `SOUNDTRACK` with Begin and Skip soundtrack; a later one `NEXT SONG` with Continue and Skip song), over the cover photo for the first with an extra 50% `scrim`: 160px art (`rounded-sm`, `shadow-float`), `SOUNDTRACK` label, title (`ui-heading` `ink`), artist (`ui-body` `ink-soft`), "Put it on, then come back to begin.", Spotify and Apple Music as equal secondary `page` buttons (never one favoured), then "Skip soundtrack" as a quiet link set well apart below them (`space-12`), so it reads as an opt-out, not a third choice. Once the song is on: a full-width primary Begin, "Open … again" and "Choose a different app" (back to the two buttons). `SoundtrackCredit` is its one-line form for the end card.
+- **`SectionPage`** — a section's title page in the Slide sequence: optional label (`label`, `ink-soft`) over the title (`display-cover` / `display-cover-wide`), placed by `sectionTextPosition()` like the story's title page, with its own darkening (the scenes' hides under it). A tap continues; auto-play waits. Progress bars count scenes only, and hide on song pages.
+- **`SongInline`** — Scroll's later songs: a card in the essay (`bg`/60 with a light blur, `radius-md`): 64px art, `NEXT SONG`, title, artist, and Spotify / Apple Music as secondary `tool` buttons. It doesn't stop the scroll.
+- Typing: `useTyper()` (`src/hooks/useTyper.ts`) with `typerSchedule()` (`src/lib/story/typer.ts`) from `MOTION.typer`.
+
+### Scene engine
+
+Built: `src/components/scene/`. The layers under every story view; readers and the editor's preview compose these rather than animating photos themselves.
+
+- **`SceneStage`** — `story`, `index`, `textPosition` (optional override, `{ phone: {v, h}, desktop: {v, h} }`, one grid cell per screen; defaults to each scene's own), optional `reducedMotion`, `onFirstBeat(index)`, `onSettled(index)`, `ref` → `finishTransition()`, `isTransitioning()`. Changing `index` dissolves to that scene (the only transition), unless the new scene has the same photo: then there's no transition at all (the photo stays, still drifting, and the text comes straight in), waits for the photo to decode, keeps two scenes ahead loaded, and blends one scrim across the change. Children render above the scrim (story text, controls). Fills its positioned parent.
+- **`ScenePhoto`** — one full-bleed photo cropped by its focal point. `drift`: `time` (Slide: starts on mount, never restarts, creeps on after the estimate so it never freezes), `progress` (Scroll: driven by scroll, 0–1) or `none`.
+- **`Scrim`** — base dim plus a placement-shaped gradient. When the shape changes (the next scene's text sits elsewhere), the new shape fades in over the old while the old fades out, over `transitionMs` (the dissolve, or a beat change on the same photo), so the darkening never jumps; with `transitionMs` 0 (Scroll, which blends with the scroll) it swaps; `strength` from `sceneScrim()` (`src/lib/story/scrim.ts`), which meets 4.5:1 for `ink` once a photo's luminance is measured. `transitionMs` blends strengths; 0 when scroll drives it.
+
+
+### Button
+
+Built: `src/components/ui/Button.tsx` — `variant` (`primary` · `secondary`), `size` (`page` 52px · `tool` 44px · `compact` 40px, for stacked pairs such as Swap photo / Focal point), plus any button attributes. For a link that should look like a button, use `buttonClasses(variant, size)` on the `<a>`.
+
+Ink-filled primary buttons, outline secondary buttons and square icon buttons, all with 4px corners.
+
+- **Primary**: `ink` fill, `on-ink` text, `ui-button`. One per screen area: "Bring your story", "Add photo", "Publish", "Done".
+- **Secondary**: transparent with a 1px `border-strong` outline and `ink` text ("Watch an example").
+- **Icon button**: 44×44 target, `ink` icon, `aria-label` always set. On photos, sits on a translucent `bg` chip.
+- Heights: 52px for page CTAs, 44–50px in the tool, 38–40px in toolbars.
+- Never fill a button with `accent`, `attention` or `live`; those colours are states, not actions.
+
+### PositionGrid
+
+Built: `src/components/ui/PositionGrid.tsx` — `screen` (`phone` · `desktop`), `label`, `value` (a `{v, h}` cell), `onChange`, optional `cells` (limit the choice to a few places; the title position uses three per screen), optional `lineAlign` (draw a cell's lines aligned other than to its side, as the title does). Where text sits, drawn as the screen: a tall phone outline (`aspect-[9/16]`, 96px wide) or a wide desktop one (`aspect-[16/10]`, 192px), `surface-alt` with a `border-strong` edge, split into a 3 × 3 grid. `compact` draws it smaller (phone 64px wide, desktop 128px), side by side in the desktop editor's settings panel (scene overrides, and the title position of the title page and sections).
+
+- **Cells:** the chosen one shows a tiny block of three text lines in `accent`, aligned as the text would be, on a `control` fill; the others show a small `draft` dot.
+- **Required** (story default): radio buttons, so arrow keys and screen readers work.
+- **Override** (`allowNone` with a `fallback`): nothing chosen until a cell is tapped; the fallback cell shows its lines in `ink-faint`. Tap the chosen cell again to clear it. Toggle buttons underneath. Used for scene overrides.
+- Shown in pairs, phone then desktop, centred, with the screen name under each in `label-small`.
+
+### Segmented
+
+Built: `src/components/ui/Segmented.tsx` — `label`, `options`, `value`, `onChange`, `hint`, `tone` (`setting` · `mode`). Radio buttons underneath, so arrow keys and screen readers work.
+
+- **Quiet** (`quiet`): words only, no track, in the `label` style: the choice `ink`, the rest `ink-muted`; the label is for screen readers. For a light switch beside what it changes (the scene preview's Phone · Desktop). Options can carry an `icon`. On a track it sits beside the label (the import's Slide · Scroll). Quiet (`PhoneIcon`, `DesktopIcon`): each becomes a 44px icon segment (the label kept for screen readers), the choice on a `control` chip so it stands apart from icon buttons beside it.
+- **Override** (`allowNone`): nothing is selected until the writer picks a choice, and the default applies (an optional `hint` can say which; scene settings show none). Tap the selected choice again to clear it. Toggle buttons underneath. Used for a scene's pace and Scroll column overrides.
+- **Labels:** say what the setting does in plain words ("Text column · desktop", "Text column override · desktop"). The shared choices live in `src/components/editor/options.ts`.
+
+A row of mutually exclusive options on a `surface` track with 3px padding.
+
+- **Mode toggle** (not in use; the editor switches views with icon buttons): the selected segment is an `ink` fill with `on-ink` text, because it changes what the whole screen does. `hideLabel` keeps its label for screen readers only, since its place in the header says what it is.
+- **Setting picker** (Slide / Scroll, Typer / Beat): the selected segment is `control` with `ink` text; others `ink-muted`.
+- Over a photo, the track is translucent `bg` (about 70%) so the image shows through.
+- Segments are at least 32px tall in panels and 36px on phone.
+
+### StatusDot
+
+Built: `src/components/ui/StatusDot.tsx` — `status` (live, draft, attention) and `label`. Used on Your stories, under each story card.
+
+A small round dot with a mono label that says what state a story or scene is in.
+
+- **Live**: `live` dot with the `ring-live` halo and the label `LIVE` in `ink`. The only use of red in the product.
+- **Draft**: `draft` dot, label `DRAFT · EDITED TODAY` in `ink-muted`.
+- **Attention**: `attention` dot with a short label in `attention`, such as `6 BT, CUT?`.
+- Dots are 7–10px; the gap to the label is `space-2`. Labels use `label`, uppercase.
+- Never a dot alone where the state matters: the label carries the meaning for people who cannot tell the colours apart.
+
+### BeatOverlay
+
+Built (reading state): `src/components/story/BeatOverlay.tsx` — `beatId`, `text`, `revealed` (characters typed so far; omit for the whole beat), `visible`, `rise`, `font`, `heading`, `position`, `align`. A heading beat is a chapter card: `display-section` / `display-section-wide` in Gloock, arriving whole (never typed). A leaving beat only fades; an arriving beat rises in or types in, with the untyped rest laid out invisibly so lines never reflow. Announces each whole beat to screen readers. The editing state comes with the editor (step 8b).
+
+A beat of the story set over its photo, with the scrim that keeps it readable, in reading or editing state.
+
+- **Layers**: the photo (cropped by its focal point), `scrim-base` over all of it, a gradient to `scrim-text` behind the text, then the text in the author's beat font (`beat` on phone, `beat-wide` on desktop; IBM Plex Sans by default) in `ink`.
+- **Editing**: the active beat gets a 1.5px `accent` outline at `radius-sm`, a faint `bg` fill and an `EDITING` tag in `label-small` on `accent`. The previous beat stays visible at 45% opacity so the writer keeps their place.
+- **Position** (story default, scene can override). Phone: a full-width band at the bottom (default, above the toolbar, growing upward), centre or top. Desktop: a column on the left (default), centre or right. Never a half-width column on a phone. The gradient follows the position on each screen.
+- **Alignment** (per story): left (default), centre or right, on phone and desktop.
+- Layout classes come from `textFrameClasses()` / `textBlockClasses()` in `src/lib/story/text-layout.ts`.
+- The consumer provides the photo and its focal point; the darkening level comes from the photo's measured brightness.
+
+### SceneRow
+
+Built: `src/components/ui/SceneRow.tsx` — `number`, `photoSrc`/`photoAlt`/`focal`, `note` (optional: the beat count in Slide, the word count in Scroll via `wordsLabel()` in `src/lib/story/words.ts`, `breather` for a scene with no beats). In Scroll the count (or `breather`) turns `attention` yellow with its dot when the scene is short for desktop: under 100 words (`SHORT_SCENE_WORDS`), unless it's the last scene or the next scene opens with a heading (`shortForDesktop()`); its settings sheet explains why, `attention`, `selected`, `onOpen` (scene settings), `handle` (the drag handle, owned by the sorting list). Used by the script view (`src/components/editor/ScriptScene.tsx`).
+
+One scene in the script view: a header with its photo thumbnail and mono label, and its beats indented beneath on a hairline.
+
+- **Header**: `surface` bar, `radius-sm`, 56×40 thumbnail, `label` text like `SC 02 · little league`. The selected scene gets an inset 1px `accent` ring.
+- **Beats**: `script-beat` in `ink-soft`, indented with a 1px `border` rule on the left. The active beat gets a 2px `accent` rule and `ink` text.
+- **Cut line**: where a new scene will start, a 2px `accent` line with a square end and the label `CUT · NEW SCENE`.
+- A scene with no beats is a breather; its label says so (`breather 3s`).
+- A scene that needs attention adds an `attention` StatusDot to its header.
+
+### MusicServiceLogo
+
+Built: `src/components/ui/MusicServiceLogo.tsx` — `service` (`spotify` · `apple`). The service's mark, 20px, single-colour in `currentColor` (so `ink` on our buttons; no brand colours), from the CC0 `simple-icons` set. Always beside the name on Spotify / Apple Music buttons (song page, Scroll's inline song card, the editor's Song sheet), never alone; decorative, since the button carries the name.
+
+### Story view (editor)
+
+Built: `src/components/editor/StoryView.tsx`. The editor's second view, beside the Script. The Script's header has a **Story view** button (a frame's four corners, by Story settings); Story view has the matching **Script view** button (four lines from the corners in, as in the Claude Design mockup): the reader with a quiet edit layer. **Full screen**, exactly as readers see it (same crop, places and darkening). The colour bars run along the top edge, as in the Script's header. The editor's header gives way to a floating **Script view** button (top left, 36×48 like a page in the strip, `bg`/50 with blur; it stays put while the strip scrolls beside it), and the bottom bar floats over the photo (`bg`/60). **Mobile web:** the editor page fills the whole screen (`viewport-fit: cover`, like the reader), so Story view and Preview match the reader; the Script's header and page bottom keep clear of the notch and home indicator. Story view and the Slide reader turn off double-tap zoom and the browser's pull-to-refresh while open. The bars stay up; they fade only while words are dragged, and while a beat is being edited (Preview shows the story without them).
+
+- **The real stage:** `SceneStage` (photos, darkening, dissolves, same-photo pages with no transition), the title page (`StoryCover` without its begin prompt), `SectionPage`s and song pages (`SoundtrackCard`, not interactive here), in reading order. Nothing moves on its own: no typing, no auto-play.
+- **Moving:** as in the reader: tap the left 30% to go back and anywhere else to go forward, on every page (no swipes). Slide steps beat by beat, Scroll scene by scene. ← → work too, and the strip jumps. Taps on the words edit them; a tap while a beat is being edited just finishes it.
+- **`EditableBeat`** (Slide): a beat exactly as the reader lays it out (`textFrameClasses` / `textBlockClasses`, the beat font or heading style, `text-shadow-beat`). Tapped, it becomes an auto-growing textarea in the same style, with a 1px `accent` outline 4px out. Escape or tapping away ends editing.
+- **Drag to place** (Slide words, and title and section titles in both modes): pressing the words and moving more than 6px starts a drag; less is a tap, which edits. While dragging, the places show as dashed guides (`ink`/25; the one under the finger in `accent` with `accent`/10). The words and the darkening jump to the cell under the finger as it moves. Letting go sets this scene's override for the screen in use (phone or desktop), or clears it when that's the story's own place. Titles snap to their three places. The stage ends above the bottom bar, so words placed at the bottom stay clear of it.
+- **Scroll:** a scene's paragraphs in its column and the essay style, each an editable textarea with the same accent outline on focus.
+- **What it's for:** composition and proofreading, how the story *looks and reads* on the photo. The Script is for writing and structure: Split, Merge, headings, scene breaks, reordering and adding pages all live there. Story view changes how it looks; the Script changes what it says. Light typo fixes (tap the words) are the one deliberate overlap.
+- **Bottom bar (the look bar):** a translucent `bg`/60 bar with a `control` border, `shadow-float` and blur. Tools only, no label:
+  - **Darkness** (opens the `DarknessSlider` above, live on the stage)
+  - **Swap photo**
+  - **Focal point**
+  - **Story settings**
+  - **Preview from here**
+  Darkness, Swap photo and Focal point are for scenes: on title, Section and Song pages they stay in place, dimmed (`ink-faint`) and disabled, and on the title page they work on the cover photo; on a Song page the photo button becomes **Swap song** (music icon). Tapping these pages moves on, like any page. Scene sheets close back to the stage; prev and next are the edge zones, a swipe or ← →.
+- **Scene rail:** every page as a 36×48 thumbnail in a horizontal strip (`radius-sm`, 8px apart), from the title page on: scene photos at their focal point, songs as their cover art. Pages that aren't scenes carry a small mark on a `bg`/80 strip (T, ♪, §). The page on screen is ringed in `accent` (with a `bg` gap), and the others are at 75%. A yellow `attention` dot marks a scene with a long beat. It sits at the top (beside the back button) while the words are centre or bottom on this screen, and above the bottom bar while they sit on the top row. Tap to jump to a page's first beat. It scrolls sideways, keeps the current page in view, and fades with the bars.
+- **Long beats:** a beat that fills more than 70% of the room for words on this screen (measured on the real layout), or breaks a short-lines font's rule, puts the attention dot on its page in the rail. Switching to the Script keeps your place, so the beat is right there to split.
+- **Scroll:** Story view is on desktop only. On a phone, Scroll's reading is the scroll itself, so the header's play opens Preview from the scene you're in.
+- **Pages open their sheets:** tapping a title, section or song page opens its sheet; scenes use the bar's settings button. Splitting, merging and new scenes stay in the Script.
+- **Read-only** (`readOnly`, the import's How it reads): the words show as plain text, nothing drags, and a tap anywhere moves through the story.
+- **Your place carries across views:** Script → Story opens on the beat you were in; Story → Script puts the cursor back on the beat you were on.
+- **Preview:** the real reader (`SlideReader` / `ScrollReader` with `start` and `onExit`) on the draft (`storyWithDraft()`), in place of the editor until closed. It starts on the chosen page with no title page first (the title page when played from there). A close button sits top left (44px, translucent `bg` chip, like the pause button opposite), and Escape also closes it. The editor header's **Play** opens it at the selected page (the title page when none is selected).
+
+### Desktop editor
+
+Built: `StoryEditor.tsx` (at 1024px and up, `useIsWide`) with `src/components/editor/DeviceFrame.tsx`. Three panels under a one-row header, following the Claude Design "Broadcast · Desktop editor" mock-up:
+
+- **Header:** back, the title (`display-title`) with the scene count and save status, then on the right (Publish last, on the far right; see Publish) a quiet **Phone · Desktop** `Segmented` with icons (the preview's screen; starts on Desktop), the **settings panel** toggle (`PanelIcon`, `accent` while shown), Story settings and Play (Preview from the selected page; on the Phone frame a Slide story plays in a phone-sized `DeviceFrame` on `bg-sunken`, so it reads as a phone shows it; Scroll still plays full window). No Story view button: the frame is Story view.
+- **Script** (360px, left, its own scroll, `border` on the right): the Script as on phones. The beat tools float at the bottom of this column. Putting the cursor in a beat, or opening a page's settings, selects it; the preview and the settings panel follow.
+- **Preview** (the rest, `bg-sunken`, 24px padding): Story view (`embedded`) in a **`DeviceFrame`**: the screen drawn at its real size (phone 390 × 844, desktop 1280 × 800) and scaled to fit, centred, `radius-md`, `shadow-float`. Inside, the story lays itself out for that screen (`data-screen` and the `desktop:` variant), so type, crops and places are exactly a reader's, and dragging words sets that screen's position. Taps move pages as in the reader and select the page in the Script, scrolled into view without taking the cursor. No strip, toolbar or back button in the frame: the panels around it do those jobs.
+- **Settings panel** (340px, right, its own scroll, `border` on the left): the selected page's sheet shown inline (`SheetPanel`): title, eyebrow and contents, no close button. The header's **Story settings** shows Story settings there instead (the button `accent` while it does; again closes the panel); selecting another page, or opening a page's settings, brings the page's back. Scene settings leave out their small Phone · Desktop preview (the frame shows it). Swap photo, Focal point and photo pickers still open as sheets. It starts hidden beside the desktop frame and shown beside the phone frame (where there's room); switching screens resets it, the toggle shows or hides it, and opening a page's settings from the Script shows it. Hidden, the preview takes the room.
+
+**The `desktop:` variant** (`globals.css`): the story's desktop layout. In readers it's Tailwind's `md` (768px); inside an element with `data-screen="desktop"` or `"phone"` that choice wins, whatever the window's width. Every story layout class uses it in place of `md:`.
+
+### Landing
+
+Built: `src/app/page.tsx` (its own title, "Antenna · Pages worth watching."), from the Claude Design "Broadcast · Landing page" and "Antenna · home page hero", in a column up to 1200px:
+- **The colour bars**, then a header: the **`Wordmark`** (`src/components/landing/Wordmark.tsx`: the **`AntennaMark`**, a TV page with bent rabbit ears, three lines ending in an `accent` dot, sized in em; beside "antenna" in lowercase Gloock; `display-section`, 30px, as in the mock-up; the ears reach above the wordmark's box, so it centres on the TV and the word, level with the header button) left; **Log in** (`ui-body`, `ink-muted`) right, or **Your stories** (primary) once signed in. Sign-up is the hero's **Bring your story**, so the header stays one line on phones.
+- **The hero:** left, **Pages worth *watching.*** (`display-cover`, `display-hero` from `lg`), one paragraph (`essay`, `ink-soft`): "Antenna turns your image-rich blogs and docs into immersive stories on the screen.", then **Bring your story** (primary, page size, to sign up; **Your stories** once signed in). Right, **`HeroPhone`**. On phones (below `md`) the words, the phone, then the button, each centred but the words. No "Watch an example" until there's a public example story.
+- **`HeroPhone`** (`src/components/landing/HeroPhone.tsx`): a phone (24px corners, a 6px graphite bezel: `control` ring with a 1px `border-strong` edge, `shadow-stage`; behind it a faint glow, 20% and blurred, so it stands off the dark page, its colour following the scene: `bar-magenta`, `bar-blue`, `bar-yellow`, `bar-green`, `bar-red`, `bar-blue`, cycling, each easing into the next over a second) whose screen is a real 390 × 844 phone screen (`data-screen="phone"`, so `desktop:` styles stay off) scaled to 62% (241 × 523), playing **`PHONE_STORY`** (`username/slug`, a short story made for it, Live or a draft; else the example story) in **`StoryScreen`** (`src/components/landing/StoryScreen.tsx`: the player, shared with the sign-in TV; laid out at a given screen size in the reader's phone layout and scaled, by a set factor or to fill its parent's width; `chrome` adds the progress bars and song note). Up to eight scenes. Changing channel, between every scene and from the last back to the first: a flash of static, 0.15s (`STATIC_MS`; **`TvStatic`**, `src/components/landing/TvStatic.tsx`: grey noise, 30–229, drawn at 130 × 281 and scaled up pixelated, redrawn every frame), then the seven colour bars full screen for 50ms (`BARS_MS`: about three frames; one frame alone was sometimes dropped), with the small `AntennaMark` (32px type, about 60px tall on the screen, on a soft dark halo) centred over both; the next scene cutting in beneath (reduced motion: neither, a soft fade). Each photo drifts to 108% at its focal point, over the reader's scrim (`Scrim`, `screen="phone"`, `sceneScrim`). It mixes both StoryModes and both Slide paces, scene by scene (`PLAYS` in `featured.ts`: typer, scroll, fade, scroll, typer, fade, repeating): **typer** scenes type up to three lines one after another at the reader's typer pace (`useTyper`, untyped text held invisible); **fade** scenes fade and rise each line in; a scene's beats share its time evenly (`beatSlotMs`), each fading out at the end of its share before the next; both sit where the reader puts text on a phone (`textFrameClasses`, `textBlockClasses`) in the story's beat type. **Scroll** scenes show up to four lines as paragraphs (the same beat type as Slide, not Scroll's smaller `type-essay`, so the size holds across scenes; the Scroll column, bottom left), starting with only the first line on screen above the reader's bottom margin and rising at 55px a second from the scene change (under the static, so it's already moving when the scene appears) through the scene and on as it fades out (a Web Animation, so it carries on after the scene changes): for the feel, not for reading it all. **Every scene is on for the same time, 6.3s** (`SCENE_MS`, scene one's cadence: its line typed in and held), whatever its words. Progress bars along the top; `♪ SCORED · SONG FROM YOUR MUSIC APP` (`label-small`, the note in `accent`) when it has a song. Waits while the tab is hidden; reduced motion: no drift, typing or rising; Slide beats hold 4.2s. No story: a dark screen with the colour bars and the wordmark.
+- **Footer:** the wordmark (`display-title`) and `MADE FOR STORYTELLERS` (`label`, `ink-faint`), the colour bars beneath.
+- **What the phone and the sign-in TV play:** `getPhoneStory()` (`src/lib/story/featured.ts`, on the server): `PHONE_STORY` (`username/slug`, Live or a draft), else the example story `FEATURED_STORY` (default `jarric/baseball-love-letter2`, only while it's Live, looked up only when needed). Scenes without words or whose photo is gone are skipped, so these pages always render; with neither story, their quiet fallbacks.
+
+### Sign in
+
+Built: `src/app/login/page.tsx`. Split on desktop: **`LoginTv`** (`src/components/landing/LoginTv.tsx`) fills the left half, the colour bars along the top: a photo of an old CRT TV by a lamp (`public/login/tv.jpg`, Unsplash, 2400 × 1600) cropped to cover at 115% (zoomed in), centred on the whole TV as far as the photo allows, with the landing phone's story playing on its glass (`StoryScreen` in the reader's **desktop** layout, `layout="desktop"`: desktop text places, scrim and wide beat type, laid out at 1024 × 803, the glass's shape; Scroll scenes are desktop columns, the first on the right, the next on the left, alternating; without progress bars or song note; rounded corners, the tube's dark edges an inset `scrim` shadow); the form on the right (up to 384px): the wordmark (home), **Welcome back** or **Create your account** (`display-page`), a **Sign in · Create account** switch (links on a `surface-alt` track, the chosen one on `control`, keeping `?next=`), the fields (`inputClasses`, `label` captions; the username hint "Your stories live at antenna.page/username" in `ui-small`, `ink-faint`), and **Sign in** / **Create account** (primary, page size). On phones the TV is a 42%-tall band, zoomed in (the photo 190% of the screen's width) and centred on the whole TV, not just its screen, the wordmark top left on a soft dark top edge, the form below. Errors and messages in one `ui-small` line. The actions (`signIn`, `signUp`) are unchanged.
+
+### Your stories
+
+Built: `src/app/stories/page.tsx`, the writer's home, from the Claude Design "Broadcast · Your motions" mock-up. The colour bars across the top, then a column up to 1152px wide:
+- **Header:** **Your stories** (`display-page`) over a counts line (`label`, `ink-muted`: `3 DRAFTS`, or `1 LIVE · 2 DRAFTS`), and **`AccountButton`** on the right (`src/components/stories/AccountButton.tsx`): a 40px round chip (`surface`, `control` border) with the writer's initial, opening a `Sheet` (their name, `@USERNAME`, email, **Sign out**).
+- **Bring a story in:** `NewStory` right on the page, full width (lined up with the card grid): the link field, then its buttons (side by side with it from `sm`, under it on phones), the reading status under them, errors in one line. The buttons follow the field: empty (or not yet a web address), **New** (primary, `PencilIcon`: start from scratch, see New story → Start from scratch) and **Upload** (secondary, `DocumentIcon`: a Word file), sharing the width on phones; holding a link (`http(s)://` and a domain), the two give way to **Import story** (primary). The steps open from there.
+- **Stories**, newest edit first: one per row on phones, 2 across from `md`, 3 from `lg` (24px apart), each a **`StoryCard`** (`src/components/stories/StoryCard.tsx`):
+  - **The title page in miniature** (16:10, `radius-md`, a hairline `border` that turns `border-strong` on hover, so dark covers don't melt into the page): the cover photo cropped at its focal point; darkened from the bottom (`scrim`/70 to `scrim`/5) and deepest in the bottom-left corner behind the title (a radial `scrim` wash, 70% at the corner fading out by three quarters of the way across); the title (`display-title`, three lines at most) and "by …" (`ui-small`, `ink-soft`) bottom left, with `text-shadow-beat`. On hover it drifts in slowly (to 105% over 4s, from the focal point; none with reduced motion). The whole card opens the live story once it's Live (as readers see it), or the editor for a draft. A story with no photo shows a quiet `PhotoIcon` (`ink-faint`) in the middle.
+  - **On the photo, nothing under it:** the `StatusDot` (LIVE in `live`, DRAFT) top left on a translucent chip (`bg`/70 with blur, `radius-sm`), and **⋯** top right (a 36px round `bg`/70 chip, `MoreIcon`), beside the card's link rather than inside it. The mode, scenes and songs live in the story, not on its card; when it was edited is in the ⋯ sheet.
+  - **⋯** opens **`StoryActions`** (`src/components/stories/StoryActions.tsx`), a `Sheet` titled with the story (eyebrow `DRAFT · EDITED 2H AGO`): **Edit** (primary), then for a Live story **Copy link** ("Copied" for a moment) and **Unpublish**, for a draft **Preview** (the reader) and **Publish…** (the editor's Publish sheet), and **Delete story** (`RemoveButton`, note "Its photos and words are deleted. This can't be undone.").
+- **First visit** (no stories): the bring-in is the page, centred up to 576px: **Bring your first story in** (`display-cover`), one line ("Paste a link to a Google Doc or a Substack post. Your words and photos come with it."), and `NewStory` larger (52px field and page-size button), up to 576px.
+- **Delete** (`deleteStory`, `src/app/stories/actions.ts`): the owner's story row (its scenes, beats and photo rows cascade), then its `stories/<id>/` storage folder (`removeStoryFolder`); seed photos elsewhere are kept.
+- **All · Live · Drafts:** once anything is live, tabs under the bring-in (links, `?show=live`, on a `surface-alt` track; the chosen one on `control`; Live with a 6px `live` dot).
+
+### Publish
+
+Built: `src/components/editor/PublishSheet.tsx` (actions `publishStory`, `unpublishStory`, `isSlugFree` in `src/app/edit/[storyId]/actions.ts`; link rules in `src/lib/story/slug.ts`).
+- **The link** (`antenna.page/<username>/<slug>`): while a story has never been published, it follows the title on every save (`slugFrom`, made unique among the writer's stories with -2, -3…). At the first publish it locks for good (`publishedAt` set): renames and unpublishing never move it, so a shared link never breaks.
+- **The editor's header:** **Publish** (primary, compact; once live, a `LIVE` chip: `StatusDot` in a `control`-bordered 36px pill), both opening the sheet. On desktop it's last, on the far right after Play. On phones and tablets the header is back, the title and **☰** (`MenuIcon`, ✕ while open): it drops down a row under the header (solid `bg`, `border` below, `shadow-float`) of icons over `label-small` captions, spread across: **STORY VIEW** (when offered), **PREVIEW**, **SETTINGS** and **PUBLISH** (`PublishIcon`; once live, a `live` dot and **LIVE**). A choice, a press outside the header or Escape closes it. Your stories' ⋯ → **Publish…** opens the editor with the sheet up (`?publish`).
+- **For a draft:**
+  - **Link** (`label`): the site and username (`ui-small`, `ink-faint`) before an editable name (`inputClasses`), lowercase letters, numbers and hyphens, checked as it's typed ("That link is taken by another of your stories."). The title's link is offered first, or its next free -2, -3….
+  - One line (`ui-small`, `ink-muted`): "Once it's live, this link won't change."
+  - **Publish** (primary). It waits for every change to be saved ("Saving your changes…"). A story with no scenes shows "Add a photo first." instead.
+  - Published before: the link read-only, "It was published before, so it keeps this link.", **Publish again**.
+- **Once live** (title **Live**): `StatusDot` LIVE, the link (`ui-body`), **Copy link** (primary; where it's pasted, the share preview brings the picture), **Unpublish** (`RemoveButton`, note "The link stops working until you publish again."). Confirmations in one `ui-small` line: "It's live.", "Link copied".
+- Publishing and unpublishing don't count as edits: the story's `updatedAt` is kept, so the editor's next autosave isn't mistaken for a conflict.
+
+### Share preview
+
+Built: `src/app/[username]/[slug]/opengraph-image.tsx` (`next/og`, 1200 × 630, PNG), with the page's Open Graph and Twitter tags (`generateMetadata`; absolute links from `siteUrl()`, `src/lib/site.ts`). For Live stories only: the title page as a card, the cover at its focal point darkened from the bottom, the colour bars across the top edge (8px), the title in Gloock (80px, 64 when long) and "by Byline" bottom left, "Antenna" in Gloock bottom right. A draft or unknown link gets a plain Antenna card. Gloock is bundled for it (`assets/fonts/`, OFL). Stories stay `noindex` during the pilot: shared links unfurl, search engines don't list them.
+
+### New story
+
+Built: `src/components/import/NewStory.tsx`, right on Your stories (see Your stories), with two ways to import and one to start from scratch (below):
+- **A link:** a field ("Paste a Google Docs or Substack link", `inputClasses`) and **Import story** (primary, shown once the field holds a link). The server fetches the page (`fetchPage`); it's read on the device (`readLink()`, `src/lib/import/link.ts`). A Google Doc shared as "anyone with the link" comes as its plain mobile view (the HTML export packs its photos into the page, too big to pass on), its photos fetched one by one at the size Google keeps (`=s0`, up to 2048px: far bigger than a .docx download's); a Substack post as its body, without captions, subscribe buttons or other furniture. Each photo is fetched by the server (`fetchPhoto`) at full size (Substack's original upload) and shrunk to 2048px when bigger. Nothing is stored until Import. Below the buttons, a `ui-small` `ink-muted` status line: "Reading the page…", then "Getting photos 3 of 12…". Errors in one line (`ui-small`, `ink`): an unshared doc ("This doc isn't shared yet. In Google Docs: Share → Anyone with the link, then try again."), any other link ("Paste a Google Docs or Substack link."), nothing there, no words. A paid post imports its free part, and the counts line says `FREE PART ONLY`.
+- **A Word file**, the fallback: **Upload** (beside the empty link field) opens a `.docx` picker; `readDocx()` (`src/lib/import/docx.ts`, mammoth) reads it on the device ("Reading the document…"). It's tucked away because a Word file's photos come out compressed; a doc's link brings most of them at full size. It's read on the device, never uploaded: `readDocx()` (`src/lib/import/docx.ts`, mammoth).
+
+Every source gives the same `ImportSource` (`src/lib/import/source.ts`: blocks, photos, its own name for the story); one walker (`htmlToBlocks`) reads any of their HTML, keeping words and photos in order, and `pairScenes()` (`src/lib/import/scenes.ts`, the import pipeline's one parser) makes the scenes, one paragraph per beat, with headings as heading beats. The engine (`useImport`) is the same for every source. Text before or after a photo is suggested from the shape: a source that opens with a photo pairs words after their photos. **Front matter** (`markFrontMatter()`): the short lines at the very top, before the first real paragraph (up to 8 words with no sentence ending, or a date or part marker), only when real writing follows within a few lines, so a poem's short lines are left alone. Dates and markers ("March 14, 2024", "Chapter 1") become heading beats: kept, but not the first paragraph. Without a Title-styled line in Word, the first other line becomes the title (and leaves the words) only when it matches the source's name for the story (the file's name, a page's headline), or a date or marker sits right next to it; otherwise it stays an ordinary paragraph, so a poem's first line is never lost, and the title is the source's name. Titles are cut to 200 characters. Words and photos within one Word paragraph keep their order. A document with no photos stays in the sheet (`NO PHOTOS · 5 BEATS`, **Upload photo**): the first photo carries every word, and any others come in as new scenes.
+
+Then four full-screen steps, one decision each, in the order the decisions depend on each other: **Begin Import · Photo Check · Text Match · Choose Mode**. Each opens on a sensible default with its button ready, so a writer with nothing to change goes through in four taps. No originals is a fine answer: small photos import as they are. Score isn't a step: the editor's Score it row adds a song just as easily.
+
+Every step has the same parts (`ImportScreen`), top to bottom:
+1. **Header**, the editor's: colour bars; close (Begin Import) or back; `NEW STORY` (`label-small`, `ink-muted`) over the story's title (`display-title`); on the right, the step's action (**Start**, **Next**, **Import**), with a quiet Phone · Desktop switch before it on wide screens where there's a stage (Begin Import, Choose Mode).
+2. **Progress**, centred: **BEGIN IMPORT · PHOTO CHECK · TEXT MATCH · CHOOSE MODE**, each a 2px bar (`ink` up to and including this step, `control` after) over its name (`label-small`; this step in `ink`, the others `ink-faint`, `ink-muted` on hover). Each is a 44px-tall button to that step (not while matching or importing). A skipped Photo Check still fills.
+3. **The band**, in the shared column (672px, centred, 16px sides): the step's heading (`display-page`), one line under it (`ui-body`, `ink-muted`), then its controls, up to 384px wide from `sm`. Controls carry no label of their own (the heading says it); a step's one choice is a `Segmented` with `tone="mode"`. With a stage below, a `border` line under the band.
+4. **The body**, in the same column: the stage (`StagePreview`: `StoryView` `embedded` and `readOnly` in a `DeviceFrame` on `bg-sunken`) on Begin Import and Choose Mode, or a scrolling list on Photo Check and Text Match.
+
+- **0 · Begin Import** (`ImportIntro.tsx`): "Select a title, then start the initial import of photos and text. Editing the story comes later." Controls: the title field (front matter can guess wrong; the title page follows it live) and what the file holds (`4 PHOTOS · 7 BEATS`). The stage holds the title page (the first photo, the title, the byline) still.
+- **1 · Photo Check** (`ImportPhotos.tsx`): every photo at full size (Word and Google Docs save compressed copies). Quality only: reordering and adding are structure and belong in Match, where the words show. **Skipped** when every photo is already full size: Start goes straight to Match (Back from Match still reaches it).
+  - The line: "Some of your DOCX photos were compressed. Upload the originals from your photo library for better viewing." (from a link: "Some of your photos came through small. …") (or, once every photo is full size, a nudge on: "All your photos are full size, so they'll look great. Next, check how your text matches up."). Small means soft full screen on phones *and* desktops (`isSmall()`): a phone fills by the photo's height (fine from about 1350px tall), a desktop by its width (fine from about 1280px wide). A photo sharp on one screen is only shaped against the other (cropped and stretched there), not a compressed copy, so it isn't flagged; one soft on both is short of pixels every way, the kind an original fixes.
+  - Controls, while any are small: **Batch upload replacement photos** (secondary, `PlusIcon`, many files at once; "Matching…" while it works), with no report of what it did (the groups show it); only files that couldn't be read are named (`2 COULDN'T BE READ`, `label` in `ink`); `1 LEFT OUT` (`label`, `ink-muted`) when images in the document couldn't be read. Once every photo is full size there are no controls: the line nudges on, and Next is in the header.
+  - **Matching** (`src/lib/import/match.ts`): each file's 64-bit difference hash (a 9 × 8 grey grid, neighbours compared) against the document photos not yet swapped: the same shape within 8%, at most 12 bits apart, closest pairs first, one to one. A match at least as big swaps in (ORIGINAL); a smaller one is the same photo (ALREADY IN).
+  - Three groups, each a `label` heading with its count: **SMALL** (`attention`) first, what needs doing; **FULL SIZE** (`ink-muted`), where a replaced photo moves to; **DIDN'T MATCH**, uploaded photos not in use. SMALL and FULL SIZE are grids of 4:3 tiles (2 across, 3 from `sm`, 12px gaps, `radius-sm`), keeping their scene numbers. Chips over each photo (`bg`/80, `label-small`): `SC 01` and `ORIGINAL` or `NEW` top left, `SMALL · 750PX` in `attention` bottom left.
+  - **Replace** on every small tile (a full-size photo needs no replacing), top right (a `bg`/80 chip, 32px tall, `ui-small`): one tap opens the file picker; when there are unmatched photos, it opens **Replace photo** (Upload photo, or tap one of them). A replaced photo the writer had uploaded goes to DIDN'T MATCH, so nothing uploaded is lost.
+  - **DIDN'T MATCH** (shown while any photo is small): smaller tiles (3 across, 4 from `sm`) with a 24px ✕ to drop one. Tapped, **Use in place of** shows the small photos to pick from. They're never imported unless used.
+  - A tile opens its photo in a `Sheet`: a swap side by side (`IN WORD · 600 × 400`, or `FROM LINK` for a link, `ORIGINAL · 3600 × 2400`) with **Not a match** (the file goes to DIDN'T MATCH), or the document's photo with **Replace photo** (small ones only); and **Remove photo** (`RemoveButton`, not for the only photo), whose note says where its words go: "Its words join SC 02." (the scene before, or after when it's first; they then follow that scene wherever it moves).
+- **2 · Text Match** (`ImportWords.tsx`): how the words go with the photos, and nothing else (no adding or reordering: scenes are edited one by one in the editor).
+  - The line: "How should we import your story? You can edit individual scenes later." Controls: **Text before photo · Text after photo** (words only, no icons; only when the document has photos), which re-pairs live, and `5 SCENES · 7 BEATS`.
+  - Every scene as a card (`surface`, `radius-sm`): its photo (4:3, 128px; 160px from `sm`) beside `SC 01 · 3 BEATS` (`label`; `PHOTO ONLY` with no words) and its words (`ui-small`, three lines each; headings in `ink`, semibold). A scene of more than four beats shows its first two, `· · · 4 MORE · · ·` (`label-small`, `ink-faint`), then its last, so where it starts and ends is plain.
+  - The rules live in one place, `planScenes()` (`src/lib/import/plan.ts`): a document photo's words from the pairing, a removed photo's words to the scene it joined, each scene's words in document order. Text Match, Mode and Import all read it.
+- **3 · Choose Mode** (`ImportPreview.tsx`): Slide or Scroll, judged on the finished story (originals in, words paired); the payoff, with **Import** in the header.
+  - The line: "Slide shows your story a beat at a time; Scroll reads like an essay. Tap the preview to read on." Controls: Slide · Scroll (with icons), starting on the suggested mode (short paragraphs pick Slide, long ones Scroll).
+  - The stage opens on the first real paragraph (12 words or more, not a heading), not on front matter, and again after a change of mode. Taps move through it as in the reader; nothing is editable or draggable.
+  - **Import** runs in place of the controls: "Adding photo 3 of 12…", then "Saving…". It creates the draft (`createDraftStory`, slug from the title), uploads each photo (`photoForUpload`: a JPEG, PNG or WebP up to 2048px and 3.5 MB goes as it is, so the server encodes it once; anything else is resized first), saves the scenes (`saveStory`, the first photo as the cover; tried twice) and opens the editor. A photo that fails is skipped and its words join the scene before. If every photo fails, the half-made draft is deleted and Import can start over. If the words' save fails, the import stays open with **Try again**, which sends them again (nothing uploads again): the words exist only in the import until a save lands, so the writer is never sent to a draft without them. Leaving, or importing again after changes, deletes that half-made draft.
+
+**Start from scratch** (no doc or link): **New** (beside the empty link field) opens the same full-screen steps named **TITLE · PHOTOS · TEXT · PLACE · MODE** (`ImportScreen`'s `steps`, `SCRATCH_STEPS`), one job each, on the same engine (`useImport`: `startScratch`, `addScratchPhotos`, `setScratchText`, `placeScratchPhoto`; the layout in `scratchLayout()`, `src/lib/import/scratch.ts`):
+- **Title** (`ScratchTitle`): "Start from Scratch", the title field (blank: "Untitled"), **Start**; no stage yet (no photo), the body `bg-sunken`.
+- **Photos** (`ScratchPhotos`): **Add photos** (secondary, several at once), then the photos in the order picked, 4:3 tiles with a ✕ chip and no tags (where they go is the Place step's job). The counts line ("4 PHOTOS"), with "1 COULDN'T BE READ · TRY A JPEG OR PNG" when one can't be read. At least one photo to go on.
+- **Text** (`ScratchText`): a text area in the input's look, growing with its words; one paragraph per beat (`textToBlocks`, `src/lib/import/text.ts`: blank lines separate paragraphs and line breaks inside one stay, so a poem keeps its lines; with no blank lines, each line is one). The counts line ("5 BEATS"). Left empty it's skipped: "NO WORDS · SLIDE", and **Create story** builds it here as Slide, each photo a scene of its own in the order picked (no Place or Mode; progress and Try again as on Mode). With one photo, Next skips Place (it holds every word).
+- **Place** (`ScratchPlace`, "Place Photos"): the beats as `surface` cards (three lines each) down the column, the photos in a tray along the bottom (`PHOTOS`, 112px 4:3 tiles, scrolling sideways). Drag a photo (dnd-kit, pointer or keyboard) into the space before a beat and a scene starts there; placed photos show their scene number (SC 01…) and a ✕ back to the tray. Or tap a photo (outlined in `accent`) and every space shows **Place here**. Spaces are thin lines until a photo is dragged or chosen, then dashed drop zones (`border-strong`; `accent` at 10% under the pointer); the space above the first beat always shows ("DRAG A PHOTO HERE TO START") and needs a photo for **Next** (the first scene, and the cover). The counts line: "2 OF 4 PLACED · THE REST WAIT IN THE EDITOR": photos left in the tray join the story in no scene (the editor photo sheet's Not in a scene yet). Several photos in one space play back to back, the first a photo-only scene. Each beat card has a ✕ (32px, `ink-faint`, "Remove this line") to trim a line on the spot (a chapter break, an old caption); the Text step then shows the trimmed text. **Photos stay with their words** whenever the text changes, here or back on Text (`remapPlacements()`, `alignParagraphs()` in `scratch.ts`: unchanged paragraphs line up as in a diff, an edited one is still itself when it shares enough words): a photo whose line was deleted moves to the next line and shows **MOVED** (bottom left, `attention`), worth a look; nothing else moves, and no alert.
+- **Mode**: Choose Mode as in an import, the mode suggested from the words; its button reads **Create story** ("Creating…").
+
+### Adding photos, sections and songs (editor)
+
+- **Photo sheets** (`PhotoSheet`, New scene and Swap photo) — lead with two secondary `tool` buttons side by side: **Upload photo** (`PlusIcon`) and **Choose existing** (only when scenes use photos; it shows or hides **In scenes**, filled `control` while open). Upload photo (several photos at once; "Adding 2 of 5…" while uploading). Below it, **Not in a scene yet**: the story's photos no scene uses (swapped out, or extras from a multi-add), newest first, hidden when there are none. Each has a small ✕ (24px round `bg`/80 chip, top-right) to delete it: tapping it arms the photo (darkened with `scrim`/60, a 44px `ink` `TrashIcon` centred on it, focused); tapping the trash can deletes, and a tap anywhere else (or Escape) cancels. No red: `live` is reserved for LIVE. The sheet only picks the photo: where the scene goes comes from how it opened. From the toolbar it's titled **New scene from here**, with the opening words of the beat that starts it quoted under the title (`ui-body`, `ink-muted`, two lines at most); from the "+" it's **Insert scene**. **In scenes** (legend in `ink-faint`) shows only after Choose existing: a photo can sit under more than one scene (back to back, it simply holds with no dissolve). In Swap photo, this scene's photo is marked Now. One photo added from the camera roll is used straight away (the scene is added or the photo swapped, and the sheet closes); several wait under Not in a scene yet to be picked; a file that can't be read is named in a `ui-small` `ink-muted` line.
+- **`SongSetting`** (in the Song sheet) — a new song page asks for a link: a field with a secondary `tool` button, Find song (Finding… while it looks up); what couldn't be found is named underneath, and missing title or artist become fields. Once found, the song shows as the reader will see it: 160px art (`rounded-sm`, `shadow-float`), title (`ui-heading`), artist (`ui-body`, `ink-muted`), then Spotify and Apple Music as secondary `tool` link buttons to try it. No change field: to change the song, remove the page and add another.
+
+- **Script order** — the script reads as the reader meets the story: a **TITLE PAGE** row first (cover thumbnail, story title; never moves, opens the Title page sheet: cover photo, with a `FocalIcon` button beside its label for the cover's focal point, and `TitlePositionPicker`), then, when the story doesn't open with a song, a dashed **Score it** row (`border-strong` dashed, `MusicIcon` and label centred, `label` in `ink-muted`; opens the new Song sheet), then the sequence of scenes, **SECTION** rows (label · title) and **SONG** rows (cover art, title · artist), all `SceneRow`s (`label` in place of the scene number; scenes are numbered among themselves). Section and Song rows drag like scenes and open their own sheets (`PageSheets.tsx`: label, title, title position, photo, Remove section; song, Remove song; a song page always sits on the photo before it, the cover for the first), removed with the same `RemoveButton` as scenes.
+- **`AddAfter`** — a small round "+" (28px, `control` border, `ink-faint` icon, `ink` on hover) under every item, and under the title page only when the story doesn't open with a song (so a removed opening song can be put back). Tapped, it opens in place into three pills (`label` type, `border-strong`): **Scene · Section · Song**; a tap elsewhere or Escape closes it. Song isn't offered next to a song (no two in a row). Scene and Section pick a photo; a Song opens its sheet straight away, and the page is only added once Find song has found its song (closing first leaves nothing behind). A Section closed with no label or title is removed. An empty scene reads "Write a beat" like any blank beat (`script-beat`, `ink-faint`); tap it to write, or leave it and the photo holds on its own (a breather). Backspace in a blank beat removes it. No hint text: the conventions are the ones writers know from documents.
+
+### Sheet
+
+Built: `src/components/ui/Sheet.tsx` — `open`, `onClose`, `title` (Gloock `display-title`), `eyebrow` (a `label` line), children. A bottom sheet on `surface` with a `control` top border and `radius-md` top corners. A tall sheet rises to just below the page's header (the editor shares its header height as `--sheet-top`) and scrolls from there; elsewhere it leaves 12% of the screen showing. A native modal dialog: focus stays inside, Escape and a tap on the dimmed area close it. The dialog covers the screen and a plain box inside it does the scrolling (touch scrolling on the dialog element itself is unreliable on phones), so the sheet scrolls wherever the finger or pointer is, beside the phone-width sheet on desktop too. Used for scene settings (which open with the scene's photo shaped like the screen it previews (phone 9:16 at 60% width, centred; desktop 16:10 full width) and cropped around its focal point as the reader crops it, darkened live as the reader will draw it while the darkness slider moves, with the scene's first beat over it (up to three lines, in the story's font or the heading face, at the scene's text position for one screen, picked by a quiet Phone · Desktop `Segmented` with icons that starts on the screen in use and follows whichever position grid was changed last). That switch shares one row above the photo with **Swap photo** and **Focal point** as 44px icon buttons (`PhotoIcon`, `FocalIcon`) on the right), story settings, New scene, Swap photo and the focal point. Sheets opened from scene settings return to it when closed. **Inline:** inside a `SheetPanel` (the desktop editor's settings panel) a sheet renders as a plain section, `useSheetInline()` tells its contents.
+
+### RemoveButton
+
+Built: `src/components/ui/RemoveButton.tsx` — `label` ("Remove scene"), `confirmLabel` ("Remove scene 3"), `note`, `disabled`, `onRemove`. The one way things are removed, matching the photo picker's delete: a full-width secondary button; the first tap **arms** it (an `ink` primary button with `TrashIcon` and the confirm label, focused, with the `note` above in `ui-small` `ink-muted`, e.g. "Its text moves to scene 2."); a tap on the trash can removes; a press anywhere else (a capture `pointerdown`, as the photo picker does: Safari doesn't focus a pressed button, so blur can't be used), tabbing away, or Escape cancels, leaving the sheet open. No red: `live` is reserved for LIVE. Used for Remove scene, Remove section, Remove song and the import's Remove photo.
+
+### Toolbar
+
+Built: `src/components/ui/Toolbar.tsx` — `label`, `actions` (`label`, `icon`, `onClick`, `disabled`, `pressed`), `placement` (where it floats: centred at phone width by default; the desktop editor's Script column). Buttons don't take focus on press, so the beat keeps its cursor. Icons in `src/components/ui/icons.tsx`. 
+
+The floating bar of beat tools at the bottom of the Script.
+
+- Phone: `surface` at about 94% opacity over the photo, 1px `control` border, `radius-md`, `shadow-float`. Shown only while a beat is being edited. Four 48px-tall buttons, each an icon over a `label-small` caption: SPLIT, MERGE, HEADING (a toggle, `accent` while the beat is a heading), and NEW SCENE at the far right with the photo icon (the beat being edited and the ones below move into the new scene; greyed out on a scene's first beat; Split first to break mid-beat). The scene's photo (swap, focal point) lives in its settings sheet, not here.
+- Desktop: the same bar with captions only (SPLIT, MERGE, NEW SCENE HERE, SWAP PHOTO), 36px tall.
+- Sits `space-3` from the screen edges and above the home indicator.
+- Actions act on the active beat; scene settings live in the settings sheet, not here.
+
+### ColorBars
+
+Built: `src/components/ui/ColorBars.tsx`.
+
+The signature strip of seven TV colour bars, in equal widths, across the top edge of a screen.
+
+- Order: `bar-white`, `bar-yellow`, `bar-cyan`, `bar-green`, `bar-magenta`, `bar-red`, `bar-blue`.
+- 3px tall on phone screens, 3–4px on desktop and the landing page (top and bottom).
+- Full-bleed, edge to edge, above everything including the status area.
+- Decorative: `aria-hidden`. It is the one place green, magenta and blue appear.

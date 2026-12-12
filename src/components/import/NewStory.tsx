@@ -1,0 +1,461 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { inputClasses } from "@/components/editor/field";
+import { Button, buttonClasses } from "@/components/ui/Button";
+import { DocumentIcon, PencilIcon, PlusIcon } from "@/components/ui/icons";
+import { Sheet } from "@/components/ui/Sheet";
+import { readDocx } from "@/lib/import/docx";
+import { LinkError, readLink } from "@/lib/import/link";
+import type { ImportSource } from "@/lib/import/source";
+import { ImportIntro } from "./ImportIntro";
+import { ImportPhotos } from "./ImportPhotos";
+import { ImportPreview } from "./ImportPreview";
+import { SCRATCH_STEPS } from "./ImportScreen";
+import { ScratchPhotos } from "./ScratchPhotos";
+import { ScratchPlace } from "./ScratchPlace";
+import { ScratchText } from "./ScratchText";
+import { ScratchTitle } from "./ScratchTitle";
+import { ImportWords } from "./ImportWords";
+import { useImport } from "./useImport";
+
+/** Does it look like a web address (the server decides if it can read it:
+ * a Google Doc or a Substack post, on any domain)? */
+function isLink(text: string): boolean {
+  try {
+    const url = new URL(text.trim());
+    return /^https?:$/.test(url.protocol) && url.hostname.includes(".");
+  } catch {
+    return false;
+  }
+}
+
+type Step =
+  | { kind: "choose"; error?: string }
+  /** Reading a source: what's happening, e.g. "Getting photos 3 of 12…". */
+  | { kind: "reading"; status: string }
+  /** The source has no photos: one is needed before the steps. */
+  | { kind: "needs-photo"; error?: string }
+  | { kind: "intro" }
+  | { kind: "photos" }
+  | { kind: "words" }
+  | { kind: "mode" }
+  /** Start from scratch: its own first three steps, then Mode. */
+  | { kind: "scratch-title" }
+  | { kind: "scratch-photos" }
+  | { kind: "scratch-text" }
+  | { kind: "scratch-place" };
+
+/** The steps, in order, for the progress: tap one to go there. */
+const STEP_KINDS = ["intro", "photos", "words", "mode"] as const;
+const SCRATCH_KINDS = [
+  "scratch-title",
+  "scratch-photos",
+  "scratch-text",
+  "scratch-place",
+  "mode",
+] as const;
+
+/**
+ * Bringing a story in, on Your stories (DESIGN-SYSTEM.md → New story): a
+ * link field right on the page (a Google Doc shared with anyone who has
+ * the link, or a Substack post). Empty, it sits beside two buttons, New
+ * (start from scratch) and Upload (a Word file); once it holds a link,
+ * they give way to Import story. Larger as the first visit's whole page
+ * (`first`). An import then has four full-screen steps, one decision
+ * each: Begin Import (the title page, the title), Photo Check (every photo
+ * at full size), Text Match (words before or after each photo) and Choose
+ * Mode, where Import builds the draft and opens it. New has its own:
+ * Title, Photos, Text (may be left empty: then each photo a scene, Slide),
+ * Place (photos between the beats) and Mode. The engine (`useImport`) is
+ * the same for every source.
+ */
+export function NewStory({
+  byline,
+  first = false,
+}: {
+  byline: string;
+  /** The first visit: no stories yet, so this is the page. */
+  first?: boolean;
+}) {
+  const router = useRouter();
+  const [step, setStep] = useState<Step>({ kind: "choose" });
+  const [link, setLink] = useState("");
+  /** Start from scratch's words, as typed (kept going back and forth). */
+  const [text, setText] = useState("");
+  /** Start from scratch: a line about the last photo upload. */
+  const [photoNotice, setPhotoNotice] = useState<string | null>(null);
+  const story = useImport(byline);
+  const reading = step.kind === "reading";
+  const scratch = story.source?.kind === "scratch";
+  /** Start from scratch: more than one photo, so there's placing to do
+   * (one photo simply holds every word). */
+  const placing = story.scratchPhotos.length > 1;
+  /** The first scene has its photo (Mode can show the story). */
+  const firstScene = !placing || story.placed.some((p) => p.gap === 0);
+
+  const goTo = (i: number) => {
+    story.setProgress(null);
+    if (!scratch) {
+      setStep({ kind: STEP_KINDS[i] });
+      return;
+    }
+    // Text on needs a photo; Place needs words and photos to place; Mode
+    // needs words and a first scene.
+    const kind = SCRATCH_KINDS[i];
+    if (i >= 2 && !story.scratchPhotos.length) return;
+    if (kind === "scratch-place" && (!story.beatCount || !placing)) return;
+    if (kind === "mode" && (!story.beatCount || !firstScene)) return;
+    setStep({ kind });
+  };
+
+  const close = () => {
+    if (reading || story.progress?.kind === "importing") return;
+    setStep({ kind: "choose" });
+    setLink("");
+    setText("");
+    setPhotoNotice(null);
+    story.reset();
+  };
+
+  const startScratch = () => {
+    story.reset();
+    story.startScratch();
+    setText("");
+    setPhotoNotice(null);
+    setStep({ kind: "scratch-title" });
+  };
+
+  /** Build the story and open it in the editor. */
+  const create = async () => {
+    const id = await story.build();
+    if (id) router.push(`/edit/${id}`);
+  };
+  const retrySave = async () => {
+    const id = await story.retrySave();
+    if (id) router.push(`/edit/${id}`);
+  };
+
+  /** Read a source, then begin (or ask for a photo first). */
+  const begin = async (
+    status: string,
+    read: () => Promise<ImportSource>,
+    failed: (error: unknown) => string
+  ) => {
+    setStep({ kind: "reading", status });
+    try {
+      const source = await read();
+      setStep(
+        story.start(source) ? { kind: "intro" } : { kind: "needs-photo" }
+      );
+    } catch (error) {
+      setStep({ kind: "choose", error: failed(error) });
+    }
+  };
+
+  const readFile = (file: File) =>
+    begin(
+      "Reading the document…",
+      () => readDocx(file),
+      () => "That file couldn't be read. Is it a Word (.docx) file?"
+    );
+
+  const readUrl = () =>
+    begin(
+      "Reading the page…",
+      () =>
+        readLink(link, (done, total) =>
+          setStep({
+            kind: "reading",
+            status: total
+              ? `Getting photos ${Math.min(done + 1, total)} of ${total}…`
+              : "Reading the page…",
+          })
+        ),
+      (error) =>
+        error instanceof LinkError
+          ? error.message
+          : "That page couldn't be read. Try again."
+    );
+
+  const pickFirst = async (files: File[]) => {
+    if (await story.pickFirst(files)) setStep({ kind: "intro" });
+    else
+      setStep({
+        kind: "needs-photo",
+        error: "That photo couldn't be read. Try a JPEG or PNG.",
+      });
+  };
+
+  const { source, planned, beatCount, preview } = story;
+  const counts = [
+    `${planned.length} ${planned.length === 1 ? "PHOTO" : "PHOTOS"}`,
+    `${beatCount} ${beatCount === 1 ? "BEAT" : "BEATS"}`,
+    ...(source?.notes ?? []),
+  ].join(" · ");
+
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        {/* A link first: a shared Google Doc or a Substack post. */}
+        <form
+          className="flex flex-col gap-2 sm:flex-row"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (isLink(link) && !reading) void readUrl();
+          }}
+        >
+          <input
+            type="url"
+            inputMode="url"
+            aria-label="Paste a link"
+            placeholder="Paste a Google Docs or Substack link"
+            className={`${inputClasses} ${first ? "h-13" : ""} sm:flex-1`}
+            value={link}
+            disabled={reading}
+            onChange={(event) => setLink(event.target.value)}
+          />
+          {/* A link that looks real: Import story. Otherwise the two ways
+              in without one: New (start from scratch) and Upload (a Word
+              file; its photos come out compressed, so a link stays the
+              main way in). */}
+          {isLink(link) ? (
+            <Button
+              type="submit"
+              size={first ? "page" : "tool"}
+              disabled={reading}
+            >
+              Import story
+            </Button>
+          ) : (
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                size={first ? "page" : "tool"}
+                disabled={reading}
+                onClick={startScratch}
+                className="flex-1 gap-2"
+              >
+                <PencilIcon />
+                New
+              </Button>
+              <label
+                className={`${buttonClasses("secondary", first ? "page" : "tool")} flex-1 gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${reading ? "cursor-progress opacity-50" : "cursor-pointer"}`}
+              >
+                <input
+                  type="file"
+                  aria-label="Upload a Word file"
+                  accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  className="sr-only"
+                  disabled={reading}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) void readFile(file);
+                  }}
+                />
+                <DocumentIcon />
+                Upload
+              </label>
+            </div>
+          )}
+        </form>
+        <p
+          aria-live="polite"
+          className="type-ui-small text-ink-muted empty:hidden"
+        >
+          {step.kind === "reading" ? step.status : null}
+        </p>
+        {step.kind === "choose" && step.error && (
+          <p role="alert" className="type-ui-small text-ink">
+            {step.error}
+          </p>
+        )}
+      </div>
+
+      {/* A source with no photos: one is needed before the steps. */}
+      {step.kind === "needs-photo" && (
+        <Sheet open onClose={close} title="Add a photo">
+          <div className="flex flex-col gap-3">
+            <p className="type-label text-ink-muted">
+              NO PHOTOS · {beatCount} {beatCount === 1 ? "BEAT" : "BEATS"}
+            </p>
+            <label
+              className={`${buttonClasses("secondary", "tool")} w-full cursor-pointer gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}
+            >
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="sr-only"
+                onChange={(event) => {
+                  const files = Array.from(event.target.files ?? []);
+                  event.target.value = "";
+                  if (files.length) void pickFirst(files);
+                }}
+              />
+              <PlusIcon />
+              Upload photo
+            </label>
+            {step.error && (
+              <p role="alert" className="type-ui-small text-ink-muted">
+                {step.error}
+              </p>
+            )}
+          </div>
+        </Sheet>
+      )}
+
+      {step.kind === "intro" && preview && (
+        <ImportIntro
+          story={preview}
+          onTitle={story.setTitle}
+          onStep={goTo}
+          counts={counts}
+          onCancel={close}
+          // Nothing small: Photo Check has nothing to do, so Text Match.
+          onStart={() => setStep({ kind: story.small ? "photos" : "words" })}
+        />
+      )}
+
+      {step.kind === "photos" && (
+        <ImportPhotos
+          title={story.title}
+          sourceKind={source?.kind === "link" ? "link" : "docx"}
+          planned={planned}
+          docPhotos={story.docPhotos}
+          unmatched={story.unmatched}
+          onReplaceWith={story.replaceWith}
+          onDiscard={story.discard}
+          skipped={source?.skipped ?? 0}
+          notice={story.notice}
+          adding={story.adding}
+          onAdd={(files) => void story.addPhotos(files)}
+          onReplace={(key, file) => void story.replace(key, file)}
+          onUnmatch={story.unmatch}
+          onRemove={story.remove}
+          onStep={goTo}
+          onBack={() => setStep({ kind: "intro" })}
+          onNext={() => setStep({ kind: "words" })}
+        />
+      )}
+
+      {step.kind === "words" && (
+        <ImportWords
+          title={story.title}
+          planned={planned}
+          pairing={source?.photos.length ? story.pairing : null}
+          onPairing={story.setPairing}
+          onStep={goTo}
+          onBack={() => setStep({ kind: "photos" })}
+          onNext={() => setStep({ kind: "mode" })}
+        />
+      )}
+
+      {step.kind === "mode" && preview && (
+        <ImportPreview
+          story={preview}
+          {...(scratch && {
+            step: 4,
+            steps: SCRATCH_STEPS,
+            backLabel: "Back to Text",
+            actionLabel: "Create story",
+            busyLabel: "Creating…",
+          })}
+          onMode={story.setMode}
+          progress={story.progress}
+          onStep={goTo}
+          onBack={() => {
+            story.setProgress(null);
+            setStep({
+              kind: !scratch
+                ? "words"
+                : placing
+                  ? "scratch-place"
+                  : "scratch-text",
+            });
+          }}
+          onImport={() => void create()}
+          onRetrySave={() => void retrySave()}
+          onRetry={() => story.setProgress(null)}
+        />
+      )}
+
+      {step.kind === "scratch-title" && (
+        <ScratchTitle
+          title={story.title}
+          onTitle={story.setTitle}
+          onStep={goTo}
+          onCancel={close}
+          onStart={() => setStep({ kind: "scratch-photos" })}
+        />
+      )}
+
+      {step.kind === "scratch-photos" && (
+        <ScratchPhotos
+          title={story.title}
+          photos={story.scratchPhotos}
+          adding={story.adding}
+          notice={photoNotice}
+          onAdd={async (files) => {
+            setPhotoNotice(null);
+            const unread = await story.addScratchPhotos(files);
+            if (unread) {
+              setPhotoNotice(`${unread} COULDN'T BE READ · TRY A JPEG OR PNG`);
+            }
+          }}
+          onRemove={story.removeScratchPhoto}
+          onStep={goTo}
+          onBack={() => setStep({ kind: "scratch-title" })}
+          onNext={() => setStep({ kind: "scratch-text" })}
+        />
+      )}
+
+      {step.kind === "scratch-text" && (
+        <ScratchText
+          title={story.title}
+          text={text}
+          beats={beatCount}
+          progress={story.progress}
+          onText={(next) => {
+            setText(next);
+            story.setScratchText(next);
+          }}
+          onStep={goTo}
+          onBack={() => {
+            story.setProgress(null);
+            setStep({ kind: "scratch-photos" });
+          }}
+          onNext={() => setStep({ kind: placing ? "scratch-place" : "mode" })}
+          onCreate={() => void create()}
+          onRetrySave={() => void retrySave()}
+          onRetry={() => story.setProgress(null)}
+        />
+      )}
+
+      {step.kind === "scratch-place" && (
+        <ScratchPlace
+          title={story.title}
+          words={story.scratchWords}
+          photos={story.scratchPhotos}
+          placed={story.placed}
+          onPlace={story.placeScratchPhoto}
+          onRemoveBeat={(index) => {
+            // The words without that line, a blank line between each (the
+            // same beats); the Text step shows the trimmed text.
+            const next = story.scratchWords
+              .filter((_, i) => i !== index)
+              .map((b) => (b.kind === "text" ? b.text : ""))
+              .join("\n\n");
+            setText(next);
+            story.setScratchText(next);
+          }}
+          onStep={goTo}
+          onBack={() => setStep({ kind: "scratch-text" })}
+          onNext={() => setStep({ kind: "mode" })}
+        />
+      )}
+    </>
+  );
+}

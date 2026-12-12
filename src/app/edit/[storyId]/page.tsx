@@ -1,0 +1,51 @@
+import type { Metadata, Viewport } from "next";
+import { notFound } from "next/navigation";
+import { StoryEditor } from "@/components/editor/StoryEditor";
+import { requireUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { siteUrl } from "@/lib/site";
+import { getEditableStory } from "@/lib/story/db";
+
+export const metadata: Metadata = {
+  title: "Edit · Antenna",
+  robots: { index: false },
+};
+
+export const viewport: Viewport = {
+  // Fill the whole phone screen, as the reader does, so Story view and
+  // Preview place words exactly as readers will see them. The editor keeps
+  // clear of the notch and home indicator itself.
+  viewportFit: "cover",
+  // `bg`, so the browser chrome matches the Script.
+  themeColor: "#111013",
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The script editor for one of the signed-in writer's own stories. */
+export default async function EditPage({
+  params,
+  searchParams,
+}: PageProps<"/edit/[storyId]">) {
+  const user = await requireUser();
+  const { storyId } = await params;
+  if (!UUID.test(storyId)) notFound();
+  const [editable, profile] = await Promise.all([
+    getEditableStory(user.id, storyId),
+    prisma.profile.findUnique({
+      where: { id: user.id },
+      select: { username: true },
+    }),
+  ]);
+  if (!editable || !profile) notFound();
+  return (
+    <StoryEditor
+      story={editable.story}
+      savedAt={editable.savedAt}
+      username={profile.username}
+      siteUrl={siteUrl()}
+      // ?publish: opened from Your stories' Publish…, so the sheet is up.
+      openPublish={(await searchParams).publish !== undefined}
+    />
+  );
+}

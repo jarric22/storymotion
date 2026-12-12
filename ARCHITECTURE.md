@@ -1,23 +1,25 @@
-# Storymotion — Architecture & Project Reference
+# Antenna — Architecture & Project Reference
 
 Keep this file current. `/letsstory` reads it at the start of every session, and `/promote` checks it on every release.
 
-## What is Storymotion?
+## What is Antenna?
 
-An app for immersive essays — writing you move through, not just read.
+An app that turns finished personal writing — from a few lines that read like a poem to a full essay — into a scored, cinematic story readers move through on their phone. Product spec, StoryModes (Slide and Scroll) and the build order: [`PRD.md`](PRD.md).
 
-## Current State (December 1, 2026)
+## Current State (December 9, 2026)
 
 ### What's Working
 - Email + password sign-up / sign-in / sign-out (Supabase Auth)
-- Protected `/dashboard` (redirects to `/login` when signed out)
+- Protected `/stories`, Your stories (redirects to `/login` when signed out)
 - `profiles` row auto-created for every new auth user (database trigger)
-- `essays` table in place (no UI yet)
+- Stories live in the database (`stories`, `scenes`, `beats`, `media`), each owned by a profile; Your stories (`/stories`) lists them
 - Public `media` storage bucket for essay images/video
 
 ### Known Gaps / In Progress
-- No essay editor or reader yet
-- No design system yet. Fill in `DESIGN-SYSTEM.md` as the first screens get built
+- Slide and Scroll readers work for stories in the dev database (dev and previews; drafts open only for their owner)
+- Phone script editor (8a part 1): edit, split and merge beats, drag scenes and beats, place photos, focal point, scene and story settings, autosave. Not yet: new photos from the camera roll, changing the song (8a part 2)
+- Design tokens and fonts are in the Tailwind theme; no shared components built yet (see the catalog in `DESIGN-SYSTEM.md`)
+- Stories exist only in the dev database (their photos are in the dev bucket); copying them to prod comes with publishing (step 10)
 - Auth emails use Supabase's built-in sender (rate-limited). Add custom SMTP before real users
 
 ## Tech Stack
@@ -46,15 +48,19 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 ### Pages
 | Route | File | Notes |
 |-------|------|-------|
-| `/` | `src/app/page.tsx` | Landing page |
-| `/login` | `src/app/login/page.tsx` | Sign in; `?mode=signup` for sign up |
-| `/dashboard` | `src/app/dashboard/page.tsx` | Protected. The user's essays (placeholder) |
+| `/login` | `src/app/login/page.tsx` | Sign in, split with the example story's cover; `?mode=signup` for sign up (email, username, password) |
+| `/[username]/[slug]` | `src/app/[username]/[slug]/page.tsx` | A story in its StoryMode's reader (Slide or Scroll). Published stories open for anyone; drafts only for their signed-in owner. 404 on Vercel production (`VERCEL_ENV`) until publishing (build step 10) |
+| `/dev/scene-engine` | `src/app/dev/scene-engine/page.tsx` | Dev only (404 in production). Tune the scene engine on Baseball Love Letter (signed in as its owner) |
+| `/` | `src/app/page.tsx` | The landing page: the hero beside a phone playing `PHONE_STORY` (else the example story, `FEATURED_STORY`, while Live), the footer |
+| `/stories` | `src/app/stories/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link and Delete; the account chip (Sign out) |
+| `/edit/[storyId]` | `src/app/edit/[storyId]/page.tsx` | Protected. The phone script editor for one of your own stories (404 otherwise) |
 
 ### Route Handlers / Actions
 | Path | File | Notes |
 |------|------|-------|
 | sign in / sign up | `src/app/login/actions.ts` | Server actions |
 | `GET /auth/callback` | `src/app/auth/callback/route.ts` | Exchanges the email-confirmation code for a session |
+| `saveStory` · `loadStoryIfChanged` | `src/app/edit/[storyId]/actions.ts` | Server actions: validate the editor's draft (zod), owner only, refuse if saved elsewhere since (conflict), write only changed rows in one transaction; catch up a window that fell behind. They use `getUser()`, not `requireUser()`: a redirect mid-autosave would lose edits, so signed-out returns a typed `signed-out` result and the editor keeps the edits and says so |
 | `POST /auth/signout` | `src/app/auth/signout/route.ts` | Signs out, redirects home |
 
 ### Lib
@@ -64,22 +70,112 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `src/lib/prisma.ts` | Shared Prisma client |
 | `src/lib/supabase/server.ts` | Supabase client for server code |
 | `src/lib/supabase/client.ts` | Supabase client for client components |
+| `src/lib/supabase/admin.ts` | Server-only Supabase client with the service role, for storage writes after an ownership check |
+| `src/lib/media/store.ts` | Server-only: prepare photos (upright, ≤2048px, JPEG, all metadata stripped) and cover art, store and remove files in the `media` bucket |
 | `src/lib/supabase/proxy.ts` | Session refresh + protected-route redirects |
 | `src/proxy.ts` | Next.js proxy (middleware) entry point |
+| `src/lib/story/types.ts` | Story, Scene, Beat, Media types and their `settings`. Shared by readers, editor and the database |
+| `src/lib/story/db.ts` | Stories from the database as `Story`: `getStoryByLink(username, slug)`, `getOwnStory()`, `canRead()`, `storyPath()`, `listStoriesByOwner()`. Server only |
+| `src/lib/story/story-rows.ts` | Database rows → `Story` (`storyInclude`, `toStory`); plain-Node safe, so scripts use it too |
+| `src/lib/story/draft.ts` | The editor's save shape: zod `storyDraftSchema`, `draftFromStory()`, `storyWithDraft()` |
+| `src/lib/story/words.ts` | Word counts for Scroll: `countWords()`, `sceneWords()`, `wordsLabel()` |
+| `src/lib/story/edit.ts` | Pure storyboard edits: split/merge beats, new scene at a beat, breather, replace photo, remove scene (keeps its beats), settings, focal |
+| `src/lib/username.ts` | Username rules (format, reserved words that are or may become app pages; mirrored by `is_reserved_username()` in the database) |
+| `src/lib/fonts.ts` | Core fonts (Gloock, Space Grotesk, IBM Plex Sans/Mono) loaded in the root layout |
+| `src/lib/story/beat-fonts.ts` | The author's beat font: the six alternates and `BEAT_FONTS` (classes per `BeatFont`) |
+| `src/lib/story/media.ts` | `mediaUrl()` for files in the `media` bucket, `getMedia()` |
+| `src/lib/story/resize-photo.ts` | Shrinks a camera-roll photo on the device before upload |
+| `src/lib/story/motion.ts` | `MOTION` tokens, `transitionTiming()`, auto-play holds (`beatHoldMs()`, `breatherMs()`), scene-length estimates for drift |
+| `src/lib/story/focal.ts` | Focal point → `object-position` / `transform-origin` |
+| `src/lib/story/scrim.ts` | Scrim strengths (`sceneScrim()`, 4.5:1 math) and gradient shapes |
+| `src/lib/story/text-layout.ts` | Classes that place story text from a grid cell per screen: phone band and line alignment, desktop column (top/center/bottom × left/center/right) aligned to its side; Scroll's column |
+| `src/lib/music/links.ts` | Parse and clean Spotify / Apple Music links; Spotify search links |
+| `src/lib/music/resolve.ts` | Server-side song lookup from a link (Spotify page metadata + iTunes Search); `npm run song:resolve -- <link>` |
+| `src/lib/story/typer.ts` | Typer timing: 30 chars/s with comma and sentence pauses |
+| `src/lib/story/preload.ts` | `preloadPhoto()` and the shared scene-photo image props |
 
 ### Components
-_None yet._
+| File | Purpose |
+|------|---------|
+| `src/components/story/ScrollReader.tsx` | The Scroll reader: pinned photos, scroll-linked dissolves, the essay column, end section |
+| `src/hooks/useScrollScenes.ts` | Scroll engine: per-frame photo blends, drift and beat fades from the scroll position |
+| `src/hooks/useSoundtrack.ts` | Soundtrack state shared by both readers (ready, preferred service) |
+| `src/components/story/SlideReader.tsx` | The Slide reader: cover, beats, tap zones, keys, auto-play, progress, end card |
+| `src/components/story/AutoPlayButton.tsx` | The reader's pause / play for an auto-playing story |
+| `src/components/story/BeatOverlay.tsx` | A beat over its photo: position, font, typer or fade |
+| `src/components/story/StoryCover.tsx` · `StoryProgress.tsx` · `StoryEnd.tsx` | Cover page, per-scene progress bars, closing card |
+| `src/components/story/SoundtrackCard.tsx` | Soundtrack page between cover and story (Put it on, Skip soundtrack, Begin) and the end-card credit |
+| `src/components/ui/Button.tsx` | Primary / secondary button; `buttonClasses()` for button-styled links |
+| `src/components/editor/StoryEditor.tsx` | The script editor: scenes and beats, drag to reorder (`@dnd-kit`), toolbar, sheets, autosave; at 1024px and up the desktop editor (Script, framed Story view, inline page settings) |
+| `src/components/editor/ScriptScene.tsx` | One scene in the script: SceneRow header and its beats (auto-growing text boxes, drag handles) |
+| `src/components/editor/StoryView.tsx` | The editor's Story view: the real stage page by page, beats editable in place, Preview from here |
+| `src/components/editor/DeviceFrame.tsx` | The desktop editor's preview frame: a phone or desktop screen at real size, scaled to fit; `data-screen` picks the story's layout |
+| `src/components/import/NewStory.tsx` | Bringing a story in, right on Your stories: the link field and New story, a document button in the bar for a Word file; then the import's full-screen steps |
+| `src/components/landing/HeroPhone.tsx` | The landing page's phone: the example story's first scenes dissolving, lines fading in |
+| `src/components/landing/Wordmark.tsx` | Story*motion* in Gloock |
+| `src/lib/story/featured.ts` | `getPhoneStory()`: what the landing phone and sign-in TV play: `PHONE_STORY` (Live or a draft), else the example story (`FEATURED_STORY`), only while Live |
+| `src/components/editor/PublishSheet.tsx` | Publish: the link (editable until it locks), Publish, then Copy link, Copy for your newsletter, Unpublish |
+| `src/lib/story/slug.ts` / `slug-server.ts` | A story's link name: from the title, valid form, the first free -2, -3… (and, server-only, the writer's names in use) |
+| `src/lib/site.ts` | `siteUrl()`: the site's own address for absolute links |
+| `src/app/[username]/[slug]/opengraph-image.tsx` | A Live story's share preview image (its title page as a card) |
+| `src/components/stories/StoryCard.tsx` | A story on Your stories: its title page in miniature (cover at its focal point, title, byline), opening the editor; Live or Draft and when edited |
+| `src/components/stories/StoryActions.tsx` | A story's ⋯ sheet: Edit, Preview, Copy link (once live), Delete story |
+| `src/components/stories/AccountButton.tsx` | The writer's initial chip and account sheet (Sign out) |
+| `src/components/import/ImportPreview.tsx` | Import step Choose Mode: the finished story on the real stage (`StagePreview`, a read-only `StoryView` in a `DeviceFrame`), Slide · Scroll, Import |
+| `src/components/import/ImportIntro.tsx` | Import step Begin Import: the title page on the stage, the title, what the file holds |
+| `src/components/import/ImportPhotos.tsx` | Import step Photo Check: quality only. A grid of every photo, SMALL flags, Add originals (matched files swap in), compare, replace, remove |
+| `src/components/import/ImportWords.tsx` | Import step Text Match: Before photo · After photo, every scene as a card (photo beside its words) |
+| `src/components/import/ImportScreen.tsx` | The import's full-screen frame: the editor's header (colour bars, back, eyebrow and title, actions) |
+| `src/lib/import/plan.ts` | `PhotoEntry`, `Removed` and `planScenes()`: the one place each scene's words are worked out (pairing, removed photos) |
+| `src/lib/import/match.ts` | `fingerprint()` (a 64-bit difference hash) and `matchPhotos()`: which file is which photo's original |
+| `src/lib/import/docx.ts` | `readDocx()`: a .docx's words and photos in order (mammoth, in the browser) |
+| `src/lib/import/link.ts` | `readLink()`: a shared Google Doc or a Substack post into an import source; photos fetched at full size |
+| `src/lib/import/source.ts` | `ImportSource` (what every source gives the import), `ImportPhoto`, `htmlToBlocks()` (any source's HTML into the parser's blocks) |
+| `src/lib/import/remote.ts` | Server-only guarded fetch for links: HTTPS, ordinary public addresses only (`ipaddr.js` ranges, checked on the address actually connected to), every redirect checked, size and time caps |
+| `src/lib/import/photo.ts` | `loadPhoto()`: one linked photo from Google's or Substack's photo servers, as it is or shrunk to 2048px |
+| `src/app/api/import/photo/route.ts` | `GET /api/import/photo?url=` (`requireAuth`): linked photos for the import, a route so several load at once |
+| `src/components/import/useImport.ts` | The import engine, the same for every source: title, photos, matching, pairing, mode, building the draft |
+| `src/lib/import/scratch.ts` | `scratchLayout()`: Start from scratch's photos placed among its words, as the parser's blocks (and the photos left unplaced); `remapPlacements()`/`alignParagraphs()`: placed photos follow their paragraphs when the text changes |
+| `src/lib/import/text.ts` | `textToBlocks()`: typed or pasted text (Start from scratch) into the parser's blocks, one paragraph per beat |
+| `src/lib/import/scenes.ts` | The import pipeline's one parser: `pairScenes()` (words before or after a photo), `importTitle()`, `suggestMode()` |
+| `src/app/stories/actions.ts` | `createDraftStory()`: an empty draft with a unique slug, byline and default settings |
+| `src/components/editor/PageSheets.tsx` · `AddAfter.tsx` · `SongSetting.tsx` · `TitlePositionPicker.tsx` | Title page, Section and Song sheets; the "+" that adds a Scene, Section or Song; the song picker (Find song); the title position picker |
+| `src/components/story/SectionPage.tsx` | A section's title page in the Slide reader |
+| `src/components/editor/PhotoSheet.tsx` · `FocalSheet.tsx` · `SceneSettingsSheet.tsx` · `StorySettingsSheet.tsx` | New scene photo (from the beat being edited, or the "+" after a scene) and Swap photo, focal point with phone/desktop crops, scene settings (photo, darkness, overrides), story settings (font picker, title page) |
+| `src/hooks/useAutosave.ts` | Saves a value a second after it stops changing (and when the page hides); one save at a time; stops on conflict |
+| `src/components/ui/PositionGrid.tsx` | Screen-shaped 3 × 3 picker for where text sits (story default, scene overrides, title position) |
+| `src/components/ui/Segmented.tsx` · `Sheet.tsx` · `Toolbar.tsx` · `SceneRow.tsx` · `ColorBars.tsx` · `icons.tsx` | Shared UI from the design-system catalog |
+| `src/components/ui/StatusDot.tsx` | Live / Draft / Attention dot with its label |
+| `src/hooks/useStoredValue.ts` | A value remembered in local or session storage (music service, ready to begin) |
+| `src/hooks/useTyper.ts` | Types a beat out at typer pace; can finish instantly |
+| `src/components/scene/SceneStage.tsx` | Scene engine: dissolves between scenes, first-beat cue, finish-on-tap, preloading, one blended scrim |
+| `src/components/scene/ScenePhoto.tsx` | Full-bleed photo, focal-point crop, time or scroll drift |
+| `src/components/scene/Scrim.tsx` | Base dim + text gradient by placement |
+| `src/hooks/usePrefersReducedMotion.ts` | System reduced-motion setting |
 
 ## Database Schema (Key Models)
 
-- **Profile** (`profiles`): one per auth user. `id` = `auth.users.id`. Created by the `on_auth_user_created` trigger.
-- **Essay** (`essays`): `authorId → Profile`, `title`, `content` (JSON), `published`.
+- **Profile** (`profiles`): one per auth user. `id` = `auth.users.id`. `username` (unique; lowercase letters, numbers, hyphens, 3–30, enforced by a database check) is the writer's link name. Created by the `on_auth_user_created` trigger, which takes the username chosen at sign-up from the account's metadata (or makes one from the email).
+- **Story** (`stories`): `authorId → Profile`, `title`, `byline`, `slug` (unique per writer; links are `/<username>/<slug>`), `status` (draft, published), `mode` (slide, scroll), `coverMediaId`, `sourceUrl`, `publishedAt`, `settings` (JSON, `StorySettings`).
+- **Scene** (`scenes`): `storyId → Story`, `position`, `mediaId → Media`, `settings` (JSON, `SceneSettings`). A row is a page in the story's sequence: a scene, or (`settings.kind`) a **section** (`settings.section`: label, title; `titlePosition`) or a **song** (`settings.song`). Sections and songs have no beats. A section shows its own photo; a song page always sits on the photo before it (the cover for one that comes first), set by `withSongPhotos()` on every save. The story's own title page isn't a row: it's the story's title, byline, `coverMediaId` and `settings.cover`. There's no story-wide soundtrack: a story with no song rows is silent.
+- **Beat** (`beats`): `sceneId → Scene`, `position`, `text`, `settings` (JSON, `BeatSettings`).
+- **Media** (`media`): `storyId → Story`, `kind`, `storagePath` (in the `media` bucket: seed files under `seed/`, a writer's photos and copied cover art under `stories/<storyId>/`), `width`, `height`, `alt`, `caption`, `focalX`/`focalY`, `luminance`, `sourceUrl`.
 
-RLS is enabled on all public tables with no policies. The browser can't read them through the Supabase API, and the app reads/writes through Prisma on the server. If you add client-side Supabase queries, add RLS policies first.
+Deleting a story deletes its scenes, beats and media rows.
+
+**Adding photos and songs.** The editor's server actions (`src/app/edit/[storyId]/actions.ts`) check the signed-in user owns the story, then write to storage with the admin client: `addPhoto` re-encodes each photo with sharp (2048px, JPEG, no GPS or other metadata) and adds its media row; `removePhoto` deletes a photo nothing uses (no scene, not the title page), row and file; `findSong` resolves a Spotify or Apple Music link and copies the cover art from the services' own image hosts, and when a save changes which songs the story's song pages use, `saveStory` removes cover art no song page uses any more (and any copy over an hour old that was never kept). Storage budget: the free tier's 1 GB holds a few thousand photos at ~300–700 KB each. The browser never writes to storage, so the bucket needs no upload policy. Reader-only settings live in the JSON `settings` columns, typed by `src/lib/story/types.ts`, so a new setting needs no migration.
+
+RLS is on for every public table. The policies are **read-only** (migration `20261209231447_security_access`): a signed-in writer can read their own profile and stories (with their scenes, beats and media) through Supabase's public API, and anyone can read published stories, but nobody can write through it. Every write goes through the app's server: Prisma, which bypasses RLS, behind server code that validates input and checks ownership (`canRead()`, the editor's actions). A new client-side write would need a policy added on purpose. The sign-up trigger's function (`handle_new_user`, SECURITY DEFINER) can't be called through the API either (`20261212200000_revoke_handle_new_user`: EXECUTE revoked from `anon` and `authenticated`; the trigger still fires). Photo storage: the `media` bucket is public (a photo's exact address works, as the reader needs) with no storage policies, so nobody can list, upload or delete through the API; uploads go through the server's service-role client.
+
+Usernames: the database enforces the format and the reserved words too (`is_reserved_username()`, the same list as `RESERVED` in `src/lib/username.ts`: keep them in step), and the sign-up trigger falls back to an email-based name for a reserved one.
+
+**Story files.** `npm run story:import:dev -- <story.json> --owner <email>` (or `:prod`) loads a `Story` JSON into a database under an owner, with fresh ids. `npm run story:export:dev -- <username>/<slug> <out.json>` (or `:prod`) saves one back out, for backups. Story files are personal writing: keep them out of git (backups of the two seed stories are in the git-ignored `docs/story-backups/`).
+
+**Generating a migration.** `npm run db:diff` prints the SQL from the last committed schema (what the database has, since each migration is committed with its schema) to your uncommitted edits. It compares schema files rather than reading the database, because Prisma can't read the cross-schema `profiles_id_fkey`. Add RLS policies by hand.
 
 ## Authentication
 
-1. Sign up → Supabase sends a confirmation email → link hits `/auth/callback` → session cookie set → `/dashboard`
+1. Sign up → Supabase sends a confirmation email → link hits `/auth/callback` → session cookie set → `/stories`
 2. `src/proxy.ts` refreshes the session on every request and redirects signed-out users away from protected prefixes (`PROTECTED_PREFIXES` in `src/lib/supabase/proxy.ts`)
 
 ## Branch Strategy

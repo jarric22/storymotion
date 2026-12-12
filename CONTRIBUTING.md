@@ -1,6 +1,6 @@
-# Contributing to Storymotion
+# Contributing to Antenna
 
-Welcome! This guide covers everything you need to know to contribute code to Storymotion.
+Welcome! This guide covers everything you need to know to contribute code to Antenna.
 
 ## Quick Start
 

@@ -1,0 +1,68 @@
+import type { Metadata, Viewport } from "next";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { ScrollReader } from "@/components/story/ScrollReader";
+import { SlideReader } from "@/components/story/SlideReader";
+import { getUser } from "@/lib/auth";
+import { canRead, getStoryByLink } from "@/lib/story/db";
+
+/** The story, if this visitor may read it: Live, or a draft they own. */
+const readableStory = cache(async (username: string, slug: string) => {
+  const [story, user] = await Promise.all([
+    // Usernames are stored lowercase, so /Jarric/… finds /jarric/….
+    getStoryByLink(username.toLowerCase(), slug),
+    getUser(),
+  ]);
+  return story && canRead(story, user?.id) ? story : null;
+});
+
+export const viewport: Viewport = {
+  // Fill the whole phone screen; the reader respects the safe areas itself.
+  viewportFit: "cover",
+  // `bg-sunken`, so the browser chrome matches the stage.
+  themeColor: "#0a0a0c",
+};
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/[username]/[slug]">): Promise<Metadata> {
+  const { username, slug } = await params;
+  const story = await readableStory(username, slug);
+  if (!story) return { title: "Antenna", robots: { index: false } };
+  const title = `${story.title} · Antenna`;
+  const description = `A story by ${story.byline}`;
+  return {
+    title,
+    description,
+    // Not indexed by search engines during the pilot; shared links still
+    // unfurl with a preview (Live stories only: the image route checks).
+    robots: { index: false },
+    ...(story.status === "published" && {
+      openGraph: {
+        type: "article",
+        title: story.title,
+        description,
+        url: `/${username.toLowerCase()}/${slug}`,
+        siteName: "Antenna",
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: story.title,
+        description,
+      },
+    }),
+  };
+}
+
+export default async function ReadPage({
+  params,
+}: PageProps<"/[username]/[slug]">) {
+  const { username, slug } = await params;
+  const story = await readableStory(username, slug);
+  if (!story) notFound();
+  return story.mode === "scroll" ? (
+    <ScrollReader story={story} />
+  ) : (
+    <SlideReader story={story} />
+  );
+}
