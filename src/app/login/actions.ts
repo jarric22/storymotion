@@ -6,9 +6,24 @@ import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeUsername, usernameProblem } from "@/lib/username";
 
+/**
+ * Where to go after signing in: a path on this site only. Parsed against a
+ * stand-in origin, so "//evil.com", "/\\evil.com" (browsers read a backslash
+ * as a slash) and "https://…" all land elsewhere and fall back to Your
+ * stories.
+ */
 function safeNext(value: FormDataEntryValue | null) {
   const next = typeof value === "string" ? value : "";
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/stories";
+  const origin = "https://antenna.invalid";
+  if (!next.startsWith("/") || next.includes("\\")) return "/stories";
+  try {
+    const url = new URL(next, origin);
+    return url.origin === origin
+      ? `${url.pathname}${url.search}${url.hash}`
+      : "/stories";
+  } catch {
+    return "/stories";
+  }
 }
 
 export async function signIn(formData: FormData) {
