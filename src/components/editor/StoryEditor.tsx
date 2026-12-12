@@ -34,12 +34,16 @@ import {
   removePhoto,
   saveStory,
 } from "@/app/edit/[storyId]/actions";
-import { buttonClasses } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
+import { StatusDot } from "@/components/ui/StatusDot";
 import { ColorBars } from "@/components/ui/ColorBars";
 import {
   ChevronLeftIcon,
   HeadingIcon,
+  CloseIcon,
+  MenuIcon,
   MergeIcon,
+  PublishIcon,
   PhotoIcon,
   DesktopIcon,
   MusicIcon,
@@ -115,9 +119,17 @@ import { ScriptScene } from "./ScriptScene";
 import { StorySettingsSheet } from "./StorySettingsSheet";
 import { type StoryPlace, StoryView } from "./StoryView";
 import { DeviceFrame } from "./DeviceFrame";
+import { PublishSheet } from "./PublishSheet";
 import { Segmented } from "@/components/ui/Segmented";
 import { SheetPanel } from "@/components/ui/Sheet";
 import { useIsWide } from "@/hooks/useIsWide";
+
+/** A 44px icon button in the header. */
+const headerButton =
+  "flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent";
+/** An item in the phone header's drop-down: its icon over a caption. */
+const menuItem =
+  "flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 rounded-md px-2 type-label-small text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent";
 
 /** The desktop editor's preview: the screen its frame shows. */
 const SCREEN_OPTIONS = [
@@ -127,6 +139,7 @@ const SCREEN_OPTIONS = [
 
 type OpenSheet =
   | { kind: "story" }
+  | { kind: "publish" }
   | { kind: "scene"; sceneId: string }
   | { kind: "title" }
   // A scene from a beat (New scene), or an empty scene after an item (the
@@ -192,10 +205,24 @@ const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
 export function StoryEditor({
   story: initialStory,
   savedAt,
+  username,
+  openPublish = false,
+  siteUrl,
 }: {
   story: Story;
   savedAt: string;
+  /** The writer's username: the first part of a story's link. */
+  username: string;
+  /** Open with the Publish sheet up (from Your stories' Publish…). */
+  openPublish?: boolean;
+  /** The site's address, for the links writers share. */
+  siteUrl: string;
 }) {
+  /** Live or draft, and the link once it's locked (published before). */
+  const [published, setPublished] = useState({
+    live: initialStory.status === "published",
+    lockedSlug: initialStory.publishedAt ? initialStory.slug : null,
+  });
   /** Preview: the real reader from this page and beat, over the editor. */
   // `start`: from the title page, as readers begin.
   const [preview, setPreview] = useState<
@@ -215,6 +242,24 @@ export function StoryEditor({
 
   // Sheets rise to just below this header: share its height with them.
   const headerRef = useRef<HTMLElement>(null);
+  /** The phone header's drop-down (☰): open, and closing on a choice. */
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuAction = (action: () => void) => {
+    setMenuOpen(false);
+    action();
+  };
+  // A press outside the header closes it.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (event: PointerEvent) => {
+      if (!headerRef.current?.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", close, true);
+    return () => document.removeEventListener("pointerdown", close, true);
+  }, [menuOpen]);
+
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
@@ -313,7 +358,17 @@ export function StoryEditor({
 
   const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
   const [activeBeatId, setActiveBeatId] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<OpenSheet>(null);
+  const [sheet, setSheet] = useState<OpenSheet>(
+    openPublish ? { kind: "publish" } : null
+  );
+  // Opened with ?publish (from Your stories): drop it from the address, so
+  // a reload doesn't open the sheet again.
+  useEffect(() => {
+    if (!openPublish) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("publish");
+    window.history.replaceState(window.history.state, "", url);
+  }, [openPublish]);
   /** Script (the words' structure) or Story (the reader, editable). */
   const [chosenView, setView] = useState<"script" | "story">("script");
   // Scroll's Story view is for desktop: on a phone, Scroll's reading is the
@@ -330,6 +385,25 @@ export function StoryEditor({
    */
   const [previewScreen, setScreen] = useState<Screen>("desktop");
   const [panelOpen, setPanelOpen] = useState(false);
+  /**
+   * The panel shows Story settings in place of the page's: opened from the
+   * header's settings button, for the page selected then. Selecting
+   * another page (a different `activeSceneId`) brings that page's back.
+   */
+  const [storyPanelAt, setStoryPanelAt] = useState<string | null | undefined>(
+    undefined
+  );
+  const panelShowsStory =
+    storyPanelAt !== undefined && storyPanelAt === activeSceneId;
+  const toggleStoryPanel = () => {
+    if (panelOpen && panelShowsStory) {
+      setPanelOpen(false);
+      setStoryPanelAt(undefined);
+      return;
+    }
+    setStoryPanelAt(activeSceneId);
+    setPanelOpen(true);
+  };
   // Widened past the phone layout with a page's sheet open: the settings
   // panel shows that page now, so the sheet closes (no second copy).
   if (isWide && (sheet?.kind === "title" || sheet?.kind === "scene")) {
@@ -599,6 +673,7 @@ export function StoryEditor({
     setActiveBeatId((id) =>
       picked?.beats.some((b) => b.id === id) ? id : null
     );
+    setStoryPanelAt(undefined);
     setPanelOpen(true);
   };
 
@@ -850,11 +925,39 @@ export function StoryEditor({
     return <SlideReader story={draftStory} start={start} onExit={close} />;
   }
 
+  /** Preview from the selected page (the title page when none is). */
+  const playFromSelected = () =>
+    openPreview(
+      activeSceneIndex >= 0 ? { scene: activeSceneIndex, beat: 0 } : "start"
+    );
+  const playLabel =
+    activeSceneIndex >= 0
+      ? "Preview from the selected page"
+      : "Preview from the beginning";
+  // Publish, or Live once it is: both open the Publish sheet.
+  const publishControl = published.live ? (
+    <button
+      type="button"
+      onClick={() => setSheet({ kind: "publish" })}
+      aria-label="Live: share or unpublish"
+      className="flex h-9 items-center gap-2 rounded-md border border-control px-3 hover:border-border-strong focus-visible:outline-2 focus-visible:outline-accent"
+    >
+      <StatusDot status="live" label="Live" />
+    </button>
+  ) : (
+    <Button size="compact" onClick={() => setSheet({ kind: "publish" })}>
+      Publish
+    </Button>
+  );
+
   const header = (
     <header
       ref={headerRef}
       hidden={view === "story"}
       className="sticky top-0 z-10 border-b border-border bg-bg/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && menuOpen) setMenuOpen(false);
+      }}
     >
       <ColorBars />
       {/* The back chevron's and play button's drawn shapes both sit on
@@ -887,70 +990,121 @@ export function StoryEditor({
             <SaveStatusLabel status={status} onRetry={retry} />
           </p>
         </div>
-        <div className="flex shrink-0">
-          {storyViewOffered && (
+        {isWide ? (
+          <div className="flex shrink-0 items-center">
+            <div className="mr-3 flex items-center">
+              <Segmented<Screen>
+                label="Preview on"
+                quiet
+                value={previewScreen}
+                options={SCREEN_OPTIONS}
+                onChange={setPreviewScreen}
+              />
+            </div>
             <button
               type="button"
-              onClick={() => switchView("story")}
-              aria-label="Story view"
-              className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+              onClick={() => {
+                // The page's settings (Story settings has its own button).
+                setStoryPanelAt(undefined);
+                setPanelOpen(!panelOpen || panelShowsStory);
+              }}
+              aria-label={
+                panelOpen ? "Hide page settings" : "Show page settings"
+              }
+              aria-pressed={panelOpen && !panelShowsStory}
+              className={`${headerButton} aria-pressed:text-accent`}
             >
-              <StoryViewIcon />
+              <PanelIcon />
             </button>
-          )}
-          {isWide && (
-            <>
-              <div className="mr-3 flex items-center">
-                <Segmented<Screen>
-                  label="Preview on"
-                  quiet
-                  value={previewScreen}
-                  options={SCREEN_OPTIONS}
-                  onChange={setPreviewScreen}
-                />
-              </div>
+            <button
+              type="button"
+              onClick={toggleStoryPanel}
+              aria-label="Story settings"
+              aria-pressed={panelOpen && panelShowsStory}
+              className={`${headerButton} aria-pressed:text-accent`}
+            >
+              <SettingsIcon />
+            </button>
+            <button
+              type="button"
+              onClick={playFromSelected}
+              aria-label={playLabel}
+              className={headerButton}
+            >
+              <PlayIcon />
+            </button>
+            {/* Publish (or Live) last, on the far right. */}
+            <div className="ml-2 flex items-center">{publishControl}</div>
+          </div>
+        ) : (
+          // Phones and tablets: everything behind ☰, which drops down a
+          // row of captioned icons under the header.
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label={menuOpen ? "Close menu" : "Menu"}
+            aria-expanded={menuOpen}
+            aria-controls="editor-menu"
+            className={headerButton}
+          >
+            {menuOpen ? <CloseIcon /> : <MenuIcon />}
+          </button>
+        )}
+      </div>
+      {!isWide && menuOpen && (
+        <nav
+          id="editor-menu"
+          aria-label="Story actions"
+          className="absolute inset-x-0 top-full border-b border-border bg-bg shadow-float"
+        >
+          <div className="mx-auto flex max-w-md justify-around px-2 py-1">
+            {storyViewOffered && (
               <button
                 type="button"
-                onClick={() => setPanelOpen(!panelOpen)}
-                aria-label={
-                  panelOpen ? "Hide page settings" : "Show page settings"
-                }
-                aria-pressed={panelOpen}
-                className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+                onClick={() => menuAction(() => switchView("story"))}
+                className={menuItem}
               >
-                <PanelIcon />
+                <StoryViewIcon />
+                STORY VIEW
               </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => setSheet({ kind: "story" })}
-            aria-label="Story settings"
-            className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <SettingsIcon />
-          </button>
-          {/* Preview from the selected page (the title page when none is). */}
-          <button
-            type="button"
-            onClick={() =>
-              openPreview(
-                activeSceneIndex >= 0
-                  ? { scene: activeSceneIndex, beat: 0 }
-                  : "start"
-              )
-            }
-            aria-label={
-              activeSceneIndex >= 0
-                ? "Preview from the selected page"
-                : "Preview from the beginning"
-            }
-            className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <PlayIcon />
-          </button>
-        </div>
-      </div>
+            )}
+            <button
+              type="button"
+              onClick={() => menuAction(playFromSelected)}
+              aria-label={playLabel}
+              className={menuItem}
+            >
+              <PlayIcon />
+              PREVIEW
+            </button>
+            <button
+              type="button"
+              onClick={() => menuAction(() => setSheet({ kind: "story" }))}
+              className={menuItem}
+            >
+              <SettingsIcon />
+              SETTINGS
+            </button>
+            <button
+              type="button"
+              onClick={() => menuAction(() => setSheet({ kind: "publish" }))}
+              aria-label={
+                published.live ? "Live: share or unpublish" : "Publish"
+              }
+              className={menuItem}
+            >
+              {published.live ? (
+                <span className="flex size-5 items-center justify-center">
+                  <span className="size-2.5 rounded-full bg-live shadow-ring-live" />
+                </span>
+              ) : (
+                <PublishIcon />
+              )}
+              {published.live ? "LIVE" : "PUBLISH"}
+            </button>
+          </div>
+        </nav>
+      )}
     </header>
   );
 
@@ -1368,6 +1522,20 @@ export function StoryEditor({
 
   const sheets = (
     <>
+      {sheet?.kind === "publish" && (
+        <PublishSheet
+          siteUrl={siteUrl}
+          storyId={story.id}
+          username={username}
+          title={draft.title || "Untitled"}
+          live={published.live}
+          lockedSlug={published.lockedSlug}
+          ready={draft.scenes.length > 0 && !!draft.coverMediaId}
+          saved={status === "saved" && isClean()}
+          onClose={() => setSheet(null)}
+          onChange={setPublished}
+        />
+      )}
       {sheet?.kind === "story" && (
         <StorySettingsSheet
           open
@@ -1507,14 +1675,26 @@ export function StoryEditor({
           </section>
           {panelOpen && (
             <aside
-              aria-label="Page settings"
+              aria-label={panelShowsStory ? "Story settings" : "Page settings"}
               className="w-[340px] shrink-0 overflow-y-auto border-l border-border"
             >
               <SheetPanel>
-                {pageSettings(
-                  wideAt.scene < 0 || !draft.scenes[wideAt.scene]
-                    ? { kind: "title" }
-                    : { kind: "scene", sceneId: draft.scenes[wideAt.scene].id }
+                {panelShowsStory ? (
+                  <StorySettingsSheet
+                    open
+                    onClose={() => setStoryPanelAt(undefined)}
+                    draft={draft}
+                    onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+                  />
+                ) : (
+                  pageSettings(
+                    wideAt.scene < 0 || !draft.scenes[wideAt.scene]
+                      ? { kind: "title" }
+                      : {
+                          kind: "scene",
+                          sceneId: draft.scenes[wideAt.scene].id,
+                        }
+                  )
                 )}
               </SheetPanel>
             </aside>

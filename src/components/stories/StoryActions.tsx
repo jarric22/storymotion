@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { unpublishStory } from "@/app/edit/[storyId]/actions";
 import { deleteStory } from "@/app/stories/actions";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { MoreIcon } from "@/components/ui/icons";
@@ -11,9 +12,10 @@ import { Sheet } from "@/components/ui/Sheet";
 
 /**
  * A story's ⋯ (DESIGN-SYSTEM.md → Your stories), a translucent chip on its
- * card: a sheet (eyebrow: Live or Draft, when it was edited) with Edit, Preview,
- * Copy link (once it's live) and Delete story, which removes the story, its
- * words and its photos after the trash-can confirm.
+ * card: a sheet (eyebrow: Live or Draft, when it was edited) with Edit,
+ * then for a Live story Copy link and Unpublish (its card opens it as
+ * readers see it), for a draft Preview and Publish… (the editor's Publish
+ * sheet), and Delete story.
  */
 export function StoryActions({
   id,
@@ -33,6 +35,7 @@ export function StoryActions({
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const copy = async () => {
@@ -45,6 +48,19 @@ export function StoryActions({
     } catch {
       setError("The link couldn't be copied.");
     }
+  };
+
+  const unpublish = async () => {
+    setBusy(true);
+    setError(null);
+    const result = await unpublishStory(id).catch(() => null);
+    setBusy(false);
+    if (!result?.ok) {
+      setError("It couldn't be unpublished. Try again.");
+      return;
+    }
+    setOpen(false);
+    router.refresh();
   };
 
   const remove = async () => {
@@ -84,26 +100,44 @@ export function StoryActions({
             >
               Edit
             </Link>
-            <Link
-              href={readHref}
-              className={`${buttonClasses("secondary", "tool")} w-full`}
-            >
-              Preview
-            </Link>
-            <Button
-              variant="secondary"
-              className="w-full"
-              disabled={!live}
-              onClick={() => void copy()}
-            >
-              <span aria-live="polite">
-                {copied
-                  ? "Copied"
-                  : live
-                    ? "Copy link"
-                    : "Copy link once it's live"}
-              </span>
-            </Button>
+            {/* A Live story's card already opens it as readers see it. */}
+            {!live && (
+              <Link
+                href={readHref}
+                className={`${buttonClasses("secondary", "tool")} w-full`}
+              >
+                Preview
+              </Link>
+            )}
+            {live ? (
+              <>
+                <Button
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => void copy()}
+                >
+                  <span aria-live="polite">
+                    {copied ? "Copied" : "Copy link"}
+                  </span>
+                </Button>
+                <RemoveButton
+                  label="Unpublish"
+                  confirmLabel={busy ? "Unpublishing…" : "Unpublish this story"}
+                  note="The link stops working until you publish again."
+                  disabled={busy}
+                  onRemove={() => void unpublish()}
+                />
+              </>
+            ) : (
+              // Publishing happens in the editor's Publish sheet (the link,
+              // the checks, the save first).
+              <Link
+                href={`/edit/${id}?publish`}
+                className={`${buttonClasses("secondary", "tool")} w-full`}
+              >
+                Publish…
+              </Link>
+            )}
             <RemoveButton
               label="Delete story"
               confirmLabel={deleting ? "Deleting…" : `Delete ${title}`}

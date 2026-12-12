@@ -6,26 +6,14 @@ import { SlideReader } from "@/components/story/SlideReader";
 import { getUser } from "@/lib/auth";
 import { canRead, getStoryByLink } from "@/lib/story/db";
 
-/**
- * On production, until publishing (build step 10), stories aren't public:
- * only a story's owner can read it (their Preview).
- */
-const isProduction = process.env.VERCEL_ENV === "production";
-
-/**
- * The story, if this visitor may read it: live, or a draft they own. On
- * production, until publishing opens (build step 10), only its owner can:
- * the writer's own Preview works there, and nothing is public yet.
- */
+/** The story, if this visitor may read it: Live, or a draft they own. */
 const readableStory = cache(async (username: string, slug: string) => {
   const [story, user] = await Promise.all([
     // Usernames are stored lowercase, so /Jarric/… finds /jarric/….
     getStoryByLink(username.toLowerCase(), slug),
     getUser(),
   ]);
-  if (!story) return null;
-  if (isProduction) return user?.id === story.authorId ? story : null;
-  return canRead(story, user?.id) ? story : null;
+  return story && canRead(story, user?.id) ? story : null;
 });
 
 export const viewport: Viewport = {
@@ -40,9 +28,29 @@ export async function generateMetadata({
 }: PageProps<"/[username]/[slug]">): Promise<Metadata> {
   const { username, slug } = await params;
   const story = await readableStory(username, slug);
+  if (!story) return { title: "Storymotion", robots: { index: false } };
+  const title = `${story.title} · Storymotion`;
+  const description = `A story by ${story.byline}`;
   return {
-    title: story ? `${story.title} · Storymotion` : "Storymotion",
+    title,
+    description,
+    // Not indexed by search engines during the pilot; shared links still
+    // unfurl with a preview (Live stories only: the image route checks).
     robots: { index: false },
+    ...(story.status === "published" && {
+      openGraph: {
+        type: "article",
+        title: story.title,
+        description,
+        url: `/${username.toLowerCase()}/${slug}`,
+        siteName: "Storymotion",
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: story.title,
+        description,
+      },
+    }),
   };
 }
 

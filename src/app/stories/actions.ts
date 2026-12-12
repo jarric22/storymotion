@@ -3,6 +3,8 @@
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { getUser, requireUser } from "@/lib/auth";
+import { firstFree, slugFrom } from "@/lib/story/slug";
+import { takenSlugs } from "@/lib/story/slug-server";
 import { fetchRemote } from "@/lib/import/remote";
 import { removeStoryFolder } from "@/lib/media/store";
 import { prisma } from "@/lib/prisma";
@@ -27,20 +29,6 @@ export type CreateStoryResult =
     }
   | { ok: false; reason: "signed-out" | "invalid" | "failed" };
 
-/** A story's link name from its title: lowercase words joined by hyphens. */
-function slugFrom(title: string): string {
-  return (
-    title
-      .normalize("NFKD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 60)
-      .replace(/-+$/, "") || "story"
-  );
-}
-
 /**
  * An empty draft story for the signed-in writer: its photos, scenes and
  * beats come next (the editor's addPhoto and saveStory). Its link is the
@@ -64,27 +52,14 @@ export async function createDraftStory(input: {
   if (!profile) return { ok: false, reason: "failed" };
 
   const base = slugFrom(title);
-  const taken = new Set(
-    (
-      await prisma.story.findMany({
-        where: { authorId: user.id, slug: { startsWith: base } },
-        select: { slug: true },
-      })
-    ).map((s) => s.slug)
-  );
-  /** The base, or the first -2, -3… not taken. */
-  const free = () => {
-    let slug = base;
-    for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
-    return slug;
-  };
+  const taken = await takenSlugs(user.id, base);
 
   const settings = NEW_STORY_SETTINGS;
   const byline = profile.displayName?.trim() || profile.username;
   // Another import (another tab) can take the same slug between the check
   // and the insert: on that clash, the next free one.
   for (let attempt = 0; attempt < 5; attempt++) {
-    const slug = free();
+    const slug = firstFree(base, taken);
     try {
       const story = await prisma.story.create({
         data: {

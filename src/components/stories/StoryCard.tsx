@@ -29,7 +29,7 @@ export function editedLabel(at: Date, now = new Date()): string {
  * A story on Your stories (DESIGN-SYSTEM.md → Your stories): its title page in
  * miniature (the cover cropped at its focal point, darkened from the
  * bottom and deepest behind the title, the title in Gloock and the byline),
- * which opens the editor. On the photo: Live or Draft (top left) and ⋯ for
+ * which opens the live story once it's Live, else the editor. On the photo: Live or Draft (top left) and ⋯ for
  * the story's actions (top right, beside the link, not in it). A hairline
  * border keeps dark covers off the page; it brightens on hover.
  */
@@ -45,9 +45,11 @@ export function StoryCard({
 
   return (
     <li className="group relative">
+      {/* A Live story opens as readers see it (edit from its ⋯); a draft
+          opens the editor. */}
       <Link
-        href={`/edit/${story.id}`}
-        aria-label={`Edit ${story.title}`}
+        href={live ? readHref : `/edit/${story.id}`}
+        aria-label={live ? `Read ${story.title}` : `Edit ${story.title}`}
         className="relative block aspect-[16/10] overflow-hidden rounded-md border border-border bg-bg-sunken transition-colors group-hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         {/* No photo yet: a quiet photo mark where the cover will be. */}

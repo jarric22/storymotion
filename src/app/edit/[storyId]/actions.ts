@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/auth";
 import {
   prepareArtwork,
@@ -14,6 +15,8 @@ import {
 import { resolveSong } from "@/lib/music/resolve";
 import { prisma } from "@/lib/prisma";
 import { getEditableStory } from "@/lib/story/db";
+import { firstFree, isValidSlug, slugFrom } from "@/lib/story/slug";
+import { takenSlugs } from "@/lib/story/slug-server";
 import { type SaveResult, storyDraftSchema } from "@/lib/story/draft";
 import {
   type Media,
@@ -154,6 +157,16 @@ export async function saveStory(
     return { ok: false, reason: "invalid" };
   }
 
+  // Never published: the link follows the title (it locks at the first
+  // publish, so a shared link never breaks).
+  const title = draft.title || "Untitled";
+  let slug: string | undefined;
+  if (!story.publishedAt && title !== story.title) {
+    const base = slugFrom(title);
+    slug = firstFree(base, await takenSlugs(user.id, base, story.id));
+    if (slug === story.slug) slug = undefined;
+  }
+
   const oldScenes = new Map(story.scenes.map((s) => [s.id, s]));
   const oldBeats = new Map(
     story.scenes.flatMap((s) => s.beats.map((b) => [b.id, b] as const))
@@ -168,7 +181,7 @@ export async function saveStory(
         const claimed = await tx.story.updateMany({
           where: { id: story.id, updatedAt: story.updatedAt },
           data: {
-            title: draft.title || "Untitled",
+            title,
             byline: draft.byline,
             mode: draft.mode,
             coverMediaId: draft.coverMediaId,
@@ -256,6 +269,19 @@ export async function saveStory(
   }
 
   if (!saved) return { ok: false, reason: "conflict" };
+
+  // The link follows the new title, apart from the save itself: only while
+  // the story is still unpublished at this moment (a publish in another
+  // window locks it), and a clash with a link just taken elsewhere simply
+  // keeps the old one. `updatedAt` stays the save's own.
+  if (slug) {
+    await prisma.story
+      .updateMany({
+        where: { id: story.id, publishedAt: null, updatedAt: now },
+        data: { slug, updatedAt: now },
+      })
+      .catch(() => {});
+  }
 
   // The songs changed: clear cover art no song page uses any more.
   const artOf = (settings: SceneSettings[]) =>
@@ -480,4 +506,166 @@ export async function removePhoto(
     await removeFile(media.storagePath).catch(() => {});
   }
   return { ok: true };
+}
+
+export type PublishResult =
+  | { ok: true; slug: string; publishedAt: string }
+  | {
+      ok: false;
+      reason:
+        | "signed-out"
+        | "not-found"
+        | "bad-link"
+        | "link-taken"
+        | "no-scenes"
+        | "failed";
+    };
+
+/** Refresh the pages that show a story's status: Your stories, and its
+ * reader. */
+function refreshStoryPages(username: string, slug: string) {
+  revalidatePath("/stories");
+  revalidatePath(`/${username}/${slug}`);
+}
+
+/**
+ * Make one of your stories Live (DESIGN-SYSTEM.md → Publish). At the first
+ * publish the link is set (`slug`: checked for form and that no other of
+ * your stories has it) and locks for good; after that the slug given is
+ * ignored and the locked one kept. A story needs at least one scene.
+ */
+export async function publishStory(
+  storyId: string,
+  slug: string
+): Promise<PublishResult> {
+  if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
+  const user = await getUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  const story = await prisma.story.findFirst({
+    where: { id: storyId, authorId: user.id },
+    select: {
+      id: true,
+      slug: true,
+      publishedAt: true,
+      updatedAt: true,
+      coverMediaId: true,
+      author: { select: { username: true } },
+      _count: { select: { scenes: true } },
+    },
+  });
+  if (!story) return { ok: false, reason: "not-found" };
+  if (!story._count.scenes || !story.coverMediaId) {
+    return { ok: false, reason: "no-scenes" };
+  }
+
+  // Locked once published; until then, the writer's choice.
+  const link = story.publishedAt ? story.slug : slug.trim().toLowerCase();
+  if (!story.publishedAt) {
+    if (!isValidSlug(link)) return { ok: false, reason: "bad-link" };
+    const taken = await takenSlugs(user.id, link, story.id);
+    if (taken.has(link)) return { ok: false, reason: "link-taken" };
+  }
+  try {
+    const saved = await prisma.story.update({
+      where: { id: story.id },
+      data: {
+        status: "published",
+        slug: link,
+        publishedAt: story.publishedAt ?? new Date(),
+        // Status isn't an edit: the editor's save check (`savedAt`) stays
+        // valid, so the next autosave doesn't see a conflict.
+        updatedAt: story.updatedAt,
+      },
+      select: { publishedAt: true },
+    });
+    refreshStoryPages(story.author.username, link);
+    if (link !== story.slug) {
+      revalidatePath(`/${story.author.username}/${story.slug}`);
+    }
+    return {
+      ok: true,
+      slug: link,
+      publishedAt: saved.publishedAt!.toISOString(),
+    };
+  } catch (error) {
+    const clash =
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002";
+    return { ok: false, reason: clash ? "link-taken" : "failed" };
+  }
+}
+
+export type UnpublishResult =
+  { ok: true } | { ok: false; reason: "signed-out" | "not-found" | "failed" };
+
+/**
+ * Take one of your Live stories back to Draft: its link stops working
+ * until it's published again (with the same link: it stays locked).
+ */
+export async function unpublishStory(
+  storyId: string
+): Promise<UnpublishResult> {
+  if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
+  const user = await getUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  const story = await prisma.story.findFirst({
+    where: { id: storyId, authorId: user.id },
+    select: {
+      id: true,
+      slug: true,
+      updatedAt: true,
+      author: { select: { username: true } },
+    },
+  });
+  if (!story) return { ok: false, reason: "not-found" };
+  try {
+    await prisma.story.update({
+      where: { id: story.id },
+      data: { status: "draft", updatedAt: story.updatedAt },
+    });
+  } catch {
+    return { ok: false, reason: "failed" };
+  }
+  refreshStoryPages(story.author.username, story.slug);
+  return { ok: true };
+}
+
+/**
+ * Is this link free for one of your stories (no other of your stories has
+ * it)? For the Publish sheet's check as the writer types.
+ */
+export async function isSlugFree(
+  storyId: string,
+  slug: string
+): Promise<boolean> {
+  if (!UUID.test(storyId) || !isValidSlug(slug)) return false;
+  const user = await getUser();
+  if (!user) return false;
+  return !(await takenSlugs(user.id, slug, storyId)).has(slug);
+}
+
+export type PublishState = { live: boolean; lockedSlug: string | null };
+
+/**
+ * A story's publish state as it is now (for the Publish sheet as it opens:
+ * another window, or Your stories, may have published or unpublished it).
+ * Null when it isn't one of your stories.
+ */
+export async function getPublishState(
+  storyId: string
+): Promise<PublishState | null> {
+  if (!UUID.test(storyId)) return null;
+  const user = await getUser();
+  if (!user) return null;
+  const story = await prisma.story.findFirst({
+    where: { id: storyId, authorId: user.id },
+    select: { status: true, slug: true, publishedAt: true },
+  });
+  if (!story) return null;
+  return {
+    live: story.status === "published",
+    lockedSlug: story.publishedAt ? story.slug : null,
+  };
 }
