@@ -13,7 +13,7 @@ const SIGN_UP = "/login?mode=signup";
 export const metadata: Metadata = {
   title: "Antenna · Pages worth watching.",
   description:
-    "Antenna turns your writing into something people watch. Your words play over your photos, scored to the song you choose.",
+    "Antenna turns your image-rich blogs and docs into immersive stories on the screen.",
 };
 
 /**
@@ -69,8 +69,8 @@ export default async function Home() {
               <em>watching.</em>
             </h1>
             <p className="mt-6 max-w-[520px] type-essay text-ink-soft">
-              Antenna turns your writing into something people watch. Your words
-              play over your photos, scored to the song you choose.
+              Antenna turns your image-rich blogs and docs into immersive
+              stories on the screen.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={start} className={buttonClasses("primary", "page")}>
