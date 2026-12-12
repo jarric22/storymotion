@@ -29,7 +29,7 @@ export default async function Home() {
   const start = user ? "/stories" : SIGN_UP;
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
       <div className="h-1">
         <ColorBars className="h-1" />
       </div>
