@@ -1520,7 +1520,6 @@ export function StoryEditor({
           storyId={story.id}
           username={username}
           title={draft.title || "Untitled"}
-          byline={draft.byline}
           live={published.live}
           lockedSlug={published.lockedSlug}
           ready={draft.scenes.length > 0}

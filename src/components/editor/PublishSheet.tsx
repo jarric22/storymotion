@@ -30,7 +30,7 @@ const PUBLISH_ERRORS: Record<string, string> = {
  * (`storymotion.com/<username>/` and an editable name, following the title
  * until now, checked as it's typed), "Once it's live, this link won't
  * change.", and Publish (once the story is saved). Once live: the link,
- * Copy link, Copy for your newsletter, and Unpublish. A story published
+ * Copy link and Unpublish. A story published
  * before keeps its link: only Publish again.
  */
 export function PublishSheet({
@@ -38,7 +38,6 @@ export function PublishSheet({
   storyId,
   username,
   title,
-  byline,
   live,
   lockedSlug,
   ready,
@@ -51,7 +50,6 @@ export function PublishSheet({
   storyId: string;
   username: string;
   title: string;
-  byline: string;
   live: boolean;
   /** The link, once it's locked (published before); null until then. */
   lockedSlug: string | null;
@@ -169,17 +167,6 @@ export function PublishSheet({
             <p className="type-ui-body break-all text-ink">{shown(url)}</p>
             <Button onClick={() => void copy(url, "Link copied")}>
               Copy link
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() =>
-                void copy(
-                  `${title}, by ${byline}. Read it in Storymotion: ${url}`,
-                  "Copied for your newsletter"
-                )
-              }
-            >
-              Copy for your newsletter
             </Button>
             <RemoveButton
               label="Unpublish"
