@@ -1,7 +1,14 @@
 import "server-only";
 import { getStoryByLink } from "./db";
 import { getMedia } from "./media";
-import { type Story, sceneKind, storySongs } from "./types";
+import { type ScrimStrength, sceneScrim } from "./scrim";
+import {
+  type Story,
+  type TextPosition,
+  sceneKind,
+  sceneTextPosition,
+  storySongs,
+} from "./types";
 
 /** The example story: `username/slug`, Live, shown on the landing page and
  * beside sign in. */
@@ -15,6 +22,9 @@ export interface FeaturedScene {
   focalX: number;
   focalY: number;
   line: string;
+  /** Where its text sits and how strong its scrim is, as in the reader. */
+  position: TextPosition;
+  scrim: ScrimStrength;
 }
 
 export interface FeaturedStory {
@@ -79,6 +89,8 @@ async function featuredFrom(
         focalX: media.focal.x,
         focalY: media.focal.y,
         line: s.beats[0].text,
+        position: sceneTextPosition(story, s),
+        scrim: sceneScrim(media, s),
       };
     });
   const cover = getMedia(story, story.coverMediaId);

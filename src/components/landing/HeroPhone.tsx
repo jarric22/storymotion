@@ -2,12 +2,14 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
+import { Scrim } from "@/components/scene/Scrim";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { MusicIcon } from "@/components/ui/icons";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import type { FeaturedStory } from "@/lib/story/featured";
 import { focalPosition } from "@/lib/story/focal";
 import { mediaUrl } from "@/lib/story/media";
+import { textBlockClasses, textFrameClasses } from "@/lib/story/text-layout";
 import { useTyper } from "@/hooks/useTyper";
 import { beatHoldMs, MOTION } from "@/lib/story/motion";
 import { typerSchedule } from "@/lib/story/typer";
@@ -15,6 +17,10 @@ import { Wordmark } from "./Wordmark";
 
 /** Typing starts this far into a scene's dissolve, as in the reader. */
 const TYPE_AT_MS = MOTION.dissolveMs * MOTION.firstBeatAt;
+/** The screen is laid out at a real phone's size (iPhone, in CSS px), as
+ * readers see it, then scaled down to fit beside the hero. */
+const SCREEN = { w: 390, h: 844 };
+const SCALE = 0.62;
 /** Reduced motion: no typing; each scene holds this long. */
 const STILL_HOLD_MS = 4200;
 
@@ -35,8 +41,9 @@ function useReducedMotion(): boolean {
  * The landing page's phone (DESIGN-SYSTEM.md → Landing): the example story
  * story (PHONE_STORY, else the example) playing as readers meet it in
  * typer mode: each scene's photo dissolves in, drifting slowly at its
- * focal point, and its first line types out over the darkening in the
- * story's font (the reader's typer pace), holds as long as the reader's
+ * focal point, and its first line types out over the reader's scrim, where
+ * and how the reader sets it on a phone (a 390 × 844 screen, scaled down),
+ * in the story's font (the reader's typer pace), holds as long as the reader's
  * auto-play would, then the next scene dissolves in. Progress bars along
  * the top; the song note when it's scored. Waits while the tab is hidden.
  * Reduced motion: no drift, no typing, a steady hold. With no Live story,
@@ -98,91 +105,110 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
           ? `${story.title}, playing on a phone: photos dissolve into each other while lines of the story appear over them`
           : "An Antenna story on a phone"
       }
-      className={`${font.variable} relative h-[620px] w-[300px] shrink-0 overflow-hidden rounded-[36px] bg-bg-sunken shadow-float ring-8 ring-surface outline outline-1 outline-control`}
+      className="relative shrink-0 overflow-hidden rounded-[24px] bg-bg-sunken shadow-float ring-6 ring-surface outline outline-1 outline-control"
+      style={{ width: SCREEN.w * SCALE, height: SCREEN.h * SCALE }}
     >
-      {!scenes.length && (
-        <div className="absolute inset-0 flex flex-col">
-          <ColorBars />
-          <div className="flex flex-1 items-center justify-center text-ink">
-            <Wordmark />
+      {/* A phone's screen at full size: the reader's phone layout (the
+          `desktop:` styles stay off inside data-screen="phone"). */}
+      <div
+        data-screen="phone"
+        className={`${font.variable} absolute top-0 left-0 origin-top-left overflow-hidden`}
+        style={{
+          width: SCREEN.w,
+          height: SCREEN.h,
+          transform: `scale(${SCALE})`,
+        }}
+      >
+        {!scenes.length && (
+          <div className="absolute inset-0 flex flex-col">
+            <ColorBars />
+            <div className="flex flex-1 items-center justify-center text-ink">
+              <Wordmark />
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {scenes.map((scene, i) => {
-        const on = i === at;
-        const position = focalPosition({ x: scene.focalX, y: scene.focalY });
-        return (
-          <div
-            key={`${scene.storagePath}-${i}`}
-            aria-hidden
-            className="absolute inset-0 overflow-hidden"
-            style={{
-              opacity: on ? 1 : 0,
-              transition: `opacity ${reduced ? MOTION.beatOutMs : MOTION.dissolveMs}ms ${MOTION.ease.inOut}`,
-            }}
-          >
-            <Image
-              src={mediaUrl(scene.storagePath)}
-              alt=""
-              fill
-              sizes="300px"
-              quality={75}
-              priority={i === 0}
-              className="object-cover"
+        {scenes.map((scene, i) => {
+          const on = i === at;
+          const focus = focalPosition({ x: scene.focalX, y: scene.focalY });
+          return (
+            <div
+              key={`${scene.storagePath}-${i}`}
+              aria-hidden
+              className="absolute inset-0 overflow-hidden"
               style={{
-                objectPosition: position,
-                transformOrigin: position,
-                transform: on && !reduced ? "scale(1.08)" : "scale(1)",
-                // Drift while on; snap back only once it has faded out.
-                transition:
-                  on && !reduced
-                    ? `transform ${driftMs}ms linear`
-                    : `transform 0ms linear ${MOTION.dissolveMs}ms`,
+                opacity: on ? 1 : 0,
+                transition: `opacity ${reduced ? MOTION.beatOutMs : MOTION.dissolveMs}ms ${MOTION.ease.inOut}`,
               }}
-            />
-            <div className="absolute inset-0 bg-linear-to-t from-scrim/85 via-scrim/40 to-scrim/20" />
-            <p
-              className={`${font.family} absolute right-6 bottom-[72px] left-6 line-clamp-6 type-essay text-ink text-shadow-beat`}
             >
-              {on ? (
-                <>
-                  {scene.line.slice(0, revealed)}
-                  {/* The rest, invisible, so the line doesn't reflow. */}
-                  <span className="invisible">
-                    {scene.line.slice(revealed)}
-                  </span>
-                </>
-              ) : (
-                scene.line
-              )}
-            </p>
+              <Image
+                src={mediaUrl(scene.storagePath)}
+                alt=""
+                fill
+                sizes="390px"
+                quality={75}
+                priority={i === 0}
+                className="object-cover"
+                style={{
+                  objectPosition: focus,
+                  transformOrigin: focus,
+                  transform: on && !reduced ? "scale(1.08)" : "scale(1)",
+                  // Drift while on; snap back only once it has faded out.
+                  transition:
+                    on && !reduced
+                      ? `transform ${driftMs}ms linear`
+                      : `transform 0ms linear ${MOTION.dissolveMs}ms`,
+                }}
+              />
+              <Scrim
+                strength={scene.scrim}
+                position={scene.position}
+                screen="phone"
+              />
+              <div className={textFrameClasses(scene.position)}>
+                <p
+                  className={`${textBlockClasses(scene.position)} ${font.className} whitespace-pre-line text-ink text-shadow-beat`}
+                >
+                  {on ? (
+                    <>
+                      {scene.line.slice(0, revealed)}
+                      {/* The rest, invisible, so the line doesn't reflow. */}
+                      <span className="invisible">
+                        {scene.line.slice(revealed)}
+                      </span>
+                    </>
+                  ) : (
+                    scene.line
+                  )}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+
+        {scenes.length > 1 && (
+          <div aria-hidden className="absolute top-5 right-4 left-4 flex gap-1">
+            {scenes.map((scene, i) => (
+              <span
+                key={`${scene.storagePath}-bar-${i}`}
+                className={`h-[3px] flex-1 rounded-full transition-colors duration-500 ${i <= at ? "bg-ink" : "bg-ink/30"}`}
+              />
+            ))}
           </div>
-        );
-      })}
+        )}
 
-      {scenes.length > 1 && (
-        <div aria-hidden className="absolute top-5 right-4 left-4 flex gap-1">
-          {scenes.map((scene, i) => (
-            <span
-              key={`${scene.storagePath}-bar-${i}`}
-              className={`h-[3px] flex-1 rounded-full transition-colors duration-500 ${i <= at ? "bg-ink" : "bg-ink/30"}`}
-            />
-          ))}
-        </div>
-      )}
-
-      {story?.scored && scenes.length > 0 && (
-        <p
-          aria-hidden
-          className="absolute bottom-7 left-6 flex items-center gap-2 type-label-small text-ink-soft"
-        >
-          <span className="text-accent">
-            <MusicIcon />
-          </span>
-          SCORED · SONG FROM YOUR MUSIC APP
-        </p>
-      )}
+        {story?.scored && scenes.length > 0 && (
+          <p
+            aria-hidden
+            className="absolute bottom-7 left-6 flex items-center gap-2 type-label-small text-ink-soft"
+          >
+            <span className="text-accent">
+              <MusicIcon />
+            </span>
+            SCORED · SONG FROM YOUR MUSIC APP
+          </p>
+        )}
+      </div>
     </div>
   );
 }
