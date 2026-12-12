@@ -182,155 +182,170 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
   const font = BEAT_FONTS[story?.beatFont ?? "plex-sans"];
 
   return (
-    <div
-      role="img"
-      aria-label={
-        story
-          ? `${story.title}, playing on a phone: photos dissolve into each other while lines of the story type out or scroll up over them`
-          : "An Antenna story on a phone"
-      }
-      className="relative shrink-0 overflow-hidden rounded-[24px] bg-bg-sunken shadow-float ring-6 ring-surface outline outline-1 outline-control"
-      style={{ width: SCREEN.w * SCALE, height: SCREEN.h * SCALE }}
-    >
-      {/* A phone's screen at full size: the reader's phone layout (the
-          `desktop:` styles stay off inside data-screen="phone"). */}
+    // A faint glow in the colour-bar hues behind a graphite bezel, so the
+    // phone stands off the dark page.
+    <div className="relative shrink-0">
       <div
-        data-screen="phone"
-        className={`${font.variable} absolute top-0 left-0 origin-top-left overflow-hidden`}
-        style={{
-          width: SCREEN.w,
-          height: SCREEN.h,
-          transform: `scale(${SCALE})`,
-        }}
+        aria-hidden
+        className="absolute -inset-12 rounded-full bg-linear-to-br from-bar-cyan via-bar-magenta to-bar-blue opacity-20 blur-3xl"
+      />
+      <div
+        role="img"
+        aria-label={
+          story
+            ? `${story.title}, playing on a phone: photos dissolve into each other while lines of the story type out or scroll up over them`
+            : "An Antenna story on a phone"
+        }
+        className="relative overflow-hidden rounded-[24px] bg-bg-sunken shadow-stage ring-6 ring-control outline-1 outline-offset-6 outline-border-strong"
+        style={{ width: SCREEN.w * SCALE, height: SCREEN.h * SCALE }}
       >
-        {!count && (
-          <div className="absolute inset-0 flex flex-col">
-            <ColorBars />
-            <div className="flex flex-1 items-center justify-center text-ink">
-              <Wordmark />
+        {/* A phone's screen at full size: the reader's phone layout (the
+          `desktop:` styles stay off inside data-screen="phone"). */}
+        <div
+          data-screen="phone"
+          className={`${font.variable} absolute top-0 left-0 origin-top-left overflow-hidden`}
+          style={{
+            width: SCREEN.w,
+            height: SCREEN.h,
+            transform: `scale(${SCALE})`,
+          }}
+        >
+          {!count && (
+            <div className="absolute inset-0 flex flex-col">
+              <ColorBars />
+              <div className="flex flex-1 items-center justify-center text-ink">
+                <Wordmark />
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {scenes.map((s, i) => {
-          const on = i === at;
-          const focus = focalPosition({ x: s.focalX, y: s.focalY });
-          return (
-            <div
-              key={`${s.storagePath}-${i}`}
-              aria-hidden
-              className="absolute inset-0 overflow-hidden"
-              style={{
-                opacity: on ? 1 : 0,
-                transition: `opacity ${reduced ? MOTION.beatOutMs : MOTION.dissolveMs}ms ${MOTION.ease.inOut}`,
-              }}
-            >
-              <Image
-                src={mediaUrl(s.storagePath)}
-                alt=""
-                fill
-                sizes="390px"
-                quality={75}
-                priority={i === 0}
-                className="object-cover"
+          {scenes.map((s, i) => {
+            const on = i === at;
+            const focus = focalPosition({ x: s.focalX, y: s.focalY });
+            return (
+              <div
+                key={`${s.storagePath}-${i}`}
+                aria-hidden
+                className="absolute inset-0 overflow-hidden"
                 style={{
-                  objectPosition: focus,
-                  transformOrigin: focus,
-                  transform: on && !reduced ? "scale(1.08)" : "scale(1)",
-                  // Drift while on; snap back only once it has faded out.
-                  transition:
-                    on && !reduced
-                      ? `transform ${driftMs}ms linear`
-                      : `transform 0ms linear ${MOTION.dissolveMs}ms`,
+                  opacity: on ? 1 : 0,
+                  transition: `opacity ${reduced ? MOTION.beatOutMs : MOTION.dissolveMs}ms ${MOTION.ease.inOut}`,
                 }}
-              />
-              <Scrim strength={s.scrim} position={s.position} screen="phone" />
-
-              {s.play !== "scroll" ? (
-                <div className={textFrameClasses(s.position)}>
-                  <p
-                    className={`${textBlockClasses(s.position)} ${font.className} whitespace-pre-line text-ink text-shadow-beat`}
-                    style={(() => {
-                      // Fade: each beat rises in once started; any beat
-                      // fades out before the next.
-                      const waiting = on && s.play === "fade" && !started;
-                      return {
-                        opacity: on && (leaving || waiting) ? 0 : 1,
-                        transform: waiting
-                          ? `translateY(${MOTION.beatRisePx}px)`
-                          : "none",
-                        transition: leaving
-                          ? `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.in}`
-                          : waiting
-                            ? "none"
-                            : `opacity ${MOTION.beatInMs}ms ${MOTION.ease.out}, transform ${MOTION.beatInMs}ms ${MOTION.ease.out}`,
-                      };
-                    })()}
-                  >
-                    {on ? (
-                      <>
-                        {line.slice(0, revealed)}
-                        {/* The rest, invisible, so the line doesn't reflow. */}
-                        <span className="invisible">
-                          {line.slice(revealed)}
-                        </span>
-                      </>
-                    ) : (
-                      // Fading out: the beat it ended on.
-                      s.lines[s.lines.length - 1]
-                    )}
-                  </p>
-                </div>
-              ) : (
-                <div
-                  ref={on ? riseRef : undefined}
-                  className="absolute inset-x-0 top-0"
+              >
+                <Image
+                  src={mediaUrl(s.storagePath)}
+                  alt=""
+                  fill
+                  sizes="390px"
+                  quality={75}
+                  priority={i === 0}
+                  className="object-cover"
                   style={{
-                    transform: `translateY(${SCROLL_FROM}px)`,
+                    objectPosition: focus,
+                    transformOrigin: focus,
+                    transform: on && !reduced ? "scale(1.08)" : "scale(1)",
+                    // Drift while on; snap back only once it has faded out.
+                    transition:
+                      on && !reduced
+                        ? `transform ${driftMs}ms linear`
+                        : `transform 0ms linear ${MOTION.dissolveMs}ms`,
                   }}
-                >
-                  <div className={scrollColumnClasses(s.position)}>
-                    <div
-                      className={`${scrollBlockClasses(s.position)} text-shadow-beat`}
+                />
+                <Scrim
+                  strength={s.scrim}
+                  position={s.position}
+                  screen="phone"
+                />
+
+                {s.play !== "scroll" ? (
+                  <div className={textFrameClasses(s.position)}>
+                    <p
+                      className={`${textBlockClasses(s.position)} ${font.className} whitespace-pre-line text-ink text-shadow-beat`}
+                      style={(() => {
+                        // Fade: each beat rises in once started; any beat
+                        // fades out before the next.
+                        const waiting = on && s.play === "fade" && !started;
+                        return {
+                          opacity: on && (leaving || waiting) ? 0 : 1,
+                          transform: waiting
+                            ? `translateY(${MOTION.beatRisePx}px)`
+                            : "none",
+                          transition: leaving
+                            ? `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.in}`
+                            : waiting
+                              ? "none"
+                              : `opacity ${MOTION.beatInMs}ms ${MOTION.ease.out}, transform ${MOTION.beatInMs}ms ${MOTION.ease.out}`,
+                        };
+                      })()}
                     >
-                      {s.lines.map((text, j) => (
-                        <p
-                          key={j}
-                          className={`mb-6 whitespace-pre-line ${font.className} text-ink`}
-                        >
-                          {text}
-                        </p>
-                      ))}
+                      {on ? (
+                        <>
+                          {line.slice(0, revealed)}
+                          {/* The rest, invisible, so the line doesn't reflow. */}
+                          <span className="invisible">
+                            {line.slice(revealed)}
+                          </span>
+                        </>
+                      ) : (
+                        // Fading out: the beat it ended on.
+                        s.lines[s.lines.length - 1]
+                      )}
+                    </p>
+                  </div>
+                ) : (
+                  <div
+                    ref={on ? riseRef : undefined}
+                    className="absolute inset-x-0 top-0"
+                    style={{
+                      transform: `translateY(${SCROLL_FROM}px)`,
+                    }}
+                  >
+                    <div className={scrollColumnClasses(s.position)}>
+                      <div
+                        className={`${scrollBlockClasses(s.position)} text-shadow-beat`}
+                      >
+                        {s.lines.map((text, j) => (
+                          <p
+                            key={j}
+                            className={`mb-6 whitespace-pre-line ${font.className} text-ink`}
+                          >
+                            {text}
+                          </p>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+            );
+          })}
+
+          {count > 1 && (
+            <div
+              aria-hidden
+              className="absolute top-5 right-4 left-4 flex gap-1"
+            >
+              {scenes.map((s, i) => (
+                <span
+                  key={`${s.storagePath}-bar-${i}`}
+                  className={`h-[3px] flex-1 rounded-full transition-colors duration-500 ${i <= at ? "bg-ink" : "bg-ink/30"}`}
+                />
+              ))}
             </div>
-          );
-        })}
+          )}
 
-        {count > 1 && (
-          <div aria-hidden className="absolute top-5 right-4 left-4 flex gap-1">
-            {scenes.map((s, i) => (
-              <span
-                key={`${s.storagePath}-bar-${i}`}
-                className={`h-[3px] flex-1 rounded-full transition-colors duration-500 ${i <= at ? "bg-ink" : "bg-ink/30"}`}
-              />
-            ))}
-          </div>
-        )}
-
-        {story?.scored && count > 0 && (
-          <p
-            aria-hidden
-            className="absolute bottom-7 left-6 flex items-center gap-2 type-label-small text-ink-soft"
-          >
-            <span className="text-accent">
-              <MusicIcon />
-            </span>
-            SCORED · SONG FROM YOUR MUSIC APP
-          </p>
-        )}
+          {story?.scored && count > 0 && (
+            <p
+              aria-hidden
+              className="absolute bottom-7 left-6 flex items-center gap-2 type-label-small text-ink-soft"
+            >
+              <span className="text-accent">
+                <MusicIcon />
+              </span>
+              SCORED · SONG FROM YOUR MUSIC APP
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );
