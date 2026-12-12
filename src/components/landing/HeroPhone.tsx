@@ -61,7 +61,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
       aria-label={
         story
           ? `${story.title}, playing on a phone: photos dissolve into each other while lines of the story appear over them`
-          : "A Storymotion story on a phone"
+          : "An Antenna story on a phone"
       }
       className={`${font.variable} relative h-[620px] w-[300px] shrink-0 overflow-hidden rounded-[36px] bg-bg-sunken shadow-float ring-8 ring-surface outline outline-1 outline-control`}
     >

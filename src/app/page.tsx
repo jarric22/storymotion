@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { HeroPhone } from "@/components/landing/HeroPhone";
 import { Wordmark } from "@/components/landing/Wordmark";
@@ -9,10 +10,16 @@ import { getFeaturedStory } from "@/lib/story/featured";
 
 const SIGN_UP = "/login?mode=signup";
 
+export const metadata: Metadata = {
+  title: "Antenna · Pages worth watching.",
+  description:
+    "Antenna turns your writing into something people watch. Your words play over your photos, scored to the song you choose.",
+};
+
 /**
  * The landing page (DESIGN-SYSTEM.md → Landing), from the Claude Design
- * "Broadcast · Landing page": the wordmark, Sign in and Bring your story
- * (Your stories once signed in); the hero, "Your story, in motion.", beside
+ * "Antenna · home page hero": the wordmark, Sign in and Bring your story
+ * (Your stories once signed in); the hero, "Pages worth watching.", beside
  * a phone playing the example story (FEATURED_STORY, while it's Live); a
  * closing call; the footer between the colour bars.
  */
@@ -55,22 +62,14 @@ export default async function Home() {
       <main className="flex-1">
         <section className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-center gap-x-24 gap-y-14 px-6 pt-12 pb-24 md:px-8">
           <div className="min-w-0 max-w-[560px] flex-1 basis-[420px]">
-            <p className="flex items-center gap-3 type-label text-ink">
-              <span
-                aria-hidden
-                className="size-2.5 rounded-full bg-live shadow-ring-live"
-              />
-              LIVE
-            </p>
-            <h1 className="mt-4 type-display-cover text-ink lg:type-display-hero">
-              Your story,
+            <h1 className="type-display-cover text-ink lg:type-display-hero">
+              Pages worth
               <br />
-              <em>in motion.</em>
+              <em>watching.</em>
             </h1>
             <p className="mt-6 max-w-[520px] type-essay text-ink-soft">
-              Storymotion turns a finished piece of writing into a cinematic
-              experience for your readers. Bring the words and the photos. Pick
-              the song. Share one link.
+              Antenna turns your writing into something people watch. Your words
+              play over your photos, scored to the song you choose.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={start} className={buttonClasses("primary", "page")}>
