@@ -51,7 +51,10 @@ export function Wordmark({
 }) {
   return (
     <span className={`inline-flex items-baseline gap-[0.4em] ${className}`}>
-      <AntennaMark className="relative top-[0.28em]" />
+      {/* The ears reach above the word's box (negative margin: their share of
+          the mark's height), so layouts centre the TV and the word, not the
+          antennas. */}
+      <AntennaMark className="relative top-[0.28em] -mt-[0.84em]" />
       antenna
     </span>
   );
