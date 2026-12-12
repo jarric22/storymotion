@@ -198,8 +198,9 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
         { transform: `translateY(${SCROLL_FROM}px)` },
         { transform: `translateY(${reduced ? SCROLL_FROM : to}px)` },
       ],
-      // Hold the start through the delay, the end after.
-      { duration: ms, delay: TYPE_AT_MS, easing: "linear", fill: "both" }
+      // From the scene change, under the static: already moving when the
+      // scene appears.
+      { duration: ms, easing: "linear", fill: "both" }
     );
   }, [at, isSlide, reduced]);
 
