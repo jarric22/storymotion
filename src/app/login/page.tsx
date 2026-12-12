@@ -1,12 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
 import { inputClasses } from "@/components/editor/field";
+import { LoginTv } from "@/components/landing/LoginTv";
 import { Wordmark } from "@/components/landing/Wordmark";
 import { Button } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
-import { getFeaturedStory } from "@/lib/story/featured";
-import { focalPosition } from "@/lib/story/focal";
-import { mediaUrl } from "@/lib/story/media";
+import { getFeaturedStory, getPhoneStory } from "@/lib/story/featured";
 import { signIn, signUp } from "./actions";
 
 const MODES = [
@@ -15,10 +13,9 @@ const MODES = [
 ] as const;
 
 /**
- * Sign in and sign up (DESIGN-SYSTEM.md → Sign in): split, the example
- * story's cover on one side (darkened, its title and byline small at the
- * bottom), the form on the other; on phones a short photo band over the
- * form. A Sign in · Create account switch; `?mode=signup`, `?next=`,
+ * Sign in and sign up (DESIGN-SYSTEM.md → Sign in): split, an old TV
+ * playing the landing phone's story on one side (`LoginTv`), the form on
+ * the other; on phones a band of it over the form. A Sign in · Create account switch; `?mode=signup`, `?next=`,
  * `?error=` and `?message=` as before.
  */
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -28,49 +25,24 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const message = typeof params.message === "string" ? params.message : null;
   const next = typeof params.next === "string" ? params.next : "/stories";
   const isSignup = mode === "signup";
-  const featured = await getFeaturedStory();
+  const story = await getPhoneStory(await getFeaturedStory());
   const keepNext =
     next !== "/stories" ? `&next=${encodeURIComponent(next)}` : "";
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      {/* The photo: a band on phones, half the screen on desktop. */}
-      <div className="relative h-[30vh] shrink-0 overflow-hidden bg-bg-sunken md:h-auto md:w-1/2">
-        {featured && (
-          <Image
-            src={mediaUrl(featured.cover.storagePath)}
-            alt=""
-            fill
-            priority
-            sizes="(min-width: 768px) 50vw, 100vw"
-            quality={75}
-            className="object-cover"
-            style={{
-              objectPosition: focalPosition({
-                x: featured.cover.focalX,
-                y: featured.cover.focalY,
-              }),
-            }}
-          />
-        )}
-        <div className="absolute inset-0 bg-linear-to-t from-scrim/80 via-scrim/30 to-scrim/20" />
+      {/* The TV: a band on phones, half the screen on desktop. */}
+      <div className="relative h-[42vh] shrink-0 overflow-hidden bg-bg-sunken md:h-auto md:w-1/2">
+        <LoginTv story={story} />
         <ColorBars className="absolute inset-x-0 top-0" />
+        {/* Phones: the wordmark over the photo, on a soft dark top edge. */}
+        <div className="absolute inset-x-0 top-0 h-28 bg-linear-to-b from-scrim/70 to-transparent md:hidden" />
         <Link
           href="/"
           className="absolute top-6 left-6 rounded-sm text-ink text-shadow-beat focus-visible:outline-2 focus-visible:outline-accent md:hidden"
         >
           <Wordmark />
         </Link>
-        {featured && (
-          <p className="absolute right-6 bottom-6 left-6 hidden text-shadow-beat md:block">
-            <span className="block type-display-header text-ink">
-              {featured.title}
-            </span>
-            <span className="type-ui-small text-ink-soft">
-              by {featured.byline}
-            </span>
-          </p>
-        )}
       </div>
 
       <main className="flex flex-1 items-center justify-center px-6 py-12">

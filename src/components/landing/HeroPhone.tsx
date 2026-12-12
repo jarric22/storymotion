@@ -1,47 +1,13 @@
 "use client";
 
-import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Scrim } from "@/components/scene/Scrim";
-import { ColorBars } from "@/components/ui/ColorBars";
-import { MusicIcon } from "@/components/ui/icons";
-import { BEAT_FONTS } from "@/lib/story/beat-fonts";
-import type { FeaturedScene, FeaturedStory } from "@/lib/story/featured";
-import { focalPosition } from "@/lib/story/focal";
-import { mediaUrl } from "@/lib/story/media";
-import {
-  scrollBlockClasses,
-  scrollColumnClasses,
-  textBlockClasses,
-  textFrameClasses,
-} from "@/lib/story/text-layout";
-import { useTyper } from "@/hooks/useTyper";
-import { MOTION } from "@/lib/story/motion";
-import { TvStatic } from "./TvStatic";
-import { AntennaMark, Wordmark } from "./Wordmark";
+import { useState } from "react";
+import type { FeaturedStory } from "@/lib/story/featured";
+import { StoryScreen } from "./StoryScreen";
 
-/** Typing starts this far into a scene's dissolve, as in the reader. */
-const TYPE_AT_MS = MOTION.dissolveMs * MOTION.firstBeatAt;
 /** The screen is laid out at a real phone's size (iPhone, in CSS px), as
  * readers see it, then scaled down to fit beside the hero. */
 const SCREEN = { w: 390, h: 844 };
 const SCALE = 0.62;
-/**
- * Every scene is on for the same time, whatever its words: scene one's
- * cadence (its line typed in and held), from one scene's dissolve to the
- * next. A Slide scene's beats share it evenly (`beatSlotMs`).
- */
-const SCENE_MS = 6300;
-/**
- * Changing channel, between every scene (and from the last back to the
- * first): a flash of TV static (`STATIC_MS`), then the colour bars
- * (`BARS_MS`), with the small Antenna mark over both. The next scene cuts
- * in beneath. (Reduced motion: a soft fade instead.)
- */
-const STATIC_MS = 150;
-/** Long enough to show every time (one frame alone can be dropped), short
- * enough to read as a flash: about three frames at 60Hz. */
-const BARS_MS = 50;
 /** The glow behind the phone, scene by scene: colour-bar hues, cycling. */
 const GLOWS = [
   "bg-bar-magenta",
@@ -51,173 +17,15 @@ const GLOWS = [
   "bg-bar-red",
   "bg-bar-blue",
 ];
-/**
- * Scroll: the paragraphs start with only their first line on screen, above
- * the reader's bottom margin (4rem), and rise at a gentle pace (screen px a
- * second) through the scene and on as it fades out. It's for the feel of
- * it, not for reading it all.
- */
-const SCROLL_FROM = SCREEN.h - 64 - 36;
-const SCROLL_PX_PER_S = 55;
-
-/** Does the visitor ask for less motion? */
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return reduced;
-}
 
 /**
- * A Slide scene's time, shared evenly by its beats: from the first beat's
- * start to the next scene, less the fade between beats. Each beat types
- * or fades in, holds, and clears at the end of its share.
- */
-function beatSlotMs(scene: FeaturedScene): number {
-  const beats = Math.max(1, scene.lines.length);
-  return (SCENE_MS - TYPE_AT_MS - (beats - 1) * MOTION.beatOutMs) / beats;
-}
-
-/**
- * The landing page's phone (DESIGN-SYSTEM.md → Landing): a story
- * (PHONE_STORY, else the example) playing as readers meet it, on a real
- * 390 × 844 phone screen scaled down, laid out as the reader lays it out on
- * a phone (text position, scrim, beat type). It mixes both StoryModes and
- * both Slide paces, scene by scene (`play`): typer scenes type their lines
- * one after another (the reader's typer pace and holds), fade scenes fade
- * each line in, each clearing before the next; Scroll scenes' lines rise
- * as paragraphs over the photo, starting from their first line at the
- * bottom left. Every scene is on for the same time (`SCENE_MS`); between
- * them a flash of TV static then colour bars, the Antenna mark over it, the
- * next cutting in beneath. Each photo drifts slowly at its focal point.
- * Progress bars along the top; the song note when it's scored. Waits while
- * the tab is hidden. Reduced motion: no drift, typing or rising, steady
- * holds. With no story, a dark screen with the colour bars and wordmark.
+ * The landing page's phone (DESIGN-SYSTEM.md → Landing): the story
+ * (`StoryScreen`, with its progress bars and song note) on a real 390 × 844
+ * phone screen scaled down, in a graphite bezel, a faint glow behind it in
+ * the scene's colour.
  */
 export function HeroPhone({ story }: { story: FeaturedStory | null }) {
-  const reduced = useReducedMotion();
-  const scenes = story?.scenes ?? [];
-  const count = scenes.length;
-  /** Where the loop is: each scene, then again. Ever rising, so each
-   * showing of a scene is new (its typing restarts). */
-  const [step, setStep] = useState(0);
-  /** The scene showing (-1 with none). */
-  const at = count ? step % count : -1;
-  const [beat, setBeat] = useState(0);
-  const [leaving, setLeaving] = useState(false);
-  /** The channel change showing: static, then colour bars. */
-  const [channel, setChannel] = useState<"static" | "bars" | null>(null);
-  const scene: FeaturedScene | undefined = scenes[at];
-  const isSlide = !!scene && scene.play !== "scroll";
-  const isTyper = scene?.play === "typer";
-
-  // Slide: the current beat starts (types, or fades in) once the photo is
-  // most of the way in (the first beat) or the last one has cleared.
-  const beatKey = `${step}:${beat}`;
-  const line = isSlide ? (scene.lines[beat] ?? "") : "";
-  const [startedKey, setStartedKey] = useState("");
-  const started = reduced || startedKey === beatKey;
-  const typing = isTyper && !reduced && started;
-  const typer = useTyper(line, beatKey, typing);
-  const revealed =
-    !isTyper || reduced ? line.length : typing ? typer.revealed : 0;
-
-  const riseRef = useRef<HTMLDivElement | null>(null);
-
-  /** On to the next scene, once the tab is showing. */
-  const nextScene = useCallback(() => {
-    if (!count) return;
-    const go = () => {
-      if (document.visibilityState !== "visible") {
-        setTimeout(go, 1000);
-        return;
-      }
-      setStep((i) => i + 1);
-      setBeat(0);
-      setLeaving(false);
-      if (!reduced) setChannel("static");
-    };
-    go();
-  }, [count, reduced]);
-
-  // The static flashes, then the colour bars, then the scene.
-  useEffect(() => {
-    if (channel === "static") {
-      const t = setTimeout(() => setChannel("bars"), STATIC_MS);
-      return () => clearTimeout(t);
-    }
-    if (channel === "bars") {
-      const t = setTimeout(() => setChannel(null), BARS_MS);
-      return () => clearTimeout(t);
-    }
-  }, [channel]);
-
-  // Every scene for the same time, then the next.
-  useEffect(() => {
-    if (!count) return;
-    const t = setTimeout(nextScene, SCENE_MS);
-    return () => clearTimeout(t);
-  }, [step, count, nextScene]);
-
-  // Slide: start the beat.
-  useEffect(() => {
-    if (!isSlide || reduced) return;
-    const t = setTimeout(
-      () => setStartedKey(beatKey),
-      beat === 0 ? TYPE_AT_MS : 0
-    );
-    return () => clearTimeout(t);
-  }, [isSlide, reduced, beat, beatKey]);
-
-  // Slide: each beat has an even share of the scene; at the end of it, it
-  // clears and the next starts. The last holds until the scene changes.
-  const lastBeat = !!scene && isSlide && beat >= scene.lines.length - 1;
-  useEffect(() => {
-    if (!scene || !isSlide || !started || lastBeat) return;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    timers.push(
-      setTimeout(() => {
-        setLeaving(true);
-        timers.push(
-          setTimeout(() => {
-            setBeat((b) => b + 1);
-            setLeaving(false);
-          }, MOTION.beatOutMs)
-        );
-      }, beatSlotMs(scene))
-    );
-    return () => timers.forEach(clearTimeout);
-  }, [isSlide, started, lastBeat, scene]);
-
-  // Scroll: the rise runs as an animation, not a style, so it carries on
-  // while the scene fades out after the next one starts.
-  useEffect(() => {
-    const el = riseRef.current;
-    if (!scene || isSlide || !el) return;
-    const ms = SCENE_MS + MOTION.dissolveMs * 2;
-    const to = SCROLL_FROM - (ms * SCROLL_PX_PER_S) / 1000;
-    el.getAnimations().forEach((a) => a.cancel());
-    el.animate(
-      [
-        { transform: `translateY(${SCROLL_FROM}px)` },
-        { transform: `translateY(${reduced ? SCROLL_FROM : to}px)` },
-      ],
-      // From the scene change, under the static: already moving when the
-      // scene appears.
-      { duration: ms, easing: "linear", fill: "both" }
-    );
-  }, [step, scene, isSlide, reduced]);
-
-  /** The on scene's drift lasts its whole time on screen. */
-  const driftMs = SCENE_MS + MOTION.dissolveMs;
-
-  const font = BEAT_FONTS[story?.beatFont ?? "plex-sans"];
-
+  const [at, setAt] = useState(-1);
   return (
     // A faint glow behind a graphite bezel, so the phone stands off the dark
     // page; its colour changes with each scene.
@@ -236,170 +44,13 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
         className="relative overflow-hidden rounded-[24px] bg-bg-sunken shadow-stage ring-6 ring-control outline-1 outline-offset-6 outline-border-strong"
         style={{ width: SCREEN.w * SCALE, height: SCREEN.h * SCALE }}
       >
-        {/* A phone's screen at full size: the reader's phone layout (the
-          `desktop:` styles stay off inside data-screen="phone"). */}
-        <div
-          data-screen="phone"
-          className={`${font.variable} absolute top-0 left-0 origin-top-left overflow-hidden`}
-          style={{
-            width: SCREEN.w,
-            height: SCREEN.h,
-            transform: `scale(${SCALE})`,
-          }}
-        >
-          {!count && (
-            <div className="absolute inset-0 flex flex-col">
-              <ColorBars />
-              <div className="flex flex-1 items-center justify-center text-ink">
-                <Wordmark />
-              </div>
-            </div>
-          )}
-
-          {scenes.map((s, i) => {
-            const on = i === at;
-            const focus = focalPosition({ x: s.focalX, y: s.focalY });
-            return (
-              <div
-                key={`${s.storagePath}-${i}`}
-                aria-hidden
-                className="absolute inset-0 overflow-hidden"
-                style={{
-                  opacity: on ? 1 : 0,
-                  // A cut under the static; reduced motion, a soft fade.
-                  transition: reduced
-                    ? `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.inOut}`
-                    : "none",
-                }}
-              >
-                <Image
-                  src={mediaUrl(s.storagePath)}
-                  alt=""
-                  fill
-                  sizes="390px"
-                  quality={75}
-                  priority={i === 0}
-                  className="object-cover"
-                  style={{
-                    objectPosition: focus,
-                    transformOrigin: focus,
-                    transform: on && !reduced ? "scale(1.08)" : "scale(1)",
-                    // Drift while on; snap back only once it has faded out.
-                    transition:
-                      on && !reduced
-                        ? `transform ${driftMs}ms linear`
-                        : `transform 0ms linear ${MOTION.dissolveMs}ms`,
-                  }}
-                />
-                <Scrim
-                  strength={s.scrim}
-                  position={s.position}
-                  screen="phone"
-                />
-
-                {s.play !== "scroll" ? (
-                  <div className={textFrameClasses(s.position)}>
-                    <p
-                      className={`${textBlockClasses(s.position)} ${font.className} whitespace-pre-line text-ink text-shadow-beat`}
-                      style={(() => {
-                        // Fade: each beat rises in once started; any beat
-                        // fades out before the next.
-                        const waiting = on && s.play === "fade" && !started;
-                        return {
-                          opacity: on && (leaving || waiting) ? 0 : 1,
-                          transform: waiting
-                            ? `translateY(${MOTION.beatRisePx}px)`
-                            : "none",
-                          transition: leaving
-                            ? `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.in}`
-                            : waiting
-                              ? "none"
-                              : `opacity ${MOTION.beatInMs}ms ${MOTION.ease.out}, transform ${MOTION.beatInMs}ms ${MOTION.ease.out}`,
-                        };
-                      })()}
-                    >
-                      {on ? (
-                        <>
-                          {line.slice(0, revealed)}
-                          {/* The rest, invisible, so the line doesn't reflow. */}
-                          <span className="invisible">
-                            {line.slice(revealed)}
-                          </span>
-                        </>
-                      ) : (
-                        // Fading out: the beat it ended on.
-                        s.lines[s.lines.length - 1]
-                      )}
-                    </p>
-                  </div>
-                ) : (
-                  <div
-                    ref={on ? riseRef : undefined}
-                    className="absolute inset-x-0 top-0"
-                    style={{
-                      transform: `translateY(${SCROLL_FROM}px)`,
-                    }}
-                  >
-                    <div className={scrollColumnClasses(s.position)}>
-                      <div
-                        className={`${scrollBlockClasses(s.position)} text-shadow-beat`}
-                      >
-                        {s.lines.map((text, j) => (
-                          <p
-                            key={j}
-                            className={`mb-6 whitespace-pre-line ${font.className} text-ink`}
-                          >
-                            {text}
-                          </p>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-
-          {count > 1 && (
-            <div
-              aria-hidden
-              className="absolute top-5 right-4 left-4 flex gap-1"
-            >
-              {scenes.map((s, i) => (
-                <span
-                  key={`${s.storagePath}-bar-${i}`}
-                  className={`h-[3px] flex-1 rounded-full transition-colors duration-500 ${i <= at ? "bg-ink" : "bg-ink/30"}`}
-                />
-              ))}
-            </div>
-          )}
-
-          {story?.scored && count > 0 && (
-            <p
-              aria-hidden
-              className="absolute bottom-7 left-6 flex items-center gap-2 type-label-small text-ink-soft"
-            >
-              <span className="text-accent">
-                <MusicIcon />
-              </span>
-              SCORED · SONG FROM YOUR MUSIC APP
-            </p>
-          )}
-          {/* Over everything, as a channel change would be. */}
-          <TvStatic on={channel === "static"} />
-          {channel === "bars" && (
-            <ColorBars className="absolute inset-0 h-full!" />
-          )}
-          {channel && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              {/* A soft dark halo, so the mark reads over the flash. */}
-              <div className="absolute size-[120px] rounded-full bg-scrim/70 blur-xl" />
-              <span className="relative text-[32px] text-ink">
-                <AntennaMark />
-              </span>
-            </div>
-          )}
-        </div>
+        <StoryScreen
+          story={story}
+          screen={SCREEN}
+          scale={SCALE}
+          chrome
+          onScene={setAt}
+        />
       </div>
     </div>
   );
