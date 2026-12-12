@@ -10,45 +10,28 @@ const GLASS = { x: 1102, y: 729, w: 752, h: 590 };
  * desktop layout, then scaled to it. */
 const SCREEN = { w: 1024, h: 803 };
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
-/** The crop's focal point, as a share of the photo: on desktop the glass's
- * centre; on phones the whole TV's (its body, dials included), so the TV
- * sits in the middle of the band. */
-const FOCUS = {
-  desktop: {
-    x: (GLASS.x + GLASS.w / 2) / PHOTO.w,
-    y: (GLASS.y + GLASS.h / 2) / PHOTO.h,
-  },
-  phone: { x: 0.675, y: 0.66 },
-};
+/** The crop's focal point, as a share of the photo: the middle of the
+ * whole TV (its body, dials included), so the TV sits centred. */
+const FOCUS = { x: 0.675, y: 0.66 };
 
 /**
  * The sign-in page's picture (DESIGN-SYSTEM.md → Sign in): an old TV on a
  * sideboard, playing the landing phone's story on its glass. It covers its
- * positioned parent, centred on the TV's screen (on phones the whole
- * TV) as far as the photo allows; on phones zoomed in further (`--w`, the photo's width), so the screen
- * isn't tiny in the short band.
+ * positioned parent, centred on the whole TV (`FOCUS`) as far as the photo
+ * allows, zoomed in (`--w`, the photo's width): 115% of covering on
+ * desktop; on phones 190% of the band's width, so the screen isn't tiny.
  */
 export function LoginTv({ story }: { story: FeaturedStory | null }) {
   const h = `calc(var(--w) * ${PHOTO.h / PHOTO.w})`;
   return (
-    <div
-      className="absolute inset-0 overflow-hidden [container-type:size] [--w:max(100cqw,150cqh,190cqw)] md:[--w:max(100cqw,150cqh)] [--fx:var(--fx-phone)] [--fy:var(--fy-phone)] md:[--fx:var(--fx-desktop)] md:[--fy:var(--fy-desktop)]"
-      style={
-        {
-          "--fx-phone": FOCUS.phone.x,
-          "--fy-phone": FOCUS.phone.y,
-          "--fx-desktop": FOCUS.desktop.x,
-          "--fy-desktop": FOCUS.desktop.y,
-        } as React.CSSProperties
-      }
-    >
+    <div className="absolute inset-0 overflow-hidden [container-type:size] [--w:max(100cqw,150cqh,190cqw)] md:[--w:calc(max(100cqw,150cqh)*1.15)]">
       <div
         className="absolute"
         style={{
           width: "var(--w)",
           height: h,
-          left: `clamp(calc(100cqw - var(--w)), calc(50cqw - var(--w) * var(--fx)), 0px)`,
-          top: `clamp(calc(100cqh - ${h}), calc(50cqh - ${h} * var(--fy)), 0px)`,
+          left: `clamp(calc(100cqw - var(--w)), calc(50cqw - var(--w) * ${FOCUS.x}), 0px)`,
+          top: `clamp(calc(100cqh - ${h}), calc(50cqh - ${h} * ${FOCUS.y}), 0px)`,
         }}
       >
         <Image
