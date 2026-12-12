@@ -9,7 +9,7 @@ import type { Story } from "./types";
  */
 
 /**
- * The whole story at storymotion.com/<username>/<slug>, or null.
+ * The whole story at antenna.page/<username>/<slug>, or null.
  * Check `canRead` before showing it.
  */
 export async function getStoryByLink(

@@ -24,8 +24,8 @@ const BARS = [
  * A Live story's share preview (DESIGN-SYSTEM.md → Share preview), as
  * iMessage, Slack or a newsletter shows the link: its title page (the cover
  * at its focal point, darkened from the bottom-left), the title in Gloock,
- * the byline, the colour bars and the Storymotion name. A draft, or a link
- * that isn't a story, gets a plain Storymotion card.
+ * the byline, the colour bars and the Antenna name. A draft, or a link
+ * that isn't a story, gets a plain Antenna card.
  */
 export default async function Image({
   params,

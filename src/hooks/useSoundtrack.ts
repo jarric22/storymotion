@@ -12,11 +12,11 @@ import type { MusicService } from "@/lib/music/links";
 export function useSoundtrack(storySlug: string, songPageId: string | null) {
   const [readyFlag, setReadyFlag] = useStoredValue(
     "session",
-    `storymotion:song-ready:${storySlug}:${songPageId ?? ""}`
+    `antenna:song-ready:${storySlug}:${songPageId ?? ""}`
   );
   const [service, setService] = useStoredValue(
     "local",
-    "storymotion:music-service"
+    "antenna:music-service"
   );
 
   return {

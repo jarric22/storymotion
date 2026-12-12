@@ -20,7 +20,7 @@ import {
 } from "@/lib/story/slug";
 import { inputClasses } from "./field";
 
-/** The link as shown, without the scheme: "storymotion.com/jarric/". */
+/** The link as shown, without the scheme: "antenna.page/jarric/". */
 const shown = (url: string) => url.replace(/^https?:\/\//, "");
 
 const PUBLISH_ERRORS: Record<string, string> = {
@@ -34,7 +34,7 @@ const PUBLISH_ERRORS: Record<string, string> = {
 
 /**
  * Publishing a story (DESIGN-SYSTEM.md → Publish). For a draft: its link
- * (`storymotion.com/<username>/` and an editable name, following the title
+ * (`antenna.page/<username>/` and an editable name, following the title
  * until now, checked as it's typed), "Once it's live, this link won't
  * change.", and Publish (once the story is saved). Once live: the link,
  * Copy link and Unpublish. A story published

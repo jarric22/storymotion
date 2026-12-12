@@ -1,5 +1,5 @@
 /*
- * A story's link name (storymotion.com/<username>/<slug>). It follows the
+ * A story's link name (antenna.page/<username>/<slug>). It follows the
  * title while the story has never been published; at the first publish it
  * locks for good (`publishedAt` set), so a shared link never breaks.
  */

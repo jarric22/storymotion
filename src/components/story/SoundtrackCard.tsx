@@ -43,7 +43,7 @@ interface SoundtrackCardProps {
 /**
  * A song page (PRD → The soundtrack card): the first, usually right after
  * the title page, or a later one opening a new part. "Put it on" opens the
- * song in the reader's own Spotify or Apple Music; Storymotion never plays
+ * song in the reader's own Spotify or Apple Music; Antenna never plays
  * it. Once they've put it on, the page offers Begin (or Continue). Or they
  * skip it.
  */

@@ -565,7 +565,7 @@ export function StoryView({
             }}
           />
 
-          {/* The Storymotion colour bars along the top, as in the Script's
+          {/* The Antenna colour bars along the top, as in the Script's
           header; they fade with the other bars. */}
           <ColorBars
             className={`absolute inset-x-0 top-0 z-30 transition-opacity duration-300 ${barsShown && !editing ? "" : "opacity-0"}`}
