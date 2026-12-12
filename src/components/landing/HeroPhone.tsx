@@ -17,6 +17,7 @@ import {
 } from "@/lib/story/text-layout";
 import { useTyper } from "@/hooks/useTyper";
 import { beatHoldMs, MOTION } from "@/lib/story/motion";
+import { TvStatic } from "./TvStatic";
 import { Wordmark } from "./Wordmark";
 
 /** Typing starts this far into a scene's dissolve, as in the reader. */
@@ -31,6 +32,9 @@ const SCALE = 0.62;
  * next. Slide beats beyond what fits are cut off by the next scene.
  */
 const SCENE_MS = 6300;
+/** Between scenes, half a second of TV static, like changing channel; the
+ * next scene cuts in beneath it. (Reduced motion: a soft fade instead.) */
+const STATIC_MS = 500;
 /** Reduced motion: no typing; each Slide beat holds this long. */
 const STILL_HOLD_MS = 4200;
 /**
@@ -70,7 +74,8 @@ function holdMs(scene: FeaturedScene, line: string): number {
  * one after another (the reader's typer pace and holds), fade scenes fade
  * each line in, each clearing before the next; Scroll scenes' lines rise
  * as paragraphs over the photo, starting from their first line at the
- * bottom left. Every scene is on for the same time (`SCENE_MS`). Each photo dissolves in and drifts slowly at its focal point.
+ * bottom left. Every scene is on for the same time (`SCENE_MS`); between
+ * them, half a second of TV static, the next cutting in beneath it. Each photo drifts slowly at its focal point.
  * Progress bars along the top; the song note when it's scored. Waits while
  * the tab is hidden. Reduced motion: no drift, typing or rising, steady
  * holds. With no story, a dark screen with the colour bars and wordmark.
@@ -82,6 +87,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
   const [at, setAt] = useState(0);
   const [beat, setBeat] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  const [staticOn, setStaticOn] = useState(false);
   const scene = scenes[at];
   const isSlide = !!scene && scene.play !== "scroll";
   const isTyper = scene?.play === "typer";
@@ -110,9 +116,17 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
       setAt((i) => (i + 1) % count);
       setBeat(0);
       setLeaving(false);
+      setStaticOn(!reduced);
     };
     go();
-  }, [count]);
+  }, [count, reduced]);
+
+  // The static clears after its half second.
+  useEffect(() => {
+    if (!staticOn) return;
+    const t = setTimeout(() => setStaticOn(false), STATIC_MS);
+    return () => clearTimeout(t);
+  }, [staticOn]);
 
   // Every scene: the same time on screen, then the next.
   useEffect(() => {
@@ -229,7 +243,10 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
                 className="absolute inset-0 overflow-hidden"
                 style={{
                   opacity: on ? 1 : 0,
-                  transition: `opacity ${reduced ? MOTION.beatOutMs : MOTION.dissolveMs}ms ${MOTION.ease.inOut}`,
+                  // A cut under the static; reduced motion, a soft fade.
+                  transition: reduced
+                    ? `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.inOut}`
+                    : "none",
                 }}
               >
                 <Image
@@ -345,6 +362,8 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
               SCORED · SONG FROM YOUR MUSIC APP
             </p>
           )}
+          {/* Over everything, as a channel change would be. */}
+          <TvStatic on={staticOn} />
         </div>
       </div>
     </div>
