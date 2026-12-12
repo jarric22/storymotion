@@ -36,6 +36,14 @@ const SCENE_MS = 6300;
  * bars (one painted frame), like changing channel; the next scene cuts in
  * beneath. (Reduced motion: a soft fade instead.) */
 const STATIC_MS = 250;
+/** The glow behind the phone, scene by scene: colour-bar hues, cycling. */
+const GLOWS = [
+  "bg-bar-blue",
+  "bg-bar-green",
+  "bg-bar-yellow",
+  "bg-bar-red",
+  "bg-bar-magenta",
+];
 /**
  * Scroll: the paragraphs start with only their first line on screen, above
  * the reader's bottom margin (4rem), and rise at a gentle pace (screen px a
@@ -201,12 +209,12 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
   const font = BEAT_FONTS[story?.beatFont ?? "plex-sans"];
 
   return (
-    // A faint glow in the colour-bar hues behind a graphite bezel, so the
-    // phone stands off the dark page.
+    // A faint glow behind a graphite bezel, so the phone stands off the dark
+    // page; its colour changes with each scene.
     <div className="relative shrink-0">
       <div
         aria-hidden
-        className="absolute -inset-12 rounded-full bg-linear-to-br from-bar-cyan via-bar-magenta to-bar-blue opacity-20 blur-3xl"
+        className={`absolute -inset-12 rounded-full opacity-20 blur-3xl transition-colors duration-1000 ${GLOWS[at % GLOWS.length]}`}
       />
       <div
         role="img"
