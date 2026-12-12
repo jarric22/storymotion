@@ -22,6 +22,7 @@ import {
   suggestPairing,
 } from "@/lib/import/scenes";
 import type { ImportPhoto, ImportSource } from "@/lib/import/source";
+import { textToBlocks } from "@/lib/import/text";
 import type { StoryDraft } from "@/lib/story/draft";
 import { photoForUpload } from "@/lib/story/resize-photo";
 import {
@@ -88,6 +89,9 @@ export function useImport(byline: string) {
   const [removed, setRemoved] = useState<Removed[]>([]);
   /** Photo Check: uploaded photos not in use (no match, or swapped out). */
   const [unmatched, setUnmatched] = useState<ImportPhoto[]>([]);
+  /** Start from scratch: photos after the first, added to the story but
+   * in no scene (they wait under Not in a scene yet in the editor). */
+  const [extras, setExtras] = useState<ImportPhoto[]>([]);
   const [title, setTitle] = useState("");
   const [mode, setMode] = useState<StoryMode>("slide");
   const [pairing, setPairing] = useState<Pairing>("before");
@@ -181,6 +185,7 @@ export function useImport(byline: string) {
     setEntries([]);
     setRemoved([]);
     setUnmatched([]);
+    setExtras([]);
     setNotice(null);
     setProgress(null);
     prints.current.clear();
@@ -204,6 +209,63 @@ export function useImport(byline: string) {
     setRemoved([]);
     setUnmatched([]);
     return next.photos.length > 0;
+  };
+
+  /** Start from scratch: no words or photos yet, no title. */
+  const startScratch = () => {
+    setSource({
+      kind: "scratch",
+      blocks: [],
+      photos: [],
+      skipped: 0,
+      name: "",
+    });
+    setTitle("");
+    setMode("slide");
+    setPairing("before");
+    setDocPhotos([]);
+    setEntries([]);
+    setRemoved([]);
+    setUnmatched([]);
+    setExtras([]);
+  };
+
+  /** Start from scratch's photos, in order: the first holds the words (the
+   * one scene), the rest are extras. */
+  const scratchPhotos = useMemo(
+    () => [...docPhotos, ...extras],
+    [docPhotos, extras]
+  );
+  const setScratchPhotos = (photos: ImportPhoto[]) => {
+    setDocPhotos(photos.slice(0, 1));
+    setEntries(docEntries(Math.min(1, photos.length)));
+    setExtras(photos.slice(1));
+  };
+
+  /** Add picked photos after the others. Resolves to how many couldn't be
+   * read. */
+  const addScratchPhotos = async (files: File[]): Promise<number> => {
+    setAdding(true);
+    try {
+      const picked = keep(await Promise.all(files.map(measured))).filter(
+        (p): p is ImportPhoto => !!p
+      );
+      setScratchPhotos([...scratchPhotos, ...picked]);
+      return files.length - picked.length;
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const removeScratchPhoto = (photo: ImportPhoto) =>
+    setScratchPhotos(scratchPhotos.filter((p) => p !== photo));
+
+  /** Start from scratch's words: one paragraph per beat, all on the first
+   * photo; the mode suggested from them. */
+  const setScratchText = (text: string) => {
+    const blocks = textToBlocks(text);
+    setSource((current) => (current ? { ...current, blocks } : current));
+    setMode(suggestMode(blocks));
   };
 
   /** No photos in the source: the first picked carries every word; any
@@ -362,7 +424,7 @@ export function useImport(byline: string) {
       return null;
     }
     const storyTitle = title.trim().slice(0, MAX_TITLE) || "Untitled";
-    const total = planned.length;
+    const total = planned.length + extras.length;
     setProgress({ kind: "importing", done: 0, total });
     const created = await createDraftStory({ title: storyTitle, mode }).catch(
       () => null
@@ -395,6 +457,21 @@ export function useImport(byline: string) {
       );
       const added = await addPhoto(created.id, form).catch(() => null);
       mediaIds.push(added?.ok ? added.media.id : null);
+    }
+    // Start from scratch's other photos: added to the story, in no scene
+    // (one that fails is simply left out).
+    for (const [i, photo] of extras.entries()) {
+      setProgress({ kind: "importing", done: planned.length + i, total });
+      const upload = await photoForUpload(photo.blob, photo);
+      if (!upload) continue;
+      const form = new FormData();
+      form.append(
+        "photo",
+        new File([upload], `photo-${planned.length + i + 1}`, {
+          type: upload.type,
+        })
+      );
+      await addPhoto(created.id, form).catch(() => null);
     }
 
     // Scenes on the photos that made it: a missing photo's words join the
@@ -467,11 +544,8 @@ export function useImport(byline: string) {
   const saveWords = async (): Promise<string | null> => {
     const job = pending.current;
     if (!job) return null;
-    setProgress({
-      kind: "importing",
-      done: planned.length,
-      total: planned.length,
-    });
+    const total = planned.length + extras.length;
+    setProgress({ kind: "importing", done: total, total });
     const save = () =>
       saveStory(job.id, job.draft, job.savedAt).catch(() => null);
     let saved = await save();
@@ -509,6 +583,11 @@ export function useImport(byline: string) {
     setProgress,
     reset,
     start,
+    startScratch,
+    scratchPhotos,
+    addScratchPhotos,
+    removeScratchPhoto,
+    setScratchText,
     pickFirst,
     addPhotos,
     replace,

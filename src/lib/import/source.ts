@@ -11,12 +11,13 @@ export interface ImportPhoto {
 }
 
 /**
- * What a source (a Word file, a link) gives the import: its words and
- * photos in reading order, and its own name for the story. Every source
- * produces one of these; the import's steps work on it the same way.
+ * What a source (a Word file, a link, or Start from scratch's typed words
+ * and picked photos) gives the import: its words and photos in reading
+ * order, and its own name for the story. Every source produces one of
+ * these; the import's steps work on it the same way.
  */
 export interface ImportSource {
-  kind: "docx" | "link";
+  kind: "docx" | "link" | "scratch";
   blocks: ImportBlock[];
   /** The photos the blocks point at (`photo` is an index into this). */
   photos: ImportPhoto[];
