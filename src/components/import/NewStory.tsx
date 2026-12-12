@@ -20,6 +20,12 @@ import { ScratchTitle } from "./ScratchTitle";
 import { ImportWords } from "./ImportWords";
 import { useImport } from "./useImport";
 
+/** The link field: the shared input, its edge brightened. */
+const linkFieldClasses = inputClasses.replace(
+  "border-border-strong",
+  "border-ink-faint"
+);
+
 /** Does it look like a web address (the server decides if it can read it:
  * a Google Doc or a Substack post, on any domain)? */
 function isLink(text: string): boolean {
@@ -211,7 +217,10 @@ export function NewStory({
             inputMode="url"
             aria-label="Paste a link"
             placeholder="Paste a Google Docs or Substack link"
-            className={`${inputClasses} ${first ? "h-13" : ""} sm:flex-1`}
+            // The way in that matters most: a brighter edge than other
+            // fields (`ink-faint`), and the only filled button is Import
+            // story, once there's a link.
+            className={`${linkFieldClasses} ${first ? "h-13" : ""} sm:flex-1`}
             value={link}
             disabled={reading}
             onChange={(event) => setLink(event.target.value)}
@@ -232,6 +241,7 @@ export function NewStory({
             <div className="flex gap-2">
               <Button
                 type="button"
+                variant="secondary"
                 size={first ? "page" : "tool"}
                 disabled={reading}
                 onClick={startScratch}
