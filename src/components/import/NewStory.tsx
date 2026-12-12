@@ -20,6 +20,17 @@ import { ScratchTitle } from "./ScratchTitle";
 import { ImportWords } from "./ImportWords";
 import { useImport } from "./useImport";
 
+/** Does it look like a web address (the server decides if it can read it:
+ * a Google Doc or a Substack post, on any domain)? */
+function isLink(text: string): boolean {
+  try {
+    const url = new URL(text.trim());
+    return /^https?:$/.test(url.protocol) && url.hostname.includes(".");
+  } catch {
+    return false;
+  }
+}
+
 type Step =
   | { kind: "choose"; error?: string }
   /** Reading a source: what's happening, e.g. "Getting photos 3 of 12…". */
@@ -49,14 +60,15 @@ const SCRATCH_KINDS = [
 /**
  * Bringing a story in, on Your stories (DESIGN-SYSTEM.md → New story): a
  * link field right on the page (a Google Doc shared with anyone who has
- * the link, or a Substack post) with New story, and a document button inside
- * the bar for a Word file when there's no link. Larger as the first
- * visit's whole page (`first`). Then four full-screen steps, one decision each: Begin
- * Import (the title page, the title), Photo Check (every photo at full
- * size), Text Match (words before or after each photo) and Choose Mode,
- * where Import builds the draft and opens it. A pencil button beside the
- * document button starts from scratch instead: Title, Photos, Text (may be
- * left empty: then no Mode, Slide) and Mode. The engine (`useImport`) is
+ * the link, or a Substack post). Empty, it sits beside two buttons, New
+ * (start from scratch) and Upload (a Word file); once it holds a link,
+ * they give way to Import story. Larger as the first visit's whole page
+ * (`first`). An import then has four full-screen steps, one decision
+ * each: Begin Import (the title page, the title), Photo Check (every photo
+ * at full size), Text Match (words before or after each photo) and Choose
+ * Mode, where Import builds the draft and opens it. New has its own:
+ * Title, Photos, Text (may be left empty: then each photo a scene, Slide),
+ * Place (photos between the beats) and Mode. The engine (`useImport`) is
  * the same for every source.
  */
 export function NewStory({
@@ -191,60 +203,63 @@ export function NewStory({
           className="flex flex-col gap-2 sm:flex-row"
           onSubmit={(event) => {
             event.preventDefault();
-            if (link.trim() && !reading) void readUrl();
+            if (isLink(link) && !reading) void readUrl();
           }}
         >
-          <div className="relative sm:flex-1">
-            <input
-              type="url"
-              inputMode="url"
-              aria-label="Paste a link"
-              placeholder="Paste a Google Docs or Substack link"
-              className={`${inputClasses} ${first ? "h-13" : ""} pr-22`}
-              value={link}
+          <input
+            type="url"
+            inputMode="url"
+            aria-label="Paste a link"
+            placeholder="Paste a Google Docs or Substack link"
+            className={`${inputClasses} ${first ? "h-13" : ""} sm:flex-1`}
+            value={link}
+            disabled={reading}
+            onChange={(event) => setLink(event.target.value)}
+          />
+          {/* A link that looks real: Import story. Otherwise the two ways
+              in without one: New (start from scratch) and Upload (a Word
+              file; its photos come out compressed, so a link stays the
+              main way in). */}
+          {isLink(link) ? (
+            <Button
+              type="submit"
+              size={first ? "page" : "tool"}
               disabled={reading}
-              onChange={(event) => setLink(event.target.value)}
-            />
-            {/* The fallback, inside the bar on the far right: a Word file,
-                for a writer with no link (its photos come out compressed,
-                so the link stays the main way in). */}
-            <label
-              title="No link? Upload a Word file"
-              className={`absolute inset-y-0 right-1 my-auto flex size-9 items-center justify-center rounded-sm text-ink-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${reading ? "cursor-progress opacity-50" : "cursor-pointer hover:bg-control hover:text-ink"}`}
             >
-              <input
-                type="file"
-                aria-label="Upload a Word file"
-                accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                className="sr-only"
+              Import story
+            </Button>
+          ) : (
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                size={first ? "page" : "tool"}
                 disabled={reading}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (file) void readFile(file);
-                }}
-              />
-              <DocumentIcon />
-            </label>
-            {/* No doc or link at all: start from scratch. */}
-            <button
-              type="button"
-              title="No doc? Start from scratch"
-              aria-label="Start from scratch"
-              disabled={reading}
-              onClick={startScratch}
-              className="absolute inset-y-0 right-10 my-auto flex size-9 items-center justify-center rounded-sm text-ink-muted focus-visible:outline-2 focus-visible:outline-accent enabled:cursor-pointer enabled:hover:bg-control enabled:hover:text-ink disabled:cursor-progress disabled:opacity-50"
-            >
-              <PencilIcon />
-            </button>
-          </div>
-          <Button
-            type="submit"
-            size={first ? "page" : "tool"}
-            disabled={reading || !link.trim()}
-          >
-            New story
-          </Button>
+                onClick={startScratch}
+                className="flex-1 gap-2"
+              >
+                <PencilIcon />
+                New
+              </Button>
+              <label
+                className={`${buttonClasses("secondary", first ? "page" : "tool")} flex-1 gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${reading ? "cursor-progress opacity-50" : "cursor-pointer"}`}
+              >
+                <input
+                  type="file"
+                  aria-label="Upload a Word file"
+                  accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  className="sr-only"
+                  disabled={reading}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) void readFile(file);
+                  }}
+                />
+                <DocumentIcon />
+                Upload
+              </label>
+            </div>
+          )}
         </form>
         <p
           aria-live="polite"
