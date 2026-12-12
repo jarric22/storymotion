@@ -16,7 +16,7 @@ import {
   textFrameClasses,
 } from "@/lib/story/text-layout";
 import { useTyper } from "@/hooks/useTyper";
-import { beatHoldMs, MOTION } from "@/lib/story/motion";
+import { MOTION } from "@/lib/story/motion";
 import { TvStatic } from "./TvStatic";
 import { Wordmark } from "./Wordmark";
 
@@ -29,15 +29,13 @@ const SCALE = 0.62;
 /**
  * Every scene is on for the same time, whatever its words: scene one's
  * cadence (its line typed in and held), from one scene's dissolve to the
- * next. Slide beats beyond what fits are cut off by the next scene.
+ * next. A Slide scene's beats share it evenly (`beatSlotMs`).
  */
 const SCENE_MS = 6300;
 /** Between scenes, a quarter second of TV static, then a flash of colour
  * bars (one painted frame), like changing channel; the next scene cuts in
  * beneath. (Reduced motion: a soft fade instead.) */
 const STATIC_MS = 250;
-/** Reduced motion: no typing; each Slide beat holds this long. */
-const STILL_HOLD_MS = 4200;
 /**
  * Scroll: the paragraphs start with only their first line on screen, above
  * the reader's bottom margin (4rem), and rise at a gentle pace (screen px a
@@ -60,10 +58,14 @@ function useReducedMotion(): boolean {
   return reduced;
 }
 
-/** How long a Slide beat holds once shown: as the reader's auto-play would
- * after typing; faded in, long enough to read it. */
-function holdMs(scene: FeaturedScene, line: string): number {
-  return beatHoldMs(line, scene.play === "typer" ? "typed" : "revisit");
+/**
+ * A Slide scene's time, shared evenly by its beats: from the first beat's
+ * start to the next scene, less the fade between beats. Each beat types
+ * or fades in, holds, and clears at the end of its share.
+ */
+function beatSlotMs(scene: FeaturedScene): number {
+  const beats = Math.max(1, scene.lines.length);
+  return (SCENE_MS - TYPE_AT_MS - (beats - 1) * MOTION.beatOutMs) / beats;
 }
 
 /**
@@ -155,32 +157,25 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
     return () => clearTimeout(t);
   }, [isSlide, reduced, beat, beatKey]);
 
-  // Slide: once a beat is typed (or shown, with reduced motion) and has
-  // held, it clears and the next starts; the last holds until the scene
-  // changes.
-  const beatShown = reduced || (isTyper ? typing && typer.done : started);
+  // Slide: each beat has an even share of the scene; at the end of it, it
+  // clears and the next starts. The last holds until the scene changes.
   const lastBeat = isSlide && beat >= scene.lines.length - 1;
   useEffect(() => {
-    if (!isSlide || !beatShown || lastBeat) return;
+    if (!isSlide || !started || lastBeat) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
     timers.push(
-      setTimeout(
-        () => {
-          setLeaving(true);
-          timers.push(
-            setTimeout(() => {
-              setBeat((b) => b + 1);
-              setLeaving(false);
-            }, MOTION.beatOutMs)
-          );
-        },
-        reduced
-          ? STILL_HOLD_MS
-          : holdMs(scene, line) + (isTyper ? 0 : MOTION.beatInMs)
-      )
+      setTimeout(() => {
+        setLeaving(true);
+        timers.push(
+          setTimeout(() => {
+            setBeat((b) => b + 1);
+            setLeaving(false);
+          }, MOTION.beatOutMs)
+        );
+      }, beatSlotMs(scene))
     );
     return () => timers.forEach(clearTimeout);
-  }, [isSlide, isTyper, beatShown, lastBeat, reduced, scene, line]);
+  }, [isSlide, started, lastBeat, scene]);
 
   // Scroll: the rise runs as an animation, not a style, so it carries on
   // while the scene fades out after the next one starts.
