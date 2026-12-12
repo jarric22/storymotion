@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { inputClasses } from "@/components/editor/field";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import { DocumentIcon, PencilIcon, PlusIcon } from "@/components/ui/icons";
+import { PencilIcon, PlusIcon, UploadIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
@@ -255,8 +255,8 @@ export function NewStory({
                     if (file) void readFile(file);
                   }}
                 />
-                <DocumentIcon />
-                Upload
+                <UploadIcon />
+                .docx
               </label>
             </div>
           )}

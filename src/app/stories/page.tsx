@@ -76,8 +76,7 @@ export default async function StoriesPage({
             <div className="flex flex-col gap-2">
               <h2 className="type-display-cover">Bring your first story in</h2>
               <p className="type-ui-body text-ink-muted">
-                Paste a link to a Google Doc or a Substack post. Your words and
-                photos come with it.
+                Paste a link or start from scratch.
               </p>
             </div>
             <NewStory byline={name} first />
