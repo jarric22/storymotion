@@ -56,6 +56,21 @@ Riff needs **code only**; Jarric can approve it, Kyle releases it.
 - Framing allowed for Riff's domains only (`Content-Security-Policy: frame-ancestors` on the embed route); everywhere else keeps today's behaviour.
 - Later (the wider 10e): an embed code in the Publish sheet, oEmbed for WordPress/Ghost/Notion, any site allowed.
 
+### 1.5. Riff: the embedded reader, linked by hand (next; decided December 13, 2026)
+Built before the import flow (2–4): the writer makes the story in Antenna as usual, publishes it, and links it into the Riff piece by hand. No secret, no Antenna lookup, no Riff schema change (the embed lives in the piece's content, like Spotify's).
+
+**Riff's existing pattern to copy** (YouTube and Spotify): `WritePage.tsx`'s `handlePaste` spots a link and opens `MediaEmbedModal` prefilled ("Embed this…?"); a toolbar button (`toolbarButtons.tsx`, `StickyToolbar.tsx`) opens the same modal empty; the node is `editor/extensions/Spotify.ts`, registered in `sharedExtensions.ts`; Word export in `tiptap-to-docx.ts`.
+
+**Build in Riff:**
+1. **An Antenna node** (Tiptap, like `Spotify.ts`) storing the story link (`<antenna>/<username>/<slug>`). It renders the **cover player**: an iframe of `<antenna>/embed/<username>/<slug>/cover`, full column width at **16:9**, 18px corners clipped round, `loading="lazy"`, with Riff's own transparent **button over the frame** (Riff can't see taps inside another site's frame), labelled "Read <title> with Antenna" (or "Read with Antenna").
+2. **Paste:** an Antenna story link pasted in the editor opens the modal prefilled ("Embed this Antenna story?"), as Spotify does.
+3. **Toolbar button** (the Antenna mark): opens the same modal empty, with a field for the link. Validates that it's an Antenna story link (`<antenna>/<username>/<slug>`, nothing after).
+4. **The full-screen layer:** the tap opens a layer over the whole page with an iframe of `<antenna>/embed/<username>/<slug>` (`allow="autoplay; fullscreen"`; if sandboxed, `allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox`) and a close button. The browser's back button closes the layer (push a history entry when it opens) instead of leaving the piece; closing returns to the same spot. Desktop and Android may also request browser full screen; iPhone fills the page.
+5. **Everywhere the piece shows:** the read page and the public page render the node; email and the magazine show the cover as a link instead (no iframes there); Word export writes a link.
+6. **`<antenna>` is a setting** (e.g. `NEXT_PUBLIC_ANTENNA_URL`): `https://antenna.page` in production, Antenna's develop preview address on Riff staging, `http://localhost:3001` locally. Antenna only lets these frame it: production `letsriff.app`; previews and dev `staging.letsriff.app` and `localhost`.
+
+**Test:** Riff on `localhost:3000` with Antenna on `localhost:3001` (a story Live in Antenna's dev database), then Riff staging with Antenna's develop preview. Then a real phone.
+
 ### 2. Riff: export route and handoff ticket
 - **Export:** a server-only route (e.g. `/api/antenna/piece`), reachable without a Riff session (exempt it in Riff's middleware; the signature protects it). Checks the HMAC signature, freshness (a few minutes), the piece, and that the author's `User.email` matches with `emailVerified` set. Returns title, subtitle, the body as HTML (reuse Riff's Tiptap → HTML), photos in order (full-size URLs) and the cover. Any failure answers a plain no, without saying whether the piece exists.
 - **Handoff ticket:** the "Make an Antenna edition" button signs piece id + author email + time with the secret and opens Antenna's import address.
@@ -71,7 +86,7 @@ Riff needs **code only**; Jarric can approve it, Kyle releases it.
 - The edition section on the piece page, public page and magazine: below title/byline, above the text, the embed with full screen; hidden when the lookup says none.
 - The editor recognises a pasted Antenna link too (same card), for pieces linked by hand.
 
-**Order:** 1 → 2 + 3 together (each needs the other to test; use Riff staging/preview with the secret) → 4.
+**Order:** 1 ✅ → **1.5 (the embedded reader, linked by hand; next)** → 2 + 3 together (each needs the other to test; use Riff staging/preview with the secret) → 4, where the import fills in the same Antenna node for the writer.
 
 ## Decisions still open
 
