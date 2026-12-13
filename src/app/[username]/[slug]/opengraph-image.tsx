@@ -22,10 +22,11 @@ const BARS = [
 
 /**
  * A Live story's share preview (DESIGN-SYSTEM.md → Share preview), as
- * iMessage, Slack or a newsletter shows the link: its title page (the cover
- * at its focal point, darkened from the bottom-left), the title in Gloock,
- * the byline, the colour bars and the Antenna name. A draft, or a link
- * that isn't a story, gets a plain Antenna card.
+ * iMessage, Slack or a newsletter shows the link: the cover photo at its
+ * focal point, full bleed, with the colour bars along the top. No words on
+ * it: the card under the image already shows the title and the address.
+ * A draft, a story without a cover, or a link that isn't a story gets the
+ * site's own share image.
  */
 export default async function Image({
   params,
@@ -33,12 +34,18 @@ export default async function Image({
   params: Promise<{ username: string; slug: string }>;
 }) {
   const { username, slug } = await params;
-  const [story, gloock] = await Promise.all([
-    getStoryByLink(username.toLowerCase(), slug),
-    readFile(join(process.cwd(), "assets/fonts/Gloock-Regular.ttf")),
-  ]);
+  const story = await getStoryByLink(username.toLowerCase(), slug);
   const live = story?.status === "published" ? story : null;
   const cover = live ? getMedia(live, live.coverMediaId) : null;
+
+  if (!cover) {
+    const site = await readFile(
+      join(process.cwd(), "src/app/opengraph-image.png")
+    );
+    return new Response(new Uint8Array(site), {
+      headers: { "Content-Type": "image/png" },
+    });
+  }
 
   return new ImageResponse(
     <div
@@ -48,32 +55,20 @@ export default async function Image({
         display: "flex",
         position: "relative",
         background: "#0a0a0c",
-        color: "#f4f1ea",
       }}
     >
-      {cover && (
-        <img
-          src={mediaUrl(cover.storagePath)}
-          alt=""
-          width={1200}
-          height={630}
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            objectPosition: `${cover.focal.x * 100}% ${cover.focal.y * 100}%`,
-          }}
-        />
-      )}
-      <div
+      <img
+        src={mediaUrl(cover.storagePath)}
+        alt=""
+        width={1200}
+        height={630}
         style={{
           position: "absolute",
           inset: 0,
-          display: "flex",
-          backgroundImage:
-            "linear-gradient(to top, rgba(0,0,0,0.88), rgba(0,0,0,0.35) 45%, rgba(0,0,0,0.05))",
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          objectPosition: `${cover.focal.x * 100}% ${cover.focal.y * 100}%`,
         }}
       />
       <div
@@ -90,46 +85,7 @@ export default async function Image({
           <div key={color} style={{ flex: 1, background: color }} />
         ))}
       </div>
-      <div
-        style={{
-          position: "absolute",
-          left: 64,
-          right: 64,
-          bottom: 56,
-          display: "flex",
-          flexDirection: "column",
-          gap: 16,
-        }}
-      >
-        <div
-          style={{
-            fontFamily: "Gloock",
-            fontSize: live && live.title.length > 40 ? 64 : 80,
-            lineHeight: 1.05,
-            textShadow: "0 2px 16px rgba(0,0,0,0.5)",
-          }}
-        >
-          {live ? live.title : "Antenna"}
-        </div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-end",
-            fontSize: 28,
-            color: "#d8d4cc",
-          }}
-        >
-          <span>{live ? `by ${live.byline}` : "Pages worth watching."}</span>
-          {live && (
-            <span style={{ fontFamily: "Gloock", fontSize: 30 }}>antenna</span>
-          )}
-        </div>
-      </div>
     </div>,
-    {
-      ...size,
-      fonts: [{ name: "Gloock", data: gloock, style: "normal", weight: 400 }],
-    }
+    size
   );
 }
