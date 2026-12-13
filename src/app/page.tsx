@@ -54,12 +54,12 @@ export default async function Home() {
         )}
       </header>
 
-      <main className="flex-1">
+      <main className="flex flex-1 items-center">
         {/* Two columns from md: the words above the call to action, beside
             the phone. On phones: the words, the phone, then the call to
             action. */}
-        <section className="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-y-12 px-6 pt-12 pb-24 md:grid-cols-[minmax(0,560px)_auto] md:justify-center md:gap-x-24 md:gap-y-0 md:px-8">
-          <div className="min-w-0 md:self-end">
+        <section className="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-y-12 px-6 py-12 md:grid-cols-[minmax(0,auto)_auto] md:justify-center md:gap-x-20 md:gap-y-0 md:px-8">
+          <div className="min-w-0 max-w-[520px] md:self-end">
             <h1 className="type-display-cover text-ink lg:type-display-hero">
               Pages worth
               <br />
