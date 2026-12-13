@@ -12,7 +12,7 @@ const SIGN_UP = "/login?mode=signup";
 export const metadata: Metadata = {
   title: "Antenna · Pages worth watching.",
   description:
-    "Antenna turns your image-rich blogs and docs into immersive stories on the screen.",
+    "Antenna turns your writing and photos into stories people watch, scored to a song you choose.",
 };
 
 /**
@@ -67,8 +67,8 @@ export default async function Home() {
               <em>watching.</em>
             </h1>
             <p className="mt-6 max-w-[520px] type-essay text-ink-soft">
-              Antenna turns your image-rich blogs and docs into immersive
-              stories on the screen.
+              Antenna turns your writing and photos into stories people watch,
+              scored to a song you choose.
             </p>
           </div>
           <div className="justify-self-center md:col-start-2 md:row-span-2 md:row-start-1">

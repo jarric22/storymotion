@@ -5,7 +5,7 @@ import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const DESCRIPTION =
-  "Antenna turns your image-rich blogs and docs into immersive stories on the screen.";
+  "Antenna turns your writing and photos into stories people watch, scored to a song you choose.";
 
 /**
  * The site's own share preview (pages without one of their own): the image

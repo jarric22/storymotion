@@ -11,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Antenna",
     short_name: "Antenna",
     description:
-      "Antenna turns your image-rich blogs and docs into immersive stories on the screen.",
+      "Antenna turns your writing and photos into stories people watch, scored to a song you choose.",
     start_url: "/",
     display: "standalone",
     background_color: "#111013",
