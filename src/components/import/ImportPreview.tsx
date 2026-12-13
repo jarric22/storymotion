@@ -178,17 +178,7 @@ export function ImportPreview({
       onStep={importing ? undefined : onStep}
       title={story.title}
       heading="Choose Mode"
-      lead={
-        <>
-          {/* What the chosen mode does, then how to try it (label style). */}
-          {story.mode === "scroll"
-            ? "Scroll reads like an essay."
-            : "Slide shows your story a beat at a time."}
-          <span className="mt-2 block type-label text-ink-faint">
-            Tap the preview or read on. You can edit individual scenes later.
-          </span>
-        </>
-      }
+      lead="Tap the preview to read on. You can edit individual scenes later."
       stage
       back={{
         label: backLabel,
@@ -228,7 +218,7 @@ export function ImportPreview({
               : "Saving…"}
           </p>
         ) : (
-          <div className="sm:max-w-sm">
+          <div className="flex flex-col gap-2 sm:max-w-sm">
             <Segmented<StoryMode>
               label="Mode"
               hideLabel
@@ -237,6 +227,12 @@ export function ImportPreview({
               options={MODE_OPTIONS}
               onChange={onMode}
             />
+            {/* What the chosen mode does. */}
+            <p aria-live="polite" className="type-label text-ink-faint">
+              {story.mode === "scroll"
+                ? "Scroll reads like an essay."
+                : "Slide shows your story a beat at a time."}
+            </p>
           </div>
         )
       }
