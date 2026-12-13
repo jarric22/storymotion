@@ -57,6 +57,7 @@ export function ScrollReader({
   story,
   start,
   onExit,
+  exitLabel = "Close preview",
   credit,
 }: {
   story: Story;
@@ -66,8 +67,13 @@ export function ScrollReader({
    * itself; any other page opens the essay scrolled to it.
    */
   start?: { scene: number };
-  /** Shows a close button (top left) that calls this (the editor's Preview). */
+  /**
+   * Shows a close button (top left) that calls this, as Escape does (the
+   * editor's Preview; the embed, for the page around it).
+   */
   onExit?: () => void;
+  /** The close button's spoken label (the embed: "Close"). */
+  exitLabel?: string;
   /** "Made with Antenna" on the end card (the embed, on other sites). */
   credit?: boolean;
 }) {
@@ -479,7 +485,7 @@ export function ScrollReader({
         <button
           type="button"
           onClick={onExit}
-          aria-label="Close preview"
+          aria-label={exitLabel}
           className="fixed top-[calc(env(safe-area-inset-top)+1.5rem)] left-3 z-20 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent desktop:top-8 desktop:left-6"
         >
           <CloseIcon />
