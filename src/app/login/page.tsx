@@ -32,7 +32,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
       {/* The TV: a band on phones, half the screen on desktop. */}
-      <div className="relative h-[42vh] shrink-0 overflow-hidden bg-bg-sunken md:h-auto md:w-1/2">
+      <div className="relative h-[22svh] min-h-36 shrink-0 overflow-hidden bg-bg-sunken md:h-auto md:w-1/2">
         <LoginTv story={story} />
         <ColorBars className="absolute inset-x-0 top-0" />
         {/* Phones: the wordmark over the photo, on a soft dark top edge. */}
@@ -45,8 +45,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </Link>
       </div>
 
-      <main className="flex flex-1 items-center justify-center px-6 py-12">
-        <div className="flex w-full max-w-sm flex-col gap-6">
+      <main className="flex flex-1 items-center justify-center px-6 py-6 md:py-12">
+        <div className="flex w-full max-w-sm flex-col gap-4 md:gap-6">
           <Link
             href="/"
             className="hidden self-start rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent md:block"
