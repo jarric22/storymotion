@@ -362,7 +362,6 @@ function RiffEmail({ email }: { email: string }) {
     <div className="flex flex-col gap-1.5">
       <p className="type-label text-ink-muted">Email</p>
       <p className="type-ui-body break-all text-ink">{email}</p>
-      <p className="type-ui-small text-ink-faint">Your Riff email</p>
       <input
         type="email"
         // Not "username": the create form's own username field has that.
