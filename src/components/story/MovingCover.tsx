@@ -24,7 +24,8 @@ const COVER = MOTION.cover;
  * and the song's cover art with a music note. No words of the story; the story
  * itself opens on a tap (the site's own button over the frame), from
  * its start. One photo and none of the reader load. The breathing rests
- * while off screen, and so does the band; reduced motion: still.
+ * while off screen, and so does the band; reduced motion: still. In a wide
+ * frame (`wide-frame:`, a desktop column) everything but the photo grows.
  */
 export function MovingCover({ story }: { story: Story }) {
   const reduced = usePrefersReducedMotion();
@@ -117,7 +118,7 @@ export function MovingCover({ story }: { story: Story }) {
       {/* Play: the site's own button over the frame does the tapping. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute top-1/2 left-1/2 flex size-16 -translate-1/2 items-center justify-center rounded-full bg-bg-sunken/55 text-ink ring-[1.5px] ring-ink/60 ring-inset"
+        className="pointer-events-none absolute top-1/2 left-1/2 flex size-16 -translate-1/2 items-center justify-center rounded-full bg-bg-sunken/55 text-ink ring-[1.5px] ring-ink/60 ring-inset wide-frame:size-20 wide-frame:[&_svg]:size-7"
       >
         <PlayIcon />
       </span>
@@ -129,7 +130,7 @@ export function MovingCover({ story }: { story: Story }) {
       />
       <p
         aria-hidden
-        className="pointer-events-none absolute inset-x-4 top-4 line-clamp-2 type-display-header text-ink text-shadow-beat"
+        className="pointer-events-none absolute inset-x-4 top-4 line-clamp-2 type-display-header text-ink text-shadow-beat wide-frame:inset-x-6 wide-frame:top-6 wide-frame:type-display-page"
       >
         {story.title}
       </p>
@@ -137,26 +138,26 @@ export function MovingCover({ story }: { story: Story }) {
       {/* Along the bottom: "Read with" Antenna and the song. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-4 bottom-5 text-ink"
+        className="pointer-events-none absolute inset-x-4 bottom-5 text-ink wide-frame:inset-x-6 wide-frame:bottom-7"
       >
         <div className="flex items-center justify-between gap-3">
           {/* "Read with", then the logo (the mark alone). */}
-          <span className="inline-flex items-baseline gap-[0.4em] type-ui-body whitespace-nowrap">
+          <span className="inline-flex items-baseline gap-[0.4em] type-ui-body whitespace-nowrap wide-frame:type-ui-heading">
             <span className="font-medium">Read with</span>
             {/* The ears reach above the line; the TV sits on the baseline. */}
             <AntennaMark className="relative top-[0.3em] -mt-[0.84em]" />
           </span>
           {/* The song's cover art, when it has one; otherwise nothing. */}
           {artwork && (
-            <span className="flex items-center gap-2 text-ink-soft">
+            <span className="flex items-center gap-2 text-ink-soft wide-frame:gap-3">
               <MusicIcon />
               <Image
                 src={mediaUrl(artwork)}
                 alt=""
-                width={44}
-                height={44}
-                sizes="44px"
-                className="size-11 shrink-0 rounded-sm"
+                width={64}
+                height={64}
+                sizes="(min-width: 35rem) 64px, 44px"
+                className="size-11 shrink-0 rounded-sm wide-frame:size-16"
               />
             </span>
           )}

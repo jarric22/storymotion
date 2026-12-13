@@ -17,6 +17,17 @@
 }
 
 /*
+ * `wide-frame:` — the embed's cover player in a wide frame (a desktop
+ * reading column, 560px and up; phones stay under it). Inside the embed's
+ * frame the width is the frame's, not the window's.
+ */
+@custom-variant wide-frame {
+  @media (width >= 35rem) {
+    @slot;
+  }
+}
+
+/*
  * Antenna design tokens: the Broadcast dark theme.
  * Source of truth: design-system/tokens.json and DESIGN-SYSTEM.md.
  * Add a token there first, then here. Never hardcode a value in a component.
