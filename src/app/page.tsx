@@ -11,7 +11,7 @@ const SIGN_UP = "/login?mode=signup";
 
 export const metadata: Metadata = {
   title: "Antenna · Pages worth watching.",
-  description: "Words, photos, songs: your writing at full signal.",
+  description: "Words, photos, songs. Your writing at full signal.",
 };
 
 /**
@@ -66,7 +66,7 @@ export default async function Home() {
               <em>watching.</em>
             </h1>
             <p className="mt-6 max-w-[520px] type-essay text-ink-soft">
-              Words, photos, songs: your writing at full signal.
+              Words, photos, songs. Your writing at full signal.
             </p>
           </div>
           <div className="justify-self-center md:col-start-2 md:row-span-2 md:row-start-1">
