@@ -472,9 +472,11 @@ export function useImport(byline: string) {
     const storyTitle = title.trim().slice(0, MAX_TITLE) || "Untitled";
     const total = planned.length + extras.length;
     setProgress({ kind: "importing", done: 0, total });
-    const created = await createDraftStory({ title: storyTitle, mode }).catch(
-      () => null
-    );
+    const created = await createDraftStory({
+      title: storyTitle,
+      mode,
+      fromRiff: source?.from === "riff",
+    }).catch(() => null);
     if (!created?.ok) {
       setProgress({
         kind: "failed",
