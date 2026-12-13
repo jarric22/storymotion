@@ -107,12 +107,6 @@ export function ReceiveRiff({
         )}
         <div className="absolute inset-0 bg-linear-to-t from-bg-sunken/90 via-bg-sunken/30 to-bg-sunken/40" />
         <ColorBars className="absolute inset-x-0 top-0" />
-        <Link
-          href="/"
-          className="absolute top-6 left-6 rounded-sm text-ink text-shadow-beat focus-visible:outline-2 focus-visible:outline-accent md:hidden"
-        >
-          <AntennaRiffWordmark />
-        </Link>
         {preview && (
           <div className="absolute inset-x-6 bottom-6 flex flex-col gap-2 text-shadow-beat md:inset-x-10 md:bottom-10">
             <p className="type-label text-ink-soft">Your piece on Riff</p>
@@ -126,11 +120,12 @@ export function ReceiveRiff({
         )}
       </div>
 
-      <main className="flex flex-1 items-center justify-center px-6 py-8 md:py-12">
+      <main className="flex flex-1 items-start justify-center px-6 py-8 md:items-center md:py-12">
         <div className="flex w-full max-w-sm flex-col gap-5 md:gap-6">
           <Link
             href="/"
-            className="hidden self-start rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent md:block"
+            // Phones and desktop alike: on the dark, never over the photo.
+            className="self-start rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
           >
             <AntennaRiffWordmark />
           </Link>
