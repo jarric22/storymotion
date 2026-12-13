@@ -421,7 +421,7 @@ Built: `src/app/page.tsx` (its own title, "Antenna · Pages worth watching."), f
 ### Site icons and share image
 
 From Claude Design's "Antenna · site icons · final" (the mark + app icon: the TV page mark on `bg`, the cyan dot, a colour-bar strip along the bottom), rendered to files once:
-- **Favicon:** `src/app/icon.svg` (32 grid, rounded, with the strip) and `src/app/favicon.ico` (16, 32 and 48px; the 16 from its own drawing).
+- **Favicon:** `src/app/icon.svg` (32 grid, rounded, the mark alone, centred: the colour-bar strip is too small to read in a tab) and `src/app/favicon.ico` (16, 32 and 48px; the 16 from its own drawing). The bigger icons keep the strip.
 - **Apple touch icon:** `src/app/apple-icon.png`, 180px, square (iOS rounds it).
 - **Web app manifest:** `src/app/manifest.ts` (Antenna, standalone, `bg` as background and theme colour) with `public/icon-192.png` and `icon-512.png` (rounded, with the strip) and `icon-maskable-512.png` (the mark alone, full bleed, no strip, for Android's circle).
 - **Share image:** `src/app/opengraph-image.png`, 1200 × 630: the colour bars along the top, the mark, "Pages worth *watching.*" in Gloock (as outlines). Under it the title is simply **Antenna**, with the tagline as the description (`layout.tsx`: Open Graph and a large Twitter card). A Live story's own preview replaces it on its page.
