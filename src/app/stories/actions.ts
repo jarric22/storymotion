@@ -6,8 +6,10 @@ import { getUser } from "@/lib/auth";
 import { firstFree, slugFrom } from "@/lib/story/slug";
 import { takenSlugs } from "@/lib/story/slug-server";
 import { fetchRemote } from "@/lib/import/remote";
+import { deleteAccountData } from "@/lib/account";
 import { removeStoryFolder } from "@/lib/media/store";
 import { prisma } from "@/lib/prisma";
+import { createClient } from "@/lib/supabase/server";
 import {
   NEW_STORY_SETTINGS,
   type StoryMode,
@@ -204,5 +206,35 @@ export async function deleteStory(storyId: string): Promise<DeleteStoryResult> {
   // (better than a story whose photos have gone).
   await removeStoryFolder(story.id).catch(() => {});
   revalidatePath("/stories");
+  return { ok: true };
+}
+
+export type DeleteAccountResult =
+  { ok: true } | { ok: false; reason: "signed-out" | "mismatch" | "failed" };
+
+/**
+ * Delete your own account and everything in it (stories, Live ones too,
+ * and their photos), then sign out. `confirm` must be your username, typed:
+ * it can't be undone.
+ */
+export async function deleteAccount(
+  confirm: string
+): Promise<DeleteAccountResult> {
+  const user = await getUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  const profile = await prisma.profile.findUnique({
+    where: { id: user.id },
+    select: { username: true },
+  });
+  if (!profile) return { ok: false, reason: "failed" };
+  if (confirm.trim().toLowerCase() !== profile.username) {
+    return { ok: false, reason: "mismatch" };
+  }
+  if (!(await deleteAccountData(user.id))) {
+    return { ok: false, reason: "failed" };
+  }
+  // The session is for a user who no longer exists: clear its cookies.
+  await (await createClient()).auth.signOut().catch(() => {});
+  revalidatePath("/", "layout");
   return { ok: true };
 }

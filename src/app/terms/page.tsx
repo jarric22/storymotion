@@ -140,14 +140,11 @@ export default function TermsPage() {
             <P>
               You can delete any story from <strong>Your stories</strong> (⋯ →
               Delete story): its words and photos are removed for good. To
-              delete your whole account and everything in it, email us at{" "}
-              <a
-                href={`mailto:${CONTACT}`}
-                className="text-ink underline underline-offset-4 hover:text-accent"
-              >
-                {CONTACT}
-              </a>{" "}
-              and we&rsquo;ll do it.
+              delete your whole account, open your account (your initial, top
+              right of Your stories) and choose <strong>Delete account</strong>.
+              Your profile, every story (Live ones too) and every photo are
+              removed for good, and any shared links stop working. It
+              can&rsquo;t be undone.
             </P>
           </Section>
         </div>
