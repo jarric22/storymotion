@@ -127,7 +127,7 @@ export function MovingCover({ story }: { story: Story }) {
       {/* Play: the site's own button over the frame does the tapping. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute top-1/2 left-1/2 flex size-16 -translate-1/2 items-center justify-center rounded-full bg-bg-sunken/55 text-ink ring-[1.5px] ring-ink/60 ring-inset wide-frame:size-20 wide-frame:[&_svg]:size-7"
+        className="pointer-events-none absolute top-1/2 left-1/2 flex size-13 -translate-1/2 items-center justify-center rounded-full bg-bg-sunken/55 text-ink ring-[1.5px] ring-ink/60 ring-inset wide-frame:size-16 wide-frame:[&_svg]:size-6"
       >
         <PlayIcon />
       </span>
