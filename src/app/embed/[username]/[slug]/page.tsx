@@ -1,22 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { cache } from "react";
 import { ScrollReader } from "@/components/story/ScrollReader";
 import { SlideReader } from "@/components/story/SlideReader";
-import { getStoryByLink } from "@/lib/story/db";
+import { liveStory } from "./live-story";
 
 /**
  * The embed: a Live story's reader, for placing inside another site's page
- * (Riff's pieces first: the Riff × Antenna edition, shown full screen over
- * the piece after a tap on its poster). Only the sites in
- * `next.config.ts` may frame it. Live stories only, never a draft, even
- * for its owner: what's embedded is what anyone can read.
+ * (Riff's pieces first: the Riff × Antenna edition, opened full screen over
+ * the piece from its moving cover, `./cover`). Only the sites in
+ * `next.config.ts` may frame it.
  */
-const liveStory = cache(async (username: string, slug: string) => {
-  // Usernames are stored lowercase, so /embed/Jarric/… finds jarric.
-  const story = await getStoryByLink(username.toLowerCase(), slug);
-  return story?.status === "published" ? story : null;
-});
 
 export const viewport: Viewport = {
   viewportFit: "cover",
