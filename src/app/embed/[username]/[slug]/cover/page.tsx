@@ -4,8 +4,8 @@ import { MovingCover } from "@/components/story/MovingCover";
 import { liveStory } from "../live-story";
 
 /**
- * The embed's moving cover (the cover player): the story's opening
- * passage on its photo, for another site to show at rest (Riff's edition, in the
+ * The embed's cover player: the story's cover photo, breathing, with a
+ * play button and "Read with" Antenna, for another site to show at rest (Riff's edition, in the
  * piece). It loads one photo and none of the reader; the site's own tap
  * opens the whole story (`..`) full screen, from its start. Framed by the same sites as the embed (`next.config.ts`).
  */
