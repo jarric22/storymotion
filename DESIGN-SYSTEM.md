@@ -88,6 +88,7 @@ Images and text run on separate clocks. Nothing hard-cuts; images always drift s
 | Scroll parallax | During a dissolve the outgoing photo eases up 15% of the viewport height while the incoming one rises 15% into place (`MOTION.scrollParallax`; none with reduced motion). Phones only: desktop always plainly dissolves |
 | Typer | 30 characters/s; 250 ms pause at commas, 600 ms at sentence ends, 150 ms more at a line break (750 ms after a sentence) |
 | Auto-play hold (`MOTION.autoPlay`) | Once a beat is fully on screen: a typed line 1.6 s + 30 ms a word (up to 3.2 s); a heading 3 s; a beat revisited by going back reading time at 250 wpm + 1.6 s (up to 8 s); a breather Short 2.5 s, Medium 4.5 s or Long 8 s after its photo dissolves in |
+| Embed moving cover (`MOTION.cover`) | The cover alone, at rest in another site's page (Riff's edition). The photo breathes scale 1.03 → 1.13 and back, 14 s each way, ease-in-out, endlessly. A film look over it: grain (128px noise tile at 8% opacity, jumping 8 times a second, no blend mode), a vignette (edges up to 45% `bg-sunken`), a lamp flicker (`bg-sunken` dipping up to 5%, unevenly over 1.3 s) and gate weave (the photo wandering up to 0.8px over 3.1 s; the title holds still). All paused off screen; reduced motion: grain and vignette only, nothing moves. Never on the story itself |
 
 With reduced motion on, drift stops and dissolves shorten to 400 ms. Text and scrims do not change.
 
