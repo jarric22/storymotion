@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { inputClasses } from "@/components/editor/field";
 import { NewStory } from "@/components/import/NewStory";
+import { AuthSplit } from "@/components/landing/AuthSplit";
 import { AntennaRiffWordmark } from "@/components/landing/RiffWordmark";
 import { Button } from "@/components/ui/Button";
-import { ColorBars } from "@/components/ui/ColorBars";
 import {
   type ActionResult,
   createAccountFromRiff,
@@ -93,224 +93,182 @@ export function ReceiveRiff({
       : null;
 
   return (
-    // Desktop: exactly the window's height, never scrolling; the photo fills
-    // its half and only the right side scrolls, inside, if it must.
-    <div className="flex min-h-dvh flex-col md:h-dvh md:flex-row md:overflow-hidden">
-      {/* The piece: a band on phones, half the screen on desktop. */}
-      <div className="relative h-[28svh] min-h-44 shrink-0 overflow-hidden bg-bg-sunken md:h-auto md:w-1/2">
-        {preview?.photo && (
-          <Image
-            src={preview.photo}
-            alt=""
-            fill
-            // Resized like Antenna's own photos (Riff's originals can be
-            // several MB), and first: it's the first thing a writer sees.
-            sizes="(min-width: 48rem) 50vw, 100vw"
-            quality={75}
-            priority
-            className="object-cover"
-          />
-        )}
-        {/* Darker where the title sits: from the top on phones; evenly on
-            desktop, where it's centred like a cover. */}
-        <div className="absolute inset-0 bg-linear-to-b from-bg-sunken/85 via-bg-sunken/20 to-bg-sunken/30 md:hidden" />
-        <div className="absolute inset-0 hidden bg-bg-sunken/50 md:block" />
-        <ColorBars className="absolute inset-x-0 top-0" />
-        {preview && (
-          // Phones: top left. Desktop: centred, like a Riff cover.
-          <div className="absolute inset-x-6 top-6 flex flex-col gap-2 text-shadow-beat md:inset-x-12 md:top-1/2 md:-translate-y-1/2 md:items-center md:gap-3 md:text-center">
-            <p className="line-clamp-3 type-display-page text-ink md:type-display-cover">
-              {preview.title}
-            </p>
-            {preview.author && (
-              <p className="type-ui-body text-ink-soft">by {preview.author}</p>
-            )}
-          </div>
-        )}
-      </div>
+    <>
+      {/* The same split screen as Sign in (AuthSplit): the piece on one
+          side, what happens and one action on the other. */}
+      <AuthSplit
+        side={preview && <PieceSide preview={preview} />}
+        logo={<AntennaRiffWordmark />}
+      >
+        {problem ? (
+          <>
+            <h1 className="type-display-page text-ink">{problem.title}</h1>
+            <p className="type-ui-body text-ink-soft">{problem.body}</p>
+          </>
+        ) : (
+          <>
+            <h1 className="type-display-page text-ink">
+              Turn your piece into a moving Story
+            </h1>
+            <ul className="flex flex-col gap-3">
+              {LINES.map((line) => (
+                <li
+                  key={line}
+                  className="flex gap-2 type-ui-body text-ink-soft"
+                >
+                  <span aria-hidden className="text-accent">
+                    ▸
+                  </span>
+                  {line}
+                </li>
+              ))}
+            </ul>
 
-      {/* As Sign in (same padding and gaps). Centred when it fits; on
-          desktop it scrolls inside when it doesn't (my-auto keeps its top). */}
-      <main className="flex flex-1 flex-col items-center px-6 py-6 md:overflow-y-auto md:py-12">
-        <div className="my-auto flex w-full max-w-sm flex-col gap-4 md:gap-6">
-          <Link
-            href="/"
-            // Phones and desktop alike: on the dark, never over the photo.
-            className="self-start rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <AntennaRiffWordmark />
-          </Link>
-
-          {problem ? (
-            <>
-              <h1 className="type-display-page text-ink">{problem.title}</h1>
-              <p className="type-ui-body text-ink-soft">{problem.body}</p>
-            </>
-          ) : (
-            <>
-              <h1 className="type-display-page text-ink">
-                Turn your piece into a moving Story
-              </h1>
-              <ul className="flex flex-col gap-3">
-                {LINES.map((line) => (
-                  <li
-                    key={line}
-                    className="flex gap-2 type-ui-body text-ink-soft"
-                  >
-                    <span aria-hidden className="text-accent">
-                      ▸
-                    </span>
-                    {line}
-                  </li>
-                ))}
-              </ul>
-
-              {state.kind === "make" && (
-                <div className="flex flex-col gap-4">
-                  <Button
-                    size="page"
-                    disabled={making && !error}
-                    onClick={() => {
-                      setError(null);
-                      setMaking(true);
-                    }}
-                  >
-                    Make it
-                  </Button>
-                  <p
-                    aria-live="polite"
-                    className="type-ui-small text-ink-muted empty:hidden"
-                  >
-                    {status}
-                  </p>
-                </div>
-              )}
-
-              {state.kind === "other" && (
-                <div className="flex flex-col gap-4">
-                  <p className="type-ui-body text-ink-soft">
-                    You&apos;re signed in to Antenna as {state.signedInAs}. This
-                    piece belongs to a different account.
-                  </p>
-                  <Button
-                    size="page"
-                    variant="secondary"
-                    disabled={pending}
-                    onClick={() => run(switchAccountForRiff)}
-                  >
-                    Switch account
-                  </Button>
-                </div>
-              )}
-
-              {state.kind === "signin" && (
-                <form
-                  className="flex flex-col gap-4"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    const password = String(
-                      new FormData(event.currentTarget).get("password") ?? ""
-                    );
-                    run(() => signInFromRiff(password));
+            {state.kind === "make" && (
+              <div className="flex flex-col gap-4">
+                <Button
+                  size="page"
+                  disabled={making && !error}
+                  onClick={() => {
+                    setError(null);
+                    setMaking(true);
                   }}
                 >
-                  <p className="type-ui-body text-ink-soft">
-                    You already have an Antenna account. Sign in to continue.
-                  </p>
-                  <RiffEmail email={state.email} />
-                  <Field label="Password">
-                    <input
-                      name="password"
-                      type="password"
-                      required
-                      autoComplete="current-password"
-                      className={inputClasses}
-                    />
-                  </Field>
-                  <Button
-                    type="submit"
-                    size="page"
-                    className="mt-2"
-                    disabled={pending}
-                  >
-                    Sign in to continue
-                  </Button>
-                </form>
-              )}
-
-              {state.kind === "create" && (
-                <form
-                  className="flex flex-col gap-4"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    const data = new FormData(event.currentTarget);
-                    run(() =>
-                      createAccountFromRiff({
-                        username: String(data.get("username") ?? ""),
-                        password: String(data.get("password") ?? ""),
-                      })
-                    );
-                  }}
+                  Make it
+                </Button>
+                <p
+                  aria-live="polite"
+                  className="type-ui-small text-ink-muted empty:hidden"
                 >
-                  <RiffEmail email={state.email} />
-                  <Field
-                    label="Username"
-                    hint="Your stories live at antenna.page/username"
-                  >
-                    <input
-                      name="username"
-                      type="text"
-                      required
-                      minLength={3}
-                      maxLength={30}
-                      defaultValue={state.username}
-                      pattern="[a-zA-Z][a-zA-Z0-9\-]*[a-zA-Z0-9]"
-                      autoComplete="username"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      className={inputClasses}
-                    />
-                  </Field>
-                  <Field label="Password">
-                    <input
-                      name="password"
-                      type="password"
-                      required
-                      minLength={8}
-                      autoComplete="new-password"
-                      className={inputClasses}
-                    />
-                  </Field>
-                  <Button
-                    type="submit"
-                    size="page"
-                    className="mt-2"
-                    disabled={pending}
-                  >
-                    Create my account
-                  </Button>
-                  <p className="type-ui-small text-ink-faint">
-                    By creating an account, you agree to the{" "}
-                    <Link
-                      href="/terms"
-                      className="rounded-sm underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-                    >
-                      Terms & Privacy
-                    </Link>
-                    .
-                  </p>
-                </form>
-              )}
-
-              {error && (
-                <p role="alert" className="type-ui-small text-ink">
-                  {error}
+                  {status}
                 </p>
-              )}
-            </>
-          )}
-        </div>
-      </main>
+              </div>
+            )}
+
+            {state.kind === "other" && (
+              <div className="flex flex-col gap-4">
+                <p className="type-ui-body text-ink-soft">
+                  You&apos;re signed in to Antenna as {state.signedInAs}. This
+                  piece belongs to a different account.
+                </p>
+                <Button
+                  size="page"
+                  variant="secondary"
+                  disabled={pending}
+                  onClick={() => run(switchAccountForRiff)}
+                >
+                  Switch account
+                </Button>
+              </div>
+            )}
+
+            {state.kind === "signin" && (
+              <form
+                className="flex flex-col gap-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const password = String(
+                    new FormData(event.currentTarget).get("password") ?? ""
+                  );
+                  run(() => signInFromRiff(password));
+                }}
+              >
+                <p className="type-ui-body text-ink-soft">
+                  You already have an Antenna account. Sign in to continue.
+                </p>
+                <RiffEmail email={state.email} />
+                <Field label="Password">
+                  <input
+                    name="password"
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    className={inputClasses}
+                  />
+                </Field>
+                <Button
+                  type="submit"
+                  size="page"
+                  className="mt-2"
+                  disabled={pending}
+                >
+                  Sign in to continue
+                </Button>
+              </form>
+            )}
+
+            {state.kind === "create" && (
+              <form
+                className="flex flex-col gap-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const data = new FormData(event.currentTarget);
+                  run(() =>
+                    createAccountFromRiff({
+                      username: String(data.get("username") ?? ""),
+                      password: String(data.get("password") ?? ""),
+                    })
+                  );
+                }}
+              >
+                <RiffEmail email={state.email} />
+                <Field
+                  label="Username"
+                  hint="Your stories live at antenna.page/username"
+                >
+                  <input
+                    name="username"
+                    type="text"
+                    required
+                    minLength={3}
+                    maxLength={30}
+                    defaultValue={state.username}
+                    pattern="[a-zA-Z][a-zA-Z0-9\-]*[a-zA-Z0-9]"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    className={inputClasses}
+                  />
+                </Field>
+                <Field label="Password">
+                  <input
+                    name="password"
+                    type="password"
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    className={inputClasses}
+                  />
+                </Field>
+                <Button
+                  type="submit"
+                  size="page"
+                  className="mt-2"
+                  disabled={pending}
+                >
+                  Create my account
+                </Button>
+                <p className="type-ui-small text-ink-faint">
+                  By creating an account, you agree to the{" "}
+                  <Link
+                    href="/terms"
+                    className="rounded-sm underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    Terms & Privacy
+                  </Link>
+                  .
+                </p>
+              </form>
+            )}
+
+            {error && (
+              <p role="alert" className="type-ui-small text-ink">
+                {error}
+              </p>
+            )}
+          </>
+        )}
+      </AuthSplit>
 
       {/* Make it: the import's steps, from the piece. */}
       {state.kind === "make" && making && (
@@ -331,7 +289,7 @@ export function ReceiveRiff({
           }}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -376,5 +334,40 @@ function RiffEmail({ email }: { email: string }) {
         autoComplete="username"
       />
     </div>
+  );
+}
+
+/**
+ * The picture side: the piece's first photo (resized like Antenna's own,
+ * and loaded first), evenly darkened, and its title and author in the
+ * middle, like a Riff cover.
+ */
+function PieceSide({ preview }: { preview: Preview }) {
+  return (
+    <>
+      {preview.photo && (
+        <Image
+          src={preview.photo}
+          alt=""
+          fill
+          // Riff's originals can be several MB; it's the first thing seen.
+          sizes="(min-width: 48rem) 50vw, 100vw"
+          quality={75}
+          priority
+          className="object-cover"
+        />
+      )}
+      <div className="absolute inset-0 bg-bg-sunken/50" />
+      {/* Phones: centred in the band below the logo (AuthSplit puts it
+          top left over the picture); desktop: in the middle. */}
+      <div className="absolute inset-x-6 top-[calc(50%+1.5rem)] flex -translate-y-1/2 flex-col items-center gap-2 text-center text-shadow-beat md:inset-x-12 md:top-1/2 md:gap-3">
+        <p className="line-clamp-3 type-display-page text-ink md:type-display-cover">
+          {preview.title}
+        </p>
+        {preview.author && (
+          <p className="type-ui-body text-ink-soft">by {preview.author}</p>
+        )}
+      </div>
+    </>
   );
 }
