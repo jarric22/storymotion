@@ -56,9 +56,11 @@ export function Wordmark({
           antennas. */}
       <AntennaMark className="relative top-[0.28em] -mt-[0.84em]" />
       antenna
+      {/* The tag sits on the word's baseline, raised 4px so it centres on
+          the lowercase letters. */}
       {beta && (
         <span
-          className={`self-center rounded-sm border px-1.5 type-label ${
+          className={`relative -top-1 rounded-sm border px-1 type-label-small ${
             onPhoto
               ? "border-ink-soft/50 text-ink-soft"
               : "border-border-strong text-ink-faint"
