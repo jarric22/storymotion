@@ -120,8 +120,11 @@
  * nothing else moves.
  */
 @utility descender-room {
-  padding-bottom: 0.12em;
-  margin-bottom: -0.12em;
+  /* Just past the overhang (≈0.03em in Gloock), well inside the line's
+     own spacing below it, so a clamped title's next, hidden line never
+     peeks through. */
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
 }
 @utility type-display-header {
   font-family: var(--font-display);
