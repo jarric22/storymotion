@@ -34,8 +34,6 @@ export const MOTION = {
     breatheMs: 14_000,
     breatheFrom: 1.03,
     breatheTo: 1.13,
-    /** TV static as it tunes in, the first time it comes into view. */
-    tuneInMs: 550,
     /** Scanlines: a dark line every this many pixels, at this strength. */
     scanlineGapPx: 3,
     scanlineOpacity: 0.16,

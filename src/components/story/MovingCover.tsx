@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Scrim } from "@/components/scene/Scrim";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
-import { TvStatic } from "@/components/landing/TvStatic";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useTyper } from "@/hooks/useTyper";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
@@ -23,13 +22,13 @@ const COVER = MOTION.cover;
  * piece's own title and byline): its opening on a screen that's on. The
  * opening passage (`openingPassage`) over the photo it starts on, which
  * breathes (in, then back out, endlessly); a broadcast look over it
- * (scanlines, a rolling band, the tube's darker edges, a Watch mark). The
- * first time it comes into view it tunes in through TV static, then the
- * passage types out (fades in, for a story that fades) and holds. A story
- * with no writing shows its title page instead. One photo and none of the
- * reader load; the site's own tap opens the whole story from its start.
- * Everything rests while off screen; reduced motion: no static, the
- * passage shown whole, nothing moves.
+ * (scanlines, a rolling band, the tube's darker edges, a Watch mark). Each
+ * time it comes into view (half of it, after being fully out of view) the
+ * passage types out again (fades in, for a story that fades) and holds. A
+ * story with no writing shows its title page instead. One photo and none
+ * of the reader load; the site's own tap opens the whole story from its
+ * start. Everything rests while off screen; reduced motion: the passage
+ * shown whole, nothing moves.
  */
 export function MovingCover({
   story,
@@ -49,13 +48,14 @@ export function MovingCover({
   const root = useRef<HTMLElement>(null);
   const breathe = useRef<HTMLDivElement>(null);
   const roll = useRef<HTMLDivElement>(null);
-  /** Tuned in once: the static has played and the passage may start. */
-  const tunedIn = useRef(false);
-  const [tuning, setTuning] = useState(false);
-  const [started, setStarted] = useState(false);
+  /** The passage is on screen; each showing is a new `run`, typed afresh. */
+  const showing = useRef(false);
+  const [shown, setShown] = useState(false);
+  const [run, setRun] = useState(0);
+  const passageKey = `opening-${run}`;
 
-  const typing = started && typed && !reduced;
-  const typer = useTyper(opening?.text ?? "", "opening", typing);
+  const typing = shown && typed && !reduced;
+  const typer = useTyper(opening?.text ?? "", passageKey, typing);
 
   useEffect(() => {
     const element = root.current;
@@ -88,33 +88,31 @@ export function MovingCover({
         )
       );
     }
-    let tuneTimer: ReturnType<typeof setTimeout> | undefined;
-    // The host page's view, even framed: rest while scrolled away, and
-    // tune in the first time it's seen.
-    const observer = new IntersectionObserver(([entry]) => {
-      for (const a of animations) {
-        if (entry.isIntersecting) a.play();
-        else a.pause();
-      }
-      if (!entry.isIntersecting || tunedIn.current) return;
-      tunedIn.current = true;
-      if (reduced || !look) {
-        setStarted(true);
-        return;
-      }
-      setTuning(true);
-      tuneTimer = setTimeout(() => {
-        setTuning(false);
-        setStarted(true);
-      }, COVER.tuneInMs);
-    });
+    // The host page's view, even framed: rest while scrolled away; show the
+    // passage again once half the cover is back after it was fully gone.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        for (const a of animations) {
+          if (entry.isIntersecting) a.play();
+          else a.pause();
+        }
+        if (entry.intersectionRatio >= 0.5 && !showing.current) {
+          showing.current = true;
+          setRun((r) => r + 1);
+          setShown(true);
+        } else if (!entry.isIntersecting && showing.current && !reduced) {
+          showing.current = false;
+          setShown(false);
+        }
+      },
+      { threshold: [0, 0.5] }
+    );
     observer.observe(element);
     return () => {
       observer.disconnect();
-      clearTimeout(tuneTimer);
       for (const a of animations) a.cancel();
     };
-  }, [reduced, look]);
+  }, [reduced]);
 
   return (
     <main
@@ -140,10 +138,10 @@ export function MovingCover({
             position={sceneTextPosition(story, scene)}
           />
           <BeatOverlay
-            beatId="opening"
+            beatId={passageKey}
             text={opening.text}
             revealed={typing ? typer.revealed : undefined}
-            visible={started}
+            visible={shown}
             rise={!typed}
             font={font}
             position={sceneTextPosition(story, scene)}
@@ -198,7 +196,6 @@ export function MovingCover({
           >
             <span>▶</span> Watch
           </p>
-          <TvStatic on={tuning} />
         </>
       )}
     </main>
