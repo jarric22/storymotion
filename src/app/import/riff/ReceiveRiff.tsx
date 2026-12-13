@@ -9,6 +9,7 @@ import { NewStory } from "@/components/import/NewStory";
 import { AuthSplit } from "@/components/landing/AuthSplit";
 import { AntennaRiffWordmark } from "@/components/landing/RiffWordmark";
 import { Button } from "@/components/ui/Button";
+import { ChevronLeftIcon } from "@/components/ui/icons";
 import {
   type ActionResult,
   createAccountFromRiff,
@@ -70,18 +71,40 @@ export function ReceiveRiff({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  /** The import's steps are open (Make it). */
+  /** The import's steps are open (Make it, as the piece's author). */
   const [making, setMaking] = useState(false);
+  /** Make it was pressed before signing in: once the page knows they're
+   * the author, the import opens by itself (no second Make it). */
+  const [wantsToMake, setWantsToMake] = useState(false);
+  /** Which screen: what happens and Make it, or the account step. */
+  const [step, setStep] = useState<"intro" | "account">("intro");
   const [status, setStatus] = useState<string | null>(null);
 
-  const run = (action: () => Promise<ActionResult>) => {
+  // Signed in as the author: always the first screen (with the import
+  // opening over it, or opening by itself after the account step).
+  const view = state.kind === "make" ? "intro" : step;
+  const opening = state.kind === "make" && (making || wantsToMake);
+
+  const makeIt = () => {
+    setError(null);
+    if (state.kind === "make") setMaking(true);
+    else {
+      setWantsToMake(true);
+      setStep("account");
+    }
+  };
+
+  const run = (action: () => Promise<ActionResult>, signsIn = false) => {
     setError(null);
     startTransition(async () => {
       const result = await action().catch(() => null);
       if (!result) setError("Something went wrong. Try again.");
       else if (!result.ok) setError(result.error);
-      // Signed in (or out): the page works out who's here again.
-      else router.refresh();
+      else {
+        if (signsIn) setWantsToMake(true);
+        // Signed in (or out): the page works out who's here again.
+        router.refresh();
+      }
     });
   };
 
@@ -105,7 +128,8 @@ export function ReceiveRiff({
             <h1 className="type-display-page text-ink">{problem.title}</h1>
             <p className="type-ui-body text-ink-soft">{problem.body}</p>
           </>
-        ) : (
+        ) : view === "intro" ? (
+          // First, for everyone: what happens, and the one thing to do.
           <>
             <h1 className="type-display-page text-ink">
               Turn your piece into a moving Story
@@ -123,154 +147,169 @@ export function ReceiveRiff({
                 </li>
               ))}
             </ul>
-
-            {state.kind === "make" && (
-              <div className="flex flex-col gap-4">
-                <Button
-                  size="page"
-                  disabled={making && !error}
-                  onClick={() => {
-                    setError(null);
-                    setMaking(true);
-                  }}
-                >
-                  Make it
-                </Button>
-                <p
-                  aria-live="polite"
-                  className="type-ui-small text-ink-muted empty:hidden"
-                >
-                  {status}
-                </p>
-              </div>
-            )}
+            <div className="flex flex-col gap-4">
+              <Button size="page" disabled={opening} onClick={makeIt}>
+                Make it
+              </Button>
+              <p
+                aria-live="polite"
+                className="type-ui-small text-ink-muted empty:hidden"
+              >
+                {status}
+              </p>
+            </div>
+          </>
+        ) : (
+          // Then, only when needed: the account step. Continue carries on
+          // into the import by itself.
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setStep("intro");
+              }}
+              className="flex items-center gap-1 self-start rounded-sm type-ui-small text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <ChevronLeftIcon />
+              Back
+            </button>
 
             {state.kind === "other" && (
-              <div className="flex flex-col gap-4">
+              <>
+                <h1 className="type-display-page text-ink">Switch account</h1>
                 <p className="type-ui-body text-ink-soft">
                   You&apos;re signed in to Antenna as {state.signedInAs}. This
                   piece belongs to a different account.
                 </p>
                 <Button
                   size="page"
-                  variant="secondary"
                   disabled={pending}
                   onClick={() => run(switchAccountForRiff)}
                 >
                   Switch account
                 </Button>
-              </div>
+              </>
             )}
 
             {state.kind === "signin" && (
-              <form
-                className="flex flex-col gap-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const password = String(
-                    new FormData(event.currentTarget).get("password") ?? ""
-                  );
-                  run(() => signInFromRiff(password));
-                }}
-              >
-                <p className="type-ui-body text-ink-soft">
-                  You already have an Antenna account. Sign in to continue.
-                </p>
-                <RiffEmail email={state.email} />
-                <Field label="Password">
-                  <input
-                    name="password"
-                    type="password"
-                    required
-                    autoComplete="current-password"
-                    className={inputClasses}
-                  />
-                </Field>
-                <Button
-                  type="submit"
-                  size="page"
-                  className="mt-2"
-                  disabled={pending}
+              <>
+                <h1 className="type-display-page text-ink">Welcome back</h1>
+                <form
+                  className="flex flex-col gap-4"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const password = String(
+                      new FormData(event.currentTarget).get("password") ?? ""
+                    );
+                    run(() => signInFromRiff(password), true);
+                  }}
                 >
-                  Sign in to continue
-                </Button>
-              </form>
+                  <RiffEmail email={state.email} />
+                  <Field label="Password">
+                    <input
+                      name="password"
+                      type="password"
+                      required
+                      autoFocus
+                      autoComplete="current-password"
+                      className={inputClasses}
+                    />
+                  </Field>
+                  <Button
+                    type="submit"
+                    size="page"
+                    className="mt-2"
+                    disabled={pending}
+                  >
+                    Continue
+                  </Button>
+                </form>
+              </>
             )}
 
             {state.kind === "create" && (
-              <form
-                className="flex flex-col gap-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const data = new FormData(event.currentTarget);
-                  run(() =>
-                    createAccountFromRiff({
-                      username: String(data.get("username") ?? ""),
-                      password: String(data.get("password") ?? ""),
-                    })
-                  );
-                }}
-              >
-                <RiffEmail email={state.email} />
-                <Field
-                  label="Username"
-                  hint="Your stories live at antenna.page/username"
+              <>
+                <h1 className="type-display-page text-ink">
+                  Create your account
+                </h1>
+                <form
+                  className="flex flex-col gap-4"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const data = new FormData(event.currentTarget);
+                    run(
+                      () =>
+                        createAccountFromRiff({
+                          username: String(data.get("username") ?? ""),
+                          password: String(data.get("password") ?? ""),
+                        }),
+                      true
+                    );
+                  }}
                 >
-                  <input
-                    name="username"
-                    type="text"
-                    required
-                    minLength={3}
-                    maxLength={30}
-                    pattern="[a-zA-Z][a-zA-Z0-9\-]*[a-zA-Z0-9]"
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    className={inputClasses}
-                  />
-                </Field>
-                <Field label="Password">
-                  <input
-                    name="password"
-                    type="password"
-                    required
-                    minLength={8}
-                    autoComplete="new-password"
-                    className={inputClasses}
-                  />
-                </Field>
-                <Button
-                  type="submit"
-                  size="page"
-                  className="mt-2"
-                  disabled={pending}
-                >
-                  Create my account
-                </Button>
-                <p className="type-ui-small text-ink-faint">
-                  By creating an account, you agree to the{" "}
-                  <Link
-                    href="/terms"
-                    className="rounded-sm underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                  <RiffEmail email={state.email} />
+                  <Field
+                    label="Username"
+                    hint="Your stories live at antenna.page/username"
                   >
-                    Terms & Privacy
-                  </Link>
-                  .
-                </p>
-              </form>
-            )}
-
-            {error && (
-              <p role="alert" className="type-ui-small text-ink">
-                {error}
-              </p>
+                    <input
+                      name="username"
+                      type="text"
+                      required
+                      autoFocus
+                      minLength={3}
+                      maxLength={30}
+                      pattern="[a-zA-Z][a-zA-Z0-9\-]*[a-zA-Z0-9]"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      className={inputClasses}
+                    />
+                  </Field>
+                  <Field label="Password">
+                    <input
+                      name="password"
+                      type="password"
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      className={inputClasses}
+                    />
+                  </Field>
+                  <Button
+                    type="submit"
+                    size="page"
+                    className="mt-2"
+                    disabled={pending}
+                  >
+                    Continue
+                  </Button>
+                  <p className="type-ui-small text-ink-faint">
+                    By creating an account, you agree to the{" "}
+                    <Link
+                      href="/terms"
+                      className="rounded-sm underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                      Terms & Privacy
+                    </Link>
+                    .
+                  </p>
+                </form>
+              </>
             )}
           </>
+        )}
+
+        {!problem && error && (
+          <p role="alert" className="type-ui-small text-ink">
+            {error}
+          </p>
         )}
       </AuthSplit>
 
       {/* Make it: the import's steps, from the piece. */}
-      {state.kind === "make" && making && (
+      {opening && (
         <NewStory
           byline={state.byline}
           riff={{
@@ -279,11 +318,13 @@ export function ReceiveRiff({
               if (failure) {
                 setError(failure);
                 setMaking(false);
+                setWantsToMake(false);
               }
             },
             onLeave: () => {
               setStatus(null);
               setMaking(false);
+              setWantsToMake(false);
             },
           }}
         />
