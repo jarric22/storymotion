@@ -55,6 +55,7 @@ Production has one home, **antenna.page**: `src/proxy.ts` sends Vercel's other a
 | `/dev/scene-engine` | `src/app/dev/scene-engine/page.tsx` | Dev only (404 in production). Tune the scene engine on Baseball Love Letter (signed in as its owner) |
 | `/` | `src/app/page.tsx` | The landing page: the hero beside a phone playing `PHONE_STORY` (else the example story, `FEATURED_STORY`, while Live), the footer |
 | `/manifest.webmanifest` | `src/app/manifest.ts` | The web app manifest (home-screen name and icons); with `icon.svg`, `favicon.ico`, `apple-icon.png` and `opengraph-image.png` in `src/app/` (the site icons and share image) |
+| `/terms` (and `/privacy`) | `src/app/terms/page.tsx`, `src/app/privacy/page.tsx` | Terms & Privacy, one plain-language page (adapted from Riff's); `/privacy` redirects to its privacy half |
 | `/robots.txt`, `/sitemap.xml` | `src/app/robots.ts`, `src/app/sitemap.ts` | Search engines may see the landing page and sign in, not `/stories`, `/edit`, `/api`, `/auth` or `/dev`; the sitemap lists the landing page (stories stay `noindex` in the pilot) |
 | (any missing page) | `src/app/not-found.tsx`, `error.tsx`, `global-error.tsx` | Not found (404), a page that broke (Try again), and the last-resort error |
 | `/stories` | `src/app/stories/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link and Delete; the account chip (Sign out) |

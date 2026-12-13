@@ -428,6 +428,10 @@ From Claude Design's "Antenna · site icons · final" (the mark + app icon: the 
 
 To change one, redraw it on the board and render it again (the SVGs scaled with `sharp`); nothing draws them at runtime.
 
+### Terms & Privacy
+
+Built: `src/app/terms/page.tsx` (`/privacy` redirects to its `#privacy` half). One plain-language page adapted from Riff's: the colour bars, the wordmark (home), **Terms & Privacy** (`display-page`) and the date (`label`, `ink-faint`), then sections with `display-title` headings and `essay` text in `ink-soft`, in a 672px column. Privacy first (what we collect, bringing a story in, what's public, music, where it's stored, cookies and analytics, emails, deleting your data), then the terms (your stories are yours, be cool, the fine print), and the contact address. Linked from sign up ("By creating an account, you agree to the Terms & Privacy.", `ui-small`, `ink-faint`; on sign in, the link alone) and the landing footer (**TERMS & PRIVACY**). Keep it true to what the app does: when that changes (a new service, emails, account deletion), update the page and its date.
+
 ### Not found and errors
 
 Built: `src/app/not-found.tsx`, `src/app/error.tsx`, `src/app/global-error.tsx`. The colour bars, then a narrow column (448px) lifted a little above centre: the wordmark (home), a `display-page` heading and one `ui-body` `ink-muted` line, then the way out.
