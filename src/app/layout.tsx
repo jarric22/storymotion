@@ -4,8 +4,7 @@ import { fontVariables } from "@/lib/fonts";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
-const DESCRIPTION =
-  "Antenna turns your writing and photos into stories people watch, scored to a song you choose.";
+const DESCRIPTION = "Your words, your photos, a song, as one cinematic story.";
 
 /**
  * The site's own share preview (pages without one of their own): the image
