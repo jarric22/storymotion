@@ -171,10 +171,10 @@ export function MovingCover({ story }: { story: Story }) {
             <Image
               src={mediaUrl(artwork)}
               alt=""
-              width={80}
-              height={80}
-              sizes="(min-width: 35rem) 80px, 56px"
-              className="size-14 shrink-0 rounded-sm wide-frame:size-20"
+              width={72}
+              height={72}
+              sizes="(min-width: 35rem) 72px, 48px"
+              className="size-12 shrink-0 rounded-sm wide-frame:size-18"
             />
           )}
         </div>
