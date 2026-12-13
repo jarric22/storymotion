@@ -93,7 +93,9 @@ export function ReceiveRiff({
       : null;
 
   return (
-    <div className="flex min-h-dvh flex-col md:flex-row">
+    // Desktop: exactly the window's height, never scrolling; the photo fills
+    // its half and only the right side scrolls, inside, if it must.
+    <div className="flex min-h-dvh flex-col md:h-dvh md:flex-row md:overflow-hidden">
       {/* The piece: a band on phones, half the screen on desktop. */}
       <div className="relative h-[34svh] min-h-52 shrink-0 overflow-hidden bg-bg-sunken md:h-auto md:w-1/2">
         {preview?.photo && (
@@ -109,13 +111,15 @@ export function ReceiveRiff({
             className="object-cover"
           />
         )}
-        {/* Darker where the title sits: the top on phones, the bottom on
-            desktop. */}
-        <div className="absolute inset-0 bg-linear-to-b from-bg-sunken/85 via-bg-sunken/20 to-bg-sunken/30 md:bg-linear-to-t md:from-bg-sunken/90 md:via-bg-sunken/30 md:to-bg-sunken/40" />
+        {/* Darker where the title sits: from the top on phones; evenly on
+            desktop, where it's centred like a cover. */}
+        <div className="absolute inset-0 bg-linear-to-b from-bg-sunken/85 via-bg-sunken/20 to-bg-sunken/30 md:hidden" />
+        <div className="absolute inset-0 hidden bg-bg-sunken/50 md:block" />
         <ColorBars className="absolute inset-x-0 top-0" />
         {preview && (
-          <div className="absolute inset-x-6 top-6 flex flex-col gap-2 text-shadow-beat md:inset-x-10 md:top-auto md:bottom-10">
-            <p className="line-clamp-3 type-display-page text-ink">
+          // Phones: top left. Desktop: centred, like a Riff cover.
+          <div className="absolute inset-x-6 top-6 flex flex-col gap-2 text-shadow-beat md:inset-x-12 md:top-1/2 md:-translate-y-1/2 md:items-center md:gap-3 md:text-center">
+            <p className="line-clamp-3 type-display-page text-ink md:type-display-cover">
               {preview.title}
             </p>
             {preview.author && (
@@ -125,8 +129,10 @@ export function ReceiveRiff({
         )}
       </div>
 
-      <main className="flex flex-1 items-start justify-center px-6 py-10 md:items-center md:py-16">
-        <div className="flex w-full max-w-sm flex-col gap-8 md:gap-10">
+      {/* Centred when it fits; scrolls inside on desktop when it doesn't
+          (my-auto, so its top never gets cut off). */}
+      <main className="flex flex-1 flex-col items-center px-6 py-10 md:overflow-y-auto md:py-16">
+        <div className="flex w-full max-w-sm flex-col gap-8 md:my-auto md:gap-10">
           <Link
             href="/"
             // Phones and desktop alike: on the dark, never over the photo.
