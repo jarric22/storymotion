@@ -418,6 +418,16 @@ Built: `src/app/page.tsx` (its own title, "Antenna · Pages worth watching."), f
 - **Footer:** the wordmark (`display-title`) and `MADE FOR STORYTELLERS` (`label`, `ink-faint`), the colour bars beneath.
 - **What the phone and the sign-in TV play:** `getPhoneStory()` (`src/lib/story/featured.ts`, on the server): `PHONE_STORY` (`username/slug`, Live or a draft), else the example story `FEATURED_STORY` (default `jarric/baseball-love-letter2`, only while it's Live, looked up only when needed). Scenes without words or whose photo is gone are skipped, so these pages always render; with neither story, their quiet fallbacks.
 
+### Site icons and share image
+
+From Claude Design's "Antenna · site icons · final" (the mark + app icon: the TV page mark on `bg`, the cyan dot, a colour-bar strip along the bottom), rendered to files once:
+- **Favicon:** `src/app/icon.svg` (32 grid, rounded, with the strip) and `src/app/favicon.ico` (16, 32 and 48px; the 16 from its own drawing).
+- **Apple touch icon:** `src/app/apple-icon.png`, 180px, square (iOS rounds it).
+- **Web app manifest:** `src/app/manifest.ts` (Antenna, standalone, `bg` as background and theme colour) with `public/icon-192.png` and `icon-512.png` (rounded, with the strip) and `icon-maskable-512.png` (the mark alone, full bleed, no strip, for Android's circle).
+- **Share image:** `src/app/opengraph-image.png`, 1200 × 630: the colour bars along the top, the mark, "Pages worth *watching.*" in Gloock (as outlines). Under it the title is simply **Antenna**, with the tagline as the description (`layout.tsx`: Open Graph and a large Twitter card). A Live story's own preview replaces it on its page.
+
+To change one, redraw it on the board and render it again (the SVGs scaled with `sharp`); nothing draws them at runtime.
+
 ### Sign in
 
 Built: `src/app/login/page.tsx`. Split on desktop: **`LoginTv`** (`src/components/landing/LoginTv.tsx`) fills the left half, the colour bars along the top: a photo of an old CRT TV by a lamp (`public/login/tv.jpg`, Unsplash, 2400 × 1600) cropped to cover at 115% (zoomed in), centred on the whole TV as far as the photo allows, with the landing phone's story playing on its glass (`StoryScreen` in the reader's **desktop** layout, `layout="desktop"`: desktop text places, scrim and wide beat type, laid out at 1024 × 803, the glass's shape; Scroll scenes are desktop columns, the first on the right, the next on the left, alternating; without progress bars or song note; rounded corners, the tube's dark edges an inset `scrim` shadow); the form on the right (up to 384px): the wordmark (home), **Welcome back** or **Create your account** (`display-page`), a **Sign in · Create account** switch (links on a `surface-alt` track, the chosen one on `control`, keeping `?next=`), the fields (`inputClasses`, `label` captions; the username hint "Your stories live at antenna.page/username" in `ui-small`, `ink-faint`), and **Sign in** / **Create account** (primary, page size). On phones the TV is a 42%-tall band, zoomed in (the photo 190% of the screen's width) and centred on the whole TV, not just its screen, the wordmark top left on a soft dark top edge, the form below. Errors and messages in one `ui-small` line. The actions (`signIn`, `signUp`) are unchanged.

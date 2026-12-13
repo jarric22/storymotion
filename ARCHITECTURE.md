@@ -52,6 +52,7 @@ Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`
 | `/[username]/[slug]` | `src/app/[username]/[slug]/page.tsx` | A story in its StoryMode's reader (Slide or Scroll). Published stories open for anyone; drafts only for their signed-in owner. 404 on Vercel production (`VERCEL_ENV`) until publishing (build step 10) |
 | `/dev/scene-engine` | `src/app/dev/scene-engine/page.tsx` | Dev only (404 in production). Tune the scene engine on Baseball Love Letter (signed in as its owner) |
 | `/` | `src/app/page.tsx` | The landing page: the hero beside a phone playing `PHONE_STORY` (else the example story, `FEATURED_STORY`, while Live), the footer |
+| `/manifest.webmanifest` | `src/app/manifest.ts` | The web app manifest (home-screen name and icons); with `icon.svg`, `favicon.ico`, `apple-icon.png` and `opengraph-image.png` in `src/app/` (the site icons and share image) |
 | `/stories` | `src/app/stories/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link and Delete; the account chip (Sign out) |
 | `/edit/[storyId]` | `src/app/edit/[storyId]/page.tsx` | Protected. The phone script editor for one of your own stories (404 otherwise) |
 
