@@ -10,7 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Antenna",
     short_name: "Antenna",
-    description: "Words, photos, a song: your writing at full signal.",
+    description: "Words, photos, songs: your writing at full signal.",
     start_url: "/",
     display: "standalone",
     background_color: "#111013",
