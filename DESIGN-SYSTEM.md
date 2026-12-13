@@ -428,6 +428,13 @@ From Claude Design's "Antenna · site icons · final" (the mark + app icon: the 
 
 To change one, redraw it on the board and render it again (the SVGs scaled with `sharp`); nothing draws them at runtime.
 
+### Not found and errors
+
+Built: `src/app/not-found.tsx`, `src/app/error.tsx`, `src/app/global-error.tsx`. The colour bars, then a narrow column (448px) lifted a little above centre: the wordmark (home), a `display-page` heading and one `ui-body` `ink-muted` line, then the way out.
+- **Not found** (a wrong link, a story that isn't Live; status 404): **Nothing on this channel** / "This page doesn't exist, or the story isn't Live." · **Go home** (primary, page size).
+- **Error** (a page broke while showing): **Lost the signal** / "Something went wrong showing this page. Try again, or head home." · **Try again** (primary: re-renders the page) and **Go home** (secondary).
+- **Global error** (the site's own frame failed): the same words in plain HTML in the site's colours, since its styles and fonts may not have loaded.
+
 ### Sign in
 
 Built: `src/app/login/page.tsx`. Split on desktop: **`LoginTv`** (`src/components/landing/LoginTv.tsx`) fills the left half, the colour bars along the top: a photo of an old CRT TV by a lamp (`public/login/tv.jpg`, Unsplash, 2400 × 1600) cropped to cover at 115% (zoomed in), centred on the whole TV as far as the photo allows, with the landing phone's story playing on its glass (`StoryScreen` in the reader's **desktop** layout, `layout="desktop"`: desktop text places, scrim and wide beat type, laid out at 1024 × 803, the glass's shape; Scroll scenes are desktop columns, the first on the right, the next on the left, alternating; without progress bars or song note; rounded corners, the tube's dark edges an inset `scrim` shadow); the form on the right (up to 384px): the wordmark (home), **Welcome back** or **Create your account** (`display-page`), a **Sign in · Create account** switch (links on a `surface-alt` track, the chosen one on `control`, keeping `?next=`), the fields (`inputClasses`, `label` captions; the username hint "Your stories live at antenna.page/username" in `ui-small`, `ink-faint`), and **Sign in** / **Create account** (primary, page size). On phones the TV is a 42%-tall band, zoomed in (the photo 190% of the screen's width) and centred on the whole TV, not just its screen, the wordmark top left on a soft dark top edge, the form below. Errors and messages in one `ui-small` line. The actions (`signIn`, `signUp`) are unchanged.

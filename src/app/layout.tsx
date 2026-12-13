@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { fontVariables } from "@/lib/fonts";
 import { siteUrl } from "@/lib/site";
@@ -35,7 +36,12 @@ export const viewport: Viewport = { themeColor: "#111013" };
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${fontVariables} h-full antialiased`}>
-      <body className="flex min-h-full flex-col type-ui-body">{children}</body>
+      <body className="flex min-h-full flex-col type-ui-body">
+        {children}
+        {/* Page views (Vercel Web Analytics: no cookies, no banner); only
+            counted on Vercel deployments. */}
+        <Analytics />
+      </body>
     </html>
   );
 }
