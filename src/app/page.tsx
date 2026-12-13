@@ -37,7 +37,7 @@ export default async function Home() {
           href="/"
           className="flex-1 rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
         >
-          <Wordmark className="type-display-section" beta />
+          <Wordmark className="type-display-section" />
         </Link>
         {user ? (
           <Link href="/stories" className={buttonClasses("primary", "tool")}>
@@ -82,7 +82,12 @@ export default async function Home() {
 
       <footer className="border-t border-border">
         <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-6 md:px-8">
-          <span className="type-label text-ink-faint">© 2026 ANTENNA.PAGE</span>
+          <span className="flex items-center gap-2 type-label text-ink-faint">
+            © 2026 ANTENNA.PAGE
+            <span className="rounded-sm border border-border-strong px-1 type-label-small">
+              Beta
+            </span>
+          </span>
           <Link
             href="/terms"
             className="rounded-sm type-label text-ink-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"

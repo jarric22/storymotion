@@ -41,7 +41,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           href="/"
           className="absolute top-6 left-6 rounded-sm text-ink text-shadow-beat focus-visible:outline-2 focus-visible:outline-accent md:hidden"
         >
-          <Wordmark beta onPhoto />
+          <Wordmark />
         </Link>
       </div>
 
@@ -51,7 +51,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             href="/"
             className="hidden self-start rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent md:block"
           >
-            <Wordmark beta />
+            <Wordmark />
           </Link>
           <h1 className="type-display-page text-ink">
             {isSignup ? "Create your account" : "Welcome back"}
