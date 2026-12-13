@@ -213,15 +213,7 @@ export function ReceiveRiff({
                   <p className="type-ui-body text-ink-soft">
                     You already have an Antenna account. Sign in to continue.
                   </p>
-                  <Field label="Email">
-                    <input
-                      type="email"
-                      value={state.email}
-                      readOnly
-                      autoComplete="email"
-                      className={`${inputClasses} text-ink-muted`}
-                    />
-                  </Field>
+                  <RiffEmail email={state.email} />
                   <Field label="Password">
                     <input
                       name="password"
@@ -260,15 +252,7 @@ export function ReceiveRiff({
                     Make your Antenna account with your Riff email. Just pick a
                     username and a password.
                   </p>
-                  <Field label="Email">
-                    <input
-                      type="email"
-                      value={state.email}
-                      readOnly
-                      autoComplete="email"
-                      className={`${inputClasses} text-ink-muted`}
-                    />
-                  </Field>
+                  <RiffEmail email={state.email} />
                   <Field
                     label="Username"
                     hint="Your stories live at antenna.page/username"
@@ -368,5 +352,30 @@ function Field({
         <span className="type-ui-small normal-case text-ink-faint">{hint}</span>
       )}
     </label>
+  );
+}
+
+/**
+ * The writer's email, as text: it's Riff's (from the signed ticket, held on
+ * the server), so it isn't theirs to change here, and nothing here sends it.
+ * A hidden field carries it for password managers, so the login is saved
+ * under the right email.
+ */
+function RiffEmail({ email }: { email: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="type-label text-ink-muted">Email</p>
+      <p className="type-ui-body break-all text-ink">{email}</p>
+      <p className="type-ui-small text-ink-faint">Your Riff email</p>
+      <input
+        type="email"
+        // Not "username": the create form's own username field has that.
+        name="email"
+        value={email}
+        readOnly
+        hidden
+        autoComplete="username"
+      />
+    </div>
   );
 }
