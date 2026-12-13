@@ -4,10 +4,33 @@ import type { NextConfig } from "next";
 // environment's Supabase `media` bucket may be used as a source.
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
+// The sites that may show a story's embed (`/embed/<username>/<slug>`)
+// inside their own pages: Riff (the Riff × Antenna edition). Production
+// Antenna pairs with Riff's live site; previews and local dev with Riff's
+// staging and a Riff running on this machine, as the two RIFF_ANTENNA_SECRET
+// values are paired. Every other page's framing is unchanged.
+const embedFramers =
+  process.env.VERCEL_ENV === "production"
+    ? ["https://letsriff.app", "https://www.letsriff.app"]
+    : ["'self'", "https://staging.letsriff.app", "http://localhost:*"];
+
 const nextConfig: NextConfig = {
   // Dev only: lets a phone on the same Wi-Fi open the dev server
   // (http://<your-mac's-ip>:3001) to test the reader on a real device.
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "*.local"],
+  async headers() {
+    return [
+      {
+        source: "/embed/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: `frame-ancestors ${embedFramers.join(" ")}`,
+          },
+        ],
+      },
+    ];
+  },
   images: {
     remotePatterns: supabaseUrl
       ? [new URL(`${supabaseUrl}/storage/v1/object/public/media/**`)]

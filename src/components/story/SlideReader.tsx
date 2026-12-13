@@ -66,6 +66,7 @@ export function SlideReader({
   story,
   start,
   onExit,
+  credit,
 }: {
   story: Story;
   /**
@@ -75,6 +76,8 @@ export function SlideReader({
   start?: Place;
   /** Shows a close button (top left) that calls this (the editor's Preview). */
   onExit?: () => void;
+  /** "Made with Antenna" on the end card (the embed, on other sites). */
+  credit?: boolean;
 }) {
   useNoOverscroll();
   const stage = useRef<SceneStageHandle>(null);
@@ -450,6 +453,7 @@ export function SlideReader({
         story={story}
         visible={phase === "end"}
         onReadAgain={readAgain}
+        credit={credit}
       />
     </main>
   );

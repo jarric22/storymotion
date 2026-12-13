@@ -28,12 +28,12 @@ const BARS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" 
 /** A JPEG small enough for every app's link preview (well under 300KB). */
 const JPEG = { quality: 82, mozjpeg: true } as const;
 
-/** How long browsers and Vercel's CDN keep an image. A story's cover image
- * for a day (a writer rarely changes it; it saves fetching and resizing the
- * cover on every unfurl); the site image only briefly, since a draft's link
- * gets its cover once it's Live. */
+/** How long browsers and Vercel's CDN keep an image: briefly, both. A
+ * story's cover stops being served within minutes of the story being
+ * unpublished or deleted (the route's Live check runs again), and a draft's
+ * link gets its cover soon after it goes Live. */
 const CACHE = {
-  story: "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+  story: "public, max-age=300, s-maxage=300",
   site: "public, max-age=300, s-maxage=300",
 };
 

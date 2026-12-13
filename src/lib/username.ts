@@ -8,7 +8,7 @@ export const USERNAME_PATTERN = /^[a-z][a-z0-9-]{1,28}[a-z0-9]$/;
  * Words a writer can't take, because they are (or may become) the app's own
  * top-level pages. Story links live at the top level, so a username must
  * never shadow one. The database enforces the same list
- * (`is_reserved_username()`, latest in migration `20261210200000_reserve_stories`):
+ * (`is_reserved_username()`, latest in migration `20261213200000_reserve_embed_import`):
  * changing it here needs a migration there too.
  */
 const RESERVED = new Set([
@@ -24,9 +24,11 @@ const RESERVED = new Set([
   "dev",
   "edit",
   "editor",
+  "embed",
   "explore",
   "help",
   "home",
+  "import",
   "login",
   "logout",
   "media",

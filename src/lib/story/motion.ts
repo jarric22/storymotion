@@ -24,6 +24,24 @@ export const MOTION = {
    * place. 0 turns the parallax off.
    */
   scrollParallax: 0.15,
+  /**
+   * The embed's moving cover (`MovingCover`), at rest in another site's
+   * page. Its own motion, apart from the story's drift.
+   */
+  cover: {
+    /** The photo breathes: in, then back out, endlessly (no jump). */
+    breatheMs: 14_000,
+    breatheFrom: 1.03,
+    breatheTo: 1.13,
+    /** Scanlines over the photo: a dark line every this many pixels. */
+    scanlineGapPx: 3,
+    scanlineOpacity: 0.06,
+    /** A faint lighter band rolls down the photo, once per this long. */
+    rollMs: 7_000,
+    rollOpacity: 0.1,
+    /** Edges and corners darken by up to this much, under the overlays. */
+    vignette: 0.45,
+  },
   typer: {
     charsPerSecond: 30,
     commaPauseMs: 250,

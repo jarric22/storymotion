@@ -57,6 +57,7 @@ export function ScrollReader({
   story,
   start,
   onExit,
+  credit,
 }: {
   story: Story;
   /**
@@ -67,6 +68,8 @@ export function ScrollReader({
   start?: { scene: number };
   /** Shows a close button (top left) that calls this (the editor's Preview). */
   onExit?: () => void;
+  /** "Made with Antenna" on the end card (the embed, on other sites). */
+  credit?: boolean;
 }) {
   const reduced = usePrefersReducedMotion();
   const isDesktop = useIsDesktop();
@@ -429,6 +432,7 @@ export function ScrollReader({
             story={story}
             actionLabel="Back to top"
             onAction={backToTop}
+            credit={credit}
           />
         </section>
       </article>
