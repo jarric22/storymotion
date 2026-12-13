@@ -125,12 +125,12 @@ export function ReceiveRiff({
         )}
       </div>
 
-      <main className="flex flex-1 items-start justify-center px-6 py-8 md:items-center md:py-12">
-        <div className="flex w-full max-w-sm flex-col gap-5 md:gap-6">
+      <main className="flex flex-1 items-start justify-center px-6 py-10 md:items-center md:py-16">
+        <div className="flex w-full max-w-sm flex-col gap-8 md:gap-10">
           <Link
             href="/"
             // Phones and desktop alike: on the dark, never over the photo.
-            className="self-start rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            className="mb-2 self-start rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent md:mb-4"
           >
             <AntennaRiffWordmark />
           </Link>
@@ -142,11 +142,11 @@ export function ReceiveRiff({
             </>
           ) : (
             <>
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-4">
                 <h1 className="type-display-page text-ink">
                   Turn your piece into a moving Story
                 </h1>
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col gap-3">
                   {LINES.map((line) => (
                     <li
                       key={line}
@@ -162,7 +162,7 @@ export function ReceiveRiff({
               </div>
 
               {state.kind === "make" && (
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-4">
                   <Button
                     size="page"
                     disabled={making && !error}
@@ -183,7 +183,7 @@ export function ReceiveRiff({
               )}
 
               {state.kind === "other" && (
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-4">
                   <p className="type-ui-body text-ink-soft">
                     You&apos;re signed in to Antenna as {state.signedInAs}. This
                     piece belongs to a different account.
@@ -201,7 +201,7 @@ export function ReceiveRiff({
 
               {state.kind === "signin" && (
                 <form
-                  className="flex flex-col gap-4"
+                  className="flex flex-col gap-5"
                   onSubmit={(event) => {
                     event.preventDefault();
                     const password = String(
@@ -234,7 +234,7 @@ export function ReceiveRiff({
                   <Button
                     type="submit"
                     size="page"
-                    className="mt-1"
+                    className="mt-2"
                     disabled={pending}
                   >
                     Sign in to continue
@@ -244,7 +244,7 @@ export function ReceiveRiff({
 
               {state.kind === "create" && (
                 <form
-                  className="flex flex-col gap-4"
+                  className="flex flex-col gap-5"
                   onSubmit={(event) => {
                     event.preventDefault();
                     const data = new FormData(event.currentTarget);
@@ -300,7 +300,7 @@ export function ReceiveRiff({
                   <Button
                     type="submit"
                     size="page"
-                    className="mt-1"
+                    className="mt-2"
                     disabled={pending}
                   >
                     Create my account
