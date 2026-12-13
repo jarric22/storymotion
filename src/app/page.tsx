@@ -81,8 +81,8 @@ export default async function Home() {
       </main>
 
       <footer className="border-t border-border">
-        <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 pt-5 pb-7 md:px-8">
-          <Wordmark className="type-display-title text-ink" />
+        <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-6 md:px-8">
+          <span className="type-label text-ink-faint">© 2026 ANTENNA</span>
           <Link
             href="/terms"
             className="rounded-sm type-label text-ink-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
@@ -90,7 +90,6 @@ export default async function Home() {
             TERMS & PRIVACY
           </Link>
         </div>
-        <ColorBars className="h-1" />
       </footer>
     </div>
   );
