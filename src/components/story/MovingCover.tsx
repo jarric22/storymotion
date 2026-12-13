@@ -18,12 +18,13 @@ const COVER = MOTION.cover;
  * A story at rest in another site's page, the "cover player" (Riff's
  * edition, under the piece's own title and byline; Claude Design → Antenna ×
  * Riff, option 1). The story's cover photo, breathing (in, then back out,
- * endlessly), under faint broadcast scanlines; its title top left; a round play button in the middle;
+ * endlessly), under faint broadcast scanlines and a lighter band rolling
+ * down; its title top left; a round play button in the middle;
  * along the bottom, over the colour bars, "Read with" and the Antenna mark,
  * and the song's cover art with a music note. No words of the story; the story
  * itself opens on a tap (the site's own button over the frame), from
  * its start. One photo and none of the reader load. The breathing rests
- * while off screen; reduced motion: still.
+ * while off screen, and so does the band; reduced motion: still.
  */
 export function MovingCover({ story }: { story: Story }) {
   const reduced = usePrefersReducedMotion();
@@ -34,11 +35,13 @@ export function MovingCover({ story }: { story: Story }) {
 
   const root = useRef<HTMLElement>(null);
   const breathe = useRef<HTMLDivElement>(null);
+  const roll = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const element = root.current;
     const photo = breathe.current;
-    if (reduced || !element || !photo) return;
+    const band = roll.current;
+    if (reduced || !element || !photo || !band) return;
     const breathing = photo.animate(
       [
         { transform: `scale(${COVER.breatheFrom})` },
@@ -51,15 +54,22 @@ export function MovingCover({ story }: { story: Story }) {
         iterations: Infinity,
       }
     );
+    const rolling = band.animate(
+      [{ transform: "translateY(-100%)" }, { transform: "translateY(400%)" }],
+      { duration: COVER.rollMs, iterations: Infinity }
+    );
+    const animations = [breathing, rolling];
     // The host page's view, even framed: rest while scrolled away.
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) breathing.play();
-      else breathing.pause();
+      for (const a of animations) {
+        if (entry.isIntersecting) a.play();
+        else a.pause();
+      }
     });
     observer.observe(element);
     return () => {
       observer.disconnect();
-      breathing.cancel();
+      for (const a of animations) a.cancel();
     };
   }, [reduced]);
 
@@ -86,6 +96,16 @@ export function MovingCover({ story }: { story: Story }) {
         style={{
           backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${COVER.scanlineGapPx - 1}px, var(--color-bg-sunken) ${COVER.scanlineGapPx - 1}px, var(--color-bg-sunken) ${COVER.scanlineGapPx}px)`,
           opacity: COVER.scanlineOpacity,
+        }}
+      />
+      {/* A lighter band rolling down the photo, under everything else. */}
+      <div
+        ref={roll}
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-1/4"
+        style={{
+          background: `linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-ink) ${COVER.rollOpacity * 100}%, transparent), transparent)`,
+          transform: "translateY(-100%)",
         }}
       />
       {/* Darker toward the bottom, for the row along it. */}

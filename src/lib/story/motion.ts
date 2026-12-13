@@ -36,6 +36,9 @@ export const MOTION = {
     /** Scanlines over the photo: a dark line every this many pixels. */
     scanlineGapPx: 3,
     scanlineOpacity: 0.16,
+    /** A faint lighter band rolls down the photo, once per this long. */
+    rollMs: 7_000,
+    rollOpacity: 0.06,
   },
   typer: {
     charsPerSecond: 30,
