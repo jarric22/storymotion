@@ -22,9 +22,9 @@ A Riff piece rich in photos gets an **Antenna edition**: the same writing as a s
 
 ## The embed in Riff
 
-Decided December 13, 2026: **a poster at rest, the live story only full screen** (page weight: readers who scroll past load one image, not the reader).
+Decided December 13, 2026: **a moving cover at rest, the live story only full screen** (page weight: readers who scroll past load one photo, not the reader).
 
-- **At rest, in the piece:** a still poster image (portrait title page: cover at its focal point, title, byline) with a small "Watch" mark. Loads like any photo in the piece. Slide and Scroll look the same here.
+- **At rest, in the piece:** Antenna's **moving cover** (`/embed/<username>/<slug>/cover`, built): the title page alone, its photo drifting, one photo and none of the reader. Riff frames it with a small "Watch" mark and lays its own transparent button over the frame (Riff can't see taps inside another site's frame). Slide and Scroll look the same here.
 - **One tap: full screen, on the Riff page.** Riff opens a full-screen layer over the piece and loads the embed into it; the story starts on the same title page, so the poster hands over with barely a seam. The address stays the Riff piece. Close returns to the same spot. On desktop and Android Riff may also request browser full screen; iPhone Safari only fills the page. The browser's back button should close the layer, not leave the piece.
 - **Layout follows the layer, not the device:** a phone plays the phone layout, desktop the desktop layout (768px and up).
 - **Nothing plays inline**, so Scroll needs no special case.
@@ -63,7 +63,7 @@ Riff needs **code only**; Jarric can approve it, Kyle releases it.
 - **Import address** (e.g. `/import/riff`): verify the ticket (signature, freshness), require a signed-in user whose **confirmed** email matches; otherwise sign in/up with the email prefilled and return here. Then fetch the piece from Riff's export route (signed), turn it into an `ImportSource`, and open the import flow on Text Match (Photo Check only when needed).
 - **Photo allowlist:** add Riff's Supabase storage public `images/` path only (photos are copied into Antenna's storage, never hotlinked).
 - **Errors:** different account; confirm your email; couldn't reach Riff; piece not found.
-- **Edition lookup:** `GET /api/riff/edition?piece=<id>` (signed request): the Live story whose `sourceUrl` is that Riff piece → its embed URL and its poster image URL (a new portrait poster route beside the share image). Consider an index on `sourceUrl` (schema change: Jarric approves).
+- **Edition lookup:** `GET /api/riff/edition?piece=<id>` (signed request): the Live story whose `sourceUrl` is that Riff piece → its embed URL and its moving cover URL. For places that can't run anything (email, Word export), the existing share image. Consider an index on `sourceUrl` (schema change: Jarric approves).
 
 ### 4. Riff: suggestion, button and edition section
 - Publish flow card (the ratio rule above), dismissible.
