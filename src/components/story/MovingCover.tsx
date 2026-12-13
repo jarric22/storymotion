@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { AntennaMark } from "@/components/landing/Wordmark";
 import { ColorBars } from "@/components/ui/ColorBars";
-import { PlayIcon } from "@/components/ui/icons";
+import { MusicIcon, PlayIcon } from "@/components/ui/icons";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { focalPosition } from "@/lib/story/focal";
 import { getMedia, mediaUrl } from "@/lib/story/media";
@@ -18,10 +18,10 @@ const COVER = MOTION.cover;
  * A story at rest in another site's page, the "cover player" (Riff's
  * edition, under the piece's own title and byline; Claude Design → Antenna ×
  * Riff, option 1). The story's cover photo, breathing (in, then back out,
- * endlessly); a round play button in the middle; "Read with" and the
- * Antenna mark, and the song's cover art, along the bottom, over the colour
- * bars. No words of the story: the page around it has the title, and the
- * story itself opens on a tap (the site's own button over the frame), from
+ * endlessly); a round play button in the middle; along the bottom, over
+ * the colour bars, the title, then "Read with" and the Antenna mark, and
+ * the song's cover art with a music note. No words of the story; the story
+ * itself opens on a tap (the site's own button over the frame), from
  * its start. One photo and none of the reader load. The breathing rests
  * while off screen; reduced motion: still.
  */
@@ -79,10 +79,10 @@ export function MovingCover({ story }: { story: Story }) {
       >
         <ScenePhoto media={media} drift={{ kind: "none" }} />
       </div>
-      {/* Darker toward the bottom, for the row along it. */}
+      {/* Darker toward the bottom, for the title and row along it. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-linear-to-t from-bg-sunken/80 via-bg-sunken/10 via-40% to-transparent"
+        className="pointer-events-none absolute inset-0 bg-linear-to-t from-bg-sunken/85 via-bg-sunken/20 via-50% to-transparent"
       />
 
       {/* Play: the site's own button over the frame does the tapping. */}
@@ -93,27 +93,36 @@ export function MovingCover({ story }: { story: Story }) {
         <PlayIcon />
       </span>
 
+      {/* Along the bottom: the title, then "Read with" Antenna and the song. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-4 bottom-5 flex items-center justify-between gap-3 text-ink"
+        className="pointer-events-none absolute inset-x-4 bottom-5 flex flex-col gap-3 text-ink"
       >
-        {/* "Read with", then the logo (the mark alone). */}
-        <span className="inline-flex items-baseline gap-[0.4em] type-ui-body whitespace-nowrap">
-          <span className="font-medium">Read with</span>
-          {/* The ears reach above the line; the TV sits on the baseline. */}
-          <AntennaMark className="relative top-[0.3em] -mt-[0.84em]" />
-        </span>
-        {/* The song's cover art, when it has one; otherwise nothing. */}
-        {artwork && (
-          <Image
-            src={mediaUrl(artwork)}
-            alt=""
-            width={32}
-            height={32}
-            sizes="32px"
-            className="size-8 shrink-0 rounded-sm"
-          />
-        )}
+        <p className="line-clamp-2 type-display-title text-shadow-beat">
+          {story.title}
+        </p>
+        <div className="flex items-center justify-between gap-3">
+          {/* "Read with", then the logo (the mark alone). */}
+          <span className="inline-flex items-baseline gap-[0.4em] type-ui-body whitespace-nowrap">
+            <span className="font-medium">Read with</span>
+            {/* The ears reach above the line; the TV sits on the baseline. */}
+            <AntennaMark className="relative top-[0.3em] -mt-[0.84em]" />
+          </span>
+          {/* The song's cover art, when it has one; otherwise nothing. */}
+          {artwork && (
+            <span className="flex items-center gap-2 text-ink-soft">
+              <MusicIcon />
+              <Image
+                src={mediaUrl(artwork)}
+                alt=""
+                width={44}
+                height={44}
+                sizes="44px"
+                className="size-11 shrink-0 rounded-sm"
+              />
+            </span>
+          )}
+        </div>
       </div>
       <ColorBars className="absolute inset-x-0 bottom-0" />
     </main>
