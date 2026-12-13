@@ -21,7 +21,7 @@ export type ReceiveState =
   | { kind: "make"; byline: string }
   | { kind: "other"; signedInAs: string }
   | { kind: "signin"; email: string }
-  | { kind: "create"; email: string; username: string }
+  | { kind: "create"; email: string }
   | { kind: "expired" }
   | { kind: "not-found" }
   | { kind: "unreachable" };
@@ -222,7 +222,6 @@ export function ReceiveRiff({
                     required
                     minLength={3}
                     maxLength={30}
-                    defaultValue={state.username}
                     pattern="[a-zA-Z][a-zA-Z0-9\-]*[a-zA-Z0-9]"
                     autoComplete="username"
                     autoCapitalize="none"

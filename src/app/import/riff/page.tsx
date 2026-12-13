@@ -10,7 +10,6 @@ import {
   readHandoffCookie,
   type RiffPiece,
 } from "@/lib/riff";
-import { normalizeUsername, usernameProblem } from "@/lib/username";
 import { ReceiveRiff, type ReceiveState } from "./ReceiveRiff";
 
 export const metadata: Metadata = {
@@ -29,14 +28,6 @@ function piecePhoto(piece: RiffPiece): string | null {
   } catch {
     return null;
   }
-}
-
-/** A username to suggest for a new writer: Riff's, if it fits and is free. */
-async function suggestedUsername(piece: RiffPiece): Promise<string> {
-  const riff = normalizeUsername(piece.author.username ?? "");
-  if (!riff || usernameProblem(riff)) return "";
-  const taken = await prisma.profile.findUnique({ where: { username: riff } });
-  return taken ? "" : riff;
 }
 
 /**
@@ -74,7 +65,9 @@ export default async function ReceiveRiffPage({
   const piece = result.piece;
   const preview = {
     title: piece.title,
-    author: piece.author.name ?? piece.author.username ?? "",
+    // Riff's name for the writer only: Riff usernames are internal, never
+    // shown.
+    author: piece.author.name?.trim() ?? "",
     photo: piecePhoto(piece),
   };
 
@@ -101,11 +94,7 @@ export default async function ReceiveRiffPage({
     });
     state = account
       ? { kind: "signin", email: place.email }
-      : {
-          kind: "create",
-          email: place.email,
-          username: await suggestedUsername(piece),
-        };
+      : { kind: "create", email: place.email };
   }
 
   return <ReceiveRiff state={state} preview={preview} />;

@@ -109,6 +109,7 @@ No story data. If the embed can't reach the page around it, it shows no button a
     "author": { "name": "…" or null, "username": "…" or null }
   }
   ```
+- `author.username` is Riff-internal (never seen or chosen by writers): Antenna doesn't show or suggest it. Riff may drop it from the export.
 - `cover` (added December 13): the piece's cover image (`coverImage`), full size, or `null` when it has none. Antenna shows it on the receive page and makes it the story's cover (its title page); the scenes keep the body's photos. An older Riff that leaves it out still works: Antenna then uses the first photo.
 - Photos must be on Riff's Supabase public storage (`RIFF_PHOTOS_URL` on Antenna's side); Antenna copies them in, never hotlinks.
 
@@ -120,7 +121,7 @@ Riff checks it's an Antenna story link (as for a pasted one), inserts its Antenn
 
 #### Antenna's side
 - `/import/riff`: verifies the ticket once, then holds the writer's place (piece + email) in a signed, httpOnly cookie for an hour, so a slow sign-up never races the 10-minute ticket.
-- The receive page fetches the piece and shows its title and first photo, three lines on what happens, and one button: **Make it** (signed in, same confirmed email); **Switch account** (signed in as someone else); **Sign in to continue** (signed out, has an account: email shown, password only); **Create my account** (new: email shown and locked, username and password; created confirmed, then signed in). Errors: link expired, Riff unreachable, piece not found.
+- The receive page fetches the piece and shows its title and first photo, three lines on what happens, and one button: **Make it** (signed in, same confirmed email); **Switch account** (signed in as someone else); **Sign in to continue** (signed out, has an account: email shown, password only); **Create my account** (new: email shown, a username they choose and a password; created confirmed, then signed in). Errors: link expired, Riff unreachable, piece not found.
 - "Make it" runs the existing import from the piece: Begin Import is skipped (the title comes from Riff); lands on Text Match (Photo Check only when needed), then Choose Mode, then the editor. The story keeps the piece's link in `sourceUrl`.
 - The Publish sheet offers "Add to your Riff piece" for a story from a Riff piece.
 - Settings: `RIFF_URL` and `RIFF_PHOTOS_URL` per environment.
