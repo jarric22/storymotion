@@ -248,10 +248,6 @@ export function ReceiveRiff({
                     );
                   }}
                 >
-                  <p className="type-ui-body text-ink-soft">
-                    Make your Antenna account with your Riff email. Just pick a
-                    username and a password.
-                  </p>
                   <RiffEmail email={state.email} />
                   <Field
                     label="Username"
