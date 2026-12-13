@@ -9,8 +9,11 @@ import { sceneKind, type Story } from "./types";
 export const OPENING = {
   /** Keep adding sentences until the passage is at least this long… */
   minChars: 80,
-  /** …but never past this; a longer single sentence is cut at a word. */
-  maxChars: 220,
+  /**
+   * …but never past this (a few lines low on the cover); a longer single
+   * sentence is cut at a word.
+   */
+  maxChars: 160,
 };
 
 export interface OpeningPassage {
