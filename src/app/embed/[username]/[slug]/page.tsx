@@ -35,8 +35,8 @@ export default async function EmbedPage({
   const story = await liveStory(username, slug);
   if (!story) notFound();
   return story.mode === "scroll" ? (
-    <ScrollReader story={story} />
+    <ScrollReader story={story} credit />
   ) : (
-    <SlideReader story={story} />
+    <SlideReader story={story} credit />
   );
 }

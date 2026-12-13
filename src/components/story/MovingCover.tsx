@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Scrim } from "@/components/scene/Scrim";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
+import { AntennaMark } from "@/components/landing/Wordmark";
+import { buttonClasses } from "@/components/ui/Button";
+import { ColorBars } from "@/components/ui/ColorBars";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useTyper } from "@/hooks/useTyper";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
@@ -22,7 +25,9 @@ const COVER = MOTION.cover;
  * piece's own title and byline): its opening on a screen that's on. The
  * opening passage (`openingPassage`) over the photo it starts on, which
  * breathes (in, then back out, endlessly); a broadcast look over it
- * (scanlines, a rolling band, the tube's darker edges, a Watch mark). Each
+ * (scanlines, a rolling band, the tube's darker edges) and Antenna's own
+ * marks (the colour bars along the top; the mark, "Antenna edition" and a
+ * Watch button along the bottom, so it's plainly a thing to play). Each
  * time it comes into view (half of it, after being fully out of view) the
  * passage types out again (fades in, for a story that fades) and holds. A
  * story with no writing shows its title page instead. One photo and none
@@ -137,15 +142,18 @@ export function MovingCover({
             strength={sceneScrim(media, scene)}
             position={sceneTextPosition(story, scene)}
           />
-          <BeatOverlay
-            beatId={passageKey}
-            text={opening.text}
-            revealed={typing ? typer.revealed : undefined}
-            visible={shown}
-            rise={!typed}
-            font={font}
-            position={sceneTextPosition(story, scene)}
-          />
+          {/* Kept clear of the Antenna bar along the bottom. */}
+          <div className="absolute inset-x-0 top-0 bottom-6">
+            <BeatOverlay
+              beatId={passageKey}
+              text={opening.text}
+              revealed={typing ? typer.revealed : undefined}
+              visible={shown}
+              rise={!typed}
+              font={font}
+              position={sceneTextPosition(story, scene)}
+            />
+          </div>
         </>
       ) : (
         // No writing at all: the title page stands in.
@@ -189,15 +197,23 @@ export function MovingCover({
               background: `radial-gradient(ellipse at center, transparent 55%, color-mix(in srgb, var(--color-bg-sunken) ${COVER.vignette * 100}%, transparent) 100%)`,
             }}
           />
-          {/* Watch: the site's own button over the frame does the tapping. */}
-          <p
-            aria-hidden
-            className="pointer-events-none absolute top-3 left-3 flex h-8 items-center gap-2 rounded-sm bg-bg/50 px-3 type-label text-ink backdrop-blur-sm"
-          >
-            <span>▶</span> Watch
-          </p>
         </>
       )}
+
+      {/* Antenna's: the colour bars across the screen's top edge, and a bar
+          along the bottom naming the edition and inviting the tap (the
+          site's own button over the frame does the tapping). */}
+      <ColorBars className="absolute inset-x-0 top-0" />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-linear-to-t from-bg-sunken/80 to-transparent px-4 pt-8 pb-4"
+      >
+        <span className="flex items-center gap-2 type-label text-ink">
+          <AntennaMark />
+          Antenna edition
+        </span>
+        <span className={buttonClasses("primary", "compact")}>▶ Watch</span>
+      </div>
     </main>
   );
 }
