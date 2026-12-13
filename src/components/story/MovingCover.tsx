@@ -26,8 +26,8 @@ const COVER = MOTION.cover;
  * opening passage (`openingPassage`) over the photo it starts on, which
  * breathes (in, then back out, endlessly); a broadcast look over it
  * (scanlines, a rolling band, the tube's darker edges) and Antenna's own
- * marks (the colour bars along the top; the mark, "Antenna edition" and a
- * Watch button along the bottom, so it's plainly a thing to play). Each
+ * marks (the colour bars along the top; the mark and a "Read with Antenna"
+ * button along the bottom, so it's plainly a thing to play). Each
  * time it comes into view (half of it, after being fully out of view) the
  * passage types out again (fades in, for a story that fades) and holds. A
  * story with no writing shows its title page instead. One photo and none
@@ -208,11 +208,13 @@ export function MovingCover({
         aria-hidden
         className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-linear-to-t from-bg-sunken/80 to-transparent px-4 pt-8 pb-4"
       >
-        <span className="flex items-center gap-2 type-label text-ink">
+        {/* The mark alone, sized by the heading style (it's set in em). */}
+        <span className="flex type-ui-heading text-ink">
           <AntennaMark />
-          Antenna edition
         </span>
-        <span className={buttonClasses("primary", "compact")}>▶ Watch</span>
+        <span className={buttonClasses("primary", "compact")}>
+          ▶ Read with Antenna
+        </span>
       </div>
     </main>
   );
