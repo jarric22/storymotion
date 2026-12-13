@@ -37,7 +37,7 @@ export default async function Home() {
           href="/"
           className="flex-1 rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
         >
-          <Wordmark className="type-display-section" />
+          <Wordmark className="type-display-section" beta />
         </Link>
         {user ? (
           <Link href="/stories" className={buttonClasses("primary", "tool")}>

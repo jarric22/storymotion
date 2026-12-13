@@ -36,12 +36,18 @@ export function AntennaMark({ className = "" }: { className?: string }) {
 /**
  * The wordmark (DESIGN-SYSTEM.md → Type): the Antenna mark beside
  * "antenna" in lowercase Gloock, as in the Claude Design home page hero.
- * `className` is a display type style.
+ * `className` is a display type style. `beta` adds the quiet BETA tag
+ * (on the landing page and sign in); `onPhoto` lightens it for a wordmark
+ * sitting over a photo.
  */
 export function Wordmark({
   className = "type-display-title",
+  beta = false,
+  onPhoto = false,
 }: {
   className?: string;
+  beta?: boolean;
+  onPhoto?: boolean;
 }) {
   return (
     <span className={`inline-flex items-baseline gap-[0.4em] ${className}`}>
@@ -50,6 +56,17 @@ export function Wordmark({
           antennas. */}
       <AntennaMark className="relative top-[0.28em] -mt-[0.84em]" />
       antenna
+      {beta && (
+        <span
+          className={`self-center rounded-sm border px-1.5 type-label ${
+            onPhoto
+              ? "border-ink-soft/50 text-ink-soft"
+              : "border-border-strong text-ink-faint"
+          }`}
+        >
+          Beta
+        </span>
+      )}
     </span>
   );
 }
