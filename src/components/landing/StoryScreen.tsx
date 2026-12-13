@@ -18,7 +18,7 @@ import {
 import { useTyper } from "@/hooks/useTyper";
 import { MOTION } from "@/lib/story/motion";
 import { TvStatic } from "./TvStatic";
-import { AntennaMark, Wordmark } from "./Wordmark";
+import { Wordmark } from "./Wordmark";
 
 /** Typing starts this far into a scene's dissolve, as in the reader. */
 const TYPE_AT_MS = MOTION.dissolveMs * MOTION.firstBeatAt;
@@ -29,15 +29,22 @@ const TYPE_AT_MS = MOTION.dissolveMs * MOTION.firstBeatAt;
  */
 const SCENE_MS = 6300;
 /**
- * Changing channel, between every scene (and from the last back to the
- * first): a flash of TV static (`STATIC_MS`), then the colour bars
- * (`BARS_MS`), with the small Antenna mark over both. The next scene cuts
- * in beneath. (Reduced motion: a soft fade instead.)
+ * Changing channel between scenes: a flash of TV static (`STATIC_MS`),
+ * then the colour bars (`BARS_MS`). The next scene cuts in beneath.
+ * (Reduced motion: no tuning in, and a soft fade between scenes.)
  */
 const STATIC_MS = 150;
 /** Long enough to show every time (one frame alone can be dropped), short
  * enough to read as a flash: about three frames at 60Hz. */
 const BARS_MS = 50;
+/**
+ * Tuning in, as each loop opens (and when the screen first appears): a few
+ * beats of TV static (`TUNE_STATIC_MS`), then the same quick flash of
+ * colour bars, then the first scene, which keeps its full time (its clock
+ * starts after this, `TUNE_MS`).
+ */
+const TUNE_STATIC_MS = 1200;
+const TUNE_MS = TUNE_STATIC_MS + BARS_MS;
 /**
  * Scroll: the paragraphs start with only their first line on screen, above
  * the reader's bottom margin (4rem), and rise at a gentle pace (screen px a
@@ -84,8 +91,8 @@ function beatSlotMs(scene: FeaturedScene): number {
  * each line in, each clearing before the next; Scroll scenes' lines rise
  * as paragraphs over the photo, starting from their first line at the
  * bottom left. Every scene is on for the same time (`SCENE_MS`); between
- * them a flash of TV static then colour bars, the Antenna mark over it, the
- * next cutting in beneath. Each photo drifts slowly at its focal point.
+ * them a flash of TV static then colour bars, the next cutting in beneath;
+ * each loop opens on a few beats of static first (tuning in). Each photo drifts slowly at its focal point.
  * With `chrome`, progress bars along the top and the song note when it's
  * scored. Waits while the tab is hidden. Reduced motion: no drift, typing
  * or rising, steady holds. With no story, a dark screen with the colour
@@ -131,8 +138,16 @@ export function StoryScreen({
   const at = count ? step % count : -1;
   const [beat, setBeat] = useState(0);
   const [leaving, setLeaving] = useState(false);
-  /** The channel change showing: static, then colour bars. */
-  const [channel, setChannel] = useState<"static" | "bars" | null>(null);
+  /** The channel change showing: tuning in (a few beats of static, then
+   * the bars) as a loop opens; a flash of static, then bars, between
+   * scenes. */
+  const [channel, setChannel] = useState<
+    "tune" | "tune-bars" | "static" | "bars" | null
+  >("tune");
+  /** What shows: nothing of it with reduced motion (a soft fade instead). */
+  const shown = reduced ? null : channel;
+  /** The loop's opening scene waits for tuning in. */
+  const tuning = at === 0 && !reduced;
   const scene: FeaturedScene | undefined = scenes[at];
   const isSlide = !!scene && scene.play !== "scroll";
   const isTyper = scene?.play === "typer";
@@ -152,8 +167,17 @@ export function StoryScreen({
 
   useEffect(() => onScene?.(at), [at, onScene]);
 
-  // The static flashes, then the colour bars, then the scene.
+  // Tuning in: the static's few beats, then the bars and mark. Between
+  // scenes: the static flashes, then the colour bars, then the scene.
   useEffect(() => {
+    if (channel === "tune") {
+      const t = setTimeout(() => setChannel("tune-bars"), TUNE_STATIC_MS);
+      return () => clearTimeout(t);
+    }
+    if (channel === "tune-bars") {
+      const t = setTimeout(() => setChannel(null), BARS_MS);
+      return () => clearTimeout(t);
+    }
     if (channel === "static") {
       const t = setTimeout(() => setChannel("bars"), STATIC_MS);
       return () => clearTimeout(t);
@@ -173,32 +197,36 @@ export function StoryScreen({
       setStep((i) => i + 1);
       setBeat(0);
       setLeaving(false);
-      if (!reduced) setChannel("static");
+      // Back to the first scene: tune in again; otherwise a quick cut.
+      if (!reduced) setChannel((step + 1) % count === 0 ? "tune" : "static");
     };
     const onShown = () => {
       if (document.visibilityState !== "visible") return;
       document.removeEventListener("visibilitychange", onShown);
       advance();
     };
-    const t = setTimeout(() => {
-      if (document.visibilityState === "visible") advance();
-      else document.addEventListener("visibilitychange", onShown);
-    }, SCENE_MS);
+    const t = setTimeout(
+      () => {
+        if (document.visibilityState === "visible") advance();
+        else document.addEventListener("visibilitychange", onShown);
+      },
+      SCENE_MS + (tuning ? TUNE_MS : 0)
+    );
     return () => {
       clearTimeout(t);
       document.removeEventListener("visibilitychange", onShown);
     };
-  }, [step, count, reduced]);
+  }, [step, count, reduced, tuning]);
 
   // Slide: start the beat.
   useEffect(() => {
     if (!isSlide || reduced) return;
     const t = setTimeout(
       () => setStartedKey(beatKey),
-      beat === 0 ? TYPE_AT_MS : 0
+      beat === 0 ? TYPE_AT_MS + (tuning ? TUNE_MS : 0) : 0
     );
     return () => clearTimeout(t);
-  }, [isSlide, reduced, beat, beatKey]);
+  }, [isSlide, reduced, beat, beatKey, tuning]);
 
   // Slide: each beat has an even share of the scene; at the end of it, it
   // clears and the next starts. The last holds until the scene changes.
@@ -238,9 +266,14 @@ export function StoryScreen({
       ],
       // From the scene change, under the static: already moving when the
       // scene appears.
-      { duration: ms, easing: "linear", fill: "both" }
+      {
+        duration: ms,
+        delay: tuning ? TUNE_MS : 0,
+        easing: "linear",
+        fill: "both",
+      }
     );
-  }, [step, scene, isSlide, reduced, screen.h]);
+  }, [step, scene, isSlide, reduced, screen.h, tuning]);
 
   /** The on scene's drift lasts its whole time on screen. */
   const driftMs = SCENE_MS + MOTION.dissolveMs;
@@ -393,18 +426,9 @@ export function StoryScreen({
           </p>
         )}
         {/* Over everything, as a channel change would be. */}
-        <TvStatic on={channel === "static"} />
-        {channel === "bars" && (
+        <TvStatic on={shown === "tune" || shown === "static"} />
+        {(shown === "tune-bars" || shown === "bars") && (
           <ColorBars className="absolute inset-0 h-full!" />
-        )}
-        {channel && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            {/* A soft dark halo, so the mark reads over the flash. */}
-            <div className="absolute size-[120px] rounded-full bg-scrim/70 blur-xl" />
-            <span className="relative text-[32px] text-ink">
-              <AntennaMark />
-            </span>
-          </div>
         )}
       </div>
     </div>
