@@ -32,7 +32,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
       {/* The TV: a band on phones, half the screen on desktop. */}
-      <div className="relative h-[22svh] min-h-36 shrink-0 overflow-hidden bg-bg-sunken md:h-auto md:w-1/2">
+      <div className="relative h-[28svh] min-h-44 shrink-0 overflow-hidden bg-bg-sunken md:h-auto md:w-1/2">
         <LoginTv story={story} />
         <ColorBars className="absolute inset-x-0 top-0" />
         {/* Phones: the wordmark over the photo, on a soft dark top edge. */}

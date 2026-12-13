@@ -21,14 +21,14 @@ const FOCUS = { x: 0.675, y: 0.66 };
  * sideboard, playing the landing phone's story on its glass. It covers its
  * positioned parent, zoomed in (`--w`, the photo's width). Desktop: 115%
  * of covering, centred on the whole TV (`FOCUS`, `--fx`) as far as the
- * photo allows. Phones (a short band): the whole TV, its height 230% of the
+ * photo allows. Phones (a short band): the whole TV, its height 180% of the
  * band's, set to the right (`--fx: 1`), so the wordmark sits over the lamp,
  * not the screen.
  */
 export function LoginTv({ story }: { story: FeaturedStory | null }) {
   const h = `calc(var(--w) * ${PHOTO.h / PHOTO.w})`;
   return (
-    <div className="absolute inset-0 overflow-hidden [container-type:size] [--fx:1] [--w:max(100cqw,230cqh)] md:[--fx:0.675] md:[--w:calc(max(100cqw,150cqh)*1.15)]">
+    <div className="absolute inset-0 overflow-hidden [container-type:size] [--fx:1] [--w:max(100cqw,180cqh)] md:[--fx:0.675] md:[--w:calc(max(100cqw,150cqh)*1.15)]">
       <div
         className="absolute"
         style={{
@@ -44,8 +44,8 @@ export function LoginTv({ story }: { story: FeaturedStory | null }) {
           fill
           priority
           // As drawn (`--w`): desktop, 115% of covering a half-width, full-
-          // height panel; phones, at most the screen's width or 230% of a
-          // 22svh band (about 51vh).
+          // height panel; phones, at most the screen's width or 180% of a
+          // 28svh band (about 51vh).
           sizes="(min-width: 768px) max(57.5vw, 172.5vh), max(100vw, 51vh)"
           quality={75}
           className="object-cover"
