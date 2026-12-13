@@ -4,6 +4,7 @@ import { embedFramers } from "./src/lib/embed";
 // Scene photos are resized by Next.js image optimisation. Only this
 // environment's Supabase `media` bucket may be used as a source.
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const riffPhotosUrl = process.env.RIFF_PHOTOS_URL?.trim();
 
 // The sites that may show a story's embed inside their own pages (Riff):
 // see src/lib/embed.ts. Every other page's framing is unchanged.
@@ -27,9 +28,16 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    remotePatterns: supabaseUrl
-      ? [new URL(`${supabaseUrl}/storage/v1/object/public/media/**`)]
-      : [],
+    remotePatterns: [
+      ...(supabaseUrl
+        ? [new URL(`${supabaseUrl}/storage/v1/object/public/media/**`)]
+        : []),
+      // The receive page's picture of a writer's Riff piece (from Riff's
+      // photo storage, src/lib/import/photo.ts → RIFF_PHOTOS_URL).
+      ...(riffPhotosUrl
+        ? [new URL(`${riffPhotosUrl.replace(/\/?$/, "/")}**`)]
+        : []),
+    ],
     // Keep in sync with SCENE_PHOTO_QUALITY in src/lib/story/preload.ts.
     qualities: [75],
   },

@@ -101,15 +101,20 @@ export function ReceiveRiff({
             src={preview.photo}
             alt=""
             fill
-            unoptimized
+            // Resized like Antenna's own photos (Riff's originals can be
+            // several MB), and first: it's the first thing a writer sees.
+            sizes="(min-width: 48rem) 50vw, 100vw"
+            quality={75}
+            priority
             className="object-cover"
           />
         )}
-        <div className="absolute inset-0 bg-linear-to-t from-bg-sunken/90 via-bg-sunken/30 to-bg-sunken/40" />
+        {/* Darker where the title sits: the top on phones, the bottom on
+            desktop. */}
+        <div className="absolute inset-0 bg-linear-to-b from-bg-sunken/85 via-bg-sunken/20 to-bg-sunken/30 md:bg-linear-to-t md:from-bg-sunken/90 md:via-bg-sunken/30 md:to-bg-sunken/40" />
         <ColorBars className="absolute inset-x-0 top-0" />
         {preview && (
-          <div className="absolute inset-x-6 bottom-6 flex flex-col gap-2 text-shadow-beat md:inset-x-10 md:bottom-10">
-            <p className="type-label text-ink-soft">Your piece on Riff</p>
+          <div className="absolute inset-x-6 top-6 flex flex-col gap-2 text-shadow-beat md:inset-x-10 md:top-auto md:bottom-10">
             <p className="line-clamp-3 type-display-page text-ink">
               {preview.title}
             </p>
