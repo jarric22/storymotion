@@ -472,7 +472,7 @@ Built: `src/components/editor/PublishSheet.tsx` (actions `publishStory`, `unpubl
 
 ### Share preview
 
-Built: `src/app/[username]/[slug]/opengraph-image.tsx` (`next/og`, 1200 × 630, PNG), with the page's Open Graph and Twitter tags (`generateMetadata`; absolute links from `siteUrl()`, `src/lib/site.ts`). For Live stories only: the cover photo at its focal point, full bleed, with the colour bars across the top edge (8px). No words on the image: the card under it (iMessage, Slack) already shows the title, the description and the address, so text on the photo would repeat them and fight the photo for contrast. A draft, a story without a cover, or an unknown link gets the site's share image (`src/app/opengraph-image.png`). Stories stay `noindex` during the pilot: shared links unfurl, search engines don't list them.
+Built: `src/app/[username]/[slug]/opengraph-image.tsx` (1200 × 630 JPEG), with the page's Open Graph and Twitter tags (`generateMetadata`; absolute links from `siteUrl()`, `src/lib/site.ts`). For Live stories only: the cover photo cropped to 1200 × 630 around its focal point, with the colour bars across the top edge (8px), made with `sharp` as a JPEG (quality 82, about 100KB, so every app shows it). No words on the image: the card under it (iMessage, Slack) already shows the title, the description and the address, so text on the photo would repeat them and fight the photo for contrast. A draft, a story without a cover, or an unknown link gets the site's share image (`src/app/opengraph-image.png`). Stories stay `noindex` during the pilot: shared links unfurl, search engines don't list them.
 
 ### New story
 
