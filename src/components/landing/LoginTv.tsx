@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { CSSProperties } from "react";
 import type { FeaturedStory } from "@/lib/story/featured";
 import { StoryScreen } from "./StoryScreen";
 
@@ -28,7 +29,10 @@ const FOCUS = { x: 0.675, y: 0.66 };
 export function LoginTv({ story }: { story: FeaturedStory | null }) {
   const h = `calc(var(--w) * ${PHOTO.h / PHOTO.w})`;
   return (
-    <div className="absolute inset-0 overflow-hidden [container-type:size] [--fx:1] [--w:max(100cqw,180cqh)] md:[--fx:0.675] md:[--w:calc(max(100cqw,150cqh)*1.15)]">
+    <div
+      style={{ "--fx-desktop": FOCUS.x } as CSSProperties}
+      className="absolute inset-0 overflow-hidden [container-type:size] [--fx:1] [--w:max(100cqw,180cqh)] md:[--fx:var(--fx-desktop)] md:[--w:calc(max(100cqw,150cqh)*1.15)]"
+    >
       <div
         className="absolute"
         style={{

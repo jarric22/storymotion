@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
     // Keep in sync with SCENE_PHOTO_QUALITY in src/lib/story/preload.ts.
     qualities: [75],
   },
+  // A story's share image falls back to the site's (read from disk), so
+  // make sure that file ships with the route.
+  outputFileTracingIncludes: {
+    "/[username]/[slug]/opengraph-image": ["./src/app/opengraph-image.png"],
+  },
   experimental: {
     // Photos are resized on the device first (2048px JPEG, well under 2MB); this
     // leaves room under Vercel's 4.5MB request limit.
