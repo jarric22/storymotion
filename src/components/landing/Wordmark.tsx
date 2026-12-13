@@ -55,20 +55,24 @@ export function Wordmark({
           the mark's height), so layouts centre the TV and the word, not the
           antennas. */}
       <AntennaMark className="relative top-[0.28em] -mt-[0.84em]" />
-      antenna
-      {/* The tag sits on the word's baseline, raised 4px so it centres on
-          the lowercase letters. */}
-      {beta && (
-        <span
-          className={`relative -top-1 rounded-sm border px-1 type-label-small ${
-            onPhoto
-              ? "border-ink-soft/50 text-ink-soft"
-              : "border-border-strong text-ink-faint"
-          }`}
-        >
-          Beta
-        </span>
-      )}
+      <span className="relative">
+        antenna
+        {/* The tag tucks above the end of the word, like a superscript: it
+            takes no width, so the header stays one line on phones. Its
+            bottom sits just over the lowercase letters (0.4em from the
+            word's top). */}
+        {beta && (
+          <span
+            className={`absolute top-[0.4em] right-0 -translate-y-full rounded-sm border px-1 type-label-small ${
+              onPhoto
+                ? "border-ink-soft/50 text-ink-soft"
+                : "border-border-strong text-ink-faint"
+            }`}
+          >
+            Beta
+          </span>
+        )}
+      </span>
     </span>
   );
 }
