@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/Button";
 import { MOTION } from "@/lib/story/motion";
 import { storySongs, type Story } from "@/lib/story/types";
+import { OpenInAntennaButton } from "./OpenInAntenna";
 import { SoundtrackCredit } from "./SoundtrackCard";
 
 interface StoryEndContentProps {
@@ -10,6 +11,8 @@ interface StoryEndContentProps {
   onAction: () => void;
   /** False while hidden, so the button isn't reachable by keyboard. */
   interactive?: boolean;
+  /** In an embed: the story on Antenna, offered as a second action. */
+  openUrl?: string;
 }
 
 /**
@@ -23,6 +26,7 @@ export function StoryEndContent({
   actionLabel,
   onAction,
   interactive = true,
+  openUrl,
 }: StoryEndContentProps) {
   return (
     <div className="relative flex flex-col items-center text-center text-shadow-beat">
@@ -46,6 +50,9 @@ export function StoryEndContent({
       >
         {actionLabel}
       </Button>
+      {openUrl && (
+        <OpenInAntennaButton href={openUrl} interactive={interactive} />
+      )}
     </div>
   );
 }
@@ -54,10 +61,17 @@ interface StoryEndProps {
   story: Story;
   visible: boolean;
   onReadAgain: () => void;
+  /** In an embed: the story on Antenna, offered after "Read again". */
+  openUrl?: string;
 }
 
 /** Slide's closing card, over the darkened last photo. */
-export function StoryEnd({ story, visible, onReadAgain }: StoryEndProps) {
+export function StoryEnd({
+  story,
+  visible,
+  onReadAgain,
+  openUrl,
+}: StoryEndProps) {
   return (
     <div
       className="absolute inset-0 flex flex-col items-center justify-center px-6"
@@ -76,6 +90,7 @@ export function StoryEnd({ story, visible, onReadAgain }: StoryEndProps) {
         actionLabel="Read again"
         onAction={onReadAgain}
         interactive={visible}
+        openUrl={openUrl}
       />
     </div>
   );

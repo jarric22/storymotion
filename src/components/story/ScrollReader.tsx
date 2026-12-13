@@ -12,6 +12,7 @@ import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { Scrim } from "@/components/scene/Scrim";
 import { CloseIcon } from "@/components/ui/icons";
 import { SongInline, SoundtrackCard } from "./SoundtrackCard";
+import { OpenInAntennaChip } from "./OpenInAntenna";
 import { StoryCover } from "./StoryCover";
 import { StoryEndContent } from "./StoryEnd";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
@@ -57,6 +58,7 @@ export function ScrollReader({
   story,
   start,
   onExit,
+  openUrl,
 }: {
   story: Story;
   /**
@@ -67,6 +69,11 @@ export function ScrollReader({
   start?: { scene: number };
   /** Shows a close button (top left) that calls this (the editor's Preview). */
   onExit?: () => void;
+  /**
+   * The story on Antenna (the embed): an "Open in Antenna" link on the
+   * title page and the end card.
+   */
+  openUrl?: string;
 }) {
   const reduced = usePrefersReducedMotion();
   const isDesktop = useIsDesktop();
@@ -429,6 +436,7 @@ export function ScrollReader({
             story={story}
             actionLabel="Back to top"
             onAction={backToTop}
+            openUrl={openUrl}
           />
         </section>
       </article>
@@ -458,6 +466,7 @@ export function ScrollReader({
               className="absolute inset-0 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
             />
           )}
+          {openUrl && phase === "cover" && <OpenInAntennaChip href={openUrl} />}
           {openingSong?.settings.song && (
             <SoundtrackCard
               song={openingSong.settings.song}

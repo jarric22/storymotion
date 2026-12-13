@@ -14,6 +14,7 @@ import {
 import { CloseIcon } from "@/components/ui/icons";
 import { AutoPlayButton } from "./AutoPlayButton";
 import { BeatOverlay } from "./BeatOverlay";
+import { OpenInAntennaChip } from "./OpenInAntenna";
 import { SectionPage } from "./SectionPage";
 import { StoryCover } from "./StoryCover";
 import { StoryEnd } from "./StoryEnd";
@@ -66,6 +67,7 @@ export function SlideReader({
   story,
   start,
   onExit,
+  openUrl,
 }: {
   story: Story;
   /**
@@ -75,6 +77,11 @@ export function SlideReader({
   start?: Place;
   /** Shows a close button (top left) that calls this (the editor's Preview). */
   onExit?: () => void;
+  /**
+   * The story on Antenna (the embed): an "Open in Antenna" link on the
+   * title page and the end card.
+   */
+  openUrl?: string;
 }) {
   useNoOverscroll();
   const stage = useRef<SceneStageHandle>(null);
@@ -418,6 +425,8 @@ export function SlideReader({
         </button>
       )}
 
+      {openUrl && phase === "cover" && <OpenInAntennaChip href={openUrl} />}
+
       {canAutoPlay && (
         <AutoPlayButton
           playing={!paused}
@@ -450,6 +459,7 @@ export function SlideReader({
         story={story}
         visible={phase === "end"}
         onReadAgain={readAgain}
+        openUrl={openUrl}
       />
     </main>
   );
