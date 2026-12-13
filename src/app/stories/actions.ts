@@ -46,7 +46,7 @@ async function riffSourceUrl(
   const place = readHandoffCookie((await cookies()).get(HANDOFF_COOKIE)?.value);
   const base = riffUrl();
   if (!place || !base || email?.toLowerCase() !== place.email) return null;
-  return `${base}/p/${encodeURIComponent(place.piece)}`;
+  return `${base}/read/${encodeURIComponent(place.piece)}`;
 }
 
 export async function createDraftStory(input: {
