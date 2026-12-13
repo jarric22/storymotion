@@ -1,0 +1,372 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { inputClasses } from "@/components/editor/field";
+import { NewStory } from "@/components/import/NewStory";
+import { Wordmark } from "@/components/landing/Wordmark";
+import { Button } from "@/components/ui/Button";
+import { ColorBars } from "@/components/ui/ColorBars";
+import {
+  type ActionResult,
+  createAccountFromRiff,
+  signInFromRiff,
+  switchAccountForRiff,
+} from "./actions";
+
+/** Who's here, and so the one thing to do. */
+export type ReceiveState =
+  | { kind: "make"; byline: string }
+  | { kind: "other"; signedInAs: string }
+  | { kind: "signin"; email: string }
+  | { kind: "create"; email: string; username: string }
+  | { kind: "expired" }
+  | { kind: "not-found" }
+  | { kind: "unreachable" };
+
+interface Preview {
+  title: string;
+  author: string;
+  photo: string | null;
+}
+
+/** What happens to the piece, for someone who's never seen Antenna. */
+const LINES = [
+  "Your photos become full-screen scenes that drift and dissolve.",
+  "Your words arrive over them, line by line, with a song if you like.",
+  "Publish, and it plays right inside your Riff piece.",
+];
+
+const PROBLEMS = {
+  expired: {
+    title: "This link has run out",
+    body: "Links from Riff last a few minutes. Go back to your piece on Riff and choose Make an Antenna edition again.",
+  },
+  "not-found": {
+    title: "That piece couldn't be found",
+    body: "It may have been deleted on Riff. Go back to Riff and try again.",
+  },
+  unreachable: {
+    title: "Riff couldn't be reached",
+    body: "Try again in a moment.",
+  },
+} as const;
+
+/**
+ * The receive page's body: the writer's piece on one side (its first
+ * photo, its title), on the other what Antenna will do with it and the
+ * one button that fits who's here. "Make it" opens the import's steps
+ * (`NewStory`, from the piece). Laid out like Sign in.
+ */
+export function ReceiveRiff({
+  state,
+  preview,
+}: {
+  state: ReceiveState;
+  preview?: Preview;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  /** The import's steps are open (Make it). */
+  const [making, setMaking] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+
+  const run = (action: () => Promise<ActionResult>) => {
+    setError(null);
+    startTransition(async () => {
+      const result = await action().catch(() => null);
+      if (!result) setError("Something went wrong. Try again.");
+      else if (!result.ok) setError(result.error);
+      // Signed in (or out): the page works out who's here again.
+      else router.refresh();
+    });
+  };
+
+  const problem =
+    state.kind === "expired" ||
+    state.kind === "not-found" ||
+    state.kind === "unreachable"
+      ? PROBLEMS[state.kind]
+      : null;
+
+  return (
+    <div className="flex min-h-dvh flex-col md:flex-row">
+      {/* The piece: a band on phones, half the screen on desktop. */}
+      <div className="relative h-[34svh] min-h-52 shrink-0 overflow-hidden bg-bg-sunken md:h-auto md:w-1/2">
+        {preview?.photo && (
+          <Image
+            src={preview.photo}
+            alt=""
+            fill
+            unoptimized
+            className="object-cover"
+          />
+        )}
+        <div className="absolute inset-0 bg-linear-to-t from-bg-sunken/90 via-bg-sunken/30 to-bg-sunken/40" />
+        <ColorBars className="absolute inset-x-0 top-0" />
+        <Link
+          href="/"
+          className="absolute top-6 left-6 rounded-sm text-ink text-shadow-beat focus-visible:outline-2 focus-visible:outline-accent md:hidden"
+        >
+          <Wordmark />
+        </Link>
+        {preview && (
+          <div className="absolute inset-x-6 bottom-6 flex flex-col gap-2 text-shadow-beat md:inset-x-10 md:bottom-10">
+            <p className="type-label text-ink-soft">Your piece on Riff</p>
+            <p className="line-clamp-3 type-display-page text-ink">
+              {preview.title}
+            </p>
+            {preview.author && (
+              <p className="type-ui-body text-ink-soft">by {preview.author}</p>
+            )}
+          </div>
+        )}
+      </div>
+
+      <main className="flex flex-1 items-center justify-center px-6 py-8 md:py-12">
+        <div className="flex w-full max-w-sm flex-col gap-5 md:gap-6">
+          <Link
+            href="/"
+            className="hidden self-start rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent md:block"
+          >
+            <Wordmark />
+          </Link>
+
+          {problem ? (
+            <>
+              <h1 className="type-display-page text-ink">{problem.title}</h1>
+              <p className="type-ui-body text-ink-soft">{problem.body}</p>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-col gap-3">
+                <h1 className="type-display-page text-ink">
+                  Make it an Antenna edition
+                </h1>
+                <ul className="flex flex-col gap-2">
+                  {LINES.map((line) => (
+                    <li
+                      key={line}
+                      className="flex gap-2 type-ui-body text-ink-soft"
+                    >
+                      <span aria-hidden className="text-accent">
+                        ▸
+                      </span>
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {state.kind === "make" && (
+                <div className="flex flex-col gap-3">
+                  <Button
+                    size="page"
+                    disabled={making && !error}
+                    onClick={() => {
+                      setError(null);
+                      setMaking(true);
+                    }}
+                  >
+                    Make it
+                  </Button>
+                  <p
+                    aria-live="polite"
+                    className="type-ui-small text-ink-muted empty:hidden"
+                  >
+                    {status}
+                  </p>
+                </div>
+              )}
+
+              {state.kind === "other" && (
+                <div className="flex flex-col gap-3">
+                  <p className="type-ui-body text-ink-soft">
+                    You&apos;re signed in to Antenna as {state.signedInAs}. This
+                    piece belongs to a different account.
+                  </p>
+                  <Button
+                    size="page"
+                    variant="secondary"
+                    disabled={pending}
+                    onClick={() => run(switchAccountForRiff)}
+                  >
+                    Switch account
+                  </Button>
+                </div>
+              )}
+
+              {state.kind === "signin" && (
+                <form
+                  className="flex flex-col gap-4"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const password = String(
+                      new FormData(event.currentTarget).get("password") ?? ""
+                    );
+                    run(() => signInFromRiff(password));
+                  }}
+                >
+                  <p className="type-ui-body text-ink-soft">
+                    You already have an Antenna account. Sign in to continue.
+                  </p>
+                  <Field label="Email">
+                    <input
+                      type="email"
+                      value={state.email}
+                      readOnly
+                      autoComplete="email"
+                      className={`${inputClasses} text-ink-muted`}
+                    />
+                  </Field>
+                  <Field label="Password">
+                    <input
+                      name="password"
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      className={inputClasses}
+                    />
+                  </Field>
+                  <Button
+                    type="submit"
+                    size="page"
+                    className="mt-1"
+                    disabled={pending}
+                  >
+                    Sign in to continue
+                  </Button>
+                </form>
+              )}
+
+              {state.kind === "create" && (
+                <form
+                  className="flex flex-col gap-4"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const data = new FormData(event.currentTarget);
+                    run(() =>
+                      createAccountFromRiff({
+                        username: String(data.get("username") ?? ""),
+                        password: String(data.get("password") ?? ""),
+                      })
+                    );
+                  }}
+                >
+                  <p className="type-ui-body text-ink-soft">
+                    Make your Antenna account with your Riff email. Just pick a
+                    username and a password.
+                  </p>
+                  <Field label="Email">
+                    <input
+                      type="email"
+                      value={state.email}
+                      readOnly
+                      autoComplete="email"
+                      className={`${inputClasses} text-ink-muted`}
+                    />
+                  </Field>
+                  <Field
+                    label="Username"
+                    hint="Your stories live at antenna.page/username"
+                  >
+                    <input
+                      name="username"
+                      type="text"
+                      required
+                      minLength={3}
+                      maxLength={30}
+                      defaultValue={state.username}
+                      pattern="[a-zA-Z][a-zA-Z0-9\-]*[a-zA-Z0-9]"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      className={inputClasses}
+                    />
+                  </Field>
+                  <Field label="Password">
+                    <input
+                      name="password"
+                      type="password"
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      className={inputClasses}
+                    />
+                  </Field>
+                  <Button
+                    type="submit"
+                    size="page"
+                    className="mt-1"
+                    disabled={pending}
+                  >
+                    Create my account
+                  </Button>
+                  <p className="type-ui-small text-ink-faint">
+                    By creating an account, you agree to the{" "}
+                    <Link
+                      href="/terms"
+                      className="rounded-sm underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                      Terms & Privacy
+                    </Link>
+                    .
+                  </p>
+                </form>
+              )}
+
+              {error && (
+                <p role="alert" className="type-ui-small text-ink">
+                  {error}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      </main>
+
+      {/* Make it: the import's steps, from the piece. */}
+      {state.kind === "make" && making && (
+        <NewStory
+          byline={state.byline}
+          riff={{
+            onStatus: (next, failure) => {
+              setStatus(next);
+              if (failure) {
+                setError(failure);
+                setMaking(false);
+              }
+            },
+            onLeave: () => {
+              setStatus(null);
+              setMaking(false);
+            },
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="flex flex-col gap-1.5 type-label text-ink-muted">
+      {label}
+      {children}
+      {hint && (
+        <span className="type-ui-small normal-case text-ink-faint">{hint}</span>
+      )}
+    </label>
+  );
+}
