@@ -22,7 +22,6 @@ import {
   type TextPosition,
 } from "@/lib/story/types";
 import { StoryCover } from "./StoryCover";
-import { StoryProgress } from "./StoryProgress";
 
 const COVER = MOTION.cover;
 
@@ -47,9 +46,9 @@ function playMinutes(story: Story): number {
  * A story at rest in another site's page, the "cover player" (Riff's
  * edition, under the piece's own title and byline; Claude Design → Antenna ×
  * Riff, option 1). The story's opening passage (`openingPassage`) low on the
- * photo it starts on, which breathes (in, then back out, endlessly); the
- * story's progress bars along the top; a round play button in the middle;
- * "Read with antenna" and how long it plays along the bottom, over the
+ * photo it starts on, which breathes (in, then back out, endlessly); a
+ * round play button in the middle; "Read with" and the logo, and how long
+ * it plays, along the bottom, over the
  * colour bars. Each time it comes into view (half of it, after being fully
  * out of view) the passage types out again (fades in, for a story that
  * fades). A story with no writing shows its title page instead. One photo
@@ -148,7 +147,6 @@ export function MovingCover({ story }: { story: Story }) {
             aria-hidden
             className="pointer-events-none absolute inset-0 bg-linear-to-t from-bg-sunken/90 via-bg-sunken/30 via-55% to-transparent"
           />
-          <StoryProgress story={story} scene={opening.scene} beat={0} visible />
         </>
       ) : (
         // No writing at all: the title page stands in.
@@ -200,11 +198,12 @@ export function MovingCover({ story }: { story: Story }) {
         )}
 
         <div aria-hidden className="flex items-baseline justify-between gap-3">
-          <span className="inline-flex items-baseline gap-[0.45em] type-ui-body whitespace-nowrap">
+          {/* "Read with", then the logo: the mark and "antenna" in Gloock. */}
+          <span className="inline-flex items-baseline gap-[0.4em] type-ui-body whitespace-nowrap">
+            <span className="font-medium">Read with</span>
             {/* The ears reach above the line; the TV sits on the baseline. */}
             <AntennaMark className="relative top-[0.3em] -mt-[0.84em]" />
-            <span className="font-medium">Read with</span>
-            <span className="font-display">antenna</span>
+            <span className="-ml-[0.15em] font-display">antenna</span>
           </span>
           <span className="type-label-small whitespace-nowrap text-ink-soft">
             {scored && "♪ SCORED · "}
