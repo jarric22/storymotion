@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { ScrollReader } from "@/components/story/ScrollReader";
 import { SlideReader } from "@/components/story/SlideReader";
-import { siteUrl } from "@/lib/site";
 import { getStoryByLink } from "@/lib/story/db";
 
 /**
  * The embed: a Live story's reader, for placing inside another site's page
- * (Riff's pieces first: the Riff × Antenna edition). Only the sites in
+ * (Riff's pieces first: the Riff × Antenna edition, shown full screen over
+ * the piece after a tap on its poster). Only the sites in
  * `next.config.ts` may frame it. Live stories only, never a draft, even
  * for its owner: what's embedded is what anyone can read.
  */
@@ -41,10 +41,9 @@ export default async function EmbedPage({
   const { username, slug } = await params;
   const story = await liveStory(username, slug);
   if (!story) notFound();
-  const openUrl = `${siteUrl()}/${username.toLowerCase()}/${slug}`;
   return story.mode === "scroll" ? (
-    <ScrollReader story={story} openUrl={openUrl} />
+    <ScrollReader story={story} />
   ) : (
-    <SlideReader story={story} openUrl={openUrl} />
+    <SlideReader story={story} />
   );
 }
