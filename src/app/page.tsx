@@ -11,7 +11,7 @@ const SIGN_UP = "/login?mode=signup";
 
 export const metadata: Metadata = {
   title: "Antenna · Pages worth watching.",
-  description: "Words, photos, songs. Your writing at full signal.",
+  description: "Turn static words and photos into moving stories.",
 };
 
 /**
@@ -44,7 +44,7 @@ export default async function Home() {
             Your stories
           </Link>
         ) : (
-          // Sign-up is the hero's Bring your stories; up here, only Log in.
+          // Sign-up is the hero's Try it now; up here, only Log in.
           <Link
             href="/login"
             className="rounded-sm type-ui-body text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
@@ -66,7 +66,7 @@ export default async function Home() {
               <em>watching.</em>
             </h1>
             <p className="mt-6 max-w-[520px] type-essay text-ink-soft">
-              Words, photos, songs. Your writing at full signal.
+              Turn static words and photos into moving stories.
             </p>
           </div>
           <div className="justify-self-center md:col-start-2 md:row-span-2 md:row-start-1">
@@ -74,7 +74,7 @@ export default async function Home() {
           </div>
           <div className="justify-self-center md:mt-8 md:self-start md:justify-self-start">
             <Link href={start} className={buttonClasses("accent", "page")}>
-              {user ? "Your stories" : "Bring your stories"}
+              {user ? "Your stories" : "Try it now"}
             </Link>
           </div>
         </section>
