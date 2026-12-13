@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { AntennaMark } from "@/components/landing/Wordmark";
 import { ColorBars } from "@/components/ui/ColorBars";
-import { MusicIcon, PlayIcon } from "@/components/ui/icons";
+import { PlayIcon } from "@/components/ui/icons";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { focalPosition } from "@/lib/story/focal";
 import { getMedia, mediaUrl } from "@/lib/story/media";
@@ -21,7 +21,7 @@ const COVER = MOTION.cover;
  * endlessly), under faint broadcast scanlines, a lighter band rolling
  * down and a vignette; its title top left; a round play button in the middle;
  * along the bottom, over the colour bars, "Read with" and the Antenna mark,
- * and the song's cover art with a music note. No words of the story; the story
+ * and the song's cover art. No words of the story; the story
  * itself opens on a tap (the site's own button over the frame), from
  * its start. One photo and none of the reader load. The breathing rests
  * while off screen, and so does the band; reduced motion: still. In a wide
@@ -149,12 +149,18 @@ export function MovingCover({ story }: { story: Story }) {
         aria-hidden
         className="pointer-events-none absolute inset-x-4 bottom-5 text-ink wide-frame:inset-x-6 wide-frame:bottom-7"
       >
-        <div className="flex items-center justify-between gap-3">
+        {/* The bottom of READ WITH lines up with the bottom of the art. */}
+        <div className="flex items-end justify-between gap-3">
           {/* READ WITH (the label face, grey), then the logo: the mark
-              alone, sized by the small UI style (it's set in em). */}
+              alone, sized by the small UI style (it's set in em). Only the
+              label sets the row's height, so its bottom is the row's. */}
           <span className="inline-flex items-center gap-2 whitespace-nowrap">
-            <span className="type-label text-ink-soft">Read with</span>
-            <span className="flex type-ui-small wide-frame:type-ui-body">
+            <span className="type-label leading-none text-ink-soft">
+              Read with
+            </span>
+            {/* A zero-height holder: the mark hangs centred on the label's
+                middle without making the line taller. */}
+            <span className="flex h-0 items-center type-ui-small wide-frame:type-ui-body">
               {/* Raised so the TV's middle line (72% down the mark, under
                   the ears) sits level with the label, not the mark's middle. */}
               <AntennaMark className="relative -top-[0.4em]" />
@@ -162,17 +168,14 @@ export function MovingCover({ story }: { story: Story }) {
           </span>
           {/* The song's cover art, when it has one; otherwise nothing. */}
           {artwork && (
-            <span className="flex items-center gap-2 text-ink-soft wide-frame:gap-3">
-              <MusicIcon />
-              <Image
-                src={mediaUrl(artwork)}
-                alt=""
-                width={64}
-                height={64}
-                sizes="(min-width: 35rem) 64px, 44px"
-                className="size-11 shrink-0 rounded-sm wide-frame:size-16"
-              />
-            </span>
+            <Image
+              src={mediaUrl(artwork)}
+              alt=""
+              width={80}
+              height={80}
+              sizes="(min-width: 35rem) 80px, 56px"
+              className="size-14 shrink-0 rounded-sm wide-frame:size-20"
+            />
           )}
         </div>
       </div>
