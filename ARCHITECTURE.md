@@ -123,7 +123,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/editor/PublishSheet.tsx` | Publish: the link (editable until it locks), Publish, then Copy link, Copy for your newsletter, Unpublish |
 | `src/lib/story/slug.ts` / `slug-server.ts` | A story's link name: from the title, valid form, the first free -2, -3… (and, server-only, the writer's names in use) |
 | `src/lib/site.ts` | `siteUrl()`: the site's own address for absolute links |
-| `src/app/[username]/[slug]/opengraph-image.tsx` | A Live story's share preview image (its title page as a card) |
+| `src/app/[username]/[slug]/opengraph-image.tsx` | A Live story's share preview image: the cover around its focal point with the colour bars, as a ~100KB JPEG (`sharp`) |
 | `src/components/stories/StoryCard.tsx` | A story on Your stories: its title page in miniature (cover at its focal point, title, byline), opening the editor; Live or Draft and when edited |
 | `src/components/stories/StoryActions.tsx` | A story's ⋯ sheet: Edit, Preview, Copy link (once live), Delete story |
 | `src/components/stories/AccountButton.tsx` | The writer's initial chip and account sheet (Sign out) |
