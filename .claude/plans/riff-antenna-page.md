@@ -77,7 +77,7 @@ Built before the import flow (2–4): the writer makes the story in Antenna as u
 No story data. If the embed can't reach the page around it, it shows no button and sends nothing, so Riff's own X stays. Riff checks the message's origin is Antenna's and its source is the iframe, hides its own X once "ready" arrives (keeping it as a fallback if the story fails to load), and closes the layer on "close". Treat a repeated message as harmless. The embed never asks for browser full screen.
 
 ### 2. Riff: export route and handoff ticket
-- **Export:** a server-only route (e.g. `/api/antenna/piece`), reachable without a Riff session (exempt it in Riff's middleware; the signature protects it). Checks the HMAC signature, freshness (a few minutes), the piece, and that the author's `User.email` matches with `emailVerified` set. Returns title, subtitle, the body as HTML (reuse Riff's Tiptap → HTML), photos in order (full-size URLs) and the cover. Any failure answers a plain no, without saying whether the piece exists.
+- **Export:** a server-only route (e.g. `/api/antenna/piece`), reachable without a Riff session (Riff's login check already skips `/api/`; the signature protects it). Checks the HMAC signature, freshness (a few minutes), the piece, and that the author's `User.email` matches with `emailVerified` set. Returns title, subtitle, the body as HTML (reuse Riff's Tiptap → HTML), photos in order (full-size URLs) and the cover. Any failure answers a plain no, without saying whether the piece exists.
 - **Handoff ticket:** the "Make an Antenna edition" button signs piece id + author email + time with the secret and opens Antenna's import address.
 
 ### 3. Antenna: receive the piece (building, December 13, 2026)
@@ -95,7 +95,7 @@ No story data. If the embed can't reach the page around it, it shows no button a
 
 **2. Export (Antenna → Riff, server to server).** Antenna asks:
 `GET <riff>/api/antenna/piece?piece=<pieceId>&email=<email>&exp=<unix seconds, now + 60>&sig=<HMAC("<piece>|<email>|<exp>")>`
-- Reachable without a Riff session (exempt it in Riff's middleware; the signature protects it). Riff checks the signature, that `exp` hasn't passed, and that the piece's author has that email, verified.
+- Reachable without a Riff session (Riff's login check already skips `/api/`; the signature protects it). Riff checks the signature, that `exp` hasn't passed, and that the piece's author has that email, verified.
 - Any failure: **404** with no detail (never says whether the piece exists).
 - **200** JSON:
   ```json
