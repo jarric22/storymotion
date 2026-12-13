@@ -14,7 +14,7 @@ import { normalizeUsername, usernameProblem } from "@/lib/username";
 import { ReceiveRiff, type ReceiveState } from "./ReceiveRiff";
 
 export const metadata: Metadata = {
-  title: "Make an Antenna edition · Antenna",
+  title: "Turn your piece into a moving Story · Antenna",
   robots: { index: false },
 };
 

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { inputClasses } from "@/components/editor/field";
 import { NewStory } from "@/components/import/NewStory";
-import { Wordmark } from "@/components/landing/Wordmark";
+import { AntennaRiffWordmark } from "@/components/landing/RiffWordmark";
 import { Button } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
 import {
@@ -111,7 +111,7 @@ export function ReceiveRiff({
           href="/"
           className="absolute top-6 left-6 rounded-sm text-ink text-shadow-beat focus-visible:outline-2 focus-visible:outline-accent md:hidden"
         >
-          <Wordmark />
+          <AntennaRiffWordmark />
         </Link>
         {preview && (
           <div className="absolute inset-x-6 bottom-6 flex flex-col gap-2 text-shadow-beat md:inset-x-10 md:bottom-10">
@@ -132,7 +132,7 @@ export function ReceiveRiff({
             href="/"
             className="hidden self-start rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent md:block"
           >
-            <Wordmark />
+            <AntennaRiffWordmark />
           </Link>
 
           {problem ? (
@@ -144,7 +144,7 @@ export function ReceiveRiff({
             <>
               <div className="flex flex-col gap-3">
                 <h1 className="type-display-page text-ink">
-                  Make it an Antenna edition
+                  Turn your piece into a moving Story
                 </h1>
                 <ul className="flex flex-col gap-2">
                   {LINES.map((line) => (
