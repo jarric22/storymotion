@@ -1,148 +1,125 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Scrim } from "@/components/scene/Scrim";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
+import { TvStatic } from "@/components/landing/TvStatic";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { useTyper } from "@/hooks/useTyper";
+import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
 import { getMedia } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
-import type { Story } from "@/lib/story/types";
+import { openingPassage } from "@/lib/story/opening";
+import { sceneScrim } from "@/lib/story/scrim";
+import { scenePace, sceneTextPosition, type Story } from "@/lib/story/types";
+import { BeatOverlay } from "./BeatOverlay";
 import { StoryCover } from "./StoryCover";
 
 const COVER = MOTION.cover;
 
-/** Uneven lamp dips (share of `COVER.flicker`), so it never reads as a beat. */
-const FLICKER = [0, 0.55, 0.15, 1, 0.3, 0.8, 0.1, 0.45, 0];
-/** Where the gate wanders (share of `COVER.weavePx`), back home at the end. */
-const WEAVE = [
-  [0, 0],
-  [0.6, -0.4],
-  [-0.3, 0.8],
-  [0.9, 0.2],
-  [-0.7, -0.5],
-  [0, 0],
-];
-
 /**
- * A tile of film grain: each pixel a little lighter or darker, never a grey
- * veil (half the speckles are white, half black, mostly see-through).
- */
-function grainTile(size: number): string {
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext("2d");
-  if (!context) return "";
-  const image = context.createImageData(size, size);
-  const pixels = new Uint32Array(image.data.buffer);
-  for (let i = 0; i < pixels.length; i++) {
-    const light = Math.random() < 0.5 ? 0xffffff : 0x000000;
-    const alpha = (Math.random() * 255) | 0;
-    // ABGR, little-endian.
-    pixels[i] = (alpha << 24) | light;
-  }
-  context.putImageData(image, 0, 0);
-  return canvas.toDataURL("image/png");
-}
-
-/**
- * A story's title page on its own, alive: the cover photo breathing (in,
- * then back out, endlessly) under the title and byline, with a film look
- * (grain, vignette, a lamp's flicker, gate weave). Nothing else loads: no
- * tap-through, no song, no other photos. The stand-in another site shows
- * at rest (Riff's edition, in the piece); a tap there opens the whole
- * story, which starts on this same page. Everything pauses while it's off
- * screen; reduced motion keeps it still (grain and vignette only).
+ * A story at rest in another site's page (Riff's edition, under the
+ * piece's own title and byline): its opening on a screen that's on. The
+ * opening passage (`openingPassage`) over the photo it starts on, which
+ * breathes (in, then back out, endlessly); a broadcast look over it
+ * (scanlines, a rolling band, the tube's darker edges, a Watch mark). The
+ * first time it comes into view it tunes in through TV static, then the
+ * passage types out (fades in, for a story that fades) and holds. A story
+ * with no writing shows its title page instead. One photo and none of the
+ * reader load; the site's own tap opens the whole story from its start.
+ * Everything rests while off screen; reduced motion: no static, the
+ * passage shown whole, nothing moves.
  */
 export function MovingCover({
   story,
-  film = true,
+  look = true,
 }: {
   story: Story;
-  /** The film look; off shows the photo clean (to compare). */
-  film?: boolean;
+  /** The broadcast look; off shows the picture clean (to compare). */
+  look?: boolean;
 }) {
   const reduced = usePrefersReducedMotion();
-  const cover = getMedia(story, story.coverMediaId);
-  const coverIsFirstPhoto = story.scenes[0].mediaId === story.coverMediaId;
-  const focal = focalPosition(cover.focal);
+  const opening = openingPassage(story);
+  const scene = opening ? story.scenes[opening.scene] : null;
+  const media = getMedia(story, scene ? scene.mediaId : story.coverMediaId);
+  const font = story.settings.beatFont;
+  const typed = !!scene && scenePace(story, scene) === "typer";
 
   const root = useRef<HTMLElement>(null);
   const breathe = useRef<HTMLDivElement>(null);
-  const weave = useRef<HTMLDivElement>(null);
-  const flicker = useRef<HTMLDivElement>(null);
-  const grain = useRef<HTMLDivElement>(null);
+  const roll = useRef<HTMLDivElement>(null);
+  /** Tuned in once: the static has played and the passage may start. */
+  const tunedIn = useRef(false);
+  const [tuning, setTuning] = useState(false);
+  const [started, setStarted] = useState(false);
 
-  // Drawn once, in the browser, straight onto the grain layer.
-  useEffect(() => {
-    const layer = grain.current;
-    if (film && layer) {
-      layer.style.backgroundImage = `url(${grainTile(COVER.grainTilePx)})`;
-    }
-  }, [film]);
+  const typing = started && typed && !reduced;
+  const typer = useTyper(opening?.text ?? "", "opening", typing);
 
   useEffect(() => {
-    const photo = breathe.current;
-    if (reduced || !photo || !root.current) return;
+    const element = root.current;
+    if (!element) return;
     const animations: Animation[] = [];
-    animations.push(
-      photo.animate(
-        [
-          { transform: `scale(${COVER.breatheFrom})` },
-          { transform: `scale(${COVER.breatheTo})` },
-        ],
-        {
-          duration: COVER.breatheMs,
-          easing: "ease-in-out",
-          direction: "alternate",
-          iterations: Infinity,
-        }
-      )
-    );
-    if (film && weave.current && flicker.current && grain.current) {
+    if (!reduced && breathe.current) {
       animations.push(
-        weave.current.animate(
-          WEAVE.map(([x, y]) => ({
-            transform: `translate(${x * COVER.weavePx}px, ${y * COVER.weavePx}px)`,
-          })),
+        breathe.current.animate(
+          [
+            { transform: `scale(${COVER.breatheFrom})` },
+            { transform: `scale(${COVER.breatheTo})` },
+          ],
           {
-            duration: COVER.weaveMs,
+            duration: COVER.breatheMs,
             easing: "ease-in-out",
+            direction: "alternate",
             iterations: Infinity,
           }
-        ),
-        flicker.current.animate(
-          FLICKER.map((dip) => ({ opacity: dip * COVER.flicker })),
-          { duration: COVER.flickerMs, iterations: Infinity }
         )
       );
-      // The grain jumps to a new spot each frame of "film", never sliding.
-      const jumps = Array.from({ length: COVER.grainFps }, () => ({
-        transform: `translate(${-Math.random() * COVER.grainTilePx}px, ${-Math.random() * COVER.grainTilePx}px)`,
-        easing: "steps(1, end)",
-      }));
+    }
+    if (!reduced && roll.current) {
       animations.push(
-        grain.current.animate(jumps, { duration: 1000, iterations: Infinity })
+        roll.current.animate(
+          [
+            { transform: "translateY(-100%)" },
+            { transform: "translateY(400%)" },
+          ],
+          { duration: COVER.rollMs, iterations: Infinity }
+        )
       );
     }
-    // Rest while scrolled out of view (the host page's view, even framed).
+    let tuneTimer: ReturnType<typeof setTimeout> | undefined;
+    // The host page's view, even framed: rest while scrolled away, and
+    // tune in the first time it's seen.
     const observer = new IntersectionObserver(([entry]) => {
       for (const a of animations) {
         if (entry.isIntersecting) a.play();
         else a.pause();
       }
+      if (!entry.isIntersecting || tunedIn.current) return;
+      tunedIn.current = true;
+      if (reduced || !look) {
+        setStarted(true);
+        return;
+      }
+      setTuning(true);
+      tuneTimer = setTimeout(() => {
+        setTuning(false);
+        setStarted(true);
+      }, COVER.tuneInMs);
     });
-    observer.observe(root.current);
+    observer.observe(element);
     return () => {
       observer.disconnect();
+      clearTimeout(tuneTimer);
       for (const a of animations) a.cancel();
     };
-  }, [reduced, film]);
+  }, [reduced, look]);
 
   return (
     <main
       ref={root}
-      className="fixed inset-0 overflow-hidden bg-bg-sunken select-none"
+      className={`${BEAT_FONTS[font].variable} fixed inset-0 overflow-hidden bg-bg-sunken select-none`}
       aria-label={story.title}
     >
       <div
@@ -150,53 +127,79 @@ export function MovingCover({
         className="absolute inset-0"
         style={{
           transform: `scale(${COVER.breatheFrom})`,
-          transformOrigin: focal,
+          transformOrigin: focalPosition(media.focal),
         }}
       >
-        <div ref={weave} className="absolute inset-0">
-          <ScenePhoto media={cover} drift={{ kind: "none" }} />
-        </div>
+        <ScenePhoto media={media} drift={{ kind: "none" }} />
       </div>
-      {film && (
+
+      {scene && opening ? (
         <>
-          <div
-            ref={flicker}
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-bg-sunken opacity-0"
+          <Scrim
+            strength={sceneScrim(media, scene)}
+            position={sceneTextPosition(story, scene)}
           />
+          <BeatOverlay
+            beatId="opening"
+            text={opening.text}
+            revealed={typing ? typer.revealed : undefined}
+            visible={started}
+            rise={!typed}
+            font={font}
+            position={sceneTextPosition(story, scene)}
+          />
+        </>
+      ) : (
+        // No writing at all: the title page stands in.
+        <StoryCover
+          story={story}
+          visible
+          coverMedia={media}
+          photoDrawn
+          // Its photo is drawn (and moved) here.
+          reducedMotion
+          prompt={false}
+        />
+      )}
+
+      {look && (
+        <>
+          {/* Scanlines. */}
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0"
             style={{
-              background: `radial-gradient(ellipse at center, transparent 50%, color-mix(in srgb, var(--color-bg-sunken) ${COVER.vignette * 100}%, transparent) 100%)`,
+              backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${COVER.scanlineGapPx - 1}px, var(--color-bg-sunken) ${COVER.scanlineGapPx - 1}px, var(--color-bg-sunken) ${COVER.scanlineGapPx}px)`,
+              opacity: COVER.scanlineOpacity,
             }}
           />
+          {/* A lighter band rolling down the screen. */}
+          <div
+            ref={roll}
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-1/4"
+            style={{
+              background: `linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-ink) ${COVER.rollOpacity * 100}%, transparent), transparent)`,
+              transform: "translateY(-100%)",
+            }}
+          />
+          {/* The tube's darker edges. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: `radial-gradient(ellipse at center, transparent 55%, color-mix(in srgb, var(--color-bg-sunken) ${COVER.vignette * 100}%, transparent) 100%)`,
+            }}
+          />
+          {/* Watch: the site's own button over the frame does the tapping. */}
+          <p
+            aria-hidden
+            className="pointer-events-none absolute top-3 left-3 flex h-8 items-center gap-2 rounded-sm bg-bg/50 px-3 type-label text-ink backdrop-blur-sm"
+          >
+            <span>▶</span> Watch
+          </p>
+          <TvStatic on={tuning} />
         </>
-      )}
-      <StoryCover
-        story={story}
-        visible
-        // The first scene's photo darkens as that scene does; another cover
-        // photo at the title page's default.
-        coverMedia={coverIsFirstPhoto ? undefined : cover}
-        photoDrawn
-        // Its photo is drawn (and moved) here.
-        reducedMotion
-        // The site around it says what a tap does.
-        prompt={false}
-      />
-      {film && (
-        <div
-          ref={grain}
-          aria-hidden
-          className="pointer-events-none absolute"
-          style={{
-            // A tile larger all round, so a jump never shows an edge.
-            inset: -COVER.grainTilePx,
-            backgroundSize: `${COVER.grainTilePx}px`,
-            opacity: COVER.grainOpacity,
-          }}
-        />
       )}
     </main>
   );

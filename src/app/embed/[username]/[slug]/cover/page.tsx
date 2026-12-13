@@ -4,10 +4,10 @@ import { MovingCover } from "@/components/story/MovingCover";
 import { liveStory } from "../live-story";
 
 /**
- * The embed's moving cover: just the title page, drifting, for another
- * site to show at rest (Riff's edition, in the piece). It loads one photo
- * and none of the reader; the site's own tap opens the whole story (`..`)
- * full screen. Framed by the same sites as the embed (`next.config.ts`).
+ * The embed's moving cover: the story's opening passage on a screen
+ * that's on, for another site to show at rest (Riff's edition, in the
+ * piece). It loads one photo and none of the reader; the site's own tap
+ * opens the whole story (`..`) full screen, from its start. Framed by the same sites as the embed (`next.config.ts`).
  */
 
 export const viewport: Viewport = {
@@ -31,9 +31,9 @@ export default async function EmbedCoverPage({
   searchParams,
 }: PageProps<"/embed/[username]/[slug]/cover">) {
   const { username, slug } = await params;
-  // ?film=off shows the photo clean, to compare the film look against.
-  const { film } = await searchParams;
+  // ?look=off shows the picture clean, to compare the broadcast look.
+  const { look } = await searchParams;
   const story = await liveStory(username, slug);
   if (!story) notFound();
-  return <MovingCover story={story} film={film !== "off"} />;
+  return <MovingCover story={story} look={look !== "off"} />;
 }
