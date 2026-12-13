@@ -4,7 +4,7 @@ import { fontVariables } from "@/lib/fonts";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
-const DESCRIPTION = "Your words, your photos, a song, as one cinematic story.";
+const DESCRIPTION = "Words, photos, a song: your writing at full signal.";
 
 /**
  * The site's own share preview (pages without one of their own): the image
