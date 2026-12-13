@@ -178,7 +178,17 @@ export function ImportPreview({
       onStep={importing ? undefined : onStep}
       title={story.title}
       heading="Choose Mode"
-      lead="Slide shows your story a beat at a time; Scroll reads like an essay. Tap the preview to read on."
+      lead={
+        <>
+          {/* What the chosen mode does, then how to try it (label style). */}
+          {story.mode === "scroll"
+            ? "Scroll reads like an essay."
+            : "Slide shows your story a beat at a time."}
+          <span className="mt-2 block type-label text-ink-faint">
+            Tap the preview or read on. You can edit individual scenes later.
+          </span>
+        </>
+      }
       stage
       back={{
         label: backLabel,
