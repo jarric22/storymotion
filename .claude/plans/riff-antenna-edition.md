@@ -22,9 +22,12 @@ A Riff piece rich in photos gets an **Antenna edition**: the same writing as a s
 
 ## The embed in Riff
 
-- **In the piece:** a phone-shaped frame (like the landing page's phone) showing the title page. Tap to start: Slide taps through, the song plays (browsers allow sound after that first tap inside the frame).
-- **Full screen:** an expand button fills the screen with the story, still on Riff; close returns to the same spot.
-- **Scroll stories** show the title page with a play button in the piece and play full screen (scrolling a box inside a scrolling page is poor on phones).
+Decided December 13, 2026: **a poster at rest, the live story only full screen** (page weight: readers who scroll past load one image, not the reader).
+
+- **At rest, in the piece:** a still poster image (portrait title page: cover at its focal point, title, byline) with a small "Watch" mark. Loads like any photo in the piece. Slide and Scroll look the same here.
+- **One tap: full screen, on the Riff page.** Riff opens a full-screen layer over the piece and loads the embed into it; the story starts on the same title page, so the poster hands over with barely a seam. The address stays the Riff piece. Close returns to the same spot. On desktop and Android Riff may also request browser full screen; iPhone Safari only fills the page. The browser's back button should close the layer, not leave the piece.
+- **Layout follows the layer, not the device:** a phone plays the phone layout, desktop the desktop layout (768px and up).
+- **Nothing plays inline**, so Scroll needs no special case.
 - **Email and Word export** can't run it: a link with the cover image instead.
 
 ## Why Antenna holds the link (no Riff schema change)
@@ -44,9 +47,10 @@ Riff needs **code only**; Jarric can approve it, Kyle releases it.
 - Supabase email confirmation on in Antenna: ✅ done (dev and prod).
 
 ### 1. Antenna: embed page ✅ (December 13, 2026)
-- Built: `src/app/embed/[username]/[slug]/page.tsx`. "Open in Antenna ↗" is a chip in the top-right on the title page, and an outlined button on the end card (both open a new tab). "embed" and "import" are reserved usernames.
+- Built: `src/app/embed/[username]/[slug]/page.tsx`, the reader as is. "embed" and "import" are reserved usernames.
+- No "Open in Antenna" link in Riff's embed (decided December 13): readers stay on Riff for the comments. A version was built and reverted (commit `f199b16`); bring it back for the wider embed (10e), where sending readers to Antenna fits.
 - Allowed framers: production `https://letsriff.app`, `https://www.letsriff.app`; previews and dev `https://staging.letsriff.app`, `http://localhost:*`.
-- **For Riff's iframe:** `allow="autoplay; fullscreen"`; if sandboxed, `allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox` (song links and "Open in Antenna" open new tabs). Riff's full-screen button just resizes the iframe: the page fills whatever box it's given.
+- **For Riff's iframe:** `allow="autoplay; fullscreen"`; if sandboxed, `allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox` (song links open new tabs). Riff's full-screen button just resizes the iframe: the page fills whatever box it's given.
 - `/embed/<username>/<slug>`: the reader without Antenna's page chrome, compact, "Open in Antenna" in a corner; Live stories only (404 otherwise).
 - Framing allowed for Riff's domains only (`Content-Security-Policy: frame-ancestors` on the embed route); everywhere else keeps today's behaviour.
 - Later (the wider 10e): an embed code in the Publish sheet, oEmbed for WordPress/Ghost/Notion, any site allowed.
@@ -59,7 +63,7 @@ Riff needs **code only**; Jarric can approve it, Kyle releases it.
 - **Import address** (e.g. `/import/riff`): verify the ticket (signature, freshness), require a signed-in user whose **confirmed** email matches; otherwise sign in/up with the email prefilled and return here. Then fetch the piece from Riff's export route (signed), turn it into an `ImportSource`, and open the import flow on Text Match (Photo Check only when needed).
 - **Photo allowlist:** add Riff's Supabase storage public `images/` path only (photos are copied into Antenna's storage, never hotlinked).
 - **Errors:** different account; confirm your email; couldn't reach Riff; piece not found.
-- **Edition lookup:** `GET /api/riff/edition?piece=<id>` (signed request): the Live story whose `sourceUrl` is that Riff piece → its embed URL. Consider an index on `sourceUrl` (schema change: Jarric approves).
+- **Edition lookup:** `GET /api/riff/edition?piece=<id>` (signed request): the Live story whose `sourceUrl` is that Riff piece → its embed URL and its poster image URL (a new portrait poster route beside the share image). Consider an index on `sourceUrl` (schema change: Jarric approves).
 
 ### 4. Riff: suggestion, button and edition section
 - Publish flow card (the ratio rule above), dismissible.
