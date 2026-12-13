@@ -38,7 +38,7 @@ export const MOTION = {
     scanlineOpacity: 0.16,
     /** A faint lighter band rolls down the photo, once per this long. */
     rollMs: 7_000,
-    rollOpacity: 0.06,
+    rollOpacity: 0.1,
   },
   typer: {
     charsPerSecond: 30,
