@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Scrim } from "@/components/scene/Scrim";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
@@ -10,12 +11,11 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useTyper } from "@/hooks/useTyper";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
-import { getMedia } from "@/lib/story/media";
-import { estimateSceneMs, MOTION } from "@/lib/story/motion";
+import { getMedia, mediaUrl } from "@/lib/story/media";
+import { MOTION } from "@/lib/story/motion";
 import { openingPassage } from "@/lib/story/opening";
 import { sceneScrim } from "@/lib/story/scrim";
 import {
-  sceneKind,
   scenePace,
   storySongs,
   type Story,
@@ -31,24 +31,13 @@ const OPENING_POSITION: TextPosition = {
   desktop: { v: "bottom", h: "left" },
 };
 
-/** How long the story plays, in whole minutes (at least one). */
-function playMinutes(story: Story): number {
-  const ms = story.scenes
-    .filter((scene) => sceneKind(scene) === "scene")
-    .reduce(
-      (sum, scene) => sum + estimateSceneMs(scene, scenePace(story, scene)),
-      0
-    );
-  return Math.max(1, Math.round(ms / 60_000));
-}
-
 /**
  * A story at rest in another site's page, the "cover player" (Riff's
  * edition, under the piece's own title and byline; Claude Design → Antenna ×
  * Riff, option 1). The story's opening passage (`openingPassage`) low on the
  * photo it starts on, which breathes (in, then back out, endlessly); a
- * round play button in the middle; "Read with" and the logo, and how long
- * it plays, along the bottom, over the
+ * round play button in the middle; "Read with" and the Antenna mark, and
+ * the song's cover art, along the bottom, over the
  * colour bars. Each time it comes into view (half of it, after being fully
  * out of view) the passage types out again (fades in, for a story that
  * fades). A story with no writing shows its title page instead. One photo
@@ -63,7 +52,9 @@ export function MovingCover({ story }: { story: Story }) {
   const media = getMedia(story, scene ? scene.mediaId : story.coverMediaId);
   const font = story.settings.beatFont;
   const typed = !!scene && scenePace(story, scene) === "typer";
-  const scored = storySongs(story).length > 0;
+  const artwork = storySongs(story).find(
+    (song) => song.artworkPath
+  )?.artworkPath;
 
   const root = useRef<HTMLElement>(null);
   const breathe = useRef<HTMLDivElement>(null);
@@ -198,17 +189,23 @@ export function MovingCover({ story }: { story: Story }) {
         )}
 
         <div aria-hidden className="flex items-baseline justify-between gap-3">
-          {/* "Read with", then the logo: the mark and "antenna" in Gloock. */}
+          {/* "Read with", then the logo (the mark alone). */}
           <span className="inline-flex items-baseline gap-[0.4em] type-ui-body whitespace-nowrap">
             <span className="font-medium">Read with</span>
             {/* The ears reach above the line; the TV sits on the baseline. */}
             <AntennaMark className="relative top-[0.3em] -mt-[0.84em]" />
-            <span className="-ml-[0.15em] font-display">antenna</span>
           </span>
-          <span className="type-label-small whitespace-nowrap text-ink-soft">
-            {scored && "♪ SCORED · "}
-            {playMinutes(story)} MIN
-          </span>
+          {/* The song's cover art, when it has one; otherwise nothing. */}
+          {artwork && (
+            <Image
+              src={mediaUrl(artwork)}
+              alt=""
+              width={32}
+              height={32}
+              sizes="32px"
+              className="size-8 shrink-0 self-center rounded-sm"
+            />
+          )}
         </div>
       </div>
       <ColorBars className="absolute inset-x-0 bottom-0" />
