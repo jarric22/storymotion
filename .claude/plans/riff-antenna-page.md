@@ -71,6 +71,11 @@ Built before the import flow (2–4): the writer makes the story in Antenna as u
 
 **Test:** Riff on `localhost:3000` with Antenna on `localhost:3001` (a story Live in Antenna's dev database), then Riff staging with Antenna's develop preview. Then a real phone.
 
+**The close handoff (built in Antenna, December 13):** Riff loads the full story as `<antenna>/embed/<username>/<slug>?close=1`. Without `?close=1` nothing changes: no button, no messages. With it, when the embed can reach the page around it (framed, and that page's origin, from `document.referrer` or else `location.ancestorOrigins`, is an allowed framer in `src/lib/embed.ts`, the same list as the frame rule), the reader shows its own close button top left (both modes; opposite the auto-play button; labelled "Close") and posts to that origin:
+- `{ source: "antenna", type: "ready" }` once per load, after the reader has rendered. It means "Antenna handles closing", so it's only ever sent with the close button showing;
+- `{ source: "antenna", type: "close" }` on the close button, or Escape pressed inside the story.
+No story data. If the embed can't reach the page around it, it shows no button and sends nothing, so Riff's own X stays. Riff checks the message's origin is Antenna's and its source is the iframe, hides its own X once "ready" arrives (keeping it as a fallback if the story fails to load), and closes the layer on "close". Treat a repeated message as harmless. The embed never asks for browser full screen.
+
 ### 2. Riff: export route and handoff ticket
 - **Export:** a server-only route (e.g. `/api/antenna/piece`), reachable without a Riff session (exempt it in Riff's middleware; the signature protects it). Checks the HMAC signature, freshness (a few minutes), the piece, and that the author's `User.email` matches with `emailVerified` set. Returns title, subtitle, the body as HTML (reuse Riff's Tiptap → HTML), photos in order (full-size URLs) and the cover. Any failure answers a plain no, without saying whether the piece exists.
 - **Handoff ticket:** the "Make an Antenna edition" button signs piece id + author email + time with the secret and opens Antenna's import address.
