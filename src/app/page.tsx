@@ -11,8 +11,7 @@ const SIGN_UP = "/login?mode=signup";
 
 export const metadata: Metadata = {
   title: "Antenna · Pages worth watching.",
-  description:
-    "Antenna turns your image-rich blogs and docs into immersive stories on the screen.",
+  description: "Words, photos, songs. Your writing at full signal.",
 };
 
 /**
@@ -45,7 +44,7 @@ export default async function Home() {
             Your stories
           </Link>
         ) : (
-          // Sign-up is the hero's Bring your story; up here, only Log in.
+          // Sign-up is the hero's Bring your stories; up here, only Log in.
           <Link
             href="/login"
             className="rounded-sm type-ui-body text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
@@ -55,41 +54,42 @@ export default async function Home() {
         )}
       </header>
 
-      <main className="flex-1">
+      <main className="flex flex-1 items-center">
         {/* Two columns from md: the words above the call to action, beside
             the phone. On phones: the words, the phone, then the call to
             action. */}
-        <section className="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-y-12 px-6 pt-12 pb-24 md:grid-cols-[minmax(0,560px)_auto] md:justify-center md:gap-x-24 md:gap-y-0 md:px-8">
-          <div className="min-w-0 md:self-end">
+        <section className="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-y-12 px-6 py-12 md:grid-cols-[minmax(0,auto)_auto] md:justify-center md:gap-x-20 md:gap-y-0 md:px-8">
+          <div className="min-w-0 max-w-[520px] md:self-end">
             <h1 className="type-display-cover text-ink lg:type-display-hero">
               Pages worth
               <br />
               <em>watching.</em>
             </h1>
             <p className="mt-6 max-w-[520px] type-essay text-ink-soft">
-              Antenna turns your image-rich blogs and docs into immersive
-              stories on the screen.
+              Words, photos, songs. Your writing at full signal.
             </p>
           </div>
           <div className="justify-self-center md:col-start-2 md:row-span-2 md:row-start-1">
             <HeroPhone story={phone} />
           </div>
           <div className="justify-self-center md:mt-8 md:self-start md:justify-self-start">
-            <Link href={start} className={buttonClasses("primary", "page")}>
-              {user ? "Your stories" : "Bring your story"}
+            <Link href={start} className={buttonClasses("accent", "page")}>
+              {user ? "Your stories" : "Bring your stories"}
             </Link>
           </div>
         </section>
       </main>
 
       <footer className="border-t border-border">
-        <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 pt-5 pb-7 md:px-8">
-          <Wordmark className="type-display-title text-ink" />
-          <span className="type-label text-ink-faint">
-            MADE FOR STORYTELLERS
-          </span>
+        <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-6 md:px-8">
+          <span className="type-label text-ink-faint">© 2026 ANTENNA.PAGE</span>
+          <Link
+            href="/terms"
+            className="rounded-sm type-label text-ink-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            TERMS & PRIVACY
+          </Link>
         </div>
-        <ColorBars className="h-1" />
       </footer>
     </div>
   );

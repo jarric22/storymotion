@@ -2,8 +2,10 @@ import Image from "next/image";
 import type { FeaturedStory } from "@/lib/story/featured";
 import { StoryScreen } from "./StoryScreen";
 
-/** The photo (Unsplash, Friedrich Victoria: a CRT TV by a lamp), 3:2. */
+/** The photo (Unsplash, Friedrich Victoria, unsplash.com/@victoria3777: a
+ * vintage Suzhou TV by a lamp), 3:2. Credited on the photo, quietly. */
 const PHOTO = { src: "/login/tv.jpg", w: 2400, h: 1600 };
+const PHOTOGRAPHER = "Friedrich Victoria";
 /** The TV's glass in the photo, in its pixels. */
 const GLASS = { x: 1102, y: 729, w: 752, h: 590 };
 /** The story is laid out at this size, the glass's shape, in the reader's
@@ -65,6 +67,11 @@ export function LoginTv({ story }: { story: FeaturedStory | null }) {
           <div className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_24px_6px_var(--color-scrim)]" />
         </div>
       </div>
+      {/* The photographer, credited: barely there, desktop only (on phones
+          the photo is a short band behind the wordmark). */}
+      <p className="absolute bottom-3 left-4 hidden type-label-small text-ink/35 normal-case md:block">
+        Photo: {PHOTOGRAPHER}
+      </p>
     </div>
   );
 }

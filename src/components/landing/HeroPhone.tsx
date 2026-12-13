@@ -5,9 +5,8 @@ import type { FeaturedStory } from "@/lib/story/featured";
 import { StoryScreen } from "./StoryScreen";
 
 /** The screen is laid out at a real phone's size (iPhone, in CSS px), as
- * readers see it, then scaled down to fit beside the hero. */
+ * readers see it, then scaled to the frame. */
 const SCREEN = { w: 390, h: 844 };
-const SCALE = 0.62;
 /** The glow behind the phone, scene by scene: colour-bar hues, cycling. */
 const GLOWS = [
   "bg-bar-magenta",
@@ -21,7 +20,8 @@ const GLOWS = [
 /**
  * The landing page's phone (DESIGN-SYSTEM.md → Landing): the story
  * (`StoryScreen`, with its progress bars and song note) on a real 390 × 844
- * phone screen scaled down, in a graphite bezel, a faint glow behind it in
+ * phone screen scaled to the frame (523px tall on phones; on wider windows
+ * what the window's height leaves, 440 to 720px), in a graphite bezel, a faint glow behind it in
  * the scene's colour.
  */
 export function HeroPhone({ story }: { story: FeaturedStory | null }) {
@@ -41,16 +41,13 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
             ? `${story.title}, playing on a phone: photos dissolve into each other while lines of the story type out or scroll up over them`
             : "An Antenna story on a phone"
         }
-        className="relative overflow-hidden rounded-[24px] bg-bg-sunken shadow-stage ring-6 ring-control outline-1 outline-offset-6 outline-border-strong"
-        style={{ width: SCREEN.w * SCALE, height: SCREEN.h * SCALE }}
+        // A phone's shape: 523px tall on phones; on wider windows, the
+        // height left after the header, footer and padding (about 280px),
+        // between 440 and 720px, so the page fits one screen. The screen
+        // inside scales to fit; the corners scale with it.
+        className="relative aspect-[390/844] h-[523px] overflow-hidden rounded-[9.9%/4.6%] bg-bg-sunken shadow-stage ring-6 ring-control outline-1 outline-offset-6 outline-border-strong md:h-[clamp(440px,calc(100svh-280px),720px)]"
       >
-        <StoryScreen
-          story={story}
-          screen={SCREEN}
-          scale={SCALE}
-          chrome
-          onScene={setAt}
-        />
+        <StoryScreen story={story} screen={SCREEN} chrome onScene={setAt} />
       </div>
     </div>
   );

@@ -144,6 +144,16 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               {isSignup ? "Create account" : "Sign in"}
             </Button>
           </form>
+          <p className="type-ui-small text-ink-faint">
+            {isSignup ? "By creating an account, you agree to the " : ""}
+            <Link
+              href="/terms"
+              className="rounded-sm underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              Terms & Privacy
+            </Link>
+            {isSignup ? "." : ""}
+          </p>
         </div>
       </main>
     </div>
