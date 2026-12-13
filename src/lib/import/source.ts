@@ -30,6 +30,10 @@ export interface ImportSource {
   notes?: string[];
   /** A Riff piece (the receive page): the draft keeps the piece's link. */
   from?: "riff";
+  /** A cover that isn't one of the scene photos (a Riff piece's own cover
+   * image): the story's title page uses it. Without one, the first scene's
+   * photo is the cover. */
+  cover?: ImportPhoto;
 }
 
 /** How big a photo is, or null when the browser can't draw it. */
