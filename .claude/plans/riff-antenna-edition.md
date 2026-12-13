@@ -43,7 +43,10 @@ Riff needs **code only**; Jarric can approve it, Kyle releases it.
 - **`RIFF_ANTENNA_SECRET`**: one long random string, the same value in both apps' Vercel environment variables (Production and Preview/staging). Never in code, the repo or the browser. Antenna can set its own; **Riff's needs Kyle** (the live Riff deploys from his Vercel account) or Jarric being added to that Vercel team. Share the value privately (password manager), not in chat history.
 - Supabase email confirmation on in Antenna: ✅ done (dev and prod).
 
-### 1. Antenna: embed page
+### 1. Antenna: embed page ✅ (December 13, 2026)
+- Built: `src/app/embed/[username]/[slug]/page.tsx`. "Open in Antenna ↗" is a chip in the top-right on the title page, and an outlined button on the end card (both open a new tab). "embed" and "import" are reserved usernames.
+- Allowed framers: production `https://letsriff.app`, `https://www.letsriff.app`; previews and dev `https://staging.letsriff.app`, `http://localhost:*`.
+- **For Riff's iframe:** `allow="autoplay; fullscreen"`; if sandboxed, `allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox` (song links and "Open in Antenna" open new tabs). Riff's full-screen button just resizes the iframe: the page fills whatever box it's given.
 - `/embed/<username>/<slug>`: the reader without Antenna's page chrome, compact, "Open in Antenna" in a corner; Live stories only (404 otherwise).
 - Framing allowed for Riff's domains only (`Content-Security-Policy: frame-ancestors` on the embed route); everywhere else keeps today's behaviour.
 - Later (the wider 10e): an embed code in the Publish sheet, oEmbed for WordPress/Ghost/Notion, any site allowed.
@@ -67,7 +70,7 @@ Riff needs **code only**; Jarric can approve it, Kyle releases it.
 
 ## Decisions still open
 
-1. **Privacy mismatch (decide first).** A Live Antenna story is public, but a Riff piece can be a draft, private or members-only. Options: (a) offer the edition only for **public** Riff pieces (simplest; recommended to start); (b) add an **unlisted** status to Antenna, viewable only through the Riff embed and by link, not on the profile (Antenna schema change).
+1. **Privacy mismatch.** Decided for now (December 13): no restriction; the edition is reached through the Riff piece. Revisit with real pieces. A Live Antenna story is public, but a Riff piece can be a draft, private or members-only. Options: (a) offer the edition only for **public** Riff pieces (simplest; recommended to start); (b) add an **unlisted** status to Antenna, viewable only through the Riff embed and by link, not on the profile (Antenna schema change).
 2. **Edits after the edition.** Nothing automatic to start; Riff may show "your piece changed since the edition". Re-syncing automatically would overwrite Antenna edits.
 3. **Who sees the suggestion.** The author, at publish; maybe also on older published pieces.
 4. **The ratio rule.** 3+ photos, ≤ ~250 words per photo is a guess; check it against real Riff pieces.
