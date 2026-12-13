@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Scrim } from "@/components/scene/Scrim";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { AntennaMark } from "@/components/landing/Wordmark";
-import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
+import { PlayIcon } from "@/components/ui/icons";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useTyper } from "@/hooks/useTyper";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
@@ -26,8 +26,8 @@ const COVER = MOTION.cover;
  * opening passage (`openingPassage`) over the photo it starts on, which
  * breathes (in, then back out, endlessly); a broadcast look over it
  * (scanlines, a rolling band, the tube's darker edges) and Antenna's own
- * marks (the colour bars along the top; the mark and a "Read with Antenna"
- * button along the bottom, so it's plainly a thing to play). Each
+ * marks (the colour bars along the top; the mark and a play button along
+ * the bottom, so it's plainly a thing to play). Each
  * time it comes into view (half of it, after being fully out of view) the
  * passage types out again (fades in, for a story that fades) and holds. A
  * story with no writing shows its title page instead. One photo and none
@@ -212,8 +212,9 @@ export function MovingCover({
         <span className="flex type-ui-heading text-ink">
           <AntennaMark />
         </span>
-        <span className={buttonClasses("primary", "compact")}>
-          ▶ Read with Antenna
+        {/* Play, as the reader's own round-the-photo buttons (auto-play). */}
+        <span className="flex size-11 items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm">
+          <PlayIcon />
         </span>
       </div>
     </main>
