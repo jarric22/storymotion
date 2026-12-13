@@ -43,7 +43,7 @@ An app that turns finished personal writing — from a few lines that read like 
 
 Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`).
 
-Production has one home, **antenna.page**: `src/proxy.ts` sends Vercel's other addresses for production (the `*.vercel.app` names, a deployment's own URL) there with a 308, same path and query. Page views go to Vercel Web Analytics (`<Analytics />` in the root layout; Hobby plan, no cookies).
+Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends page loads (GET, HEAD) on Vercel's `*.vercel.app` addresses for production there with a 308, same path and query; other requests (a save from an old tab) go through. `www.antenna.page` → `antenna.page` is a Vercel domain redirect. Page views go to Vercel Web Analytics (`<Analytics />` in the root layout; Hobby plan, no cookies).
 
 ## File Map
 

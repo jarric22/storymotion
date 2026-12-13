@@ -143,7 +143,7 @@ export function StoryScreen({
    * scenes. */
   const [channel, setChannel] = useState<
     "tune" | "tune-bars" | "static" | "bars" | null
-  >("tune");
+  >(() => (count ? "tune" : null));
   /** What shows: nothing of it with reduced motion (a soft fade instead). */
   const shown = reduced ? null : channel;
   /** The loop's opening scene waits for tuning in. */
@@ -331,10 +331,11 @@ export function StoryScreen({
                   objectPosition: focus,
                   transformOrigin: focus,
                   transform: on && !reduced ? "scale(1.08)" : "scale(1)",
-                  // Drift while on; snap back only once it has faded out.
+                  // Drift while on (the loop's opening scene waits for the
+                  // static to tune in); snap back only once it has faded out.
                   transition:
                     on && !reduced
-                      ? `transform ${driftMs}ms linear`
+                      ? `transform ${driftMs}ms linear ${tuning ? TUNE_MS : 0}ms`
                       : `transform 0ms linear ${MOTION.dissolveMs}ms`,
                 }}
               />
