@@ -73,7 +73,7 @@ export default async function Home() {
             <HeroPhone story={phone} />
           </div>
           <div className="justify-self-center md:mt-8 md:self-start md:justify-self-start">
-            <Link href={start} className={buttonClasses("primary", "page")}>
+            <Link href={start} className={buttonClasses("accent", "page")}>
               {user ? "Your stories" : "Bring your stories"}
             </Link>
           </div>

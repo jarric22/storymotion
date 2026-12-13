@@ -1,11 +1,13 @@
 import type { ButtonHTMLAttributes } from "react";
 
-type Variant = "primary" | "secondary";
+type Variant = "primary" | "secondary" | "accent";
 type Size = "page" | "tool" | "compact";
 
 const VARIANT: Record<Variant, string> = {
   primary: "bg-ink text-on-ink hover:bg-ink-soft",
   secondary: "border border-border-strong text-ink hover:border-ink-muted",
+  /** The landing hero's call to action only: cyan, dark text. */
+  accent: "bg-accent text-on-ink hover:bg-accent/85",
 };
 
 const SIZE: Record<Size, string> = {
@@ -32,7 +34,8 @@ export function buttonClasses(
 
 /**
  * Ink-filled primary or outlined secondary button, 4px corners
- * (DESIGN-SYSTEM.md → Button). Never filled with accent, attention or live.
+ * (DESIGN-SYSTEM.md → Button). Never filled with attention or live; filled
+ * with accent (`accent`) only for the landing hero's call to action.
  */
 export function Button({
   variant = "primary",
