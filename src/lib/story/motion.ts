@@ -24,6 +24,29 @@ export const MOTION = {
    * place. 0 turns the parallax off.
    */
   scrollParallax: 0.15,
+  /**
+   * The embed's moving cover (`MovingCover`), at rest in another site's
+   * page: alive enough to notice, never a filter you'd name. Its own motion,
+   * apart from the story's drift.
+   */
+  cover: {
+    /** The photo breathes: in, then back out, endlessly (no jump). */
+    breatheMs: 14_000,
+    breatheFrom: 1.03,
+    breatheTo: 1.13,
+    /** Film grain: a noise tile, jumped to a new spot this often. */
+    grainTilePx: 128,
+    grainOpacity: 0.08,
+    grainFps: 8,
+    /** Edges darken toward the corners by up to this much. */
+    vignette: 0.45,
+    /** The projector lamp: brightness dips by up to this much, unevenly. */
+    flicker: 0.05,
+    flickerMs: 1_300,
+    /** Gate weave: the picture wanders by up to this many pixels. */
+    weavePx: 0.8,
+    weaveMs: 3_100,
+  },
   typer: {
     charsPerSecond: 30,
     commaPauseMs: 250,

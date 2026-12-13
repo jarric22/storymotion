@@ -28,9 +28,12 @@ export async function generateMetadata({
 
 export default async function EmbedCoverPage({
   params,
+  searchParams,
 }: PageProps<"/embed/[username]/[slug]/cover">) {
   const { username, slug } = await params;
+  // ?film=off shows the photo clean, to compare the film look against.
+  const { film } = await searchParams;
   const story = await liveStory(username, slug);
   if (!story) notFound();
-  return <MovingCover story={story} />;
+  return <MovingCover story={story} film={film !== "off"} />;
 }

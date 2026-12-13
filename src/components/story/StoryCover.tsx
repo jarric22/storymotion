@@ -26,6 +26,11 @@ interface StoryCoverProps {
   prompt?: boolean;
   /** Where the title sits, if not its saved place (dragging in the editor). */
   position?: TextPosition;
+  /**
+   * The caller draws the cover photo itself (the embed's moving cover, which
+   * breathes it): only the darkening, title and byline are drawn here.
+   */
+  photoDrawn?: boolean;
 }
 
 /**
@@ -39,6 +44,7 @@ export function StoryCover({
   reducedMotion,
   prompt = true,
   position: placed,
+  photoDrawn = false,
 }: StoryCoverProps) {
   const position = placed ?? coverTextPosition(story);
   // The title page darkens for the title, not the first scene's text: its
@@ -57,7 +63,7 @@ export function StoryCover({
         transition: `opacity ${fadeMs}ms ${MOTION.ease.inOut}`,
       }}
     >
-      {coverMedia && (
+      {coverMedia && !photoDrawn && (
         <>
           <ScenePhoto
             media={coverMedia}
