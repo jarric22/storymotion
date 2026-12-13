@@ -18,9 +18,9 @@ const COVER = MOTION.cover;
  * A story at rest in another site's page, the "cover player" (Riff's
  * edition, under the piece's own title and byline; Claude Design → Antenna ×
  * Riff, option 1). The story's cover photo, breathing (in, then back out,
- * endlessly); a round play button in the middle; along the bottom, over
- * the colour bars, the title, then "Read with" and the Antenna mark, and
- * the song's cover art with a music note. No words of the story; the story
+ * endlessly); its title top left; a round play button in the middle;
+ * along the bottom, over the colour bars, "Read with" and the Antenna mark,
+ * and the song's cover art with a music note. No words of the story; the story
  * itself opens on a tap (the site's own button over the frame), from
  * its start. One photo and none of the reader load. The breathing rests
  * while off screen; reduced motion: still.
@@ -79,10 +79,10 @@ export function MovingCover({ story }: { story: Story }) {
       >
         <ScenePhoto media={media} drift={{ kind: "none" }} />
       </div>
-      {/* Darker toward the bottom, for the title and row along it. */}
+      {/* Darker toward the bottom, for the row along it. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-linear-to-t from-bg-sunken/85 via-bg-sunken/20 via-50% to-transparent"
+        className="pointer-events-none absolute inset-0 bg-linear-to-t from-bg-sunken/80 via-bg-sunken/10 via-40% to-transparent"
       />
 
       {/* Play: the site's own button over the frame does the tapping. */}
@@ -93,14 +93,23 @@ export function MovingCover({ story }: { story: Story }) {
         <PlayIcon />
       </span>
 
-      {/* Along the bottom: the title, then "Read with" Antenna and the song. */}
+      {/* The title, top left, over a light darkening from the top. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-4 bottom-5 flex flex-col gap-3 text-ink"
+        className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-linear-to-b from-bg-sunken/60 to-transparent"
+      />
+      <p
+        aria-hidden
+        className="pointer-events-none absolute inset-x-4 top-4 line-clamp-2 type-display-header text-ink text-shadow-beat"
       >
-        <p className="line-clamp-2 type-display-title text-shadow-beat">
-          {story.title}
-        </p>
+        {story.title}
+      </p>
+
+      {/* Along the bottom: "Read with" Antenna and the song. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-4 bottom-5 text-ink"
+      >
         <div className="flex items-center justify-between gap-3">
           {/* "Read with", then the logo (the mark alone). */}
           <span className="inline-flex items-baseline gap-[0.4em] type-ui-body whitespace-nowrap">
