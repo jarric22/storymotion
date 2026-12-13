@@ -29,6 +29,9 @@ export interface RiffPiece {
   subtitle: string | null;
   /** The body: Riff's Tiptap → HTML, photos as `<img src>` at full size. */
   html: string;
+  /** The piece's own cover image at full size, or null (none). Missing
+   * from an older Riff: treated as none. */
+  cover?: string | null;
   author: { name: string | null; username: string | null };
 }
 
@@ -96,6 +99,9 @@ function isPiece(data: unknown): data is RiffPiece {
     typeof p.title === "string" &&
     (p.subtitle === null || typeof p.subtitle === "string") &&
     typeof p.html === "string" &&
+    (p.cover === undefined ||
+      p.cover === null ||
+      typeof p.cover === "string") &&
     !!author &&
     typeof author === "object" &&
     (author.name === null || typeof author.name === "string") &&

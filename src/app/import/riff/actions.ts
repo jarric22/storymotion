@@ -106,7 +106,8 @@ export async function switchAccountForRiff(): Promise<ActionResult> {
 }
 
 export type RiffPieceResult =
-  { ok: true; title: string; html: string } | { ok: false; error: string };
+  | { ok: true; title: string; html: string; cover: string | null }
+  | { ok: false; error: string };
 
 /**
  * The piece's words and photos for the import, for its author only: signed
@@ -133,5 +134,10 @@ export async function readRiffPiece(): Promise<RiffPieceResult> {
           : "Riff couldn't be reached. Try again in a moment.",
     };
   }
-  return { ok: true, title: result.piece.title, html: result.piece.html };
+  return {
+    ok: true,
+    title: result.piece.title,
+    html: result.piece.html,
+    cover: result.piece.cover ?? null,
+  };
 }

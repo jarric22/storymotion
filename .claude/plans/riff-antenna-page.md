@@ -105,9 +105,11 @@ No story data. If the embed can't reach the page around it, it shows no button a
     "title": "…",
     "subtitle": "…" or null,
     "html": "<the body: Riff's Tiptap → HTML; paragraphs, headings, quotes, and photos as <img src=\"…\" alt=\"…\"> at full size>",
+    "cover": "<the piece's own cover image, full size, on Riff's photo storage>" or null,
     "author": { "name": "…" or null, "username": "…" or null }
   }
   ```
+- `cover` (added December 13): the piece's cover image (`coverImage`), full size, or `null` when it has none. Antenna shows it on the receive page and makes it the story's cover (its title page); the scenes keep the body's photos. An older Riff that leaves it out still works: Antenna then uses the first photo.
 - Photos must be on Riff's Supabase public storage (`RIFF_PHOTOS_URL` on Antenna's side); Antenna copies them in, never hotlinks.
 
 **3. Back to Riff (Antenna → Riff, in the browser).** After publishing, Antenna's "Add to your Riff piece" opens:

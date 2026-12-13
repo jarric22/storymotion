@@ -18,9 +18,11 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-/** The piece's first photo on Riff's storage, for the page's picture. */
-function firstPhoto(html: string): string | null {
-  const src = html.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
+/** The page's picture: the piece's own cover image, else its first photo,
+ * when it's on Riff's photo storage. */
+function piecePhoto(piece: RiffPiece): string | null {
+  const src =
+    piece.cover || piece.html.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
   if (!src) return null;
   try {
     return isPhotoHost(new URL(src)) ? src : null;
@@ -73,7 +75,7 @@ export default async function ReceiveRiffPage({
   const preview = {
     title: piece.title,
     author: piece.author.name ?? piece.author.username ?? "",
-    photo: firstPhoto(piece.html),
+    photo: piecePhoto(piece),
   };
 
   let state: ReceiveState;
