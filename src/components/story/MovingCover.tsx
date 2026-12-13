@@ -150,11 +150,13 @@ export function MovingCover({ story }: { story: Story }) {
         className="pointer-events-none absolute inset-x-4 bottom-5 text-ink wide-frame:inset-x-6 wide-frame:bottom-7"
       >
         <div className="flex items-center justify-between gap-3">
-          {/* "Read with", then the logo (the mark alone). */}
-          <span className="inline-flex items-baseline gap-[0.4em] type-ui-body whitespace-nowrap wide-frame:type-ui-heading">
-            <span className="font-medium">Read with</span>
-            {/* The ears reach above the line; the TV sits on the baseline. */}
-            <AntennaMark className="relative top-[0.3em] -mt-[0.84em]" />
+          {/* READ WITH (the label face, grey), then the logo: the mark
+              alone, sized by the small UI style (it's set in em). */}
+          <span className="inline-flex items-center gap-2 whitespace-nowrap">
+            <span className="type-label text-ink-soft">Read with</span>
+            <span className="flex type-ui-small wide-frame:type-ui-body">
+              <AntennaMark />
+            </span>
           </span>
           {/* The song's cover art, when it has one; otherwise nothing. */}
           {artwork && (
