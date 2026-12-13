@@ -97,7 +97,7 @@ export function ReceiveRiff({
     // its half and only the right side scrolls, inside, if it must.
     <div className="flex min-h-dvh flex-col md:h-dvh md:flex-row md:overflow-hidden">
       {/* The piece: a band on phones, half the screen on desktop. */}
-      <div className="relative h-[34svh] min-h-52 shrink-0 overflow-hidden bg-bg-sunken md:h-auto md:w-1/2">
+      <div className="relative h-[28svh] min-h-44 shrink-0 overflow-hidden bg-bg-sunken md:h-auto md:w-1/2">
         {preview?.photo && (
           <Image
             src={preview.photo}
@@ -129,14 +129,14 @@ export function ReceiveRiff({
         )}
       </div>
 
-      {/* Centred when it fits; scrolls inside on desktop when it doesn't
-          (my-auto, so its top never gets cut off). */}
-      <main className="flex flex-1 flex-col items-center px-6 py-10 md:overflow-y-auto md:py-16">
-        <div className="flex w-full max-w-sm flex-col gap-8 md:my-auto md:gap-10">
+      {/* As Sign in (same padding and gaps). Centred when it fits; on
+          desktop it scrolls inside when it doesn't (my-auto keeps its top). */}
+      <main className="flex flex-1 flex-col items-center px-6 py-6 md:overflow-y-auto md:py-12">
+        <div className="my-auto flex w-full max-w-sm flex-col gap-4 md:gap-6">
           <Link
             href="/"
             // Phones and desktop alike: on the dark, never over the photo.
-            className="mb-2 self-start rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent md:mb-4"
+            className="self-start rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
           >
             <AntennaRiffWordmark />
           </Link>
@@ -148,24 +148,22 @@ export function ReceiveRiff({
             </>
           ) : (
             <>
-              <div className="flex flex-col gap-4">
-                <h1 className="type-display-page text-ink">
-                  Turn your piece into a moving Story
-                </h1>
-                <ul className="flex flex-col gap-3">
-                  {LINES.map((line) => (
-                    <li
-                      key={line}
-                      className="flex gap-2 type-ui-body text-ink-soft"
-                    >
-                      <span aria-hidden className="text-accent">
-                        ▸
-                      </span>
-                      {line}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <h1 className="type-display-page text-ink">
+                Turn your piece into a moving Story
+              </h1>
+              <ul className="flex flex-col gap-3">
+                {LINES.map((line) => (
+                  <li
+                    key={line}
+                    className="flex gap-2 type-ui-body text-ink-soft"
+                  >
+                    <span aria-hidden className="text-accent">
+                      ▸
+                    </span>
+                    {line}
+                  </li>
+                ))}
+              </ul>
 
               {state.kind === "make" && (
                 <div className="flex flex-col gap-4">
@@ -207,7 +205,7 @@ export function ReceiveRiff({
 
               {state.kind === "signin" && (
                 <form
-                  className="flex flex-col gap-5"
+                  className="flex flex-col gap-4"
                   onSubmit={(event) => {
                     event.preventDefault();
                     const password = String(
@@ -242,7 +240,7 @@ export function ReceiveRiff({
 
               {state.kind === "create" && (
                 <form
-                  className="flex flex-col gap-5"
+                  className="flex flex-col gap-4"
                   onSubmit={(event) => {
                     event.preventDefault();
                     const data = new FormData(event.currentTarget);
