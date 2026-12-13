@@ -399,6 +399,7 @@ export function NewStory({
           onRemove={story.remove}
           onStep={goTo}
           onBack={leaveFirst}
+          backLabel={riff ? "Back" : undefined}
           onNext={() => setStep({ kind: "words" })}
         />
       )}
@@ -414,6 +415,7 @@ export function NewStory({
             // A Riff piece with nothing small came straight here.
             riff && !story.small ? leaveFirst() : setStep({ kind: "photos" })
           }
+          backLabel={riff && !story.small ? "Back" : undefined}
           onNext={() => setStep({ kind: "mode" })}
         />
       )}
