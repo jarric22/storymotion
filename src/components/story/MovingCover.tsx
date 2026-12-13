@@ -155,7 +155,9 @@ export function MovingCover({ story }: { story: Story }) {
           <span className="inline-flex items-center gap-2 whitespace-nowrap">
             <span className="type-label text-ink-soft">Read with</span>
             <span className="flex type-ui-small wide-frame:type-ui-body">
-              <AntennaMark />
+              {/* Raised so the TV's middle line (72% down the mark, under
+                  the ears) sits level with the label, not the mark's middle. */}
+              <AntennaMark className="relative -top-[0.4em]" />
             </span>
           </span>
           {/* The song's cover art, when it has one; otherwise nothing. */}
