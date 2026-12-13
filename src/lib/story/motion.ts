@@ -35,10 +35,12 @@ export const MOTION = {
     breatheTo: 1.13,
     /** Scanlines over the photo: a dark line every this many pixels. */
     scanlineGapPx: 3,
-    scanlineOpacity: 0.1,
+    scanlineOpacity: 0.06,
     /** A faint lighter band rolls down the photo, once per this long. */
     rollMs: 7_000,
     rollOpacity: 0.1,
+    /** Edges and corners darken by up to this much, under the overlays. */
+    vignette: 0.45,
   },
   typer: {
     charsPerSecond: 30,
