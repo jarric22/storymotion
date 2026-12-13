@@ -28,6 +28,8 @@ export interface ImportSource {
   name: string;
   /** Short facts for the counts line, e.g. "FREE PART ONLY". */
   notes?: string[];
+  /** A Riff piece (the receive page): the draft keeps the piece's link. */
+  from?: "riff";
 }
 
 /** How big a photo is, or null when the browser can't draw it. */

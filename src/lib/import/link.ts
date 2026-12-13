@@ -29,7 +29,7 @@ export function substackOriginal(src: string): string {
 }
 
 /** The article: its title, and the element holding its words and photos. */
-interface Article {
+export interface Article {
   title: string;
   body: Element;
   notes: string[];
@@ -144,6 +144,20 @@ export async function readLink(
     page.kind === "google-doc" ? googleDoc(doc) : substackPost(doc);
   if (!article) throw new LinkError(PAGE_ERRORS["not-a-link"]);
 
+  return articleSource(article, onPhotos, "No words were found at that link.");
+}
+
+/**
+ * An article into an import source: every photo in it fetched by the
+ * server (`/api/import/photo`, a few at a time) at its full size and
+ * measured, then its words and photos as blocks. Photos that fail are
+ * counted, not fatal. Shared by links and Riff pieces.
+ */
+export async function articleSource(
+  article: Article,
+  onPhotos: (done: number, total: number) => void,
+  noWords: string
+): Promise<ImportSource> {
   // Every photo in the article, in order. Each different one is fetched
   // once (a few at a time); one used twice is two photos (two scenes).
   const srcs = [...article.body.querySelectorAll("img")]
@@ -189,7 +203,7 @@ export async function readLink(
   if (!blocks.some((b) => b.kind === "text")) {
     // Nothing to import: let the photos go.
     photos.forEach((p) => URL.revokeObjectURL(p.url));
-    throw new LinkError("No words were found at that link.");
+    throw new LinkError(noWords);
   }
   return {
     kind: "link",
