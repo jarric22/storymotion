@@ -18,7 +18,7 @@ const COVER = MOTION.cover;
  * A story at rest in another site's page, the "cover player" (Riff's
  * edition, under the piece's own title and byline; Claude Design → Antenna ×
  * Riff, option 1). The story's cover photo, breathing (in, then back out,
- * endlessly); its title top left; a round play button in the middle;
+ * endlessly), under faint broadcast scanlines; its title top left; a round play button in the middle;
  * along the bottom, over the colour bars, "Read with" and the Antenna mark,
  * and the song's cover art with a music note. No words of the story; the story
  * itself opens on a tap (the site's own button over the frame), from
@@ -79,6 +79,15 @@ export function MovingCover({ story }: { story: Story }) {
       >
         <ScenePhoto media={media} drift={{ kind: "none" }} />
       </div>
+      {/* Broadcast scanlines, on the photo, under everything else. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${COVER.scanlineGapPx - 1}px, var(--color-bg-sunken) ${COVER.scanlineGapPx - 1}px, var(--color-bg-sunken) ${COVER.scanlineGapPx}px)`,
+          opacity: COVER.scanlineOpacity,
+        }}
+      />
       {/* Darker toward the bottom, for the row along it. */}
       <div
         aria-hidden

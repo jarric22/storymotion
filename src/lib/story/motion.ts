@@ -33,6 +33,9 @@ export const MOTION = {
     breatheMs: 14_000,
     breatheFrom: 1.03,
     breatheTo: 1.13,
+    /** Scanlines over the photo: a dark line every this many pixels. */
+    scanlineGapPx: 3,
+    scanlineOpacity: 0.16,
   },
   typer: {
     charsPerSecond: 30,
