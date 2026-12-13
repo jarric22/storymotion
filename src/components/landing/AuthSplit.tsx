@@ -42,7 +42,9 @@ export function AuthSplit({
         </Link>
       </div>
 
-      <main className="flex flex-1 items-center justify-center px-6 py-6 md:py-12">
+      {/* relative: a page can pin a control to the column's corner (the
+          receive page's back). */}
+      <main className="relative flex flex-1 items-center justify-center px-6 py-6 md:py-12">
         <div className="flex w-full max-w-sm flex-col gap-4 md:gap-6">
           <Link
             href="/"

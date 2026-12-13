@@ -163,16 +163,18 @@ export function ReceiveRiff({
           // Then, only when needed: the account step. Continue carries on
           // into the import by itself.
           <>
+            {/* Back to the first screen: an icon in the dark side's top left
+                corner (AuthSplit's column). */}
             <button
               type="button"
+              aria-label="Back"
               onClick={() => {
                 setError(null);
                 setStep("intro");
               }}
-              className="flex items-center gap-1 self-start rounded-sm type-ui-small text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+              className="absolute top-3 left-3 flex size-11 cursor-pointer items-center justify-center rounded-sm text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent md:top-6 md:left-6"
             >
               <ChevronLeftIcon />
-              Back
             </button>
 
             {state.kind === "other" && (
