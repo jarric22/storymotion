@@ -118,7 +118,7 @@ No story data. If the embed can't reach the page around it, it shows no button a
 - `pieceId` bare (not URL-encoded); `username/slug` the story's two path parts, no host. The signature doesn't expire. Antenna signs it on the server (`riffReturnLink` → `riffReturnUrl` in `src/integrations/riff/`) when the writer presses the button. Without a good `sig`, Riff just opens the editor and adds nothing.
 Riff checks it's an Antenna story link (as for a pasted one), inserts its Antenna embed node under the title and byline (once: not again if the piece already has that story), **saves the piece and redirects to `/read/<pieceId>`**, so the writer sees the edition in place (decided December 13; if saving fails, it stays on the write page with the usual error). The parameter never stays in the address.
 
-**Addresses:** `<antenna>`: `http://localhost:3001` locally, Antenna's develop preview on Riff staging, `https://antenna.page` in production. `<riff>`: `http://localhost:3000`, `https://staging.letsriff.app`, `https://letsriff.app`.
+**Addresses:** `<antenna>`: `http://localhost:3001` locally, Antenna's develop preview on Riff staging, `https://antenna.page` in production. `<riff>`: `http://localhost:3000`, `https://staging.letsriff.app`, `https://www.letsriff.app` (`letsriff.app` redirects there; Antenna takes pasted links with or without `www`).
 
 #### Antenna's side
 - `/import/riff`: verifies the ticket once, then holds the writer's place (piece + email) in a signed, httpOnly cookie for an hour, so a slow sign-up never races the 10-minute ticket.
