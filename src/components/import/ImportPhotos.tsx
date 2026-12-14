@@ -277,6 +277,7 @@ export function ImportPhotos({
                           )
                         }
                         hint={!small.length}
+                        onSkip={small.length ? onNext : undefined}
                         adding={adding}
                         onFiles={take}
                       />
@@ -305,7 +306,7 @@ export function ImportPhotos({
                         type="button"
                         onClick={() => !adding && setPlacing(photo)}
                         aria-label="Added photo, not in a scene. Use it in place of a photo"
-                        className="relative block aspect-[4/3] w-full overflow-hidden rounded-sm bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        className="group relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-sm bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       >
                         <Image
                           src={photo.url}
@@ -313,7 +314,7 @@ export function ImportPhotos({
                           fill
                           sizes="(min-width: 640px) 180px, 33vw"
                           unoptimized
-                          className="object-cover"
+                          className="object-cover transition-transform duration-300 ease-out motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105"
                         />
                       </button>
                       <button
@@ -401,6 +402,7 @@ function AddPhotos({
   hint,
   adding,
   onFiles,
+  onSkip,
 }: {
   line: ReactNode;
   /** The drop hint under the button (computers), when the drop isn't
@@ -408,6 +410,8 @@ function AddPhotos({
   hint: boolean;
   adding: boolean;
   onFiles: (files: File[]) => void;
+  /** Skip: keep the photos as they are and go on (the step is optional). */
+  onSkip?: () => void;
 }) {
   return (
     <div className="mt-2 flex flex-col gap-2">
@@ -434,6 +438,16 @@ function AddPhotos({
         <p className="hidden type-label-small text-ink-faint pointer-fine:block">
           OR DROP PHOTOS OR A FOLDER ANYWHERE HERE
         </p>
+      )}
+      {onSkip && (
+        <button
+          type="button"
+          onClick={onSkip}
+          disabled={adding}
+          className="flex min-h-11 cursor-pointer items-center justify-center self-center rounded-sm px-2 type-ui-small text-ink-muted underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+        >
+          Skip, keep these photos
+        </button>
       )}
     </div>
   );
@@ -462,7 +476,7 @@ function PhotoTile({
         type="button"
         onClick={onOpen}
         aria-label={`${tag ? `${tag.toLowerCase()} photo` : "Photo"}. See it full screen`}
-        className="relative block aspect-[4/3] w-full overflow-hidden rounded-sm bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="group relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-sm bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <Image
           src={photo.url}
@@ -470,7 +484,8 @@ function PhotoTile({
           fill
           sizes="(min-width: 640px) 240px, 50vw"
           unoptimized
-          className="object-cover"
+          // A little zoom on hover: it opens (none with reduced motion).
+          className="object-cover transition-transform duration-300 ease-out motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105"
         />
         {tag && (
           <span className={`absolute top-1.5 left-1.5 ${chip} text-ink-muted`}>
