@@ -35,9 +35,10 @@ function piecePhoto(piece: RiffPiece): string | null {
  * (`.claude/plans/riff-antenna-page.md` → step 3; DESIGN-SYSTEM.md →
  * Receive page). Riff's ticket comes through `./start` once and becomes the
  * writer's place (a signed cookie for an hour). The page shows their own
- * piece and one button that fits who's here: Make it (signed in as the
- * piece's author), Switch account (someone else), Sign in to continue (an
- * account with that email), or Create my account (new to Antenna).
+ * piece and Make it, for everyone; the state says what comes next: the
+ * import (signed in as the piece's author), or an account step first:
+ * Switch account (someone else), Welcome back (an account with that
+ * email) or Create your account (new to Antenna).
  */
 export default async function ReceiveRiffPage({
   searchParams,

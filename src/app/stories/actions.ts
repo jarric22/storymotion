@@ -33,11 +33,6 @@ export type CreateStoryResult =
     }
   | { ok: false; reason: "signed-out" | "invalid" | "failed" };
 
-/**
- * An empty draft story for the signed-in writer: its photos, scenes and
- * beats come next (the editor's addPhoto and saveStory). Its link is the
- * title's slug, with -2, -3… when the writer already has one.
- */
 /** The Riff piece's public link for its author, from the writer's signed
  * place (`/import/riff`), or null. */
 async function riffSourceUrl(
@@ -49,6 +44,11 @@ async function riffSourceUrl(
   return `${base}/read/${encodeURIComponent(place.piece)}`;
 }
 
+/**
+ * An empty draft story for the signed-in writer: its photos, scenes and
+ * beats come next (the editor's addPhoto and saveStory). Its link is the
+ * title's slug, with -2, -3… when the writer already has one.
+ */
 export async function createDraftStory(input: {
   title: string;
   mode: StoryMode;
