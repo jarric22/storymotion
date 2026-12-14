@@ -1,6 +1,6 @@
 # Riff × Antenna: the Antenna edition
 
-**Status:** steps 1 and 3 built on Antenna (1 merged; 3 on `feature/riff-import`, tested locally against Riff's `feature/create-antenna`, December 13, 2026). Riff: 1.5 and 2 built on Riff's branch; `?antenna=` handling and step 4 to do. **TODO:** "Riff × Antenna edition" (Next). Supersedes the older "Riff link import" item and 10e's Riff note.
+**Status:** steps 1 and 3 built on Antenna (1 merged; 3 on `feature/riff-import`, tested locally against Riff's `feature/create-antenna`, December 13, 2026). Riff: 1.5 and 2 built on Riff's branch; `?antenna=` handling and step 4 to do. **Riff links in Antenna's link bar** (`feature/riff-link-import`): an author pastes their own piece's link; Antenna asks the same export with the signed-in writer's email (author only; no Riff change), then Begin Import like any link. **TODO:** "Riff × Antenna edition" (Next). Supersedes the older "Riff link import" item and 10e's Riff note.
 
 ## The idea
 

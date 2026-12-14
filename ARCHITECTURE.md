@@ -138,7 +138,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/import/plan.ts` | `PhotoEntry`, `Removed` and `planScenes()`: the one place each scene's words are worked out (pairing, removed photos) |
 | `src/lib/import/match.ts` | `fingerprint()` (a 64-bit difference hash) and `matchPhotos()`: which file is which photo's original |
 | `src/lib/import/docx.ts` | `readDocx()`: a .docx's words and photos in order (mammoth, in the browser) |
-| `src/lib/import/link.ts` | `readLink()`: a shared Google Doc or a Substack post into an import source; photos fetched at full size |
+| `src/lib/import/link.ts` | `readLink()`: a shared Google Doc, a Substack post or the writer's own Riff piece into an import source; photos fetched at full size. `riffSource()`: a Riff piece (pasted link or the receive page) with its cover |
 | `src/lib/import/source.ts` | `ImportSource` (what every source gives the import), `ImportPhoto`, `htmlToBlocks()` (any source's HTML into the parser's blocks) |
 | `src/lib/import/remote.ts` | Server-only guarded fetch for links: HTTPS, ordinary public addresses only (`ipaddr.js` ranges, checked on the address actually connected to), every redirect checked, size and time caps |
 | `src/lib/import/photo.ts` | `loadPhoto()`: one linked photo from Google's or Substack's photo servers, as it is or shrunk to 2048px |
@@ -148,7 +148,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/account.ts` | `deleteAccountData()`: deletes a writer's sign-in account (the database follows: profile, stories, scenes, beats, media by cascade) and each story's photo folder. Called by `deleteAccount()` (`src/app/stories/actions.ts`, username-confirmed) |
 | `src/lib/import/text.ts` | `textToBlocks()`: typed or pasted text (Start from scratch) into the parser's blocks, one paragraph per beat |
 | `src/lib/import/scenes.ts` | The import pipeline's one parser: `pairScenes()` (words before or after a photo), `importTitle()`, `suggestMode()` |
-| `src/app/stories/actions.ts` | `createDraftStory()`: an empty draft with a unique slug, byline and default settings |
+| `src/app/stories/actions.ts` | `createDraftStory()`: an empty draft with a unique slug, byline and default settings (a Riff piece's link as `sourceUrl`, from the signed place cookie). `fetchPage()`: a linked page for the import; a Riff link (this environment's `RIFF_URL`, `/read/`, `/p/` or `/write/`) asks Riff's export with the writer's own email, so only the piece's author gets it, and holds the place cookie |
 | `src/components/editor/PageSheets.tsx` · `AddAfter.tsx` · `SongSetting.tsx` · `TitlePositionPicker.tsx` | Title page, Section and Song sheets; the "+" that adds a Scene, Section or Song; the song picker (Find song); the title position picker |
 | `src/components/story/SectionPage.tsx` | A section's title page in the Slide reader |
 | `src/components/editor/PhotoSheet.tsx` · `FocalSheet.tsx` · `SceneSettingsSheet.tsx` · `StorySettingsSheet.tsx` | New scene photo (from the beat being edited, or the "+" after a scene) and Swap photo, focal point with phone/desktop crops, scene settings (photo, darkness, overrides), story settings (font picker, title page) |

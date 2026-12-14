@@ -10,7 +10,15 @@ import { fetchRemote } from "@/lib/import/remote";
 import { deleteAccountData } from "@/lib/account";
 import { removeStoryFolder } from "@/lib/media/store";
 import { prisma } from "@/lib/prisma";
-import { HANDOFF_COOKIE, readHandoffCookie, riffUrl } from "@/lib/riff";
+import {
+  fetchRiffPiece,
+  HANDOFF_COOKIE,
+  HANDOFF_TTL_S,
+  handoffCookie,
+  readHandoffCookie,
+  riffPieceId,
+  riffUrl,
+} from "@/lib/riff";
 import { createClient } from "@/lib/supabase/server";
 import {
   NEW_STORY_SETTINGS,
@@ -130,11 +138,20 @@ function googleDocId(url: URL): string | null {
 
 export type FetchPageResult =
   | { ok: true; html: string; url: string; kind: "google-doc" | "page" }
+  /** The writer's own Riff piece, from Riff's signed export. */
+  | {
+      ok: true;
+      kind: "riff";
+      title: string;
+      html: string;
+      cover: string | null;
+    }
   | {
       ok: false;
       reason:
         | "signed-out"
         | "not-a-link"
+        | "not-your-riff"
         | "not-shared"
         | "not-found"
         | "too-big"
@@ -145,7 +162,8 @@ export type FetchPageResult =
  * A page's HTML, for reading on the device. A Google Doc's link becomes its
  * plain mobile view (the doc's words, its photos as links to Google); a doc
  * that isn't shared sends the server to Google's sign-in, which means
- * "not shared".
+ * "not shared". A Riff piece's link brings the piece itself, for its
+ * author only (`fetchRiffLink`).
  */
 export async function fetchPage(link: string): Promise<FetchPageResult> {
   const user = await getUser();
@@ -156,6 +174,11 @@ export async function fetchPage(link: string): Promise<FetchPageResult> {
   } catch {
     return { ok: false, reason: "not-a-link" };
   }
+  // A Riff piece: never its page (Riff builds it in the browser), but
+  // Riff's export, signed with the writer's own email, so only the piece's
+  // author gets it.
+  const riffPiece = riffPieceId(url.toString());
+  if (riffPiece) return fetchRiffLink(riffPiece, user.email);
   const docId = googleDocId(url);
   // A Google Doc: its plain mobile view. Its photos are links (the HTML
   // export packs them into the page, too big to pass on).
@@ -192,6 +215,40 @@ export async function fetchPage(link: string): Promise<FetchPageResult> {
     html: result.bytes.toString("utf8"),
     url: result.url.toString(),
     kind: docId ? "google-doc" : "page",
+  };
+}
+
+/**
+ * The writer's own Riff piece for the link bar, from Riff's export. A good
+ * one holds the writer's place (the receive page's signed cookie), so the
+ * draft keeps the piece's link (`createDraftStory`'s `fromRiff`).
+ */
+async function fetchRiffLink(
+  piece: string,
+  email: string | undefined
+): Promise<FetchPageResult> {
+  if (!email) return { ok: false, reason: "not-your-riff" };
+  const handoff = { piece, email: email.trim().toLowerCase() };
+  const result = await fetchRiffPiece(handoff);
+  if (!result.ok) {
+    return {
+      ok: false,
+      reason: result.reason === "not-found" ? "not-your-riff" : "failed",
+    };
+  }
+  (await cookies()).set(HANDOFF_COOKIE, handoffCookie(handoff), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: HANDOFF_TTL_S,
+  });
+  return {
+    ok: true,
+    kind: "riff",
+    title: result.piece.title,
+    html: result.piece.html,
+    cover: result.piece.cover ?? null,
   };
 }
 

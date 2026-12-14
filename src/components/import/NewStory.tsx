@@ -22,7 +22,8 @@ import { ImportWords } from "./ImportWords";
 import { useImport } from "./useImport";
 
 /** Does it look like a web address (the server decides if it can read it:
- * a Google Doc or a Substack post, on any domain)? */
+ * a Google Doc, a Substack post on any domain, or the writer's own Riff
+ * piece)? */
 function isLink(text: string): boolean {
   try {
     const url = new URL(text.trim());
@@ -172,9 +173,10 @@ export function NewStory({
       const source = await read();
       riff?.onStatus(null);
       if (!story.start(source)) setStep({ kind: "needs-photo" });
-      // A Riff piece skips Begin Import: Photo Check only when there's
-      // something small, else Text Match.
-      else if (source.from === "riff") {
+      // From the receive page, the piece skips Begin Import: Photo Check
+      // only when there's something small, else Text Match. A pasted Riff
+      // link begins like any link.
+      else if (riff) {
         setStep({ kind: story.small ? "photos" : "words" });
       } else setStep({ kind: "intro" });
     } catch (error) {
@@ -255,7 +257,8 @@ export function NewStory({
     <>
       {!riff && (
         <div className="flex flex-col gap-2">
-          {/* A link first: a shared Google Doc or a Substack post. */}
+          {/* A link first: a shared Google Doc, a Substack post or the
+              writer's own Riff piece. */}
           <form
             className="flex flex-col gap-2 sm:flex-row"
             onSubmit={(event) => {
@@ -267,7 +270,7 @@ export function NewStory({
               type="url"
               inputMode="url"
               aria-label="Paste a link"
-              placeholder="Paste a Google Docs or Substack link"
+              placeholder="Paste a Google Docs, Substack or Riff link"
               // The way in that matters most: a brighter edge than other
               // fields (`ink-faint`), and the only filled button is Import
               // story, once there's a link.

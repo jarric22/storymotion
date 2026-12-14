@@ -195,8 +195,9 @@ export function readHandoffCookie(
 }
 
 /**
- * A Riff piece's id from its public link (a story's `sourceUrl`), or null
- * when the link isn't this environment's Riff.
+ * A Riff piece's id from its link (its public `/read/` or `/p/` page, a
+ * story's `sourceUrl`, or its `/write/` page), or null when the link isn't
+ * this environment's Riff.
  */
 export function riffPieceId(link: string | undefined): string | null {
   const base = riffUrl();
@@ -204,7 +205,7 @@ export function riffPieceId(link: string | undefined): string | null {
   try {
     const url = new URL(link);
     if (url.origin !== new URL(base).origin) return null;
-    const match = url.pathname.match(/^\/(?:p|read)\/([^/]+)\/?$/);
+    const match = url.pathname.match(/^\/(?:p|read|write)\/([^/]+)\/?$/);
     return match ? decodeURIComponent(match[1]) : null;
   } catch {
     return null;
