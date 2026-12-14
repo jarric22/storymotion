@@ -36,10 +36,11 @@ export function AuthSplit({
           receive page's back). */}
       <main className="relative flex flex-1 items-center justify-center px-6 py-6 md:py-12">
         <div className="flex w-full max-w-sm flex-col gap-4 md:gap-6">
+          {/* 24px to the heading on phones too (mb-2 on the 16px gap). */}
           <Link
             href="/"
             aria-label={logoLabel}
-            className="self-start rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            className="mb-2 self-start rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent md:mb-0"
           >
             {logo}
           </Link>
