@@ -129,7 +129,7 @@ export function ScratchPlace({
         onClick: onBack,
       }}
       actions={
-        <Button onClick={onNext} disabled={!started}>
+        <Button size="compact" onClick={onNext} disabled={!started}>
           Next
         </Button>
       }

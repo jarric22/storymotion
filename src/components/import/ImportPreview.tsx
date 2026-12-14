@@ -6,22 +6,22 @@ import { type StoryPlace, StoryView } from "@/components/editor/StoryView";
 import { Button } from "@/components/ui/Button";
 import {
   ChevronLeftIcon,
+  CloseIcon,
   DesktopIcon,
+  ExpandIcon,
   PhoneIcon,
-  ScrollIcon,
-  SlideIcon,
 } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/Segmented";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useIsWide } from "@/hooks/useIsWide";
-import { PROSE_WORDS, wordCount } from "@/lib/import/scenes";
+import { type ModeGuess, PROSE_WORDS, wordCount } from "@/lib/import/scenes";
 import type { Screen, Story, StoryMode } from "@/lib/story/types";
 import { ImportScreen } from "./ImportScreen";
 import type { ImportProgress } from "./ImportWords";
 
 const MODE_OPTIONS = [
-  { value: "slide" as const, label: "Slide", icon: <SlideIcon /> },
-  { value: "scroll" as const, label: "Scroll", icon: <ScrollIcon /> },
+  { value: "slide" as const, label: "Slide" },
+  { value: "scroll" as const, label: "Scroll" },
 ];
 const SCREEN_OPTIONS = [
   { value: "phone" as const, label: "Phone", icon: <PhoneIcon /> },
@@ -58,7 +58,7 @@ const LOOK = {
 
 /**
  * The story on the real stage in a device frame, read-only: the Story view
- * without its tools. The intro holds it on the title page; Mode lets taps
+ * without its tools. Choose Mode lets taps
  * move through it as in the reader.
  */
 export function StagePreview({
@@ -66,15 +66,18 @@ export function StagePreview({
   at,
   onMove = noop,
   screen,
+  overlay,
 }: {
   story: Story;
   at: StoryPlace;
   onMove?: (at: StoryPlace) => void;
   screen: Screen;
+  /** Controls over the screen (the preview's PREVIEW and close). */
+  overlay?: ReactNode;
 }) {
   return (
     <div className="min-h-0 flex-1 bg-bg-sunken p-4 lg:p-6">
-      <DeviceFrame screen={screen}>
+      <DeviceFrame screen={screen} overlay={overlay}>
         <StoryView
           story={story}
           at={at}
@@ -128,7 +131,7 @@ export function useScreenSwitch(): [Screen, ReactNode] {
  */
 export function ImportPreview({
   story,
-  step = 3,
+  step = 2,
   steps,
   backLabel = "Back to Text Match",
   actionLabel = "Import",
@@ -140,6 +143,8 @@ export function ImportPreview({
   onImport,
   onRetrySave,
   onRetry,
+  guess,
+  counts,
 }: {
   story: Story;
   /** Which step this is: the last. */
@@ -159,6 +164,11 @@ export function ImportPreview({
   /** Send the built story's words again (after a failed save). */
   onRetrySave: () => void;
   onRetry: () => void;
+  /** The import's guess at the mode (`guessMode`): sure, the step is just
+   * the story, big; not sure, it starts on the guess. */
+  guess?: ModeGuess;
+  /** What came in, e.g. "7 PHOTOS · 7 BEATS · FREE PART ONLY". */
+  counts?: string;
 }) {
   const [screen, screenSwitch] = useScreenSwitch();
   // A change of mode starts again at the first real paragraph.
@@ -170,6 +180,13 @@ export function ImportPreview({
   // A draft already exists (the import failed partway): importing again
   // would make a second story, so only Try again is offered.
   const drafted = progress?.kind === "failed" && !!progress.retry;
+  // Sure of the mode: no choosing needed, so just the story, as big as it
+  // gets (Import in the header). The band comes back while it imports or
+  // if that fails.
+  /** The preview expanded: just the story, as big as it gets. A sure
+   * mode opens this way (nothing to choose); ✕ brings back the step. */
+  const [expanded, setExpanded] = useState(() => !!guess?.sure);
+  const bare = expanded && !progress;
 
   return (
     <ImportScreen
@@ -180,16 +197,22 @@ export function ImportPreview({
       heading="Choose Mode"
       lead="Tap the preview to read on. You can edit individual scenes later."
       stage
+      bare={bare}
       back={{
         label: backLabel,
-        icon: <ChevronLeftIcon />,
+        icon:
+          backLabel === "Cancel import" ? <CloseIcon /> : <ChevronLeftIcon />,
         onClick: onBack,
         disabled: importing,
       }}
       actions={
         <>
           {screenSwitch}
-          <Button onClick={onImport} disabled={importing || drafted}>
+          <Button
+            size="compact"
+            onClick={onImport}
+            disabled={importing || drafted}
+          >
             {importing ? busyLabel : actionLabel}
           </Button>
         </>
@@ -219,6 +242,9 @@ export function ImportPreview({
           </p>
         ) : (
           <div className="flex flex-col gap-2 sm:max-w-sm">
+            {/* What came in. */}
+            {counts && <p className="type-label text-ink-muted">{counts}</p>}
+            {/* Slide · Scroll, the same switch as Text Match's. */}
             <Segmented<StoryMode>
               label="Mode"
               hideLabel
@@ -227,12 +253,6 @@ export function ImportPreview({
               options={MODE_OPTIONS}
               onChange={onMode}
             />
-            {/* What the chosen mode does. */}
-            <p aria-live="polite" className="type-label text-ink-faint">
-              {story.mode === "scroll"
-                ? "Scroll reads like an essay."
-                : "Slide shows your story a beat at a time."}
-            </p>
           </div>
         )
       }
@@ -242,6 +262,39 @@ export function ImportPreview({
         at={at}
         onMove={(next) => setPlace({ key, at: next })}
         screen={screen}
+        overlay={
+          bare ? (
+            <>
+              {/* PREVIEW top left (a label), close top right (back to Choose
+                  Mode). */}
+              {/* A label, not a button: plain text on the photo (the
+                  reader's text shadow), no chip, lined up with the ✕. */}
+              <span className="pointer-events-none absolute top-3 left-4 flex h-11 items-center type-label text-ink-soft text-shadow-beat">
+                PREVIEW
+              </span>
+              <button
+                type="button"
+                onClick={() => setExpanded(false)}
+                aria-label="Close preview"
+                className="pointer-events-auto absolute top-3 right-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <CloseIcon />
+              </button>
+            </>
+          ) : (
+            !progress && (
+              // Expand: just the story, as big as it gets.
+              <button
+                type="button"
+                onClick={() => setExpanded(true)}
+                aria-label="Expand preview"
+                className="pointer-events-auto absolute top-3 right-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <ExpandIcon />
+              </button>
+            )
+          )
+        }
       />
     </ImportScreen>
   );

@@ -190,23 +190,6 @@ export function markFrontMatter(
 }
 
 /**
- * Slide or Scroll, from the writing itself: short paragraphs read well a
- * beat at a time (Slide); long ones flow better as an essay (Scroll).
- */
-export function suggestMode(blocks: ImportBlock[]): "slide" | "scroll" {
-  const counts = blocks
-    .filter(
-      (b): b is Extract<ImportBlock, { kind: "text" }> =>
-        b.kind === "text" && !b.heading && !b.title
-    )
-    .map((b) => wordCount(b.text))
-    .sort((a, b) => a - b);
-  if (!counts.length) return "slide";
-  const median = counts[Math.floor(counts.length / 2)];
-  return median <= 40 ? "slide" : "scroll";
-}
-
-/**
  * Which side of a photo its words sit on, from the document's shape: one
  * that opens with a photo (before any writing; a title, a date or
  * "Chapter 1" above it doesn't count) puts its photos first, so its words
@@ -218,4 +201,116 @@ export function suggestPairing(blocks: ImportBlock[]): Pairing {
     (b) => b.kind === "photo" || (!b.title && !b.heading)
   );
   return first?.kind === "photo" ? "after" : "before";
+}
+
+/** The import's guess at the pairing, and whether it's sure enough to skip
+ * Text Match. */
+export interface PairingGuess {
+  pairing: Pairing;
+  sure: boolean;
+}
+
+/**
+ * How lopsided a pairing leaves the scenes: a photo with no words, or one
+ * whose words come from two stretches of text (a photo sits between them
+ * in the document). 0 is balanced: every photo has its own stretch.
+ */
+function lopsided(blocks: ImportBlock[], pairing: Pairing): number {
+  const photoAt = blocks.flatMap((b, at) => (b.kind === "photo" ? [at] : []));
+  return pairScenes(blocks, pairing).reduce((score, scene) => {
+    if (!scene.beats.length) return score + 1;
+    const first = scene.beats[0].at;
+    const last = scene.beats[scene.beats.length - 1].at;
+    const split = photoAt.some((at) => at > first && at < last);
+    return score + (split ? 1 : 0);
+  }, 0);
+}
+
+/**
+ * Whether words go before or after their photos, and how sure that is
+ * (DESIGN-SYSTEM.md → New story → Text Match). Sure, so Text Match can be
+ * skipped, when the two pairings make the same scenes (no words sit
+ * between two photos) or exactly one of them is balanced (every photo its
+ * own stretch of words: the writer's layout). Otherwise the less lopsided
+ * one, or on a tie the document's shape (`suggestPairing`), and the step
+ * shows.
+ */
+export function guessPairing(blocks: ImportBlock[]): PairingGuess {
+  const shape = suggestPairing(blocks);
+  const same =
+    JSON.stringify(pairScenes(blocks, "before")) ===
+    JSON.stringify(pairScenes(blocks, "after"));
+  if (same) return { pairing: shape, sure: true };
+  const before = lopsided(blocks, "before");
+  const after = lopsided(blocks, "after");
+  if (before === 0 && after > 0) return { pairing: "before", sure: true };
+  if (after === 0 && before > 0) return { pairing: "after", sure: true };
+  if (before === after) return { pairing: shape, sure: false };
+  return { pairing: before < after ? "before" : "after", sure: false };
+}
+
+/** The import's guess at the mode, and how sure it is (sure: Choose Mode
+ * opens on the story, expanded). */
+export interface ModeGuess {
+  mode: "slide" | "scroll";
+  sure: boolean;
+}
+
+/** A typical Slide paragraph at most: about 12 lines on a phone (a line
+ * holds about 5 words at the beat size), under half the screen. */
+const SLIDE_TYPICAL = 60;
+/** Past this a paragraph doesn't fit a phone's screen in Slide: about 20
+ * lines, the 70% of the room the editor flags as a long beat. */
+const SLIDE_OVERFLOWS = 100;
+/** Not sure: a typical paragraph this short leans Slide. */
+const SLIDE_LEANS = 50;
+
+/**
+ * Slide or Scroll from the writing and its photos (DESIGN-SYSTEM.md → New
+ * story → Choose Mode). Slide shows one paragraph at a time over a photo,
+ * so a paragraph must fit a screen, and every paragraph is a tap. Sure
+ * Scroll: a quarter of the paragraphs or more won't fit (over 100 words),
+ * over 100 taps, or a photo per 400 words or more. Sure Slide: a typical
+ * paragraph of 60 words or fewer, none over 100, 60 taps or fewer, and a
+ * photo every 150 words or so (a photo with its own words on each screen).
+ * Otherwise not sure: a typical paragraph of 50 words or fewer leans
+ * Slide.
+ */
+export function guessMode(
+  blocks: ImportBlock[],
+  /** How many photos, when they aren't among the blocks yet (Start from
+   * scratch picks its photos before placing them). */
+  photoCount?: number
+): ModeGuess {
+  const text = blocks.filter(
+    (b): b is Extract<ImportBlock, { kind: "text" }> =>
+      b.kind === "text" && !b.title
+  );
+  const counts = text
+    .filter((b) => !b.heading)
+    .map((b) => wordCount(b.text))
+    .sort((a, b) => a - b);
+  if (!counts.length) return { mode: "slide", sure: false };
+  const median = counts[Math.floor(counts.length / 2)];
+  const fallback = median <= SLIDE_LEANS ? "slide" : "scroll";
+  const taps = text.length;
+  const words = counts.reduce((sum, n) => sum + n, 0);
+  const photos = photoCount ?? blocks.filter((b) => b.kind === "photo").length;
+  const perPhoto = words / Math.max(1, photos);
+  const overflowing =
+    counts.filter((n) => n > SLIDE_OVERFLOWS).length / counts.length;
+  const longest = counts[counts.length - 1];
+
+  // Sure Scroll: too long a paragraph for a screen, too many taps, or too
+  // few photos.
+  if (overflowing >= 0.25 || taps > 100 || perPhoto >= 400) {
+    return { mode: "scroll", sure: true };
+  }
+  const slide =
+    median <= SLIDE_TYPICAL &&
+    longest <= SLIDE_OVERFLOWS &&
+    taps <= 60 &&
+    perPhoto <= 150;
+  if (slide) return { mode: "slide", sure: true };
+  return { mode: fallback, sure: false };
 }

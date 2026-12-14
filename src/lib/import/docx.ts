@@ -56,6 +56,7 @@ export async function readDocx(file: File): Promise<ImportSource> {
   );
   return {
     kind: "docx",
+    origin: "word",
     // Opening lines (a title, a date, "Chapter 1") aren't the story's
     // first paragraph.
     blocks: markFrontMatter(blocks, name),

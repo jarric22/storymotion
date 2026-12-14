@@ -1,19 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import { ChevronLeftIcon, CloseIcon, PlusIcon } from "@/components/ui/icons";
-import { RemoveButton } from "@/components/ui/RemoveButton";
+import { ChevronLeftIcon, CloseIcon, UploadIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
-import type { ImportPhoto } from "@/lib/import/source";
-import {
-  longSide,
-  type PhotoEntry,
-  type PlannedScene,
-  isSmall,
-} from "@/lib/import/plan";
+import { dragHasFiles, droppedImages, imagesIn } from "@/lib/import/drop";
+import type { ImportOrigin, ImportPhoto } from "@/lib/import/source";
+import { type PhotoEntry, type PlannedScene, isSmall } from "@/lib/import/plan";
 import { IMPORT_COLUMN, ImportScreen } from "./ImportScreen";
+import { PhotoPreview, type PreviewPhoto } from "./PhotoPreview";
 
 export const pad = (n: number) => String(n).padStart(2, "0");
 export const sizeLabel = (p: ImportPhoto) => `${p.width} × ${p.height}`;
@@ -33,19 +29,43 @@ export function wordsGoTo(
   return index > 0 ? index - 1 : 1;
 }
 
+/** The source's name for itself, in Photo Check's line. */
+const SOURCE_NAME: Record<ImportOrigin, string> = {
+  word: "Word",
+  "google-docs": "Google Docs",
+  substack: "Substack",
+  riff: "Riff",
+};
+
 /**
- * The import's first step, Photo Check (DESIGN-SYSTEM.md → New story →
- * Photos): every photo at full size. The photos sit in groups: SMALL first
- * (what needs doing), then FULL SIZE, so a replacement visibly moves one
- * down and an empty SMALL is done; then DIDN'T MATCH, uploaded photos not
- * yet used. Batch upload swaps in the files that are originals of these
- * photos. Every tile has Replace (top right): one tap to pick a file, or
- * one of the unmatched photos. A tile opens its photo: compare a swap (and
- * undo it) or remove it. Skipped when every photo is already full size.
+ * Photo Check's line: what the step is for (how sharp the photos from the
+ * source will look), and when none are soft, that they're set.
+ */
+function photoLine(origin: ImportOrigin | undefined, soft: number): string {
+  const from = origin
+    ? `your photos from ${SOURCE_NAME[origin]}`
+    : "your photos";
+  const check = `This step checks how sharp ${from} will look full screen.`;
+  return soft ? check : `${check} They're all full size, so they're set.`;
+}
+
+/**
+ * Photo Check (DESIGN-SYSTEM.md → New story → Photo Check): how sharp the
+ * source's photos will look full screen. Shown only when some may look
+ * soft. The photos sit in groups: WORTH A CHECK first (still to decide, in
+ * the swap box: drop full-size photos or a folder there, or upload them,
+ * or Skip), then KEEPERS (full size, or kept), then NOT IN A SCENE YET
+ * (added photos that matched none; they come into the editor's photos not
+ * in a scene, ready for new scenes). The tiles are just the photo: one
+ * opens it full screen (`PhotoPreview`), where every action is; Keep or a
+ * full-size Swap moves on to the next, and the last one moves the import
+ * on. Originals are matched by look and swap in.
  */
 export function ImportPhotos({
+  kept,
+  onKeep,
   title,
-  sourceKind,
+  origin,
   planned,
   docPhotos,
   unmatched,
@@ -58,364 +78,490 @@ export function ImportPhotos({
   onDiscard,
   onUnmatch,
   onRemove,
+  steps,
+  step = 0,
   onStep,
   onBack,
-  backLabel = "Back to Begin Import",
+  backLabel = "Back",
   onNext,
 }: {
+  /** Photos the writer looked at and kept as they are (they sit in
+   * KEEPERS). Held by the import, so they stay kept between steps. */
+  kept: ReadonlySet<string>;
+  onKeep: (key: string) => void;
   title: string;
-  /** Where the photos came from: the line under the heading says so. */
-  sourceKind: "docx" | "link";
+  /** Where the photos came from: the line under the heading names it. */
+  origin?: ImportOrigin;
   planned: PlannedScene[];
   docPhotos: ImportPhoto[];
   /** Uploaded photos that matched nothing (or were swapped back out). */
   unmatched: ImportPhoto[];
   /** Images in the document the browser couldn't read. */
   skipped: number;
-  /** What the last batch upload did, e.g. "3 SWAPPED · 2 DIDN'T MATCH". */
+  /** What the last batch upload couldn't do, e.g. "2 COULDN'T BE READ". */
   notice: string | null;
   adding: boolean;
   onAdd: (files: File[]) => void;
-  onReplace: (key: string, file: File) => void;
+  /** Resolves to the photo it became (null: couldn't be read). */
+  onReplace: (key: string, file: File) => Promise<ImportPhoto | null>;
   onReplaceWith: (key: string, photo: ImportPhoto) => void;
   onDiscard: (photo: ImportPhoto) => void;
   onUnmatch: (key: string) => void;
   onRemove: (key: string) => void;
+  /** The import's steps shown (only those that apply), and which this
+   * is. */
+  steps?: readonly string[];
+  step?: number;
   onStep: (step: number) => void;
   onBack: () => void;
-  /** The back button, when it doesn\'t go to the step before (a Riff
-   * piece skipped Begin Import: it goes back to the receive page). */
+  /** The back button's name: the step before, or on the first step
+   * Cancel import (Back to the receive page, for a Riff piece). */
   backLabel?: string;
   onNext: () => void;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
-  /** Replace, when there are unmatched photos to choose from. */
-  const [replacing, setReplacing] = useState<string | null>(null);
+  /** The photo whose full-size swap just landed: the preview plays its
+   * reveal. */
+  const [revealKey, setRevealKey] = useState<string | null>(null);
+  /** A swap in the preview is being read. */
+  const [swapping, setSwapping] = useState(false);
+  /** A drag with files is over the step: show where to drop. */
+  const [dragging, setDragging] = useState(false);
   /** An unmatched photo, tapped: which scene's photo it replaces. */
   const [placing, setPlacing] = useState<ImportPhoto | null>(null);
   const numbered = planned.map((scene, i) => ({ scene, number: i + 1 }));
-  const small = numbered.filter(({ scene }) => isSmall(scene.photo));
-  const full = numbered.filter(({ scene }) => !isSmall(scene.photo));
-  const openIndex = planned.findIndex((s) => s.entry.key === openKey);
-  const open = openIndex >= 0 ? planned[openIndex] : null;
-  const replaceIndex = planned.findIndex((s) => s.entry.key === replacing);
+  /** Still to decide: its copy from the source (or itself) may look soft,
+   * and the writer hasn't kept it yet. A full-size swap stays to decide
+   * until Keep (Old or New). */
+  const pending = (key: string) => {
+    const scene = planned.find((s) => s.entry.key === key);
+    if (!scene || kept.has(key)) return false;
+    const source =
+      scene.entry.kind === "doc" ? docPhotos[scene.entry.index] : null;
+    return isSmall(scene.photo) || (!!source && isSmall(source));
+  };
+  // Still to decide (see `pending`): it stays here, swapped or not, until
+  // the writer keeps it, so the order holds while they look.
+  const small = numbered.filter(({ scene }) => pending(scene.entry.key));
+  const full = numbered.filter(({ scene }) => !pending(scene.entry.key));
+  // The preview's order: the photos worth a check first, as on screen.
+  const previewPhotos: PreviewPhoto[] = [...small, ...full].map(
+    ({ scene, number }) => {
+      const index = number - 1;
+      const to = wordsGoTo(planned, index);
+      return {
+        key: scene.entry.key,
+        number,
+        photo: scene.photo,
+        before:
+          scene.entry.kind === "doc" && scene.entry.original
+            ? docPhotos[scene.entry.index]
+            : null,
+        wordsTo: to === null ? null : to + 1,
+      };
+    }
+  );
+  const openIndex = previewPhotos.findIndex((p) => p.key === openKey);
+  /** The writer has decided about a photo: on to the next one still to
+   * decide; with none left, the step is done and the import moves on. */
+  const advance = (key: string) => {
+    setRevealKey(null);
+    const next = [...small, ...full].find(
+      ({ scene }) => scene.entry.key !== key && pending(scene.entry.key)
+    );
+    if (next) {
+      setOpenKey(next.scene.entry.key);
+      return;
+    }
+    setOpenKey(null);
+    onNext();
+  };
+  /** Keep what's showing: New (as it is, or the swapped-in file) or Old
+   * (the source's copy back). It moves to KEEPERS, then on. A keeper
+   * already: Keep just closes. */
+  const keep = (key: string, choice: "old" | "new") => {
+    // Old: the source's copy back, wherever the photo sits.
+    if (choice === "old") onUnmatch(key);
+    if (!pending(key)) {
+      setOpenKey(null);
+      return;
+    }
+    onKeep(key);
+    advance(key);
+  };
+  /** Swap in a file. It stays on screen: a full-size one plays the reveal
+   * (old to new) and waits for Keep. */
+  const swap = async (key: string, file: File) => {
+    // Held while the file is read: nothing in the preview acts on a photo
+    // that's about to change.
+    setSwapping(true);
+    try {
+      const photo = await onReplace(key, file);
+      if (photo && !isSmall(photo)) setRevealKey(key);
+    } finally {
+      setSwapping(false);
+    }
+  };
+  const take = (files: File[]) => {
+    const images = imagesIn(files);
+    if (images.length && !adding) onAdd(images);
+  };
+
+  // Dropping photos anywhere on the step (files or folders): originals
+  // swap in, the rest wait in the editor.
+  const dragProps = {
+    onDragEnter: (event: React.DragEvent) => {
+      // Not while a photo is open full screen: Swap replaces that one.
+      if (openKey || !dragHasFiles(event.dataTransfer)) return;
+      event.preventDefault();
+      setDragging(true);
+    },
+    onDragOver: (event: React.DragEvent) => {
+      if (openKey || !dragHasFiles(event.dataTransfer)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = adding ? "none" : "copy";
+    },
+    onDragLeave: (event: React.DragEvent) => {
+      // Only when it leaves the step, not moving between its parts.
+      if (event.currentTarget.contains(event.relatedTarget as Node)) return;
+      setDragging(false);
+    },
+    onDrop: (event: React.DragEvent) => {
+      if (openKey || !dragHasFiles(event.dataTransfer)) return;
+      event.preventDefault();
+      setDragging(false);
+      if (adding) return;
+      void droppedImages(event.dataTransfer).then(take);
+    },
+  };
 
   return (
-    <ImportScreen
-      step={1}
-      onStep={adding ? undefined : onStep}
-      title={title}
-      heading="Photo Check"
-      lead={
-        small.length > 0
-          ? sourceKind === "docx"
-            ? "Some of your DOCX photos were compressed. Upload the originals from your photo library for better viewing."
-            : "Some of your photos came through small. Upload the originals from your photo library for better viewing."
-          : "All your photos are full size, so they'll look great. Next, check how your text matches up."
-      }
-      back={{
-        label: backLabel,
-        icon: <ChevronLeftIcon />,
-        onClick: onBack,
-      }}
-      actions={
-        <Button onClick={onNext} disabled={adding}>
-          Next
-        </Button>
-      }
-      controls={
-        (small.length > 0 || notice || skipped > 0) && (
-          <div className="flex flex-col gap-2 sm:max-w-sm">
-            {/* Small photos: the batch upload. All full size: the way on
-              (each tile's Replace still swaps one). */}
-            {small.length > 0 ? (
-              <label
-                className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress opacity-50" : "cursor-pointer"}`}
-              >
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="sr-only"
-                  disabled={adding}
-                  onChange={(event) => {
-                    const files = Array.from(event.target.files ?? []);
-                    event.target.value = "";
-                    if (files.length) onAdd(files);
-                  }}
-                />
-                <PlusIcon />
-                <span aria-live="polite">
-                  {adding ? "Matching…" : "Batch upload replacement photos"}
-                </span>
-              </label>
-            ) : null}
-            {(notice || skipped > 0) && (
-              <p aria-live="polite" className="type-label text-ink-muted">
-                {[notice, skipped > 0 && `${skipped} LEFT OUT`]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
+    <div className="contents" {...dragProps}>
+      {dragging && !small.length && (
+        // Where to drop, with no photos to swap: the whole step.
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-md border-2 border-dashed border-accent bg-bg-sunken/85"
+        >
+          <div className="flex flex-col items-center gap-2 text-center">
+            <p className="type-display-page text-ink">Drop your photos</p>
+            <p className="type-ui-body text-ink-muted">
+              They&rsquo;ll wait in the editor for new scenes.
+            </p>
+          </div>
+        </div>
+      )}
+      <ImportScreen
+        step={step}
+        steps={steps}
+        onStep={adding ? undefined : onStep}
+        title={title}
+        heading="Photo Check"
+        lead={photoLine(origin, small.length)}
+        back={{
+          label: backLabel,
+          icon:
+            backLabel === "Cancel import" ? <CloseIcon /> : <ChevronLeftIcon />,
+          onClick: onBack,
+        }}
+        actions={
+          <Button size="compact" onClick={onNext} disabled={adding}>
+            Next
+          </Button>
+        }
+        controls={
+          (notice || skipped > 0) && (
+            <p aria-live="polite" className="type-label text-ink-muted">
+              {[notice, skipped > 0 && `${skipped} LEFT OUT`]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )
+        }
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className={`${IMPORT_COLUMN} flex flex-col gap-5 pt-2 pb-8`}>
+            {/* The ones that may look soft first; a replacement moves a
+              photo down into full size. */}
+            {[
+              { name: "WORTH A CHECK", scenes: small },
+              { name: "KEEPERS", scenes: full },
+            ].map(
+              (group) =>
+                group.scenes.length > 0 && (
+                  <Fragment key={group.name}>
+                    <section
+                      className={
+                        group.name === "WORTH A CHECK"
+                          ? // The swap box: drop the originals on the photos
+                            // they replace (a dashed drop zone on computers, a
+                            // plain card on touch screens; lit while dragging).
+                            `relative flex flex-col gap-2 rounded-md border p-3 transition-colors sm:p-4 ${dragging ? "border-accent bg-accent/10" : "border-border pointer-fine:border-dashed pointer-fine:border-border-strong"}`
+                          : "flex flex-col gap-2"
+                      }
+                    >
+                      {group.name === "WORTH A CHECK" && dragging && (
+                        <div
+                          aria-hidden
+                          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-md bg-bg-sunken/80"
+                        >
+                          <p className="type-display-page text-ink">
+                            Drop to swap them in
+                          </p>
+                        </div>
+                      )}
+                      <h3 className="type-label text-ink-muted">
+                        {group.name} · {group.scenes.length}
+                      </h3>
+                      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        {group.scenes.map(({ scene }) => (
+                          <PhotoTile
+                            key={scene.entry.key}
+                            entry={scene.entry}
+                            photo={scene.photo}
+                            onOpen={() =>
+                              !adding && setOpenKey(scene.entry.key)
+                            }
+                          />
+                        ))}
+                      </ol>
+                      {/* Check, then swap: under the photos worth a check (or,
+                        with none, under the full-size ones). */}
+                      {(group.name === "WORTH A CHECK" ||
+                        (group.name === "KEEPERS" && !small.length)) && (
+                        <AddPhotos
+                          line={
+                            small.length ? (
+                              <>
+                                <span className="pointer-fine:hidden">
+                                  Have the full-size originals on your device?
+                                  Upload them and they&rsquo;ll swap in.
+                                </span>
+                                <span className="hidden pointer-fine:inline">
+                                  Drop full-size photos or a folder here, or
+                                  upload them. They&rsquo;ll swap in.
+                                </span>
+                              </>
+                            ) : (
+                              "Have more photos? Add them and they'll wait in the editor for new scenes."
+                            )
+                          }
+                          label={
+                            small.length ? "Full-size photos" : "More photos"
+                          }
+                          hint={!small.length}
+                          onSkip={small.length ? onNext : undefined}
+                          adding={adding}
+                          onFiles={take}
+                        />
+                      )}
+                    </section>
+                  </Fragment>
+                )
+            )}
+
+            {/* Added photos that matched none of these: imported in no scene
+              (the editor's Not in a scene yet), ready for new scenes. Tap
+              one to use it in place of a photo here; ✕ leaves it out. */}
+            {unmatched.length > 0 && (
+              <section className="flex flex-col gap-2">
+                <div className="flex flex-col gap-0.5">
+                  <h3 className="type-label text-ink-muted">
+                    NOT IN A SCENE YET · {unmatched.length}
+                  </h3>
+                  <p className="type-label-small text-ink-faint">
+                    THEY COME INTO THE EDITOR, READY FOR NEW SCENES
+                  </p>
+                </div>
+                <ol className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+                  {unmatched.map((photo) => (
+                    <li key={photo.url} className="relative">
+                      <button
+                        type="button"
+                        onClick={() => !adding && setPlacing(photo)}
+                        aria-label="Added photo, not in a scene. Use it in place of a photo"
+                        className="group relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-sm bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      >
+                        <Image
+                          src={photo.url}
+                          alt=""
+                          fill
+                          sizes="(min-width: 640px) 180px, 33vw"
+                          unoptimized
+                          className="object-cover transition-transform duration-300 ease-out motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105"
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDiscard(photo)}
+                        aria-label="Leave this photo out"
+                        className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-bg/80 text-ink backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        <CloseIcon />
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </section>
             )}
           </div>
-        )
-      }
-    >
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className={`${IMPORT_COLUMN} flex flex-col gap-5 pt-2 pb-8`}>
-          {/* Small first (what needs doing); a replacement moves a photo
-              down into full size. */}
-          {[
-            { name: "SMALL", scenes: small },
-            { name: "FULL SIZE", scenes: full },
-          ].map(
-            (group) =>
-              group.scenes.length > 0 && (
-                <section key={group.name} className="flex flex-col gap-2">
-                  <h3
-                    className={`type-label ${group.name === "SMALL" ? "text-attention" : "text-ink-muted"}`}
-                  >
-                    {group.name} · {group.scenes.length}
-                  </h3>
-                  <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {group.scenes.map(({ scene, number }) => (
-                      <PhotoTile
-                        key={scene.entry.key}
-                        entry={scene.entry}
-                        number={number}
-                        photo={scene.photo}
-                        onOpen={() => !adding && setOpenKey(scene.entry.key)}
-                        replace={
-                          // Not while a batch is matching: it could
-                          // overwrite the choice.
-                          !isSmall(scene.photo) || adding
-                            ? null
-                            : unmatched.length
-                              ? { choose: () => setReplacing(scene.entry.key) }
-                              : {
-                                  file: (file) =>
-                                    onReplace(scene.entry.key, file),
-                                }
-                        }
-                      />
-                    ))}
-                  </ol>
-                </section>
-              )
-          )}
+        </div>
 
-          {/* Uploaded photos that matched nothing: tap one to put it in
-              place of a scene's photo; ✕ drops it. */}
-          {unmatched.length > 0 && small.length > 0 && (
-            <section className="flex flex-col gap-2">
-              <h3 className="type-label text-ink-muted">
-                DIDN&rsquo;T MATCH · {unmatched.length}
-              </h3>
-              <ol className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-                {unmatched.map((photo) => (
-                  <li key={photo.url} className="relative">
+        {openIndex >= 0 && (
+          <PhotoPreview
+            photos={previewPhotos}
+            index={openIndex}
+            reveal={revealKey === openKey}
+            busy={swapping}
+            onIndex={(next) => {
+              setRevealKey(null);
+              setOpenKey(previewPhotos[next].key);
+            }}
+            onClose={() => {
+              setRevealKey(null);
+              setOpenKey(null);
+            }}
+            onKeep={keep}
+            onReplace={(key, file) => void swap(key, file)}
+            onRemove={
+              planned.length > 1
+                ? (key) => {
+                    onRemove(key);
+                    setOpenKey(null);
+                  }
+                : undefined
+            }
+          />
+        )}
+
+        {/* An added photo, tapped: the photo it replaces, the ones worth a
+          look first. */}
+        {placing && (
+          <Sheet open onClose={() => setPlacing(null)} title="Use in place of">
+            <div className="flex flex-col gap-4">
+              <SheetPhoto photo={placing} caption={sizeLabel(placing)} />
+              <ol className="grid grid-cols-3 gap-2">
+                {[...small, ...full].map(({ scene }) => (
+                  <li key={scene.entry.key}>
                     <button
                       type="button"
-                      onClick={() => !adding && setPlacing(photo)}
-                      aria-label={`Unmatched photo, ${sizeLabel(photo)}. Use it in place of a scene's photo`}
+                      onClick={() => {
+                        onReplaceWith(scene.entry.key, placing);
+                        setPlacing(null);
+                      }}
+                      aria-label="Use it in place of this photo"
                       className="relative block aspect-[4/3] w-full overflow-hidden rounded-sm bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                       <Image
-                        src={photo.url}
+                        src={scene.photo.url}
                         alt=""
                         fill
-                        sizes="(min-width: 640px) 180px, 33vw"
+                        sizes="120px"
                         unoptimized
                         className="object-cover"
                       />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onDiscard(photo)}
-                      aria-label="Drop this photo"
-                      className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-bg/80 text-ink backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-accent"
-                    >
-                      <CloseIcon />
-                    </button>
                   </li>
                 ))}
               </ol>
-            </section>
-          )}
-        </div>
-      </div>
-
-      {open && (
-        <PhotoSheet
-          sourceKind={sourceKind}
-          entry={open.entry}
-          number={openIndex + 1}
-          docPhotos={docPhotos}
-          wordsTo={wordsGoTo(planned, openIndex)}
-          onClose={() => setOpenKey(null)}
-          onReplace={(file) => onReplace(open.entry.key, file)}
-          onUnmatch={() => onUnmatch(open.entry.key)}
-          onRemove={
-            planned.length > 1
-              ? () => {
-                  onRemove(open.entry.key);
-                  setOpenKey(null);
-                }
-              : undefined
-          }
-        />
-      )}
-
-      {/* Replace, with unmatched photos to choose from: one of them, or a
-          file. */}
-      {replaceIndex >= 0 && (
-        <Sheet
-          open
-          onClose={() => setReplacing(null)}
-          title="Replace photo"
-          eyebrow={`SC ${pad(replaceIndex + 1)}`}
-        >
-          <div className="flex flex-col gap-4">
-            <FileButton
-              label="Upload photo"
-              onFile={(file) => {
-                onReplace(planned[replaceIndex].entry.key, file);
-                setReplacing(null);
-              }}
-            />
-            <p className="type-label text-ink-muted">DIDN&rsquo;T MATCH</p>
-            <ol className="grid grid-cols-3 gap-2">
-              {unmatched.map((photo) => (
-                <li key={photo.url}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onReplaceWith(planned[replaceIndex].entry.key, photo);
-                      setReplacing(null);
-                    }}
-                    aria-label={`Use this photo, ${sizeLabel(photo)}`}
-                    className="relative block aspect-[4/3] w-full overflow-hidden rounded-sm bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    <Image
-                      src={photo.url}
-                      alt=""
-                      fill
-                      sizes="120px"
-                      unoptimized
-                      className="object-cover"
-                    />
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </Sheet>
-      )}
-
-      {/* An unmatched photo, tapped: the scene photo it replaces, small
-          ones first. */}
-      {placing && (
-        <Sheet open onClose={() => setPlacing(null)} title="Use in place of">
-          <div className="flex flex-col gap-4">
-            <SheetPhoto photo={placing} caption={sizeLabel(placing)} />
-            <ol className="grid grid-cols-3 gap-2">
-              {small.map(({ scene, number }) => (
-                <li key={scene.entry.key}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onReplaceWith(scene.entry.key, placing);
-                      setPlacing(null);
-                    }}
-                    aria-label={`Replace SC ${pad(number)}'s photo`}
-                    className="relative block aspect-[4/3] w-full overflow-hidden rounded-sm bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    <Image
-                      src={scene.photo.url}
-                      alt=""
-                      fill
-                      sizes="120px"
-                      unoptimized
-                      className="object-cover"
-                    />
-                    <span className={`absolute top-1 left-1 ${chip} text-ink`}>
-                      SC {pad(number)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </Sheet>
-      )}
-    </ImportScreen>
+            </div>
+          </Sheet>
+        )}
+      </ImportScreen>
+    </div>
   );
 }
-
-/** A secondary button over a hidden single-photo input. */
-function FileButton({
-  label,
-  onFile,
-}: {
-  label: string;
-  onFile: (file: File) => void;
-}) {
-  return (
-    <label
-      className={`${buttonClasses("secondary", "tool")} w-full cursor-pointer gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}
-    >
-      <input
-        type="file"
-        accept="image/*"
-        className="sr-only"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (file) onFile(file);
-        }}
-      />
-      <PlusIcon />
-      {label}
-    </label>
-  );
-}
-
-/** Replace on a tile: a file straight away, or a choice (unmatched photos). */
-type TileReplace = { file: (file: File) => void } | { choose: () => void };
 
 /**
- * One photo in the grid: 4:3, its scene number, ORIGINAL or NEW, and SMALL
- * (with its size) in `attention`, and Replace top right (a `bg`/80 chip,
- * 32px tall). Tap the photo to open it.
+ * Adding photos, under the grid: a line on what they're for and one
+ * button (the photo library or files; several at once). On computers,
+ * photos or whole folders can also be dropped anywhere on the step. Matches
+ * swap in as originals; the rest wait under NOT IN A SCENE YET.
+ */
+function AddPhotos({
+  line,
+  label,
+  hint,
+  adding,
+  onFiles,
+  onSkip,
+}: {
+  line: ReactNode;
+  /** What the photos are (the icon says upload): "Full-size photos". */
+  label: string;
+  /** The drop hint under the button (computers), when the drop isn't
+   * already the box this sits in. */
+  hint: boolean;
+  adding: boolean;
+  onFiles: (files: File[]) => void;
+  /** Skip: keep the photos as they are and go on (the step is optional). */
+  onSkip?: () => void;
+}) {
+  return (
+    <div className="mt-2 flex flex-col gap-2">
+      <p className="type-ui-body text-ink-muted">{line}</p>
+      <label
+        className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress opacity-50" : "cursor-pointer"}`}
+      >
+        <input
+          type="file"
+          accept="image/*"
+          multiple
+          className="sr-only"
+          disabled={adding}
+          onChange={(event) => {
+            const files = Array.from(event.target.files ?? []);
+            event.target.value = "";
+            if (files.length) onFiles(files);
+          }}
+        />
+        <UploadIcon />
+        <span aria-live="polite">{adding ? "Matching…" : label}</span>
+      </label>
+      {hint && (
+        <p className="hidden type-label-small text-ink-faint pointer-fine:block">
+          OR DROP PHOTOS OR A FOLDER ANYWHERE HERE
+        </p>
+      )}
+      {onSkip && (
+        <button
+          type="button"
+          onClick={onSkip}
+          disabled={adding}
+          className="flex min-h-11 cursor-pointer items-center justify-center self-center rounded-sm px-2 type-ui-small text-ink-muted underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+        >
+          Skip, keep these photos
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * One photo in the grid: 4:3, NEW when it was added, nothing else
+ * (no size, no scene number: the preview shows how it looks, and every
+ * action is there). Tap the photo to see it full screen.
  */
 function PhotoTile({
   entry,
-  number,
   photo,
   onOpen,
-  replace,
 }: {
   entry: PhotoEntry;
-  number: number;
   photo: ImportPhoto;
   onOpen: () => void;
-  /** Small photos only: a full-size one needs no replacing. */
-  replace: TileReplace | null;
 }) {
-  const small = isSmall(photo);
-  const tag =
-    entry.kind === "added" ? "NEW" : entry.original ? "ORIGINAL" : null;
-  const label = `SC ${pad(number)}`;
-  const replaceClasses =
-    "absolute top-1 right-1 flex h-8 cursor-pointer items-center rounded-sm bg-bg/80 px-2.5 type-ui-small text-ink backdrop-blur-sm hover:bg-bg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent focus-visible:outline-2 focus-visible:outline-accent";
+  // A photo added at Text Match is NEW; a swapped one needs no tag (it
+  // moved to KEEPERS, which says it).
+  const tag = entry.kind === "added" ? "NEW" : null;
 
   return (
     <li className="relative">
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`${[label, tag, small && `small, ${longSide(photo)}px`].filter(Boolean).join(", ")}. Photo details`}
-        className="relative block aspect-[4/3] w-full overflow-hidden rounded-sm bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        aria-label={`${tag ? `${tag.toLowerCase()} photo` : "Photo"}. See it full screen`}
+        className="group relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-sm bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <Image
           src={photo.url}
@@ -423,47 +569,15 @@ function PhotoTile({
           fill
           sizes="(min-width: 640px) 240px, 50vw"
           unoptimized
-          className="object-cover"
+          // A little zoom on hover: it opens (none with reduced motion).
+          className="object-cover transition-transform duration-300 ease-out motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105"
         />
-        <span className="absolute top-1.5 left-1.5 flex flex-wrap gap-1">
-          <span className={`${chip} text-ink`}>{label}</span>
-          {tag && <span className={`${chip} text-ink-muted`}>{tag}</span>}
-        </span>
-        {small && (
-          <span
-            className={`absolute bottom-1.5 left-1.5 ${chip} text-attention`}
-          >
-            SMALL · {longSide(photo)}PX
+        {tag && (
+          <span className={`absolute top-1.5 left-1.5 ${chip} text-ink-muted`}>
+            {tag}
           </span>
         )}
       </button>
-      {!replace ? null : "file" in replace ? (
-        <label
-          aria-label={`Replace ${label}'s photo`}
-          className={replaceClasses}
-        >
-          <input
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (file) replace.file(file);
-            }}
-          />
-          Replace
-        </label>
-      ) : (
-        <button
-          type="button"
-          onClick={replace.choose}
-          aria-label={`Replace ${label}'s photo`}
-          className={replaceClasses}
-        >
-          Replace
-        </button>
-      )}
     </li>
   );
 }
@@ -488,87 +602,5 @@ export function SheetPhoto({
       />
       <figcaption className="type-label text-ink-muted">{caption}</figcaption>
     </figure>
-  );
-}
-
-/**
- * A photo's sheet: a swap side by side, with Not a match (the document's
- * photo back); the document's photo with Replace photo; an added photo
- * alone. Each can be removed, saying where its words go.
- */
-function PhotoSheet({
-  sourceKind,
-  entry,
-  number,
-  docPhotos,
-  wordsTo,
-  onClose,
-  onReplace,
-  onUnmatch,
-  onRemove,
-}: {
-  sourceKind: "docx" | "link";
-  entry: PhotoEntry;
-  number: number;
-  docPhotos: ImportPhoto[];
-  /** The scene (index) its words join if it's removed. */
-  wordsTo: number | null;
-  onClose: () => void;
-  onReplace: (file: File) => void;
-  onUnmatch: () => void;
-  /** Left out for the story's only photo. */
-  onRemove?: () => void;
-}) {
-  const label = `SC ${pad(number)}`;
-  return (
-    <Sheet
-      open
-      onClose={onClose}
-      title={entry.kind === "added" ? "New photo" : "Photo"}
-      eyebrow={label}
-    >
-      <div className="flex flex-col gap-4">
-        {entry.kind === "added" ? (
-          <SheetPhoto photo={entry.photo} caption={sizeLabel(entry.photo)} />
-        ) : (
-          <>
-            <div className="flex gap-3">
-              <SheetPhoto
-                photo={docPhotos[entry.index]}
-                caption={`${sourceKind === "docx" ? "IN WORD" : "FROM LINK"} · ${sizeLabel(docPhotos[entry.index])}`}
-              />
-              {entry.original && (
-                <SheetPhoto
-                  photo={entry.original}
-                  caption={`ORIGINAL · ${sizeLabel(entry.original)}`}
-                />
-              )}
-            </div>
-            {entry.original ? (
-              <Button variant="secondary" onClick={onUnmatch}>
-                Not a match
-              </Button>
-            ) : (
-              // Only a small photo needs replacing.
-              isSmall(docPhotos[entry.index]) && (
-                <FileButton label="Replace photo" onFile={onReplace} />
-              )
-            )}
-          </>
-        )}
-        {onRemove && (
-          <RemoveButton
-            label="Remove photo"
-            confirmLabel={`Remove ${label}`}
-            note={
-              wordsTo === null
-                ? undefined
-                : `Its words join SC ${pad(wordsTo + 1)}.`
-            }
-            onRemove={onRemove}
-          />
-        )}
-      </div>
-    </Sheet>
   );
 }

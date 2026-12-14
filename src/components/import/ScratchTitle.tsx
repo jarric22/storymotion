@@ -33,7 +33,11 @@ export function ScratchTitle({
       lead="Name your story. You'll add photos and words next."
       stage
       back={{ label: "Cancel", icon: <CloseIcon />, onClick: onCancel }}
-      actions={<Button onClick={onStart}>Start</Button>}
+      actions={
+        <Button size="compact" onClick={onStart}>
+          Next
+        </Button>
+      }
       controls={
         <form
           className="sm:max-w-sm"

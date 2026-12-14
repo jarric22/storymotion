@@ -48,7 +48,11 @@ export function ScratchPhotos({
         onClick: onBack,
       }}
       actions={
-        <Button onClick={onNext} disabled={adding || !photos.length}>
+        <Button
+          size="compact"
+          onClick={onNext}
+          disabled={adding || !photos.length}
+        >
           Next
         </Button>
       }

@@ -3,9 +3,9 @@
 import type { ReactNode } from "react";
 import { ColorBars } from "@/components/ui/ColorBars";
 
-/** The import's steps, the intro first. */
+/** The import's steps, all of them (a given import shows only those with
+ * a question to ask: NewStory's `flow`). */
 export const IMPORT_STEPS = [
-  "BEGIN IMPORT",
   "PHOTO CHECK",
   "TEXT MATCH",
   "CHOOSE MODE",
@@ -34,7 +34,7 @@ const iconButton =
  * 2. the steps as progress, centred; tap one to go there
  * 3. the band: the step's heading and one line, then its controls, in the
  *    shared column
- * 4. the body: the stage (Begin Import, Choose Mode) or a scrolling list (Photo Check,
+ * 4. the body: the stage (Choose Mode) or a scrolling list (Photo Check,
  *    Text Match), in the same column
  */
 export function ImportScreen({
@@ -48,6 +48,7 @@ export function ImportScreen({
   back,
   actions,
   stage = false,
+  bare = false,
   children,
 }: {
   /** Which of `steps` this is (0: the first). */
@@ -73,6 +74,9 @@ export function ImportScreen({
   actions: ReactNode;
   /** The body is the stage: the band gets a border above it. */
   stage?: boolean;
+  /** Just the header and the body (the stage as big as it gets): no steps,
+   * no band. The heading stays for screen readers. */
+  bare?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -101,10 +105,19 @@ export function ImportScreen({
         </div>
       </header>
 
-      <div className={`shrink-0 pb-4 ${stage ? "border-b border-border" : ""}`}>
+      {bare && <h1 className="sr-only">{heading}</h1>}
+      <div
+        hidden={bare}
+        className={`shrink-0 pb-4 ${stage ? "border-b border-border" : ""}`}
+      >
         {/* The steps as progress: a bar each, filled up to this one, and
             its name (this step's in ink). Each goes to its step. */}
-        <nav aria-label="Import steps" className={`${IMPORT_COLUMN} pt-4`}>
+        <nav
+          aria-label="Import steps"
+          // One step alone isn't progress: no bar.
+          hidden={steps.length < 2}
+          className={`${IMPORT_COLUMN} pt-4`}
+        >
           <ol className="flex gap-2">
             {steps.map((name, i) => (
               <li key={name} className="flex-1">

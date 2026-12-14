@@ -58,11 +58,17 @@ export function ScratchText({
       }}
       actions={
         empty ? (
-          <Button onClick={onCreate} disabled={importing || drafted}>
+          <Button
+            size="compact"
+            onClick={onCreate}
+            disabled={importing || drafted}
+          >
             {importing ? "Creating…" : "Create story"}
           </Button>
         ) : (
-          <Button onClick={onNext}>Next</Button>
+          <Button size="compact" onClick={onNext}>
+            Next
+          </Button>
         )
       }
       controls={

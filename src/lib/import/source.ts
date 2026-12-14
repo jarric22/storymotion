@@ -16,8 +16,14 @@ export interface ImportPhoto {
  * order, and its own name for the story. Every source produces one of
  * these; the import's steps work on it the same way.
  */
+/** Where an import's words and photos came from: Photo Check's line names
+ * it (the source kept the smaller copies, not Antenna). */
+export type ImportOrigin = "word" | "google-docs" | "substack" | "riff";
+
 export interface ImportSource {
   kind: "docx" | "link" | "scratch";
+  /** Where it came from (not for Start from scratch). */
+  origin?: ImportOrigin;
   blocks: ImportBlock[];
   /** The photos the blocks point at (`photo` is an index into this). */
   photos: ImportPhoto[];
