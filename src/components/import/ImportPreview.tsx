@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import {
   ChevronLeftIcon,
   CloseIcon,
+  ExpandIcon,
   DesktopIcon,
   PhoneIcon,
   ScrollIcon,
@@ -181,7 +182,10 @@ export function ImportPreview({
   // Sure of the mode: no choosing needed, so just the story, as big as it
   // gets (Import in the header). The band comes back while it imports or
   // if that fails.
-  const bare = !!guess?.sure && !progress;
+  /** The preview expanded: just the story, as big as it gets. A sure
+   * mode opens this way (nothing to choose); ✕ brings back the step. */
+  const [expanded, setExpanded] = useState(() => !!guess?.sure);
+  const bare = expanded && !progress;
 
   return (
     <ImportScreen
@@ -193,18 +197,12 @@ export function ImportPreview({
       lead="Tap the preview to read on. You can edit individual scenes later."
       stage
       bare={bare}
-      // Just the story: PREVIEW and its close sit on the preview itself,
-      // as over the reader, so the header has no back.
-      back={
-        bare
-          ? undefined
-          : {
-              label: backLabel,
-              icon: <ChevronLeftIcon />,
-              onClick: onBack,
-              disabled: importing,
-            }
-      }
+      back={{
+        label: backLabel,
+        icon: <ChevronLeftIcon />,
+        onClick: onBack,
+        disabled: importing,
+      }}
       actions={
         <>
           {screenSwitch}
@@ -272,22 +270,34 @@ export function ImportPreview({
         onMove={(next) => setPlace({ key, at: next })}
         screen={screen}
         overlay={
-          bare && (
+          bare ? (
             <>
               {/* The reader's overlay buttons: PREVIEW top left, close top
-                  right (back to the step before). */}
+                  right (back to Choose Mode). */}
               <span className="absolute top-3 left-3 flex h-8 items-center rounded-sm bg-bg/50 px-2.5 type-label-small text-ink backdrop-blur-sm">
                 PREVIEW
               </span>
               <button
                 type="button"
-                onClick={onBack}
+                onClick={() => setExpanded(false)}
                 aria-label="Close preview"
                 className="absolute top-3 right-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <CloseIcon />
               </button>
             </>
+          ) : (
+            !progress && (
+              // Expand: just the story, as big as it gets.
+              <button
+                type="button"
+                onClick={() => setExpanded(true)}
+                aria-label="Expand preview"
+                className="absolute top-3 right-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <ExpandIcon />
+              </button>
+            )
           )
         }
       />
