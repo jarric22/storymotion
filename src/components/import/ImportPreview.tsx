@@ -67,15 +67,18 @@ export function StagePreview({
   at,
   onMove = noop,
   screen,
+  overlay,
 }: {
   story: Story;
   at: StoryPlace;
   onMove?: (at: StoryPlace) => void;
   screen: Screen;
+  /** Controls over the screen (the preview's PREVIEW and close). */
+  overlay?: ReactNode;
 }) {
   return (
     <div className="min-h-0 flex-1 bg-bg-sunken p-4 lg:p-6">
-      <DeviceFrame screen={screen}>
+      <DeviceFrame screen={screen} overlay={overlay}>
         <StoryView
           story={story}
           at={at}
@@ -190,15 +193,18 @@ export function ImportPreview({
       lead="Tap the preview to read on. You can edit individual scenes later."
       stage
       bare={bare}
-      // Just the story: it's a preview, and ✕ closes it (back to the
-      // step before).
-      eyebrow={bare ? "PREVIEW" : undefined}
-      back={{
-        label: bare ? "Close preview" : backLabel,
-        icon: bare ? <CloseIcon /> : <ChevronLeftIcon />,
-        onClick: onBack,
-        disabled: importing,
-      }}
+      // Just the story: PREVIEW and its close sit on the preview itself,
+      // as over the reader, so the header has no back.
+      back={
+        bare
+          ? undefined
+          : {
+              label: backLabel,
+              icon: <ChevronLeftIcon />,
+              onClick: onBack,
+              disabled: importing,
+            }
+      }
       actions={
         <>
           {screenSwitch}
@@ -265,6 +271,25 @@ export function ImportPreview({
         at={at}
         onMove={(next) => setPlace({ key, at: next })}
         screen={screen}
+        overlay={
+          bare && (
+            <>
+              {/* The reader's overlay buttons: PREVIEW top left, close top
+                  right (back to the step before). */}
+              <span className="absolute top-3 left-3 flex h-8 items-center rounded-sm bg-bg/50 px-2.5 type-label-small text-ink backdrop-blur-sm">
+                PREVIEW
+              </span>
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label="Close preview"
+                className="absolute top-3 right-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <CloseIcon />
+              </button>
+            </>
+          )
+        }
       />
     </ImportScreen>
   );

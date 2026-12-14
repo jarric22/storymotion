@@ -66,7 +66,8 @@ export function ImportScreen({
   lead: ReactNode;
   /** The step's controls, under the line. */
   controls?: ReactNode;
-  back: {
+  /** Left out when the body has its own close (the bare preview). */
+  back?: {
     label: string;
     icon: ReactNode;
     onClick: () => void;
@@ -87,16 +88,18 @@ export function ImportScreen({
       <header className="shrink-0 border-b border-border bg-bg pt-[env(safe-area-inset-top)]">
         <ColorBars />
         <div className="flex items-center gap-1 px-3 py-2">
-          <button
-            type="button"
-            onClick={back.onClick}
-            disabled={back.disabled}
-            aria-label={back.label}
-            className={`-ml-0.5 ${iconButton}`}
-          >
-            {back.icon}
-          </button>
-          <div className="min-w-0 flex-1">
+          {back && (
+            <button
+              type="button"
+              onClick={back.onClick}
+              disabled={back.disabled}
+              aria-label={back.label}
+              className={`-ml-0.5 ${iconButton}`}
+            >
+              {back.icon}
+            </button>
+          )}
+          <div className={`min-w-0 flex-1 ${back ? "" : "pl-1"}`}>
             <p className="truncate type-label-small text-ink-muted">
               {eyebrow}
             </p>

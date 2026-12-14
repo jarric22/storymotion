@@ -17,9 +17,13 @@ export const DEVICES: Record<Screen, { width: number; height: number }> = {
  */
 export function DeviceFrame({
   screen,
+  overlay,
   children,
 }: {
   screen: Screen;
+  /** Controls over the screen at their own size (not scaled with it), e.g.
+   * the import preview's PREVIEW and close. */
+  overlay?: ReactNode;
   children: ReactNode;
 }) {
   const space = useRef<HTMLDivElement>(null);
@@ -58,6 +62,19 @@ export function DeviceFrame({
           }}
         >
           {children}
+        </div>
+      )}
+      {room && scale > 0 && overlay && (
+        <div
+          className="pointer-events-none absolute *:pointer-events-auto"
+          style={{
+            width: device.width * scale,
+            height: device.height * scale,
+            left: (room.width - device.width * scale) / 2,
+            top: (room.height - device.height * scale) / 2,
+          }}
+        >
+          {overlay}
         </div>
       )}
     </div>
