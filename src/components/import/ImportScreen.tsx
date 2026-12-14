@@ -49,6 +49,7 @@ export function ImportScreen({
   actions,
   stage = false,
   bare = false,
+  eyebrow = "NEW STORY",
   children,
 }: {
   /** Which of `steps` this is (0: the first). */
@@ -77,6 +78,8 @@ export function ImportScreen({
   /** Just the header and the body (the stage as big as it gets): no steps,
    * no band. The heading stays for screen readers. */
   bare?: boolean;
+  /** Over the title in the header: NEW STORY, or PREVIEW. */
+  eyebrow?: string;
   children: ReactNode;
 }) {
   return (
@@ -95,7 +98,7 @@ export function ImportScreen({
           </button>
           <div className="min-w-0 flex-1">
             <p className="truncate type-label-small text-ink-muted">
-              NEW STORY
+              {eyebrow}
             </p>
             <p className="truncate descender-room type-display-title">
               {title || "Untitled"}

@@ -6,6 +6,7 @@ import { type StoryPlace, StoryView } from "@/components/editor/StoryView";
 import { Button } from "@/components/ui/Button";
 import {
   ChevronLeftIcon,
+  CloseIcon,
   DesktopIcon,
   PhoneIcon,
   ScrollIcon,
@@ -174,6 +175,10 @@ export function ImportPreview({
   // A draft already exists (the import failed partway): importing again
   // would make a second story, so only Try again is offered.
   const drafted = progress?.kind === "failed" && !!progress.retry;
+  // Sure of the mode: no choosing needed, so just the story, as big as it
+  // gets (Import in the header). The band comes back while it imports or
+  // if that fails.
+  const bare = !!guess?.sure && !progress;
 
   return (
     <ImportScreen
@@ -184,13 +189,13 @@ export function ImportPreview({
       heading="Choose Mode"
       lead="Tap the preview to read on. You can edit individual scenes later."
       stage
-      // Sure of the mode: no choosing needed, so just the story, as big as
-      // it gets (Import in the header). The band comes back while it
-      // imports or if that fails.
-      bare={guess?.sure && !progress}
+      bare={bare}
+      // Just the story: it's a preview, and ✕ closes it (back to the
+      // step before).
+      eyebrow={bare ? "PREVIEW" : undefined}
       back={{
-        label: backLabel,
-        icon: <ChevronLeftIcon />,
+        label: bare ? "Close preview" : backLabel,
+        icon: bare ? <CloseIcon /> : <ChevronLeftIcon />,
         onClick: onBack,
         disabled: importing,
       }}
