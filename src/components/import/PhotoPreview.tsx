@@ -15,10 +15,11 @@ import {
   CloseIcon,
   TrashIcon,
   SwapIcon,
-  UndoIcon,
 } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/Segmented";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { isSmall } from "@/lib/import/plan";
 import type { ImportPhoto } from "@/lib/import/source";
 import type { Screen } from "@/lib/story/types";
 
@@ -55,24 +56,23 @@ const iconButtonClasses =
 export function PhotoPreview({
   photos,
   index,
-  sourceName,
   onIndex,
   onClose,
+  reveal,
   onKeep,
   onReplace,
-  onUnmatch,
   onRemove,
 }: {
   photos: PreviewPhoto[];
   index: number;
-  /** The source's name for its copy, e.g. "Riff" (From Riff). */
-  sourceName: string;
   onIndex: (index: number) => void;
   onClose: () => void;
-  /** Keep it as it is: checked. */
-  onKeep: (key: string) => void;
+  /** A full-size swap just landed on this photo: play the reveal (the old
+   * copy wiping away to the new). */
+  reveal: boolean;
+  /** Keep what's showing: New, or Old (the source's copy back). */
+  onKeep: (key: string, choice: "old" | "new") => void;
   onReplace: (key: string, file: File) => void;
-  onUnmatch: (key: string) => void;
   /** Left out when there's only one photo. */
   onRemove?: (key: string) => void;
 }) {
@@ -86,6 +86,8 @@ export function PhotoPreview({
   /** Remove was tapped once: the next tap removes. */
   const [arming, setArming] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const wipe = useRef<HTMLDivElement>(null);
+  const reduced = usePrefersReducedMotion();
   const touchX = useRef<number | null>(null);
 
   const current = photos[index];
@@ -102,8 +104,24 @@ export function PhotoPreview({
     if (el && !el.open) el.showModal();
   }, []);
 
+  // The reveal: the old copy, laid over the new, wipes away left to right.
+  const revealUrl = reveal ? photos[index]?.photo.url : undefined;
+  useEffect(() => {
+    const el = wipe.current;
+    if (!el || !revealUrl) return;
+    const animation = el.animate(
+      [{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 0 0 100%)" }],
+      { duration: 600, easing: "ease-in-out", fill: "forwards", delay: 150 }
+    );
+    return () => animation.cancel();
+  }, [revealUrl]);
+
   if (!current) return null;
   const shown = showBefore && current.before ? current.before : current.photo;
+  const swapped = !!current.before;
+  /** A full-size file swapped in: only Old · New and Keep are left. */
+  const fullSwap = swapped && !isSmall(current.photo);
+  const soft = isSmall(shown);
   const removeNote =
     current.wordsTo === null
       ? null
@@ -146,6 +164,23 @@ export function PhotoPreview({
             unoptimized
             className="object-cover"
           />
+          {/* The reveal: the old copy over the new, wiping away. */}
+          {reveal && current.before && !showBefore && !reduced && (
+            <div
+              key={current.photo.url}
+              ref={wipe}
+              aria-hidden
+              className="absolute inset-0"
+            >
+              <Image
+                src={current.before.url}
+                alt=""
+                fill
+                unoptimized
+                className="object-cover"
+              />
+            </div>
+          )}
           {/* The reader's base darkening over every photo. */}
           <div aria-hidden className="absolute inset-0 bg-scrim-base" />
         </Stage>
@@ -162,8 +197,19 @@ export function PhotoPreview({
         >
           <CloseIcon />
         </button>
-        <p className="min-w-0 flex-1 type-label-small text-ink-soft text-shadow-beat">
+        <p className="flex min-w-0 flex-1 items-center gap-2 type-label-small text-ink-soft text-shadow-beat">
+          {/* Green: full size. Yellow: may look soft. */}
+          <span
+            aria-hidden
+            className={`size-2 shrink-0 rounded-full ${soft ? "bg-attention" : "bg-bar-green"}`}
+          />
           {shown.width} × {shown.height}
+          <span className="sr-only">
+            {soft ? ", may look soft" : ", full size"}
+          </span>
+          {reveal && fullSwap && !showBefore && (
+            <span className="text-ink">· FULL SIZE</span>
+          )}
         </p>
         {desktopWindow && (
           <Segmented
@@ -193,16 +239,16 @@ export function PhotoPreview({
 
       {/* Bottom, over the photo: the actions, as icon buttons. */}
       <footer className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 bg-linear-to-t from-scrim/70 to-transparent px-4 pt-10 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        {current.before && (
-          <div className="w-full max-w-60">
+        {swapped && (
+          <div className="w-full max-w-48">
             <Segmented
               label="Compare"
               hideLabel
               value={showBefore ? "before" : "after"}
               onChange={(value) => setShowBefore(value === "before")}
               options={[
-                { value: "before", label: `From ${sourceName}` },
-                { value: "after", label: "Original" },
+                { value: "before", label: "Old" },
+                { value: "after", label: "New" },
               ]}
             />
           </div>
@@ -221,28 +267,22 @@ export function PhotoPreview({
           <Action label="Keep">
             <button
               type="button"
-              onClick={() => onKeep(current.key)}
-              aria-label="Keep this photo"
+              onClick={() => {
+                const choice = swapped && showBefore ? "old" : "new";
+                setShowBefore(false);
+                onKeep(current.key, choice);
+              }}
+              aria-label={
+                swapped
+                  ? `Keep the ${showBefore ? "old" : "new"} photo`
+                  : "Keep this photo"
+              }
               className={`${iconButtonClasses} bg-bg/80 text-ink hover:bg-bg`}
             >
               <CheckIcon />
             </button>
           </Action>
-          {current.before ? (
-            <Action label="Undo">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowBefore(false);
-                  onUnmatch(current.key);
-                }}
-                aria-label="Not a match: put the first copy back"
-                className={`${iconButtonClasses} bg-bg/80 text-ink hover:bg-bg`}
-              >
-                <UndoIcon />
-              </button>
-            </Action>
-          ) : (
+          {!fullSwap && (
             <Action label="Swap">
               <label
                 aria-label="Swap this photo for another"
@@ -262,7 +302,7 @@ export function PhotoPreview({
               </label>
             </Action>
           )}
-          {onRemove && (
+          {onRemove && !fullSwap && (
             <Action label="Remove">
               <button
                 type="button"

@@ -117,19 +117,28 @@ export function ImportPhotos({
   onNext: () => void;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
+  /** The photo whose full-size swap just landed: the preview plays its
+   * reveal. */
+  const [revealKey, setRevealKey] = useState<string | null>(null);
   /** A drag with files is over the step: show where to drop. */
   const [dragging, setDragging] = useState(false);
   /** An unmatched photo, tapped: which scene's photo it replaces. */
   const [placing, setPlacing] = useState<ImportPhoto | null>(null);
   const numbered = planned.map((scene, i) => ({ scene, number: i + 1 }));
-  // Worth a check: may look soft, and not yet kept. Keepers: full size,
-  // or kept as they are.
-  const small = numbered.filter(
-    ({ scene }) => isSmall(scene.photo) && !kept.has(scene.entry.key)
-  );
-  const full = numbered.filter(
-    ({ scene }) => !isSmall(scene.photo) || kept.has(scene.entry.key)
-  );
+  /** Still to decide: its copy from the source (or itself) may look soft,
+   * and the writer hasn't kept it yet. A full-size swap stays to decide
+   * until Keep (Old or New). */
+  const pending = (key: string) => {
+    const scene = planned.find((s) => s.entry.key === key);
+    if (!scene || kept.has(key)) return false;
+    const source =
+      scene.entry.kind === "doc" ? docPhotos[scene.entry.index] : null;
+    return isSmall(scene.photo) || (!!source && isSmall(source));
+  };
+  // Still to decide (see `pending`): it stays here, swapped or not, until
+  // the writer keeps it, so the order holds while they look.
+  const small = numbered.filter(({ scene }) => pending(scene.entry.key));
+  const full = numbered.filter(({ scene }) => !pending(scene.entry.key));
   // The preview's order: the photos worth a check first, as on screen.
   const previewPhotos: PreviewPhoto[] = [...small, ...full].map(
     ({ scene, number }) => {
@@ -148,12 +157,13 @@ export function ImportPhotos({
     }
   );
   const openIndex = previewPhotos.findIndex((p) => p.key === openKey);
-  /** Keep a photo as it is: on to the next one still worth a check; with
-   * none left, the step is done and the import moves on. */
-  /** The writer has decided about a photo worth a check: on to the next
-   * one; with none left, the step is done and the import moves on. */
+  /** The writer has decided about a photo: on to the next one still to
+   * decide; with none left, the step is done and the import moves on. */
   const advance = (key: string) => {
-    const next = small.find(({ scene }) => scene.entry.key !== key);
+    setRevealKey(null);
+    const next = [...small, ...full].find(
+      ({ scene }) => scene.entry.key !== key && pending(scene.entry.key)
+    );
     if (next) {
       setOpenKey(next.scene.entry.key);
       return;
@@ -161,24 +171,23 @@ export function ImportPhotos({
     setOpenKey(null);
     onNext();
   };
-  const worthCheck = (key: string) =>
-    small.some(({ scene }) => scene.entry.key === key);
-  /** Keep it as it is (it moves to KEEPERS), then on. A keeper already:
-   * Keep just closes. */
-  const keep = (key: string) => {
-    if (!worthCheck(key)) {
+  /** Keep what's showing: New (as it is, or the swapped-in file) or Old
+   * (the source's copy back). It moves to KEEPERS, then on. A keeper
+   * already: Keep just closes. */
+  const keep = (key: string, choice: "old" | "new") => {
+    if (!pending(key)) {
       setOpenKey(null);
       return;
     }
+    if (choice === "old") onUnmatch(key);
     onKeep(key);
     advance(key);
   };
-  /** Swap in a file. Full size: decided (it moves to KEEPERS), on to the
-   * next. Still small: stay on it, for the writer to keep or swap again. */
+  /** Swap in a file. It stays on screen: a full-size one plays the reveal
+   * (old to new) and waits for Keep. */
   const swap = async (key: string, file: File) => {
-    const checking = worthCheck(key);
     const photo = await onReplace(key, file);
-    if (checking && photo && !isSmall(photo)) advance(key);
+    if (photo && !isSmall(photo)) setRevealKey(key);
   };
   const take = (files: File[]) => {
     const images = imagesIn(files);
@@ -386,12 +395,17 @@ export function ImportPhotos({
           <PhotoPreview
             photos={previewPhotos}
             index={openIndex}
-            sourceName={origin ? SOURCE_NAME[origin] : "the source"}
-            onIndex={(next) => setOpenKey(previewPhotos[next].key)}
-            onClose={() => setOpenKey(null)}
+            reveal={revealKey === openKey}
+            onIndex={(next) => {
+              setRevealKey(null);
+              setOpenKey(previewPhotos[next].key);
+            }}
+            onClose={() => {
+              setRevealKey(null);
+              setOpenKey(null);
+            }}
             onKeep={keep}
             onReplace={(key, file) => void swap(key, file)}
-            onUnmatch={onUnmatch}
             onRemove={
               planned.length > 1
                 ? (key) => {
