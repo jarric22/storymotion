@@ -10,8 +10,6 @@ import {
   ExpandIcon,
   DesktopIcon,
   PhoneIcon,
-  ScrollIcon,
-  SlideIcon,
 } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/Segmented";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
@@ -22,8 +20,8 @@ import { ImportScreen } from "./ImportScreen";
 import type { ImportProgress } from "./ImportWords";
 
 const MODE_OPTIONS = [
-  { value: "slide" as const, label: "Slide", icon: <SlideIcon /> },
-  { value: "scroll" as const, label: "Scroll", icon: <ScrollIcon /> },
+  { value: "slide" as const, label: "Slide" },
+  { value: "scroll" as const, label: "Scroll" },
 ];
 const SCREEN_OPTIONS = [
   { value: "phone" as const, label: "Phone", icon: <PhoneIcon /> },
@@ -236,30 +234,15 @@ export function ImportPreview({
           </p>
         ) : (
           <div className="flex flex-col gap-2 sm:max-w-sm">
-            {/* Sure of the mode: the switch goes quiet (words only, still
-                one tap), and the line says why. */}
+            {/* Slide · Scroll, the same switch as Text Match's. */}
             <Segmented<StoryMode>
               label="Mode"
               hideLabel
               tone="mode"
-              quiet={guess?.sure}
               value={story.mode}
-              options={
-                guess?.sure
-                  ? MODE_OPTIONS.map(({ value, label }) => ({ value, label }))
-                  : MODE_OPTIONS
-              }
+              options={MODE_OPTIONS}
               onChange={onMode}
             />
-            {/* Why this mode (when sure and still on it), or what the
-                chosen mode does. */}
-            <p aria-live="polite" className="type-label text-ink-faint">
-              {guess?.sure && story.mode === guess.mode
-                ? guess.reason.toUpperCase()
-                : story.mode === "scroll"
-                  ? "Scroll reads like an essay."
-                  : "Slide shows your story a beat at a time."}
-            </p>
           </div>
         )
       }

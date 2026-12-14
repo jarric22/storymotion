@@ -266,12 +266,11 @@ export function guessPairing(blocks: ImportBlock[]): PairingGuess {
   return { pairing: before < after ? "before" : "after", sure: false };
 }
 
-/** The import's guess at the mode, how sure it is, and why (in a few plain
- * words, for Choose Mode). */
+/** The import's guess at the mode, and how sure it is (sure: Choose Mode
+ * opens on the story, expanded). */
 export interface ModeGuess {
   mode: "slide" | "scroll";
   sure: boolean;
-  reason: string;
 }
 
 /** A typical Slide paragraph at most: about 12 lines on a phone (a line
@@ -303,7 +302,7 @@ export function guessMode(blocks: ImportBlock[]): ModeGuess {
     .filter((b) => !b.heading)
     .map((b) => wordCount(b.text))
     .sort((a, b) => a - b);
-  if (!counts.length) return { mode: "slide", sure: false, reason: "" };
+  if (!counts.length) return { mode: "slide", sure: false };
   const median = counts[Math.floor(counts.length / 2)];
   const fallback = median <= SLIDE_LEANS ? "slide" : "scroll";
   const taps = text.length;
@@ -314,40 +313,16 @@ export function guessMode(blocks: ImportBlock[]): ModeGuess {
     counts.filter((n) => n > SLIDE_OVERFLOWS).length / counts.length;
   const longest = counts[counts.length - 1];
 
-  if (overflowing >= 0.25) {
-    return {
-      mode: "scroll",
-      sure: true,
-      reason: "Long paragraphs, so Scroll: it reads them like an essay.",
-    };
+  // Sure Scroll: too long a paragraph for a screen, too many taps, or too
+  // few photos.
+  if (overflowing >= 0.25 || taps > 100 || perPhoto >= 400) {
+    return { mode: "scroll", sure: true };
   }
-  if (taps > 100) {
-    return {
-      mode: "scroll",
-      sure: true,
-      reason: `A long piece, so Scroll: no tapping through ${taps} screens.`,
-    };
-  }
-  if (perPhoto >= 400) {
-    return {
-      mode: "scroll",
-      sure: true,
-      reason:
-        "Lots of words for each photo, so Scroll: it reads like an essay.",
-    };
-  }
-  if (
+  const slide =
     median <= SLIDE_TYPICAL &&
     longest <= SLIDE_OVERFLOWS &&
     taps <= 60 &&
-    perPhoto <= 150
-  ) {
-    return {
-      mode: "slide",
-      sure: true,
-      reason:
-        "Short paragraphs and plenty of photos, so Slide: one at a time, full screen.",
-    };
-  }
-  return { mode: fallback, sure: false, reason: "" };
+    perPhoto <= 150;
+  if (slide) return { mode: "slide", sure: true };
+  return { mode: fallback, sure: false };
 }
