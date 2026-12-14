@@ -34,7 +34,7 @@ export function AuthSplit({
 
       {/* relative: a page can pin a control to the column's corner (the
           receive page's back). */}
-      <main className="relative flex flex-1 items-center justify-center px-6 py-6 md:py-12">
+      <main className="relative flex flex-1 items-start justify-center px-6 py-8 md:items-center md:py-12">
         <div className="flex w-full max-w-sm flex-col gap-4 md:gap-6">
           {/* 24px to the heading on phones too (mb-2 on the 16px gap). */}
           <Link

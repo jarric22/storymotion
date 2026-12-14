@@ -35,9 +35,9 @@ interface Preview {
 
 /** What happens to the piece, for someone who's never seen Antenna. */
 const LINES = [
-  "Your photos become full-screen scenes that drift and dissolve.",
-  "Your words arrive over them, line by line, with a song if you like.",
-  "Publish, and it plays right inside your Riff piece.",
+  "Your photos become full-screen scenes.",
+  "Your words arrive over them, with a song.",
+  "It plays right inside your Riff piece.",
 ];
 
 const PROBLEMS = {
@@ -399,7 +399,10 @@ function PieceSide({ preview }: { preview: Preview }) {
           className="object-cover"
         />
       )}
-      <div className="absolute inset-0 bg-bg-sunken/50" />
+      {/* The photo stays bright: a light veil over it all, darker only
+          behind the title. */}
+      <div className="absolute inset-0 bg-bg-sunken/15" />
+      <div className="absolute inset-0 bg-radial from-bg-sunken/65 to-transparent to-70%" />
       {/* Centred, like a Riff cover. */}
       <div className="absolute inset-x-6 top-1/2 flex -translate-y-1/2 flex-col items-center gap-2 text-center text-shadow-beat md:inset-x-12 md:gap-3">
         <p className="line-clamp-3 type-display-page text-ink md:type-display-cover">
