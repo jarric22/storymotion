@@ -418,7 +418,7 @@ export function NewStory({
       {step.kind === "photos" && (
         <ImportPhotos
           title={story.title}
-          sourceKind={source?.kind === "link" ? "link" : "docx"}
+          origin={source?.origin}
           planned={planned}
           docPhotos={story.docPhotos}
           unmatched={story.unmatched}

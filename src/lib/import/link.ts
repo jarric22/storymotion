@@ -155,7 +155,15 @@ export async function readLink(
     page.kind === "google-doc" ? googleDoc(doc) : substackPost(doc);
   if (!article) throw new LinkError(PAGE_ERRORS["not-a-link"]);
 
-  return articleSource(article, onPhotos, "No words were found at that link.");
+  const source = await articleSource(
+    article,
+    onPhotos,
+    "No words were found at that link."
+  );
+  return {
+    ...source,
+    origin: page.kind === "google-doc" ? "google-docs" : "substack",
+  };
 }
 
 /**

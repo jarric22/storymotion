@@ -77,6 +77,7 @@ export async function riffSource(
   return {
     ...source,
     from: "riff",
+    origin: "riff",
     riffPiece: piece.piece,
     ...(cover && { cover }),
   };
