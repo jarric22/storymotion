@@ -37,8 +37,8 @@ const PUBLISH_ERRORS: Record<string, string> = {
  * (`antenna.page/<username>/` and an editable name, following the title
  * until now, checked as it's typed), "Once it's live, this link won't
  * change.", and Publish (once the story is saved). Once live: the link,
- * Copy link, Add to your Riff piece (a story from a Riff piece) and
- * Unpublish. A story published
+ * Copy link and Unpublish; a story from a Riff piece leads with Add to
+ * your Riff piece (primary), Copy link then secondary. A story published
  * before keeps its link: only Publish again.
  */
 export function PublishSheet({
@@ -205,18 +205,22 @@ export function PublishSheet({
           <>
             <StatusDot status="live" label="Live" />
             <p className="type-ui-body break-all text-ink">{shown(url)}</p>
-            <Button onClick={() => void copy(url, "Link copied")}>
-              Copy link
-            </Button>
             {riffWriteUrl && (
-              // Back to the piece it came from: Riff adds the story there.
+              // Back to the piece it came from (Riff adds the story there):
+              // the main thing to do with a story from Riff, so it leads.
               <a
                 href={`${riffWriteUrl}?antenna=${encodeURIComponent(url)}`}
-                className={buttonClasses("secondary", "tool")}
+                className={buttonClasses("primary", "tool")}
               >
                 Add to your Riff piece
               </a>
             )}
+            <Button
+              variant={riffWriteUrl ? "secondary" : "primary"}
+              onClick={() => void copy(url, "Link copied")}
+            >
+              Copy link
+            </Button>
             <RemoveButton
               label="Unpublish"
               confirmLabel={busy ? "Unpublishing…" : "Unpublish this story"}
