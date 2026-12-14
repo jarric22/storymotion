@@ -53,7 +53,9 @@ function photoLine(origin: ImportOrigin | undefined, soft: number): string {
  * The import's first step, Photo Check (DESIGN-SYSTEM.md → New story →
  * Photos). The line names the source that kept smaller copies and says
  * keeping them is fine. The photos sit in groups: WORTH A CHECK first (may
- * look soft full screen), then FULL SIZE, so a replacement visibly moves
+ * look soft full screen), then KEEPERS (full size, or kept: Keep in the
+ * preview moves a photo there, and keeping the last one moves the import
+ * on), so a replacement visibly moves
  * one down; then NOT IN A SCENE YET, added photos that matched none (they
  * come into the editor's photos not in a scene, ready for new scenes). No
  * sizes or scene numbers on the tiles: a tile opens the photo full screen
@@ -63,6 +65,8 @@ function photoLine(origin: ImportOrigin | undefined, soft: number): string {
  * when every photo is already full size.
  */
 export function ImportPhotos({
+  kept,
+  onKeep,
   title,
   origin,
   planned,
@@ -82,6 +86,10 @@ export function ImportPhotos({
   backLabel = "Back to Begin Import",
   onNext,
 }: {
+  /** Photos the writer looked at and kept as they are (they sit in
+   * KEEPERS). Held by the import, so they stay kept between steps. */
+  kept: ReadonlySet<string>;
+  onKeep: (key: string) => void;
   title: string;
   /** Where the photos came from: the line under the heading names it. */
   origin?: ImportOrigin;
@@ -113,8 +121,14 @@ export function ImportPhotos({
   /** An unmatched photo, tapped: which scene's photo it replaces. */
   const [placing, setPlacing] = useState<ImportPhoto | null>(null);
   const numbered = planned.map((scene, i) => ({ scene, number: i + 1 }));
-  const small = numbered.filter(({ scene }) => isSmall(scene.photo));
-  const full = numbered.filter(({ scene }) => !isSmall(scene.photo));
+  // Worth a check: may look soft, and not yet kept. Keepers: full size,
+  // or kept as they are.
+  const small = numbered.filter(
+    ({ scene }) => isSmall(scene.photo) && !kept.has(scene.entry.key)
+  );
+  const full = numbered.filter(
+    ({ scene }) => !isSmall(scene.photo) || kept.has(scene.entry.key)
+  );
   // The preview's order: the photos worth a check first, as on screen.
   const previewPhotos: PreviewPhoto[] = [...small, ...full].map(
     ({ scene, number }) => {
@@ -133,6 +147,23 @@ export function ImportPhotos({
     }
   );
   const openIndex = previewPhotos.findIndex((p) => p.key === openKey);
+  /** Keep a photo as it is: on to the next one still worth a check; with
+   * none left, the step is done and the import moves on. */
+  const keep = (key: string) => {
+    // A keeper already: Keep just closes.
+    if (!small.some(({ scene }) => scene.entry.key === key)) {
+      setOpenKey(null);
+      return;
+    }
+    onKeep(key);
+    const next = small.find(({ scene }) => scene.entry.key !== key);
+    if (next) {
+      setOpenKey(next.scene.entry.key);
+      return;
+    }
+    setOpenKey(null);
+    onNext();
+  };
   const take = (files: File[]) => {
     const images = imagesIn(files);
     if (images.length && !adding) onAdd(images);
@@ -213,7 +244,7 @@ export function ImportPhotos({
               photo down into full size. */}
             {[
               { name: "WORTH A CHECK", scenes: small },
-              { name: "FULL SIZE", scenes: full },
+              { name: "KEEPERS", scenes: full },
             ].map(
               (group) =>
                 group.scenes.length > 0 && (
@@ -256,7 +287,7 @@ export function ImportPhotos({
                       {/* Check, then swap: under the photos worth a check (or,
                         with none, under the full-size ones). */}
                       {(group.name === "WORTH A CHECK" ||
-                        (group.name === "FULL SIZE" && !small.length)) && (
+                        (group.name === "KEEPERS" && !small.length)) && (
                         <AddPhotos
                           line={
                             small.length ? (
@@ -342,6 +373,7 @@ export function ImportPhotos({
             sourceName={origin ? SOURCE_NAME[origin] : "the source"}
             onIndex={(next) => setOpenKey(previewPhotos[next].key)}
             onClose={() => setOpenKey(null)}
+            onKeep={keep}
             onReplace={onReplace}
             onUnmatch={onUnmatch}
             onRemove={

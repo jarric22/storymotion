@@ -9,9 +9,14 @@ import {
   type ReactNode,
 } from "react";
 import { DEVICES } from "@/components/editor/DeviceFrame";
-import { Button, buttonClasses } from "@/components/ui/Button";
-import { ChevronLeftIcon, CloseIcon, PlusIcon } from "@/components/ui/icons";
-import { RemoveButton } from "@/components/ui/RemoveButton";
+import {
+  CheckIcon,
+  ChevronLeftIcon,
+  CloseIcon,
+  TrashIcon,
+  UndoIcon,
+  UploadIcon,
+} from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/Segmented";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import type { ImportPhoto } from "@/lib/import/source";
@@ -31,16 +36,20 @@ export interface PreviewPhoto {
   wordsTo: number | null;
 }
 
+/** A round icon button over the photo, with its name under it. */
+const roundClasses =
+  "flex size-12 items-center justify-center rounded-full backdrop-blur-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
 /**
- * A photo full screen, so the writer judges it themselves instead of a
- * pixel count (DESIGN-SYSTEM.md → New story → Photo Check). Phone ·
- * Desktop: on a computer, Desktop fills the window and Phone is a phone's
- * screen at its real size (scaled down only when the window is shorter),
- * so softness shows as it really would; on a phone, Phone fills the
- * screen and Desktop shows a desktop's crop across it. Arrows (and arrow
- * keys, and a swipe) move through the photos; Keep closes; Swap in
- * original picks a file. A native modal dialog: Escape closes, focus stays
- * inside.
+ * A photo truly full screen, so the writer judges it themselves instead of
+ * a pixel count (DESIGN-SYSTEM.md → New story → Photo Check). Everything
+ * floats over the photo. On a computer, Phone · Desktop: Desktop fills the
+ * window, Phone is a phone's screen at its real size (scaled down only when
+ * the window is shorter). On a phone it's the phone screen, filled. Round
+ * icon buttons along the bottom: Keep (it's checked: on to the next), Swap
+ * in original (a file; after a swap, Undo puts the source's copy back), and
+ * Remove (a second tap confirms). Arrows, arrow keys and a swipe move
+ * between photos. A native modal dialog: Escape closes, focus stays inside.
  */
 export function PhotoPreview({
   photos,
@@ -48,27 +57,33 @@ export function PhotoPreview({
   sourceName,
   onIndex,
   onClose,
+  onKeep,
   onReplace,
   onUnmatch,
   onRemove,
 }: {
   photos: PreviewPhoto[];
   index: number;
-  /** The source's name for its copy, e.g. "Riff" (FROM RIFF). */
+  /** The source's name for its copy, e.g. "Riff" (From Riff). */
   sourceName: string;
   onIndex: (index: number) => void;
   onClose: () => void;
+  /** Keep it as it is: checked. */
+  onKeep: (key: string) => void;
   onReplace: (key: string, file: File) => void;
   onUnmatch: (key: string) => void;
   /** Left out when there's only one photo. */
   onRemove?: (key: string) => void;
 }) {
   const desktopWindow = useIsDesktop();
-  const [screen, setScreen] = useState<Screen>(
-    desktopWindow ? "desktop" : "phone"
-  );
+  const [chosen, setChosen] = useState<Screen>("desktop");
+  // A phone shows the phone screen only: a desktop can't be judged at a
+  // phone's size.
+  const screen: Screen = desktopWindow ? chosen : "phone";
   /** After a swap: show the source's copy to compare. */
   const [showBefore, setShowBefore] = useState(false);
+  /** Remove was tapped once: the next tap removes. */
+  const [arming, setArming] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const touchX = useRef<number | null>(null);
 
@@ -77,6 +92,7 @@ export function PhotoPreview({
     const next = index + step;
     if (next < 0 || next >= photos.length) return;
     setShowBefore(false);
+    setArming(false);
     onIndex(next);
   };
 
@@ -87,6 +103,10 @@ export function PhotoPreview({
 
   if (!current) return null;
   const shown = showBefore && current.before ? current.before : current.photo;
+  const removeNote =
+    current.wordsTo === null
+      ? null
+      : `Its words join the ${current.wordsTo < current.number ? "photo before it" : "photo after it"}.`;
 
   return (
     <dialog
@@ -100,39 +120,11 @@ export function PhotoPreview({
         if (event.key === "ArrowLeft") go(-1);
         if (event.key === "ArrowRight") go(1);
       }}
-      className="fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none flex-col overflow-clip bg-bg-sunken p-0 text-ink backdrop:bg-bg-sunken"
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-clip bg-bg-sunken p-0 text-ink backdrop:bg-bg-sunken"
     >
-      {/* Top: close, which photo, its size (for pros), Phone · Desktop. */}
-      <header className="flex items-center gap-2 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:px-4">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="flex size-11 items-center justify-center rounded-md text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <CloseIcon />
-        </button>
-        <p className="min-w-0 flex-1 type-label text-ink">
-          <span className="type-label-small text-ink-faint">
-            {shown.width} × {shown.height}
-          </span>
-        </p>
-        <Segmented
-          label="Show on"
-          hideLabel
-          quiet
-          value={screen}
-          onChange={setScreen}
-          options={[
-            { value: "phone", label: "Phone" },
-            { value: "desktop", label: "Desktop" },
-          ]}
-        />
-      </header>
-
-      {/* The photo, as the reader shows it. */}
+      {/* The photo, as the reader shows it, under everything. */}
       <div
-        className="relative min-h-0 flex-1"
+        className="absolute inset-0"
         onTouchStart={(event) => {
           touchX.current = event.touches[0]?.clientX ?? null;
         }}
@@ -156,90 +148,162 @@ export function PhotoPreview({
           {/* The reader's base darkening over every photo. */}
           <div aria-hidden className="absolute inset-0 bg-scrim-base" />
         </Stage>
-
-        {photos.length > 1 && (
-          <>
-            <Arrow side="left" disabled={index === 0} onClick={() => go(-1)} />
-            <Arrow
-              side="right"
-              disabled={index === photos.length - 1}
-              onClick={() => go(1)}
-            />
-          </>
-        )}
       </div>
 
-      {/* Bottom: keep it, or swap in the original. */}
-      <footer className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {current.before && (
+      {/* Top, over the photo: close, its size (for pros), Phone · Desktop
+          (computers). */}
+      <header className="absolute inset-x-0 top-0 flex items-center gap-2 bg-linear-to-b from-scrim/60 to-transparent px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-6 sm:px-4">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="flex size-11 items-center justify-center rounded-md text-ink hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          <CloseIcon />
+        </button>
+        <p className="min-w-0 flex-1 type-label-small text-ink-soft text-shadow-beat">
+          {shown.width} × {shown.height}
+        </p>
+        {desktopWindow && (
           <Segmented
-            label="Compare"
+            label="Show on"
             hideLabel
-            value={showBefore ? "before" : "after"}
-            onChange={(value) => setShowBefore(value === "before")}
+            quiet
+            value={chosen}
+            onChange={setChosen}
             options={[
-              { value: "before", label: `From ${sourceName}` },
-              { value: "after", label: "Original" },
+              { value: "phone", label: "Phone" },
+              { value: "desktop", label: "Desktop" },
             ]}
           />
         )}
-        <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" onClick={onClose}>
-            Keep
-          </Button>
+      </header>
+
+      {photos.length > 1 && (
+        <>
+          <Arrow side="left" disabled={index === 0} onClick={() => go(-1)} />
+          <Arrow
+            side="right"
+            disabled={index === photos.length - 1}
+            onClick={() => go(1)}
+          />
+        </>
+      )}
+
+      {/* Bottom, over the photo: the actions, as round icons. */}
+      <footer className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 bg-linear-to-t from-scrim/70 to-transparent px-4 pt-10 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        {current.before && (
+          <div className="w-full max-w-60">
+            <Segmented
+              label="Compare"
+              hideLabel
+              value={showBefore ? "before" : "after"}
+              onChange={(value) => setShowBefore(value === "before")}
+              options={[
+                { value: "before", label: `From ${sourceName}` },
+                { value: "after", label: "Original" },
+              ]}
+            />
+          </div>
+        )}
+        {arming && (
+          <p
+            aria-live="polite"
+            className="type-ui-small text-ink text-shadow-beat"
+          >
+            {removeNote
+              ? `${removeNote} Tap again to remove.`
+              : "Tap again to remove."}
+          </p>
+        )}
+        <div className="flex items-start gap-6">
+          <Action label="Keep">
+            <button
+              type="button"
+              onClick={() => onKeep(current.key)}
+              aria-label="Keep this photo"
+              className={`${roundClasses} bg-ink text-on-ink hover:bg-ink-soft`}
+            >
+              <CheckIcon />
+            </button>
+          </Action>
           {current.before ? (
-            <Button
-              variant="secondary"
-              className="flex-1"
-              onClick={() => {
-                setShowBefore(false);
-                onUnmatch(current.key);
-              }}
-            >
-              Not a match
-            </Button>
-          ) : (
-            <label
-              className={`${buttonClasses("primary", "tool")} flex-1 cursor-pointer gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent`}
-            >
-              <input
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (file) onReplace(current.key, file);
+            <Action label="Undo swap">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowBefore(false);
+                  onUnmatch(current.key);
                 }}
-              />
-              <PlusIcon />
-              Swap in original
-            </label>
+                aria-label="Not a match: put the first copy back"
+                className={`${roundClasses} bg-bg/80 text-ink hover:bg-bg`}
+              >
+                <UndoIcon />
+              </button>
+            </Action>
+          ) : (
+            <Action label="Full-size">
+              <label
+                aria-label="Swap in the full-size photo"
+                className={`${roundClasses} cursor-pointer bg-bg/80 text-ink hover:bg-bg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent`}
+              >
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) onReplace(current.key, file);
+                  }}
+                />
+                <UploadIcon />
+              </label>
+            </Action>
+          )}
+          {onRemove && (
+            <Action label="Remove">
+              <button
+                type="button"
+                onClick={() =>
+                  arming ? onRemove(current.key) : setArming(true)
+                }
+                onBlur={() => setArming(false)}
+                aria-label={
+                  arming ? "Remove this photo now" : "Remove this photo"
+                }
+                className={`${roundClasses} ${arming ? "bg-ink text-on-ink" : "bg-bg/80 text-ink hover:bg-bg"}`}
+              >
+                <TrashIcon />
+              </button>
+            </Action>
           )}
         </div>
-        {onRemove && (
-          <RemoveButton
-            label="Remove photo"
-            confirmLabel="Remove this photo"
-            note={
-              current.wordsTo === null
-                ? undefined
-                : `Its words join the ${current.wordsTo < current.number ? "photo before it" : "photo after it"}.`
-            }
-            onRemove={() => onRemove(current.key)}
-          />
-        )}
       </footer>
     </dialog>
   );
 }
 
+/** A round action and its name under it (`label-small`). */
+function Action({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      {children}
+      <span
+        aria-hidden
+        className="type-label-small text-ink-soft text-shadow-beat"
+      >
+        {label.toUpperCase()}
+      </span>
+    </div>
+  );
+}
+
 /**
- * Where the photo is drawn. Desktop on a computer: the whole space. Phone
- * on a computer: a 390 × 844 screen at its real size, centred, scaled down
- * only to fit. Phone on a phone: the whole space. Desktop on a phone: a
- * 1280 × 800 screen's shape across the width (smaller than a real one,
- * said so).
+ * Where the photo is drawn: the whole window, or (Phone on a computer) a
+ * 390 × 844 screen at its real size, centred, scaled down only to fit.
+ * Never bigger than the real screen: a preview blown up looks softer than
+ * the reader ever would.
  */
 function Stage({
   screen,
@@ -265,12 +329,8 @@ function Stage({
     return () => observer.disconnect();
   }, []);
 
-  const fills =
-    (screen === "desktop" && desktopWindow) ||
-    (screen === "phone" && !desktopWindow);
+  const fills = screen === "desktop" || !desktopWindow;
   const device = DEVICES[screen];
-  // Never bigger than the real screen: a preview blown up looks softer
-  // than the reader ever would.
   const scale = room
     ? Math.min(1, room.width / device.width, room.height / device.height)
     : 0;
@@ -282,7 +342,7 @@ function Stage({
       ) : (
         room &&
         scale > 0 && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+          <div className="absolute inset-0 flex items-center justify-center">
             <div
               className="relative overflow-hidden rounded-md shadow-float"
               style={{
@@ -292,13 +352,6 @@ function Stage({
             >
               {children}
             </div>
-            {scale < 1 && (
-              <p className="type-label-small text-ink-faint">
-                {screen === "desktop"
-                  ? "SMALLER THAN A REAL DESKTOP"
-                  : "SMALLER THAN A REAL PHONE"}
-              </p>
-            )}
           </div>
         )
       )}

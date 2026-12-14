@@ -137,6 +137,12 @@ export function NewStory({
     setStep({ kind });
   };
 
+  /** Photo Check's kept photos (looked at, kept as they are): held here so
+   * they stay kept going back and forth between the steps. */
+  const [keptPhotos, setKeptPhotos] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+
   const close = () => {
     if (reading || story.progress?.kind === "importing") return;
     setStep({ kind: "choose" });
@@ -188,6 +194,7 @@ export function NewStory({
     try {
       const source = await read();
       riff?.onStatus(null);
+      setKeptPhotos(new Set());
       if (!story.start(source)) setStep({ kind: "needs-photo" });
       // From the receive page, the piece skips Begin Import: Photo Check
       // only when there's something small, else Text Match. A pasted Riff
@@ -417,6 +424,10 @@ export function NewStory({
 
       {step.kind === "photos" && (
         <ImportPhotos
+          kept={keptPhotos}
+          onKeep={(key) =>
+            setKeptPhotos((current) => new Set(current).add(key))
+          }
           title={story.title}
           origin={source?.origin}
           planned={planned}
