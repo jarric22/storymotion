@@ -28,15 +28,36 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
 const EXPIRED =
   "This link from Riff has run out. Go back to Riff and try again.";
 
-/** Sign in as the piece's author: the email is Riff's, the password theirs. */
+/**
+ * Sign in as the piece's author: the email is Riff's, the password theirs.
+ * An account they never confirmed is confirmed here: Supabase only says
+ * "not confirmed" once the password is right, and Riff's ticket vouches
+ * for the email, the same reason new accounts skip the email.
+ */
 export async function signInFromRiff(password: string): Promise<ActionResult> {
   const place = await handoff();
   if (!place) return { ok: false, error: EXPIRED };
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: place.email,
-    password,
-  });
+  const signIn = () =>
+    supabase.auth.signInWithPassword({ email: place.email, password });
+  let { error } = await signIn();
+  if (error?.code === "email_not_confirmed") {
+    const profile = await prisma.profile.findUnique({
+      where: { email: place.email },
+      select: { id: true },
+    });
+    const confirmed =
+      profile &&
+      !(
+        await createAdminClient().auth.admin.updateUserById(profile.id, {
+          email_confirm: true,
+        })
+      ).error;
+    if (!confirmed) {
+      return { ok: false, error: "Couldn't sign you in. Try again." };
+    }
+    ({ error } = await signIn());
+  }
   return error
     ? { ok: false, error: "That password isn't right. Try again." }
     : { ok: true };
