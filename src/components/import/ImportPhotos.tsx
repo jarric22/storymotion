@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ChevronLeftIcon, CloseIcon, UploadIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
@@ -39,24 +39,20 @@ const SOURCE_NAME: Record<ImportOrigin, string> = {
 
 /**
  * Photo Check's line: what the step is for (how sharp the photos from the
- * source will look), which ones are worth a look, how originals swap in,
- * and that other added photos wait in the editor.
+ * source will look), and when none are soft, that they're set.
  */
 function photoLine(origin: ImportOrigin | undefined, soft: number): string {
   const from = origin
     ? `your photos from ${SOURCE_NAME[origin]}`
     : "your photos";
   const check = `This step checks how sharp ${from} will look full screen.`;
-  if (!soft) return `${check} They're all full size, so they're set.`;
-  const top =
-    soft === 1 ? "the one at the top is" : `the ${soft} at the top are`;
-  return `${check} Tap one to see for yourself: ${top} worth a look.`;
+  return soft ? check : `${check} They're all full size, so they're set.`;
 }
 
 /**
  * The import's first step, Photo Check (DESIGN-SYSTEM.md → New story →
  * Photos). The line names the source that kept smaller copies and says
- * keeping them is fine. The photos sit in groups: WORTH A LOOK first (may
+ * keeping them is fine. The photos sit in groups: WORTH A CHECK first (may
  * look soft full screen), then FULL SIZE, so a replacement visibly moves
  * one down; then NOT IN A SCENE YET, added photos that matched none (they
  * come into the editor's photos not in a scene, ready for new scenes). No
@@ -119,7 +115,7 @@ export function ImportPhotos({
   const numbered = planned.map((scene, i) => ({ scene, number: i + 1 }));
   const small = numbered.filter(({ scene }) => isSmall(scene.photo));
   const full = numbered.filter(({ scene }) => !isSmall(scene.photo));
-  // The preview's order: the photos worth a look first, as on screen.
+  // The preview's order: the photos worth a check first, as on screen.
   const previewPhotos: PreviewPhoto[] = [...small, ...full].map(
     ({ scene, number }) => {
       const index = number - 1;
@@ -216,73 +212,90 @@ export function ImportPhotos({
             {/* The ones that may look soft first; a replacement moves a
               photo down into full size. */}
             {[
-              { name: "WORTH A LOOK", scenes: small },
+              { name: "WORTH A CHECK", scenes: small },
               { name: "FULL SIZE", scenes: full },
             ].map(
               (group) =>
                 group.scenes.length > 0 && (
-                  <section
-                    key={group.name}
-                    className={
-                      group.name === "WORTH A LOOK"
-                        ? // The swap box: drop the originals on the photos
-                          // they replace (a dashed drop zone on computers, a
-                          // plain card on touch screens; lit while dragging).
-                          `relative flex flex-col gap-2 rounded-md border p-3 transition-colors sm:p-4 ${dragging ? "border-accent bg-accent/10" : "border-border pointer-fine:border-dashed pointer-fine:border-border-strong"}`
-                        : "flex flex-col gap-2"
-                    }
-                  >
-                    {group.name === "WORTH A LOOK" && dragging && (
-                      <div
-                        aria-hidden
-                        className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-md bg-bg-sunken/80"
-                      >
-                        <p className="type-display-page text-ink">
-                          Drop to swap them in
-                        </p>
-                      </div>
-                    )}
-                    <h3 className="type-label text-ink-muted">
-                      {group.name} · {group.scenes.length}
-                    </h3>
-                    <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                      {group.scenes.map(({ scene }) => (
-                        <PhotoTile
-                          key={scene.entry.key}
-                          entry={scene.entry}
-                          photo={scene.photo}
-                          onOpen={() => !adding && setOpenKey(scene.entry.key)}
-                        />
-                      ))}
-                    </ol>
-                    {/* Check, then swap: under the photos worth a look (or,
+                  <Fragment key={group.name}>
+                    <section
+                      className={
+                        group.name === "WORTH A CHECK"
+                          ? // The swap box: drop the originals on the photos
+                            // they replace (a dashed drop zone on computers, a
+                            // plain card on touch screens; lit while dragging).
+                            `relative flex flex-col gap-2 rounded-md border p-3 transition-colors sm:p-4 ${dragging ? "border-accent bg-accent/10" : "border-border pointer-fine:border-dashed pointer-fine:border-border-strong"}`
+                          : "flex flex-col gap-2"
+                      }
+                    >
+                      {group.name === "WORTH A CHECK" && dragging && (
+                        <div
+                          aria-hidden
+                          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-md bg-bg-sunken/80"
+                        >
+                          <p className="type-display-page text-ink">
+                            Drop to swap them in
+                          </p>
+                        </div>
+                      )}
+                      <h3 className="type-label text-ink-muted">
+                        {group.name} · {group.scenes.length}
+                      </h3>
+                      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        {group.scenes.map(({ scene }) => (
+                          <PhotoTile
+                            key={scene.entry.key}
+                            entry={scene.entry}
+                            photo={scene.photo}
+                            onOpen={() =>
+                              !adding && setOpenKey(scene.entry.key)
+                            }
+                          />
+                        ))}
+                      </ol>
+                      {/* Check, then swap: under the photos worth a check (or,
                         with none, under the full-size ones). */}
-                    {(group.name === "WORTH A LOOK" ||
-                      (group.name === "FULL SIZE" && !small.length)) && (
-                      <AddPhotos
-                        line={
-                          small.length ? (
-                            <>
-                              <span className="pointer-fine:hidden">
-                                Have the full-size originals on your device?
-                                Upload them and they&rsquo;ll swap in.
-                              </span>
-                              <span className="hidden pointer-fine:inline">
-                                Drop the full-size originals here, or upload
-                                them. They&rsquo;ll swap in.
-                              </span>
-                            </>
-                          ) : (
-                            "Have more photos? Add them and they'll wait in the editor for new scenes."
-                          )
-                        }
-                        hint={!small.length}
-                        onSkip={small.length ? onNext : undefined}
-                        adding={adding}
-                        onFiles={take}
-                      />
+                      {(group.name === "WORTH A CHECK" ||
+                        (group.name === "FULL SIZE" && !small.length)) && (
+                        <AddPhotos
+                          line={
+                            small.length ? (
+                              <>
+                                <span className="pointer-fine:hidden">
+                                  Have the full-size originals on your device?
+                                  Upload them and they&rsquo;ll swap in.
+                                </span>
+                                <span className="hidden pointer-fine:inline">
+                                  Drop the full-size originals here, or upload
+                                  them. They&rsquo;ll swap in.
+                                </span>
+                              </>
+                            ) : (
+                              "Have more photos? Add them and they'll wait in the editor for new scenes."
+                            )
+                          }
+                          label={
+                            small.length ? "Full-size photos" : "More photos"
+                          }
+                          hint={!small.length}
+                          adding={adding}
+                          onFiles={take}
+                        />
+                      )}
+                    </section>
+                    {/* Skip, outside the box: keeping these is fine (the same
+                      as Next). */}
+                    {group.name === "WORTH A CHECK" && (
+                      <button
+                        type="button"
+                        onClick={onNext}
+                        disabled={adding}
+                        className="-mt-3 flex min-h-11 cursor-pointer items-center justify-center self-center rounded-sm px-2 type-ui-small text-ink-muted underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+                      >
+                        Skip, keep these photos
+                      </button>
                     )}
-                  </section>
+                  </Fragment>
                 )
             )}
 
@@ -399,19 +412,19 @@ export function ImportPhotos({
  */
 function AddPhotos({
   line,
+  label,
   hint,
   adding,
   onFiles,
-  onSkip,
 }: {
   line: ReactNode;
+  /** What the photos are (the icon says upload): "Full-size photos". */
+  label: string;
   /** The drop hint under the button (computers), when the drop isn't
    * already the box this sits in. */
   hint: boolean;
   adding: boolean;
   onFiles: (files: File[]) => void;
-  /** Skip: keep the photos as they are and go on (the step is optional). */
-  onSkip?: () => void;
 }) {
   return (
     <div className="mt-2 flex flex-col gap-2">
@@ -432,22 +445,12 @@ function AddPhotos({
           }}
         />
         <UploadIcon />
-        <span aria-live="polite">{adding ? "Matching…" : "Upload photos"}</span>
+        <span aria-live="polite">{adding ? "Matching…" : label}</span>
       </label>
       {hint && (
         <p className="hidden type-label-small text-ink-faint pointer-fine:block">
           OR DROP PHOTOS OR A FOLDER ANYWHERE HERE
         </p>
-      )}
-      {onSkip && (
-        <button
-          type="button"
-          onClick={onSkip}
-          disabled={adding}
-          className="flex min-h-11 cursor-pointer items-center justify-center self-center rounded-sm px-2 type-ui-small text-ink-muted underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
-        >
-          Skip, keep these photos
-        </button>
       )}
     </div>
   );
