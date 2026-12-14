@@ -50,6 +50,8 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 
 ## Backlog
 
+- [ ] Button refactor: one shared component for each kind of button instead of one-offs, with better, consistent hover effects. An `IconButton` (square, 4px corners, 44px target, plain or on a photo's translucent chip, optional label under it) for the hand-built icon buttons (the readers' close and arrows, the photo preview's actions, the editor's tools); a `TextLink` (the quiet underlined link: Skip, sign in, terms, the account sheet, the receive page, the song card, which already has the classes as a constant); a `RemoveChip` (the 24px ✕ on photo tiles, four copies: Photo Check's extras, Start from scratch's photos, Place Photos, the editor's photo sheet; only the last has a hover). One tile hover for clickable photos (Photo Check zooms, Your stories changes the border). Add each to the component catalog in DESIGN-SYSTEM.md
+
 - [ ] Paired photos (after the database step, with the editor): a scene can hold 2 photos, split along the screen's long side — side by side on desktop (best for 2 portraits), stacked on phones (best for 2 landscapes). Each keeps its own focal point and drifts on its own; the pair dissolves as one; thin dark seam; text and scrim unchanged. Data: a scene's `mediaId` becomes 1–2 photos. Editor: "Add a second photo" + swap; import can suggest a pair for back-to-back photos
 - [ ] Short muted video scenes in both readers, the editor and import (decided: after the MVP)
 - [ ] Phone check of the Scroll reader on a real device (with step 10's phone tests)

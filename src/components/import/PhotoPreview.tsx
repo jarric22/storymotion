@@ -36,17 +36,18 @@ export interface PreviewPhoto {
   wordsTo: number | null;
 }
 
-/** A round icon button over the photo, with its name under it. */
-const roundClasses =
-  "flex size-12 items-center justify-center rounded-full backdrop-blur-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+/** An icon button over the photo (DESIGN-SYSTEM.md → Button → Icon
+ * button): 44px, square with 4px corners, on a translucent `bg` chip. */
+const iconButtonClasses =
+  "flex size-11 items-center justify-center rounded-md backdrop-blur-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /**
  * A photo truly full screen, so the writer judges it themselves instead of
  * a pixel count (DESIGN-SYSTEM.md → New story → Photo Check). Everything
  * floats over the photo. On a computer, Phone · Desktop: Desktop fills the
  * window, Phone is a phone's screen at its real size (scaled down only when
- * the window is shorter). On a phone it's the phone screen, filled. Round
- * icon buttons along the bottom: Keep (it's checked: on to the next), Swap
+ * the window is shorter). On a phone it's the phone screen, filled. Icon
+ * buttons along the bottom: Keep (it's checked: on to the next), Swap
  * in original (a file; after a swap, Undo puts the source's copy back), and
  * Remove (a second tap confirms). Arrows, arrow keys and a swipe move
  * between photos. A native modal dialog: Escape closes, focus stays inside.
@@ -190,7 +191,7 @@ export function PhotoPreview({
         </>
       )}
 
-      {/* Bottom, over the photo: the actions, as round icons. */}
+      {/* Bottom, over the photo: the actions, as icon buttons. */}
       <footer className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 bg-linear-to-t from-scrim/70 to-transparent px-4 pt-10 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         {current.before && (
           <div className="w-full max-w-60">
@@ -222,7 +223,7 @@ export function PhotoPreview({
               type="button"
               onClick={() => onKeep(current.key)}
               aria-label="Keep this photo"
-              className={`${roundClasses} bg-bg/80 text-ink hover:bg-bg`}
+              className={`${iconButtonClasses} bg-bg/80 text-ink hover:bg-bg`}
             >
               <CheckIcon />
             </button>
@@ -236,7 +237,7 @@ export function PhotoPreview({
                   onUnmatch(current.key);
                 }}
                 aria-label="Not a match: put the first copy back"
-                className={`${roundClasses} bg-bg/80 text-ink hover:bg-bg`}
+                className={`${iconButtonClasses} bg-bg/80 text-ink hover:bg-bg`}
               >
                 <UndoIcon />
               </button>
@@ -245,7 +246,7 @@ export function PhotoPreview({
             <Action label="Swap">
               <label
                 aria-label="Swap this photo for another"
-                className={`${roundClasses} cursor-pointer bg-bg/80 text-ink hover:bg-bg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent`}
+                className={`${iconButtonClasses} cursor-pointer bg-bg/80 text-ink hover:bg-bg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent`}
               >
                 <input
                   type="file"
@@ -272,7 +273,7 @@ export function PhotoPreview({
                 aria-label={
                   arming ? "Remove this photo now" : "Remove this photo"
                 }
-                className={`${roundClasses} ${arming ? "bg-ink text-on-ink" : "bg-bg/80 text-ink hover:bg-bg"}`}
+                className={`${iconButtonClasses} ${arming ? "bg-ink text-on-ink" : "bg-bg/80 text-ink hover:bg-bg"}`}
               >
                 <TrashIcon />
               </button>
@@ -284,7 +285,7 @@ export function PhotoPreview({
   );
 }
 
-/** A round action and its name under it (`label-small`). */
+/** An action's icon button and its name under it (`label-small`). */
 function Action({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-1.5">
@@ -359,7 +360,7 @@ function Stage({
   );
 }
 
-/** Previous / next, over the photo's sides (44px, `bg`/80). */
+/** Previous / next, over the photo's sides (44px icon buttons, `bg`/80). */
 function Arrow({
   side,
   disabled,
@@ -375,7 +376,7 @@ function Arrow({
       onClick={onClick}
       disabled={disabled}
       aria-label={side === "left" ? "Previous photo" : "Next photo"}
-      className={`absolute top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-bg/80 text-ink backdrop-blur-sm transition-opacity hover:bg-bg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-0 ${side === "left" ? "left-3" : "right-3"}`}
+      className={`absolute top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md bg-bg/80 text-ink backdrop-blur-sm transition-opacity hover:bg-bg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-0 ${side === "left" ? "left-3" : "right-3"}`}
     >
       <span className={side === "right" ? "rotate-180" : ""}>
         <ChevronLeftIcon />
