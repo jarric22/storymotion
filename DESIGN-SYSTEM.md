@@ -472,7 +472,7 @@ Built: `src/components/editor/PublishSheet.tsx` (actions `publishStory`, `unpubl
   - One line (`ui-small`, `ink-muted`): "Once it's live, this link won't change."
   - **Publish** (primary). It waits for every change to be saved ("Saving your changes…"). A story with no scenes shows "Add a photo first." instead.
   - Published before: the link read-only, "It was published before, so it keeps this link.", **Publish again**.
-- **Once live** (title **Live**): `StatusDot` LIVE, the link (`ui-body`), **Copy link** (primary; where it's pasted, the share preview brings the picture). A story from a Riff piece (its `sourceUrl` on this environment's Riff) leads with **Add to your Riff piece** (primary: opens Riff's write page with the story's link, and Riff adds it to the piece), Copy link then secondary. Then **Unpublish** (`RemoveButton`, note "The link stops working until you publish again."). Confirmations in one `ui-small` line: "It's live.", "Link copied".
+- **Once live** (title **Live**): `StatusDot` LIVE, the link (`ui-body`), **Copy link** (primary; where it's pasted, the share preview brings the picture). A story from a Riff piece (its `sourceUrl` on this environment's Riff) leads with **Add to your Riff piece** (primary: asks the server for Riff's signed link, then opens it; Riff adds the story to the piece and opens the piece; "Riff's link couldn't be made. Try again." if not), Copy link then secondary. Then **Unpublish** (`RemoveButton`, note "The link stops working until you publish again."). Confirmations in one `ui-small` line: "It's live.", "Link copied".
 - Publishing and unpublishing don't count as edits: the story's `updatedAt` is kept, so the editor's next autosave isn't mistaken for a conflict.
 
 ### Share preview

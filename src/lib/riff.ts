@@ -168,6 +168,28 @@ export function riffWriteUrl(sourceUrl: string | undefined): string | null {
   return piece && base ? `${base}/write/${encodeURIComponent(piece)}` : null;
 }
 
+/**
+ * The signed link back to Riff for a published story from a Riff piece
+ * (the Publish sheet's "Add to your Riff piece"; contract step 3):
+ * `<riff>/write/<piece>?antenna=<story link>&sig=<sign("return|<piece>|<username>/<slug>")>`,
+ * the piece id bare. Riff adds the story only with a good signature; it
+ * doesn't expire. Null when the story didn't come from this environment's
+ * Riff. Server only: it signs with the shared secret.
+ */
+export function riffReturnUrl(
+  sourceUrl: string | undefined,
+  username: string,
+  slug: string,
+  site: string
+): string | null {
+  const piece = riffPieceId(sourceUrl);
+  const write = riffWriteUrl(sourceUrl);
+  if (!piece || !write) return null;
+  const path = `${username}/${slug}`;
+  const story = `${site.replace(/\/$/, "")}/${path}`;
+  return `${write}?antenna=${encodeURIComponent(story)}&sig=${sign(`return|${piece}|${path}`)}`;
+}
+
 /** The cookie that holds a writer's place after a valid ticket. */
 export const HANDOFF_COOKIE = "antenna_riff";
 /** How long the writer's place is held: long enough to sign up. */
