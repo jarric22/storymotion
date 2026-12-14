@@ -1,5 +1,13 @@
+// integration: riff
+//
+// Server only: everything that holds the shared secret (RIFF_ANTENNA_SECRET)
+// or talks to Riff. The handoff contract is in
+// `.claude/plans/riff-antenna-page.md` → step 3.
+
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
+import { riffUrl } from "./config";
 
 /**
  * The Riff handoff (`.claude/plans/riff-antenna-page.md` → step 3, "The
@@ -39,11 +47,6 @@ function secret(): string {
   const value = process.env.RIFF_ANTENNA_SECRET;
   if (!value) throw new Error("RIFF_ANTENNA_SECRET is not set");
   return value;
-}
-
-/** Riff's address for this environment (`RIFF_URL`), or null. */
-export function riffUrl(): string | null {
-  return process.env.RIFF_URL?.trim().replace(/\/$/, "") || null;
 }
 
 /** HMAC-SHA256 with the shared secret, as base64url. */
@@ -248,4 +251,64 @@ export function riffPieceId(link: string | undefined): string | null {
   } catch {
     return null;
   }
+}
+
+/** A pasted link's piece, from Riff's export: the writer's own only. */
+export type RiffLinkResult =
+  | {
+      ok: true;
+      piece: string;
+      title: string;
+      html: string;
+      cover: string | null;
+    }
+  | { ok: false; reason: "not-your-riff" | "failed" };
+
+/**
+ * The writer's own Riff piece for the link bar (a pasted link), from
+ * Riff's export signed with their email. A good one holds the writer's
+ * place (the receive page's signed cookie), so the draft keeps the piece's
+ * link (`pieceLinkFor`). The caller checks the email is confirmed.
+ */
+export async function readRiffLink(
+  piece: string,
+  email: string | undefined
+): Promise<RiffLinkResult> {
+  if (!email) return { ok: false, reason: "not-your-riff" };
+  const handoff = { piece, email: email.trim().toLowerCase() };
+  const result = await fetchRiffPiece(handoff);
+  if (!result.ok) {
+    return {
+      ok: false,
+      reason: result.reason === "not-found" ? "not-your-riff" : "failed",
+    };
+  }
+  (await cookies()).set(
+    HANDOFF_COOKIE,
+    handoffCookie(handoff),
+    handoffCookieOptions()
+  );
+  return {
+    ok: true,
+    piece,
+    title: result.piece.title,
+    html: result.piece.html,
+    cover: result.piece.cover ?? null,
+  };
+}
+
+/**
+ * The Riff piece's public link a new draft keeps (`sourceUrl`), from the
+ * writer's held place, or null. Only the piece's author, and only the
+ * piece this import read (not another tab's since).
+ */
+export async function pieceLinkFor(
+  email: string | undefined,
+  piece: string
+): Promise<string | null> {
+  const place = readHandoffCookie((await cookies()).get(HANDOFF_COOKIE)?.value);
+  const base = riffUrl();
+  if (!place || !base || email?.toLowerCase() !== place.email) return null;
+  if (place.piece !== piece) return null;
+  return `${base}/read/${encodeURIComponent(place.piece)}`;
 }

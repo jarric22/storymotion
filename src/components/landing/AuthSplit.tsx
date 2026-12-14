@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { ColorBars } from "@/components/ui/ColorBars";
 
 /**
- * The split screen Sign in and the Riff receive page share (DESIGN-SYSTEM.md
- * → Sign in): a picture on one side (half the screen on desktop, a band
+ * The split screen Sign in and the Riff receive page share
+ * (DESIGN-SYSTEM.md → Sign in; integration: riff, whose back icon is what
+ * `corner` makes room for): a picture on one side (half the screen on desktop, a band
  * across the top on phones), with the colour bars along its top; on the
  * other, a narrow column, the logo (home) at its top. Each
  * page brings its own picture (`side`), logo and content; the layout,

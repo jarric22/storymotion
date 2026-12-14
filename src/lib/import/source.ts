@@ -28,6 +28,7 @@ export interface ImportSource {
   name: string;
   /** Short facts for the counts line, e.g. "FREE PART ONLY". */
   notes?: string[];
+  // integration: riff
   /** A Riff piece (the receive page or a pasted link): the draft keeps
    * the piece's link. */
   from?: "riff";

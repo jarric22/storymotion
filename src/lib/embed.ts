@@ -1,19 +1,22 @@
+// integration: riff (Riff is the one site allowed to frame the embed today)
+import { riffFramers } from "../integrations/riff/config";
+
 /**
  * The sites that may show a story's embed (`/embed/<username>/<slug>`)
- * inside their own pages: Riff (the Riff × Antenna edition). Production
- * Antenna pairs with Riff's live site; previews and local dev with Riff's
- * staging and a Riff running on this machine, as the two RIFF_ANTENNA_SECRET
- * values are paired. Read on the server (VERCEL_ENV): `next.config.ts`
- * turns it into the embed's `frame-ancestors`, and the embed page hands it
- * to the browser to check whom it may message.
+ * inside their own pages: Riff (the Riff × Antenna edition; none when Riff
+ * is off), and outside production Antenna itself. Read on the server
+ * (VERCEL_ENV): `next.config.ts` turns it into the embed's
+ * `frame-ancestors`, and the embed page hands it to the browser to check
+ * whom it may message.
  *
  * In CSP source form: an origin, `http://localhost:*` (any port), or
  * `'self'` (Antenna itself).
  */
 export function embedFramers(): string[] {
-  return process.env.VERCEL_ENV === "production"
-    ? ["https://letsriff.app", "https://www.letsriff.app"]
-    : ["'self'", "https://staging.letsriff.app", "http://localhost:*"];
+  const self = process.env.VERCEL_ENV === "production" ? [] : ["'self'"];
+  const framers = [...self, ...riffFramers()];
+  // Nobody may frame it: still a valid frame-ancestors.
+  return framers.length ? framers : ["'none'"];
 }
 
 /**

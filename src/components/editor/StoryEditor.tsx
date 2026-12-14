@@ -218,6 +218,7 @@ export function StoryEditor({
   openPublish?: boolean;
   /** The site's address, for the links writers share. */
   siteUrl: string;
+  // integration: riff
   /** From a Riff piece (this environment's Riff): once Live, the Publish
    * sheet sends the story back there. */
   fromRiff?: boolean;

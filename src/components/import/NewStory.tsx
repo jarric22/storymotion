@@ -9,7 +9,9 @@ import { Sheet } from "@/components/ui/Sheet";
 import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
 import { isSmall } from "@/lib/import/plan";
-import { readRiff } from "@/lib/import/riff";
+// integration: riff (the receive page opens the import from a piece)
+import { RIFF_ENABLED } from "@/integrations/riff/config";
+import { readRiff } from "@/integrations/riff/import";
 import type { ImportSource } from "@/lib/import/source";
 import { ImportIntro } from "./ImportIntro";
 import { LinkSources } from "./LinkSources";
@@ -93,6 +95,7 @@ export function NewStory({
    * Riff's) for Photo Check or Text Match. `onStatus` reports reading and
    * failure to the page; leaving from the first step calls `onLeave`.
    */
+  // integration: riff
   riff?: {
     /** The piece the receive page shows (read only if it's still the
      * writer's held place). */
@@ -297,7 +300,10 @@ export function NewStory({
               {/* What it takes, while it's empty: the marks, in their
                   own colours. */}
               <span id="link-sources" className="sr-only">
-                Google Docs, Substack or Riff
+                {/* integration: riff */}
+                {RIFF_ENABLED
+                  ? "Google Docs, Substack or Riff"
+                  : "Google Docs or Substack"}
               </span>
               {!link && (
                 <LinkSources className="pointer-events-none absolute inset-y-0 right-4 text-base" />

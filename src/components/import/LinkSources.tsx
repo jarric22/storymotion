@@ -1,4 +1,6 @@
 import Image from "next/image";
+// integration: riff (the Riff mark, while Riff is on)
+import { RIFF_ENABLED } from "@/integrations/riff/config";
 
 /**
  * The link bar's "works with" marks (DESIGN-SYSTEM.md → New story → A
@@ -25,14 +27,16 @@ export function LinkSources({ className = "" }: { className?: string }) {
       <svg viewBox="0 0 24 24" className="size-[1em]" fill="#FF6719">
         <path d="M4 2.5h16v2.6H4Zm0 4.6h16v2.6H4Zm0 4.6h16V22l-8-4.5L4 22Z" />
       </svg>
-      {/* Riff: its own brush-stroke logo. */}
-      <Image
-        src="/brand/riff-logo.png"
-        alt=""
-        width={128}
-        height={120}
-        className="h-[0.95em] w-auto"
-      />
+      {/* Riff: its own brush-stroke logo. integration: riff */}
+      {RIFF_ENABLED && (
+        <Image
+          src="/brand/riff-logo.png"
+          alt=""
+          width={128}
+          height={120}
+          className="h-[0.95em] w-auto"
+        />
+      )}
     </span>
   );
 }

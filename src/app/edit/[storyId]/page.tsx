@@ -4,7 +4,8 @@ import { StoryEditor } from "@/components/editor/StoryEditor";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { siteUrl } from "@/lib/site";
-import { riffWriteUrl } from "@/lib/riff";
+// integration: riff (a story from a Riff piece)
+import { riffWriteUrl } from "@/integrations/riff/server";
 import { getEditableStory } from "@/lib/story/db";
 
 export const metadata: Metadata = {
