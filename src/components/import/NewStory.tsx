@@ -12,6 +12,7 @@ import { isSmall } from "@/lib/import/plan";
 import { readRiff } from "@/lib/import/riff";
 import type { ImportSource } from "@/lib/import/source";
 import { ImportIntro } from "./ImportIntro";
+import { LinkSources } from "./LinkSources";
 import { ImportPhotos } from "./ImportPhotos";
 import { ImportPreview } from "./ImportPreview";
 import { SCRATCH_STEPS } from "./ImportScreen";
@@ -275,19 +276,30 @@ export function NewStory({
               if (isLink(link) && !reading) void readUrl();
             }}
           >
-            <input
-              type="url"
-              inputMode="url"
-              aria-label="Paste a link"
-              placeholder="Paste a Google Docs, Substack or Riff link"
-              // The way in that matters most: a brighter edge than other
-              // fields (`ink-faint`), and the only filled button is Import
-              // story, once there's a link.
-              className={`${leadInputClasses} ${first ? "h-13" : ""} sm:flex-1`}
-              value={link}
-              disabled={reading}
-              onChange={(event) => setLink(event.target.value)}
-            />
+            <div className="relative flex sm:flex-1">
+              <input
+                type="url"
+                inputMode="url"
+                aria-label="Paste a link"
+                aria-describedby="link-sources"
+                placeholder="Paste a link"
+                // The way in that matters most: a brighter edge than other
+                // fields (`ink-faint`), and the only filled button is Import
+                // story, once there's a link.
+                className={`${leadInputClasses} ${first ? "h-13" : ""} w-full`}
+                value={link}
+                disabled={reading}
+                onChange={(event) => setLink(event.target.value)}
+              />
+              {/* What it takes, while it's empty: the marks, in the
+                  placeholder's colour. */}
+              <span id="link-sources" className="sr-only">
+                Google Docs, Substack or Riff
+              </span>
+              {!link && (
+                <LinkSources className="pointer-events-none absolute inset-y-0 right-4 text-base text-ink-faint" />
+              )}
+            </div>
             {/* A link that looks real: Import story. Otherwise the two ways
               in without one: New (start from scratch) and Word (a Word
               file; its photos come out compressed, so a link stays the
