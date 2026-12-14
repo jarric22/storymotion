@@ -259,9 +259,11 @@ export function ImportPreview({
         overlay={
           bare ? (
             <>
-              {/* The reader's overlay buttons: PREVIEW top left, close top
-                  right (back to Choose Mode). */}
-              <span className="absolute top-3 left-3 flex h-8 items-center rounded-sm bg-bg/50 px-2.5 type-label-small text-ink backdrop-blur-sm">
+              {/* PREVIEW top left (a label), close top right (back to Choose
+                  Mode). */}
+              {/* A label, not a button: plain text on the photo (the
+                  reader's text shadow), no chip, lined up with the ✕. */}
+              <span className="pointer-events-none absolute top-3 left-4 flex h-11 items-center type-label text-ink-soft text-shadow-beat">
                 PREVIEW
               </span>
               <button
