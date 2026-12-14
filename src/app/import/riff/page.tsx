@@ -20,14 +20,17 @@ export const metadata: Metadata = {
 /** The page's picture: the piece's own cover image, else its first photo,
  * when it's on Riff's photo storage. */
 function piecePhoto(piece: RiffPiece): string | null {
-  const src =
-    piece.cover || piece.html.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
-  if (!src) return null;
-  try {
-    return isPhotoHost(new URL(src)) ? src : null;
-  } catch {
-    return null;
+  const first = piece.html.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
+  // The cover first; when it isn't on Riff's storage, the first photo.
+  for (const src of [piece.cover, first]) {
+    if (!src) continue;
+    try {
+      if (isPhotoHost(new URL(src))) return src;
+    } catch {
+      // not a link: try the next
+    }
   }
+  return null;
 }
 
 /**
@@ -65,6 +68,7 @@ export default async function ReceiveRiffPage({
   }
   const piece = result.piece;
   const preview = {
+    piece: place.piece,
     title: piece.title,
     // Riff's name for the writer only: Riff usernames are internal, never
     // shown.

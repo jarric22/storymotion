@@ -28,6 +28,8 @@ export type ReceiveState =
   | { kind: "unreachable" };
 
 interface Preview {
+  /** The piece's id (the import reads only this piece). */
+  piece: string;
   title: string;
   author: string;
   photo: string | null;
@@ -99,8 +101,11 @@ export function ReceiveRiff({
     startTransition(async () => {
       const result = await action().catch(() => null);
       if (!result) setError("Something went wrong. Try again.");
-      else if (!result.ok) setError(result.error);
-      else {
+      else if (!result.ok) {
+        setError(result.error);
+        // The account was made though: on to Welcome back.
+        if (result.refresh) router.refresh();
+      } else {
         if (signsIn) setWantsToMake(true);
         // Signed in (or out): the page works out who's here again.
         router.refresh();
@@ -312,10 +317,11 @@ export function ReceiveRiff({
       </AuthSplit>
 
       {/* Make it: the import's steps, from the piece. */}
-      {opening && (
+      {opening && preview && (
         <NewStory
           byline={state.byline}
           riff={{
+            piece: preview.piece,
             onStatus: (next, failure) => {
               setStatus(next);
               if (failure) {

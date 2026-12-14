@@ -8,9 +8,11 @@ import { PencilIcon, PlusIcon, UploadIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
+import { isSmall } from "@/lib/import/plan";
 import { readRiff } from "@/lib/import/riff";
 import type { ImportSource } from "@/lib/import/source";
 import { ImportIntro } from "./ImportIntro";
+import { LinkSources } from "./LinkSources";
 import { ImportPhotos } from "./ImportPhotos";
 import { ImportPreview } from "./ImportPreview";
 import { SCRATCH_STEPS } from "./ImportScreen";
@@ -22,11 +24,16 @@ import { ImportWords } from "./ImportWords";
 import { useImport } from "./useImport";
 
 /** Does it look like a web address (the server decides if it can read it:
- * a Google Doc or a Substack post, on any domain)? */
+ * a Google Doc, a Substack post on any domain, or the writer's own Riff
+ * piece)? */
 function isLink(text: string): boolean {
   try {
     const url = new URL(text.trim());
-    return /^https?:$/.test(url.protocol) && url.hostname.includes(".");
+    // localhost too: Riff's address in local dev.
+    return (
+      /^https?:$/.test(url.protocol) &&
+      (url.hostname.includes(".") || url.hostname === "localhost")
+    );
   } catch {
     return false;
   }
@@ -87,6 +94,9 @@ export function NewStory({
    * failure to the page; leaving from the first step calls `onLeave`.
    */
   riff?: {
+    /** The piece the receive page shows (read only if it's still the
+     * writer's held place). */
+    piece: string;
     onStatus: (status: string | null, error?: string) => void;
     onLeave: () => void;
   };
@@ -172,10 +182,15 @@ export function NewStory({
       const source = await read();
       riff?.onStatus(null);
       if (!story.start(source)) setStep({ kind: "needs-photo" });
-      // A Riff piece skips Begin Import: Photo Check only when there's
-      // something small, else Text Match.
-      else if (source.from === "riff") {
-        setStep({ kind: story.small ? "photos" : "words" });
+      // From the receive page, the piece skips Begin Import: Photo Check
+      // only when there's something small, else Text Match. A pasted Riff
+      // link begins like any link.
+      // (Measured from the source here: `story.small` still holds the
+      // last render's count until the import re-renders.)
+      else if (riff) {
+        setStep({
+          kind: source.photos.some(isSmall) ? "photos" : "words",
+        });
       } else setStep({ kind: "intro" });
     } catch (error) {
       setStep({ kind: "choose", error: failed(error) });
@@ -215,7 +230,7 @@ export function NewStory({
     void begin(
       "Bringing your piece over…",
       () =>
-        readRiff((done, total) => {
+        readRiff(riff.piece, (done, total) => {
           const status = total
             ? `Getting photos ${Math.min(done + 1, total)} of ${total}…`
             : "Bringing your piece over…";
@@ -255,7 +270,8 @@ export function NewStory({
     <>
       {!riff && (
         <div className="flex flex-col gap-2">
-          {/* A link first: a shared Google Doc or a Substack post. */}
+          {/* A link first: a shared Google Doc, a Substack post or the
+              writer's own Riff piece. */}
           <form
             className="flex flex-col gap-2 sm:flex-row"
             onSubmit={(event) => {
@@ -263,19 +279,30 @@ export function NewStory({
               if (isLink(link) && !reading) void readUrl();
             }}
           >
-            <input
-              type="url"
-              inputMode="url"
-              aria-label="Paste a link"
-              placeholder="Paste a Google Docs or Substack link"
-              // The way in that matters most: a brighter edge than other
-              // fields (`ink-faint`), and the only filled button is Import
-              // story, once there's a link.
-              className={`${leadInputClasses} ${first ? "h-13" : ""} sm:flex-1`}
-              value={link}
-              disabled={reading}
-              onChange={(event) => setLink(event.target.value)}
-            />
+            <div className="relative flex sm:flex-1">
+              <input
+                type="url"
+                inputMode="url"
+                aria-label="Paste a link"
+                aria-describedby="link-sources"
+                placeholder="Paste a link"
+                // The way in that matters most: a brighter edge than other
+                // fields (`ink-faint`), and the only filled button is Import
+                // story, once there's a link.
+                className={`${leadInputClasses} ${first ? "h-13" : ""} w-full`}
+                value={link}
+                disabled={reading}
+                onChange={(event) => setLink(event.target.value)}
+              />
+              {/* What it takes, while it's empty: the marks, in their
+                  own colours. */}
+              <span id="link-sources" className="sr-only">
+                Google Docs, Substack or Riff
+              </span>
+              {!link && (
+                <LinkSources className="pointer-events-none absolute inset-y-0 right-4 text-base" />
+              )}
+            </div>
             {/* A link that looks real: Import story. Otherwise the two ways
               in without one: New (start from scratch) and Word (a Word
               file; its photos come out compressed, so a link stays the

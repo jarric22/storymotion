@@ -45,7 +45,7 @@ export default async function EditPage({
       savedAt={editable.savedAt}
       username={profile.username}
       siteUrl={siteUrl()}
-      riffWriteUrl={riffWriteUrl(editable.story.sourceUrl)}
+      fromRiff={riffWriteUrl(editable.story.sourceUrl) !== null}
       // ?publish: opened from Your stories' Publish…, so the sheet is up.
       openPublish={(await searchParams).publish !== undefined}
     />

@@ -116,7 +116,9 @@ function substackPost(doc: Document): Article | null {
 /** What a failed page means, for the writer. */
 const PAGE_ERRORS: Record<string, string> = {
   "signed-out": "You're signed out. Sign in again, then try the link.",
-  "not-a-link": "Paste a Google Docs or Substack link.",
+  "not-a-link": "Paste a Google Docs, Substack or Riff link.",
+  "not-your-riff":
+    "Only the piece's author can bring it over. Sign in to Antenna with your Riff email.",
   "not-shared":
     "This doc isn't shared yet. In Google Docs: Share → Anyone with the link, then try again.",
   "not-found": "Nothing's at that link. Check it and try again.",
@@ -126,7 +128,8 @@ const PAGE_ERRORS: Record<string, string> = {
 
 /**
  * Read a link into an import source (DESIGN-SYSTEM.md → New story): a
- * Google Doc shared with anyone who has the link, or a Substack post. The
+ * Google Doc shared with anyone who has the link, a Substack post, or the
+ * writer's own Riff piece (from Riff's export, author only). The
  * server fetches the page; it's read here into the same blocks as a Word
  * file; each photo is fetched by the server at full size (Substack's
  * originals) and measured. Photos that fail are counted, not fatal.
@@ -138,6 +141,8 @@ export async function readLink(
   const page = await fetchPage(link).catch(() => null);
   if (!page) throw new LinkError(PAGE_ERRORS.failed);
   if (!page.ok) throw new LinkError(PAGE_ERRORS[page.reason]);
+
+  if (page.kind === "riff") return riffSource(page, onPhotos);
 
   const doc = new DOMParser().parseFromString(page.html, "text/html");
   const article =
@@ -212,5 +217,60 @@ export async function articleSource(
     skipped: unique.length - fetched.size,
     name: article.title,
     notes: article.notes,
+  };
+}
+
+/** The piece's cover, fetched at full size and measured; null if it can't
+ * be (the first scene's photo is the cover then). */
+async function coverPhoto(src: string): Promise<ImportPhoto | null> {
+  const res = await fetch(
+    `/api/import/photo?url=${encodeURIComponent(src)}`
+  ).catch(() => null);
+  if (!res?.ok) return null;
+  try {
+    const blob = await res.blob();
+    const size = await measure(blob);
+    return size ? { blob, ...size, url: URL.createObjectURL(blob) } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A Riff piece (from Riff's export: a pasted link or the receive page)
+ * into an import source, read like a linked page: its words as blocks,
+ * each photo fetched at full size from Riff's storage and measured. The
+ * title is Riff's, and the piece's own cover image (when it has one)
+ * becomes the story's cover.
+ */
+export async function riffSource(
+  piece: { piece: string; title: string; html: string; cover: string | null },
+  onPhotos: (done: number, total: number) => void
+): Promise<ImportSource> {
+  const doc = new DOMParser().parseFromString(piece.html, "text/html");
+  const firstSrc = doc.body.querySelector("img")?.getAttribute("src");
+  // The piece's own cover is the title page's photo. When it's the first
+  // photo anyway, that's already the cover: nothing more to fetch.
+  const covering =
+    piece.cover && piece.cover !== firstSrc ? coverPhoto(piece.cover) : null;
+  let source: ImportSource;
+  try {
+    source = await articleSource(
+      { title: piece.title, body: doc.body, notes: [], photoUrl: (src) => src },
+      onPhotos,
+      "This piece has no words to bring over."
+    );
+  } catch (error) {
+    // Nothing to import: let the cover go too.
+    const cover = await covering;
+    if (cover) URL.revokeObjectURL(cover.url);
+    throw error;
+  }
+  const cover = await covering;
+  return {
+    ...source,
+    from: "riff",
+    riffPiece: piece.piece,
+    ...(cover && { cover }),
   };
 }
