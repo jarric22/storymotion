@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ChevronLeftIcon, CloseIcon, UploadIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
@@ -171,8 +171,8 @@ export function ImportPhotos({
 
   return (
     <div className="contents" {...dragProps}>
-      {dragging && (
-        // Where to drop: the whole step.
+      {dragging && !small.length && (
+        // Where to drop, with no photos to swap: the whole step.
         <div
           aria-hidden
           className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-md border-2 border-dashed border-accent bg-bg-sunken/85"
@@ -180,7 +180,7 @@ export function ImportPhotos({
           <div className="flex flex-col items-center gap-2 text-center">
             <p className="type-display-page text-ink">Drop your photos</p>
             <p className="type-ui-body text-ink-muted">
-              Originals swap in. The rest wait in the editor.
+              They&rsquo;ll wait in the editor for new scenes.
             </p>
           </div>
         </div>
@@ -221,7 +221,27 @@ export function ImportPhotos({
             ].map(
               (group) =>
                 group.scenes.length > 0 && (
-                  <section key={group.name} className="flex flex-col gap-2">
+                  <section
+                    key={group.name}
+                    className={
+                      group.name === "WORTH A LOOK"
+                        ? // The swap box: drop the originals on the photos
+                          // they replace (a dashed drop zone on computers, a
+                          // plain card on touch screens; lit while dragging).
+                          `relative flex flex-col gap-2 rounded-md border p-3 transition-colors sm:p-4 ${dragging ? "border-accent bg-accent/10" : "border-border pointer-fine:border-dashed pointer-fine:border-border-strong"}`
+                        : "flex flex-col gap-2"
+                    }
+                  >
+                    {group.name === "WORTH A LOOK" && dragging && (
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-md bg-bg-sunken/80"
+                      >
+                        <p className="type-display-page text-ink">
+                          Drop to swap them in
+                        </p>
+                      </div>
+                    )}
                     <h3 className="type-label text-ink-muted">
                       {group.name} · {group.scenes.length}
                     </h3>
@@ -241,10 +261,22 @@ export function ImportPhotos({
                       (group.name === "FULL SIZE" && !small.length)) && (
                       <AddPhotos
                         line={
-                          small.length
-                            ? "Have the full-size originals on your device? Add them and they'll swap in."
-                            : "Have more photos? Add them and they'll wait in the editor for new scenes."
+                          small.length ? (
+                            <>
+                              <span className="pointer-fine:hidden">
+                                Have the full-size originals on your device?
+                                Upload them and they&rsquo;ll swap in.
+                              </span>
+                              <span className="hidden pointer-fine:inline">
+                                Drop the full-size originals here, or upload
+                                them. They&rsquo;ll swap in.
+                              </span>
+                            </>
+                          ) : (
+                            "Have more photos? Add them and they'll wait in the editor for new scenes."
+                          )
                         }
+                        hint={!small.length}
                         adding={adding}
                         onFiles={take}
                       />
@@ -366,10 +398,14 @@ export function ImportPhotos({
  */
 function AddPhotos({
   line,
+  hint,
   adding,
   onFiles,
 }: {
-  line: string;
+  line: ReactNode;
+  /** The drop hint under the button (computers), when the drop isn't
+   * already the box this sits in. */
+  hint: boolean;
   adding: boolean;
   onFiles: (files: File[]) => void;
 }) {
@@ -394,9 +430,11 @@ function AddPhotos({
         <UploadIcon />
         <span aria-live="polite">{adding ? "Matching…" : "Upload photos"}</span>
       </label>
-      <p className="hidden type-label-small text-ink-faint pointer-fine:block">
-        OR DROP PHOTOS OR A FOLDER ANYWHERE HERE
-      </p>
+      {hint && (
+        <p className="hidden type-label-small text-ink-faint pointer-fine:block">
+          OR DROP PHOTOS OR A FOLDER ANYWHERE HERE
+        </p>
+      )}
     </div>
   );
 }
