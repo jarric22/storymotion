@@ -28,8 +28,12 @@ export interface ImportSource {
   name: string;
   /** Short facts for the counts line, e.g. "FREE PART ONLY". */
   notes?: string[];
-  /** A Riff piece (the receive page): the draft keeps the piece's link. */
+  /** A Riff piece (the receive page or a pasted link): the draft keeps
+   * the piece's link. */
   from?: "riff";
+  /** That piece's id, checked on the server against the writer's held
+   * place before the draft keeps its link. */
+  riffPiece?: string;
   /** A cover that isn't one of the scene photos (a Riff piece's own cover
    * image): the story's title page uses it. Without one, the first scene's
    * photo is the cover. */

@@ -23,7 +23,11 @@ async function handoff(): Promise<RiffHandoff | null> {
   return readHandoffCookie((await cookies()).get(HANDOFF_COOKIE)?.value);
 }
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult =
+  | { ok: true }
+  /** `refresh`: something changed anyway (the account was made), so the
+   * page works out who's here again. */
+  | { ok: false; error: string; refresh?: boolean };
 
 const EXPIRED =
   "This link from Riff has run out. Go back to Riff and try again.";
@@ -115,7 +119,11 @@ export async function createAccountFromRiff(input: {
     password: input.password,
   });
   return signInError
-    ? { ok: false, error: "Your account is ready. Sign in to continue." }
+    ? {
+        ok: false,
+        error: "Your account is ready. Sign in to continue.",
+        refresh: true,
+      }
     : { ok: true };
 }
 
@@ -127,16 +135,29 @@ export async function switchAccountForRiff(): Promise<ActionResult> {
 }
 
 export type RiffPieceResult =
-  | { ok: true; title: string; html: string; cover: string | null }
+  | {
+      ok: true;
+      piece: string;
+      title: string;
+      html: string;
+      cover: string | null;
+    }
   | { ok: false; error: string };
 
 /**
  * The piece's words and photos for the import, for its author only: signed
  * in with the ticket's email, confirmed.
  */
-export async function readRiffPiece(): Promise<RiffPieceResult> {
+export async function readRiffPiece(piece: string): Promise<RiffPieceResult> {
   const place = await handoff();
   if (!place) return { ok: false, error: EXPIRED };
+  // The piece this page showed, not one another tab has held since.
+  if (place.piece !== piece) {
+    return {
+      ok: false,
+      error: "This page is out of date. Reload it to see your piece.",
+    };
+  }
   const user = await getUser();
   if (
     !user?.email ||
@@ -157,6 +178,7 @@ export async function readRiffPiece(): Promise<RiffPieceResult> {
   }
   return {
     ok: true,
+    piece,
     title: result.piece.title,
     html: result.piece.html,
     cover: result.piece.cover ?? null,

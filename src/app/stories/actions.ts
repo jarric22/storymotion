@@ -13,8 +13,8 @@ import { prisma } from "@/lib/prisma";
 import {
   fetchRiffPiece,
   HANDOFF_COOKIE,
-  HANDOFF_TTL_S,
   handoffCookie,
+  handoffCookieOptions,
   readHandoffCookie,
   riffPieceId,
   riffUrl,
@@ -44,11 +44,14 @@ export type CreateStoryResult =
 /** The Riff piece's public link for its author, from the writer's signed
  * place (`/import/riff`), or null. */
 async function riffSourceUrl(
-  email: string | undefined
+  email: string | undefined,
+  piece: string
 ): Promise<string | null> {
   const place = readHandoffCookie((await cookies()).get(HANDOFF_COOKIE)?.value);
   const base = riffUrl();
   if (!place || !base || email?.toLowerCase() !== place.email) return null;
+  // The piece this import read, not another tab's since.
+  if (place.piece !== piece) return null;
   return `${base}/read/${encodeURIComponent(place.piece)}`;
 }
 
@@ -60,14 +63,18 @@ async function riffSourceUrl(
 export async function createDraftStory(input: {
   title: string;
   mode: StoryMode;
-  /** From a Riff piece (the receive page): keep the piece's link. */
-  fromRiff?: boolean;
+  /** From a Riff piece (the receive page or a pasted link): its id, to
+   * keep the piece's link when the writer's held place is that piece. */
+  riffPiece?: string;
 }): Promise<CreateStoryResult> {
   const user = await getUser();
   if (!user) return { ok: false, reason: "signed-out" };
   // The piece's link, from the writer's signed place, never the browser;
   // and only for the piece's author.
-  const sourceUrl = input.fromRiff ? await riffSourceUrl(user.email) : null;
+  const sourceUrl =
+    typeof input.riffPiece === "string"
+      ? await riffSourceUrl(user.email, input.riffPiece)
+      : null;
   const title = input.title.trim().slice(0, 200) || "Untitled";
   if (input.mode !== "slide" && input.mode !== "scroll") {
     return { ok: false, reason: "invalid" };
@@ -142,6 +149,7 @@ export type FetchPageResult =
   | {
       ok: true;
       kind: "riff";
+      piece: string;
       title: string;
       html: string;
       cover: string | null;
@@ -178,7 +186,11 @@ export async function fetchPage(link: string): Promise<FetchPageResult> {
   // Riff's export, signed with the writer's own email, so only the piece's
   // author gets it.
   const riffPiece = riffPieceId(url.toString());
-  if (riffPiece) return fetchRiffLink(riffPiece, user.email);
+  if (riffPiece) {
+    // Only a confirmed email can stand for the piece's author.
+    if (!user.email_confirmed_at) return { ok: false, reason: "not-your-riff" };
+    return fetchRiffLink(riffPiece, user.email);
+  }
   const docId = googleDocId(url);
   // A Google Doc: its plain mobile view. Its photos are links (the HTML
   // export packs them into the page, too big to pass on).
@@ -221,7 +233,7 @@ export async function fetchPage(link: string): Promise<FetchPageResult> {
 /**
  * The writer's own Riff piece for the link bar, from Riff's export. A good
  * one holds the writer's place (the receive page's signed cookie), so the
- * draft keeps the piece's link (`createDraftStory`'s `fromRiff`).
+ * draft keeps the piece's link (`createDraftStory`'s `riffPiece`).
  */
 async function fetchRiffLink(
   piece: string,
@@ -236,16 +248,15 @@ async function fetchRiffLink(
       reason: result.reason === "not-found" ? "not-your-riff" : "failed",
     };
   }
-  (await cookies()).set(HANDOFF_COOKIE, handoffCookie(handoff), {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: HANDOFF_TTL_S,
-  });
+  (await cookies()).set(
+    HANDOFF_COOKIE,
+    handoffCookie(handoff),
+    handoffCookieOptions()
+  );
   return {
     ok: true,
     kind: "riff",
+    piece,
     title: result.piece.title,
     html: result.piece.html,
     cover: result.piece.cover ?? null,

@@ -94,6 +94,9 @@ export function NewStory({
    * failure to the page; leaving from the first step calls `onLeave`.
    */
   riff?: {
+    /** The piece the receive page shows (read only if it's still the
+     * writer's held place). */
+    piece: string;
     onStatus: (status: string | null, error?: string) => void;
     onLeave: () => void;
   };
@@ -227,7 +230,7 @@ export function NewStory({
     void begin(
       "Bringing your piece over…",
       () =>
-        readRiff((done, total) => {
+        readRiff(riff.piece, (done, total) => {
           const status = total
             ? `Getting photos ${Math.min(done + 1, total)} of ${total}…`
             : "Bringing your piece over…";

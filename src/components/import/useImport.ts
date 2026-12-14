@@ -496,7 +496,7 @@ export function useImport(byline: string) {
     const created = await createDraftStory({
       title: storyTitle,
       mode,
-      fromRiff: source?.from === "riff",
+      riffPiece: source?.from === "riff" ? source.riffPiece : undefined,
     }).catch(() => null);
     if (!created?.ok) {
       setProgress({

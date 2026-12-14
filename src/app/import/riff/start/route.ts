@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import {
   HANDOFF_COOKIE,
-  HANDOFF_TTL_S,
   handoffCookie,
+  handoffCookieOptions,
   readTicket,
 } from "@/lib/riff";
 
@@ -22,12 +22,10 @@ export async function GET(request: Request) {
     return NextResponse.redirect(next, 303);
   }
   const res = NextResponse.redirect(next, 303);
-  res.cookies.set(HANDOFF_COOKIE, handoffCookie(handoff), {
-    httpOnly: true,
-    secure: url.protocol === "https:",
-    sameSite: "lax",
-    path: "/",
-    maxAge: HANDOFF_TTL_S,
-  });
+  res.cookies.set(
+    HANDOFF_COOKIE,
+    handoffCookie(handoff),
+    handoffCookieOptions()
+  );
   return res;
 }

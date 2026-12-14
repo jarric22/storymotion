@@ -173,11 +173,27 @@ export const HANDOFF_COOKIE = "antenna_riff";
 /** How long the writer's place is held: long enough to sign up. */
 export const HANDOFF_TTL_S = 60 * 60;
 
-/** The cookie's value for a handoff: `<piece>|<email>|<exp>|<sig>`. */
+const b64 = (text: string) => Buffer.from(text).toString("base64url");
+const unb64 = (text: string) => Buffer.from(text, "base64url").toString();
+
+/** The cookie's value for a handoff: `<piece>|<email>|<exp>|<sig>`, the
+ * piece and email base64url so neither can hold a `|`. */
 export function handoffCookie(handoff: RiffHandoff, now = Date.now()): string {
   const exp = Math.floor(now / 1000) + HANDOFF_TTL_S;
-  const body = `${handoff.piece}|${handoff.email}|${exp}`;
-  return `${body}|${sign(`cookie:${body}`)}`;
+  const body = `${b64(handoff.piece)}|${b64(handoff.email)}|${exp}`;
+  return `${body}|${sign(`cookie2:${body}`)}`;
+}
+
+/** How the handoff cookie is set, wherever it's set (the start route and
+ * the link bar): httpOnly, for an hour, Secure in production. */
+export function handoffCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: HANDOFF_TTL_S,
+  };
 }
 
 /** The handoff a cookie holds, or null when it's missing, forged or old. */
@@ -189,9 +205,9 @@ export function readHandoffCookie(
   const parts = value.split("|");
   if (parts.length !== 4) return null;
   const [piece, email, exp, sig] = parts;
-  if (!verifies(`cookie:${piece}|${email}|${exp}`, sig)) return null;
+  if (!verifies(`cookie2:${piece}|${email}|${exp}`, sig)) return null;
   if (Number(exp) * 1000 < now) return null;
-  return { piece, email };
+  return { piece: unb64(piece), email: unb64(email) };
 }
 
 /**

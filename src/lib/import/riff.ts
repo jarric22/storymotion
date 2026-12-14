@@ -8,9 +8,10 @@ import type { ImportSource } from "./source";
  * it's read like a pasted Riff link (`riffSource`).
  */
 export async function readRiff(
+  pieceId: string,
   onPhotos: (done: number, total: number) => void
 ): Promise<ImportSource> {
-  const piece = await readRiffPiece().catch(() => null);
+  const piece = await readRiffPiece(pieceId).catch(() => null);
   if (!piece) throw new LinkError("Riff couldn't be reached. Try again.");
   if (!piece.ok) throw new LinkError(piece.error);
   return riffSource(piece, onPhotos);

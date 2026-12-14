@@ -244,20 +244,33 @@ async function coverPhoto(src: string): Promise<ImportPhoto | null> {
  * becomes the story's cover.
  */
 export async function riffSource(
-  piece: { title: string; html: string; cover: string | null },
+  piece: { piece: string; title: string; html: string; cover: string | null },
   onPhotos: (done: number, total: number) => void
 ): Promise<ImportSource> {
   const doc = new DOMParser().parseFromString(piece.html, "text/html");
   const firstSrc = doc.body.querySelector("img")?.getAttribute("src");
-  const [source, cover] = await Promise.all([
-    articleSource(
+  // The piece's own cover is the title page's photo. When it's the first
+  // photo anyway, that's already the cover: nothing more to fetch.
+  const covering =
+    piece.cover && piece.cover !== firstSrc ? coverPhoto(piece.cover) : null;
+  let source: ImportSource;
+  try {
+    source = await articleSource(
       { title: piece.title, body: doc.body, notes: [], photoUrl: (src) => src },
       onPhotos,
       "This piece has no words to bring over."
-    ),
-    // The piece's own cover is the title page's photo. When it's the first
-    // photo anyway, that's already the cover: nothing more to fetch.
-    piece.cover && piece.cover !== firstSrc ? coverPhoto(piece.cover) : null,
-  ]);
-  return { ...source, from: "riff", ...(cover && { cover }) };
+    );
+  } catch (error) {
+    // Nothing to import: let the cover go too.
+    const cover = await covering;
+    if (cover) URL.revokeObjectURL(cover.url);
+    throw error;
+  }
+  const cover = await covering;
+  return {
+    ...source,
+    from: "riff",
+    riffPiece: piece.piece,
+    ...(cover && { cover }),
+  };
 }
