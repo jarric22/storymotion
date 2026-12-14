@@ -103,7 +103,8 @@ export function ImportPhotos({
   notice: string | null;
   adding: boolean;
   onAdd: (files: File[]) => void;
-  onReplace: (key: string, file: File) => void;
+  /** Resolves to the photo it became (null: couldn't be read). */
+  onReplace: (key: string, file: File) => Promise<ImportPhoto | null>;
   onReplaceWith: (key: string, photo: ImportPhoto) => void;
   onDiscard: (photo: ImportPhoto) => void;
   onUnmatch: (key: string) => void;
@@ -149,13 +150,9 @@ export function ImportPhotos({
   const openIndex = previewPhotos.findIndex((p) => p.key === openKey);
   /** Keep a photo as it is: on to the next one still worth a check; with
    * none left, the step is done and the import moves on. */
-  const keep = (key: string) => {
-    // A keeper already: Keep just closes.
-    if (!small.some(({ scene }) => scene.entry.key === key)) {
-      setOpenKey(null);
-      return;
-    }
-    onKeep(key);
+  /** The writer has decided about a photo worth a check: on to the next
+   * one; with none left, the step is done and the import moves on. */
+  const advance = (key: string) => {
     const next = small.find(({ scene }) => scene.entry.key !== key);
     if (next) {
       setOpenKey(next.scene.entry.key);
@@ -163,6 +160,25 @@ export function ImportPhotos({
     }
     setOpenKey(null);
     onNext();
+  };
+  const worthCheck = (key: string) =>
+    small.some(({ scene }) => scene.entry.key === key);
+  /** Keep it as it is (it moves to KEEPERS), then on. A keeper already:
+   * Keep just closes. */
+  const keep = (key: string) => {
+    if (!worthCheck(key)) {
+      setOpenKey(null);
+      return;
+    }
+    onKeep(key);
+    advance(key);
+  };
+  /** Swap in a file. Full size: decided (it moves to KEEPERS), on to the
+   * next. Still small: stay on it, for the writer to keep or swap again. */
+  const swap = async (key: string, file: File) => {
+    const checking = worthCheck(key);
+    const photo = await onReplace(key, file);
+    if (checking && photo && !isSmall(photo)) advance(key);
   };
   const take = (files: File[]) => {
     const images = imagesIn(files);
@@ -374,7 +390,7 @@ export function ImportPhotos({
             onIndex={(next) => setOpenKey(previewPhotos[next].key)}
             onClose={() => setOpenKey(null)}
             onKeep={keep}
-            onReplace={onReplace}
+            onReplace={(key, file) => void swap(key, file)}
             onUnmatch={onUnmatch}
             onRemove={
               planned.length > 1

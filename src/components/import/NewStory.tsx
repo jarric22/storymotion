@@ -439,7 +439,7 @@ export function NewStory({
           notice={story.notice}
           adding={story.adding}
           onAdd={(files) => void story.addPhotos(files)}
-          onReplace={(key, file) => void story.replace(key, file)}
+          onReplace={story.replace}
           onUnmatch={story.unmatch}
           onRemove={story.remove}
           onStep={goTo}

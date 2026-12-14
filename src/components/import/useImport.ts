@@ -422,13 +422,19 @@ export function useImport(byline: string) {
     );
   };
 
-  const replace = async (key: string, file: File) => {
+  /** A file in place of a photo (matched or not). Resolves to the photo
+   * it became, or null when it couldn't be read. */
+  const replace = async (
+    key: string,
+    file: File
+  ): Promise<ImportPhoto | null> => {
     const [photo] = keep([await measured(file)]);
     if (!photo) {
       setNotice("THAT PHOTO COULDN'T BE READ");
-      return;
+      return null;
     }
     replaceWith(key, photo);
+    return photo;
   };
 
   /** A wrong match: the source's photo back; the file to the unmatched. */
