@@ -105,6 +105,9 @@ export function useImport(byline: string) {
   /** Start from scratch: photos after the first, added to the story but
    * in no scene (they wait under Not in a scene yet in the editor). */
   const [extras, setExtras] = useState<ImportPhoto[]>([]);
+  /** Photos imported in no scene (the editor's Not in a scene yet): Start
+   * from scratch's extras and Photo Check's uploads that matched nothing. */
+  const spares = [...extras, ...unmatched];
   const [title, setTitle] = useState("");
   const [mode, setMode] = useState<StoryMode>("slide");
   const [pairing, setPairing] = useState<Pairing>("before");
@@ -350,7 +353,8 @@ export function useImport(byline: string) {
    * Batch upload (Photo Check): each file is matched against the source's
    * photos that haven't been swapped yet. A match at least as big swaps in
    * (ORIGINAL); a smaller one is the same photo, left out; the rest wait
-   * under DIDN'T MATCH, to use by hand.
+   * under NOT IN A SCENE YET and are imported in no scene (the editor's
+   * photos not in a scene), unless used in place of one here.
    */
   const addPhotos = async (files: File[]) => {
     setAdding(true);
@@ -491,7 +495,7 @@ export function useImport(byline: string) {
     }
     const storyTitle = title.trim().slice(0, MAX_TITLE) || "Untitled";
     const cover = source?.cover;
-    const total = planned.length + extras.length + (cover ? 1 : 0);
+    const total = planned.length + spares.length + (cover ? 1 : 0);
     setProgress({ kind: "importing", done: 0, total });
     const created = await createDraftStory({
       title: storyTitle,
@@ -545,9 +549,10 @@ export function useImport(byline: string) {
       const added = await addPhoto(created.id, form).catch(() => null);
       mediaIds.push(added?.ok ? added.media.id : null);
     }
-    // Start from scratch's other photos: added to the story, in no scene
-    // (one that fails is simply left out).
-    for (const [i, photo] of extras.entries()) {
+    // Photos in no scene: Start from scratch's others, and uploads that
+    // matched no photo (Photo Check: extras for the editor's Not in a scene
+    // yet). One that fails is simply left out.
+    for (const [i, photo] of spares.entries()) {
       setProgress({
         kind: "importing",
         done: offset + planned.length + i,
@@ -636,7 +641,7 @@ export function useImport(byline: string) {
     const job = pending.current;
     if (!job) return null;
     const cover = source?.cover;
-    const total = planned.length + extras.length + (cover ? 1 : 0);
+    const total = planned.length + spares.length + (cover ? 1 : 0);
     setProgress({ kind: "importing", done: total, total });
     const save = () =>
       saveStory(job.id, job.draft, job.savedAt).catch(() => null);

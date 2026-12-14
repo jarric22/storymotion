@@ -17,12 +17,10 @@ import { useIsDesktop } from "@/hooks/useIsDesktop";
 import type { ImportPhoto } from "@/lib/import/source";
 import type { Screen } from "@/lib/story/types";
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
 /** One photo the preview can show, in the order of the arrows. */
 export interface PreviewPhoto {
   key: string;
-  /** Its scene number (SC 03). */
+  /** Its place in the story (1, 2…): where a removed photo's words go. */
   number: number;
   /** What the story will use now. */
   photo: ImportPhoto;
@@ -93,7 +91,7 @@ export function PhotoPreview({
   return (
     <dialog
       ref={dialog}
-      aria-label={`SC ${pad(current.number)} full screen`}
+      aria-label="Photo, full screen"
       onClose={onClose}
       onKeyDown={(event) => {
         // The arrows move between photos, except in a control that uses
@@ -115,8 +113,7 @@ export function PhotoPreview({
           <CloseIcon />
         </button>
         <p className="min-w-0 flex-1 type-label text-ink">
-          SC {pad(current.number)}
-          <span className="ml-2 type-label-small text-ink-faint">
+          <span className="type-label-small text-ink-faint">
             {shown.width} × {shown.height}
           </span>
         </p>
@@ -223,11 +220,11 @@ export function PhotoPreview({
         {onRemove && (
           <RemoveButton
             label="Remove photo"
-            confirmLabel={`Remove SC ${pad(current.number)}`}
+            confirmLabel="Remove this photo"
             note={
               current.wordsTo === null
                 ? undefined
-                : `Its words join SC ${pad(current.wordsTo)}.`
+                : `Its words join the ${current.wordsTo < current.number ? "photo before it" : "photo after it"}.`
             }
             onRemove={() => onRemove(current.key)}
           />
