@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/Button";
 import {
   ChevronLeftIcon,
   CloseIcon,
-  ExpandIcon,
   DesktopIcon,
+  ExpandIcon,
   PhoneIcon,
 } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/Segmented";
@@ -200,7 +200,8 @@ export function ImportPreview({
       bare={bare}
       back={{
         label: backLabel,
-        icon: <ChevronLeftIcon />,
+        icon:
+          backLabel === "Cancel import" ? <CloseIcon /> : <ChevronLeftIcon />,
         onClick: onBack,
         disabled: importing,
       }}

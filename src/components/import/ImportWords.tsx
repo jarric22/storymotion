@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { Button } from "@/components/ui/Button";
-import { ChevronLeftIcon } from "@/components/ui/icons";
+import { ChevronLeftIcon, CloseIcon } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/Segmented";
 import type { PlannedScene } from "@/lib/import/plan";
 import type { ImportBeat, Pairing } from "@/lib/import/scenes";
@@ -71,7 +71,8 @@ export function ImportWords({
       lead="How should we import your story? You can edit individual scenes later."
       back={{
         label: backLabel,
-        icon: <ChevronLeftIcon />,
+        icon:
+          backLabel === "Cancel import" ? <CloseIcon /> : <ChevronLeftIcon />,
         onClick: onBack,
       }}
       actions={

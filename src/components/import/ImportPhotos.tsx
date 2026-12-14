@@ -260,7 +260,8 @@ export function ImportPhotos({
         lead={photoLine(origin, small.length)}
         back={{
           label: backLabel,
-          icon: <ChevronLeftIcon />,
+          icon:
+            backLabel === "Cancel import" ? <CloseIcon /> : <ChevronLeftIcon />,
           onClick: onBack,
         }}
         actions={
