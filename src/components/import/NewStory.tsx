@@ -87,8 +87,9 @@ const SCRATCH_KINDS = [
  * (`first`). An import then has up to three full-screen steps, one
  * decision each, shown only when they have a question to ask (`flow`):
  * Photo Check (photos that may look soft), Text Match (words before or
- * after each photo, when that isn't clear) and Choose Mode (always; the
- * title, Slide or Scroll), where Import builds the draft and opens it. New has its own:
+ * after each photo, when that isn't clear) and Choose Mode (always; Slide
+ * or Scroll), where Import builds the draft and opens it. The title is
+ * the source's; it's edited later, in the editor. New has its own:
  * Title, Photos, Text (may be left empty: then each photo a scene, Slide),
  * Place (photos between the beats) and Mode. The engine (`useImport`) is
  * the same for every source.
@@ -496,8 +497,6 @@ export function NewStory({
             steps: flowNames,
             step: flow.indexOf("mode"),
             backLabel: backLabelFor("mode"),
-            title: story.title,
-            onTitle: story.setTitle,
             counts,
           })}
           onImport={() => void create()}
