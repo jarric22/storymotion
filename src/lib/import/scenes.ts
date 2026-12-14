@@ -274,20 +274,25 @@ export interface ModeGuess {
   reason: string;
 }
 
-/** About as many words as fit a phone's screen in Slide, comfortably. */
-const SLIDE_FITS = 45;
-/** Past this a paragraph doesn't fit a phone's screen in Slide at all. */
-const SLIDE_OVERFLOWS = 70;
+/** A typical Slide paragraph at most: about 12 lines on a phone (a line
+ * holds about 5 words at the beat size), under half the screen. */
+const SLIDE_TYPICAL = 60;
+/** Past this a paragraph doesn't fit a phone's screen in Slide: about 20
+ * lines, the 70% of the room the editor flags as a long beat. */
+const SLIDE_OVERFLOWS = 100;
+/** Not sure: a typical paragraph this short leans Slide. */
+const SLIDE_LEANS = 50;
 
 /**
  * Slide or Scroll from the writing and its photos (DESIGN-SYSTEM.md → New
  * story → Choose Mode). Slide shows one paragraph at a time over a photo,
  * so a paragraph must fit a screen, and every paragraph is a tap. Sure
- * Scroll: a quarter of the paragraphs or more won't fit (over 70 words),
- * over 100 taps, or a photo per 400 words or more. Sure Slide: nearly
- * every paragraph fits (90% at 45 words or fewer), 60 taps or fewer, and a
- * photo every 150 words or so. Otherwise not sure, and the median
- * paragraph decides (`suggestMode`).
+ * Scroll: a quarter of the paragraphs or more won't fit (over 100 words),
+ * over 100 taps, or a photo per 400 words or more. Sure Slide: a typical
+ * paragraph of 60 words or fewer, none over 100, 60 taps or fewer, and a
+ * photo every 150 words or so (a photo with its own words on each screen).
+ * Otherwise not sure: a typical paragraph of 50 words or fewer leans
+ * Slide.
  */
 export function guessMode(blocks: ImportBlock[]): ModeGuess {
   const text = blocks.filter(
@@ -298,17 +303,16 @@ export function guessMode(blocks: ImportBlock[]): ModeGuess {
     .filter((b) => !b.heading)
     .map((b) => wordCount(b.text))
     .sort((a, b) => a - b);
-  const fallback = suggestMode(blocks);
-  if (!counts.length) {
-    return { mode: fallback, sure: false, reason: "" };
-  }
+  if (!counts.length) return { mode: "slide", sure: false, reason: "" };
+  const median = counts[Math.floor(counts.length / 2)];
+  const fallback = median <= SLIDE_LEANS ? "slide" : "scroll";
   const taps = text.length;
   const words = counts.reduce((sum, n) => sum + n, 0);
   const photos = blocks.filter((b) => b.kind === "photo").length;
   const perPhoto = words / Math.max(1, photos);
   const overflowing =
     counts.filter((n) => n > SLIDE_OVERFLOWS).length / counts.length;
-  const p90 = counts[Math.floor(0.9 * (counts.length - 1))];
+  const longest = counts[counts.length - 1];
 
   if (overflowing >= 0.25) {
     return {
@@ -332,7 +336,12 @@ export function guessMode(blocks: ImportBlock[]): ModeGuess {
         "Lots of words for each photo, so Scroll: it reads like an essay.",
     };
   }
-  if (p90 <= SLIDE_FITS && taps <= 60 && perPhoto <= 150) {
+  if (
+    median <= SLIDE_TYPICAL &&
+    longest <= SLIDE_OVERFLOWS &&
+    taps <= 60 &&
+    perPhoto <= 150
+  ) {
     return {
       mode: "slide",
       sure: true,
