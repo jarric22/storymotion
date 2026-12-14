@@ -400,9 +400,8 @@ function PieceSide({ preview }: { preview: Preview }) {
         />
       )}
       <div className="absolute inset-0 bg-bg-sunken/50" />
-      {/* Phones: centred in the band below the logo (AuthSplit puts it
-          top left over the picture); desktop: in the middle. */}
-      <div className="absolute inset-x-6 top-[calc(50%+1.5rem)] flex -translate-y-1/2 flex-col items-center gap-2 text-center text-shadow-beat md:inset-x-12 md:top-1/2 md:gap-3">
+      {/* Centred, like a Riff cover. */}
+      <div className="absolute inset-x-6 top-1/2 flex -translate-y-1/2 flex-col items-center gap-2 text-center text-shadow-beat md:inset-x-12 md:gap-3">
         <p className="line-clamp-3 type-display-page text-ink md:type-display-cover">
           {preview.title}
         </p>

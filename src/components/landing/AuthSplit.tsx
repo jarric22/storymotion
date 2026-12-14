@@ -6,8 +6,7 @@ import { ColorBars } from "@/components/ui/ColorBars";
  * The split screen Sign in and the Riff receive page share (DESIGN-SYSTEM.md
  * → Sign in): a picture on one side (half the screen on desktop, a band
  * across the top on phones), with the colour bars along its top; on the
- * other, a narrow column. The logo (home) sits over the picture on phones,
- * on a soft dark top edge, and at the top of the column on desktop. Each
+ * other, a narrow column, the logo (home) at its top. Each
  * page brings its own picture (`side`), logo and content; the layout,
  * sizes and spacing are only ever here.
  */
@@ -19,7 +18,7 @@ export function AuthSplit({
 }: {
   /** What fills the picture side (positioned to fill it). */
   side: ReactNode;
-  /** The logo, shown in both places. */
+  /** The logo, at the top of the column. */
   logo: ReactNode;
   /** The logo link's name, when the logo itself has none. */
   logoLabel?: string;
@@ -31,15 +30,6 @@ export function AuthSplit({
       <div className="relative h-[28svh] min-h-44 shrink-0 overflow-hidden bg-bg-sunken md:h-auto md:w-1/2">
         {side}
         <ColorBars className="absolute inset-x-0 top-0" />
-        {/* Phones: the logo over the picture, on a soft dark top edge. */}
-        <div className="absolute inset-x-0 top-0 h-28 bg-linear-to-b from-scrim/70 to-transparent md:hidden" />
-        <Link
-          href="/"
-          aria-label={logoLabel}
-          className="absolute top-6 left-6 rounded-sm text-ink text-shadow-beat focus-visible:outline-2 focus-visible:outline-accent md:hidden"
-        >
-          {logo}
-        </Link>
       </div>
 
       {/* relative: a page can pin a control to the column's corner (the
@@ -49,7 +39,7 @@ export function AuthSplit({
           <Link
             href="/"
             aria-label={logoLabel}
-            className="hidden self-start rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent md:block"
+            className="self-start rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
           >
             {logo}
           </Link>
