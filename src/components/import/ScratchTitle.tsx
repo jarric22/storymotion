@@ -2,7 +2,7 @@
 
 import { inputClasses } from "@/components/editor/field";
 import { Button } from "@/components/ui/Button";
-import { CloseIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, CloseIcon } from "@/components/ui/icons";
 import { ImportScreen, SCRATCH_STEPS } from "./ImportScreen";
 
 /**
@@ -33,7 +33,12 @@ export function ScratchTitle({
       lead="Name your story. You'll add photos and words next."
       stage
       back={{ label: "Cancel", icon: <CloseIcon />, onClick: onCancel }}
-      actions={<Button onClick={onStart}>Start</Button>}
+      actions={
+        <Button size="compact" className="gap-1.5" onClick={onStart}>
+          Start
+          <ArrowRightIcon />
+        </Button>
+      }
       controls={
         <form
           className="sm:max-w-sm"

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { Button } from "@/components/ui/Button";
-import { ChevronLeftIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, ChevronLeftIcon } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/Segmented";
 import type { PlannedScene } from "@/lib/import/plan";
 import type { ImportBeat, Pairing } from "@/lib/import/scenes";
@@ -67,7 +67,12 @@ export function ImportWords({
         icon: <ChevronLeftIcon />,
         onClick: onBack,
       }}
-      actions={<Button onClick={onNext}>Next</Button>}
+      actions={
+        <Button size="compact" className="gap-1.5" onClick={onNext}>
+          Next
+          <ArrowRightIcon />
+        </Button>
+      }
       controls={
         <div className="flex flex-col gap-2 sm:max-w-sm">
           {pairing && (

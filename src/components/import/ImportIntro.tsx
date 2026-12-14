@@ -3,7 +3,7 @@
 import { inputClasses } from "@/components/editor/field";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
-import { CloseIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, CloseIcon } from "@/components/ui/icons";
 import type { Story } from "@/lib/story/types";
 import { StagePreview, useScreenSwitch } from "./ImportPreview";
 import { ImportScreen } from "./ImportScreen";
@@ -46,7 +46,10 @@ export function ImportIntro({
       actions={
         <>
           {screenSwitch}
-          <Button onClick={onStart}>Start</Button>
+          <Button size="compact" className="gap-1.5" onClick={onStart}>
+            Start
+            <ArrowRightIcon />
+          </Button>
         </>
       }
       controls={

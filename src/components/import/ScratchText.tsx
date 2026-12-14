@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
-import { ChevronLeftIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, ChevronLeftIcon } from "@/components/ui/icons";
 import { IMPORT_COLUMN, ImportScreen, SCRATCH_STEPS } from "./ImportScreen";
 import type { ImportProgress } from "./ImportWords";
 
@@ -58,11 +58,18 @@ export function ScratchText({
       }}
       actions={
         empty ? (
-          <Button onClick={onCreate} disabled={importing || drafted}>
+          <Button
+            size="compact"
+            onClick={onCreate}
+            disabled={importing || drafted}
+          >
             {importing ? "Creating…" : "Create story"}
           </Button>
         ) : (
-          <Button onClick={onNext}>Next</Button>
+          <Button size="compact" className="gap-1.5" onClick={onNext}>
+            Next
+            <ArrowRightIcon />
+          </Button>
         )
       }
       controls={

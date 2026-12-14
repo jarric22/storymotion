@@ -204,7 +204,11 @@ export function ImportPreview({
       actions={
         <>
           {screenSwitch}
-          <Button onClick={onImport} disabled={importing || drafted}>
+          <Button
+            size="compact"
+            onClick={onImport}
+            disabled={importing || drafted}
+          >
             {importing ? busyLabel : actionLabel}
           </Button>
         </>
