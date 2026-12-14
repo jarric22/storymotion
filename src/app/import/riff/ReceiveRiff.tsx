@@ -122,6 +122,7 @@ export function ReceiveRiff({
       <AuthSplit
         side={preview && <PieceSide preview={preview} />}
         logo={<AntennaRiffWordmark />}
+        corner
       >
         {problem ? (
           <>

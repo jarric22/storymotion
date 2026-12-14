@@ -14,6 +14,7 @@ export function AuthSplit({
   side,
   logo,
   logoLabel,
+  corner = false,
   children,
 }: {
   /** What fills the picture side (positioned to fill it). */
@@ -22,6 +23,9 @@ export function AuthSplit({
   logo: ReactNode;
   /** The logo link's name, when the logo itself has none. */
   logoLabel?: string;
+  /** The page may put a control in the column's top left corner (the
+   * receive page's back), so phones leave room for it. */
+  corner?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -33,8 +37,11 @@ export function AuthSplit({
       </div>
 
       {/* relative: a page can pin a control to the column's corner (the
-          receive page's back). */}
-      <main className="relative flex flex-1 items-start justify-center px-6 py-8 md:items-center md:py-12">
+          receive page's back); with `corner`, the column starts below it on
+          phones (pt-20) on every step, whether the control is there or not. */}
+      <main
+        className={`relative flex flex-1 items-start justify-center px-6 pb-6 md:items-center md:py-12 ${corner ? "pt-20" : "pt-8"}`}
+      >
         <div className="flex w-full max-w-sm flex-col gap-4 md:gap-6">
           {/* 24px to the heading on phones too (mb-2 on the 16px gap). */}
           <Link
