@@ -222,13 +222,13 @@ export function PhotoPreview({
               type="button"
               onClick={() => onKeep(current.key)}
               aria-label="Keep this photo"
-              className={`${roundClasses} bg-ink text-on-ink hover:bg-ink-soft`}
+              className={`${roundClasses} bg-bg/80 text-ink hover:bg-bg`}
             >
               <CheckIcon />
             </button>
           </Action>
           {current.before ? (
-            <Action label="Undo swap">
+            <Action label="Undo">
               <button
                 type="button"
                 onClick={() => {
@@ -242,9 +242,9 @@ export function PhotoPreview({
               </button>
             </Action>
           ) : (
-            <Action label="Full-size">
+            <Action label="Swap">
               <label
-                aria-label="Swap in the full-size photo"
+                aria-label="Swap this photo for another"
                 className={`${roundClasses} cursor-pointer bg-bg/80 text-ink hover:bg-bg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent`}
               >
                 <input
