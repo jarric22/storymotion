@@ -8,6 +8,7 @@ import { PencilIcon, PlusIcon, UploadIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
+import { isSmall } from "@/lib/import/plan";
 import { readRiff } from "@/lib/import/riff";
 import type { ImportSource } from "@/lib/import/source";
 import { ImportIntro } from "./ImportIntro";
@@ -180,8 +181,12 @@ export function NewStory({
       // From the receive page, the piece skips Begin Import: Photo Check
       // only when there's something small, else Text Match. A pasted Riff
       // link begins like any link.
+      // (Measured from the source here: `story.small` still holds the
+      // last render's count until the import re-renders.)
       else if (riff) {
-        setStep({ kind: story.small ? "photos" : "words" });
+        setStep({
+          kind: source.photos.some(isSmall) ? "photos" : "words",
+        });
       } else setStep({ kind: "intro" });
     } catch (error) {
       setStep({ kind: "choose", error: failed(error) });
