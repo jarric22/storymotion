@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import { ChevronLeftIcon, CloseIcon, PlusIcon } from "@/components/ui/icons";
+import { ChevronLeftIcon, CloseIcon, UploadIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { dragHasFiles, droppedImages, imagesIn } from "@/lib/import/drop";
 import type { ImportOrigin, ImportPhoto } from "@/lib/import/source";
@@ -47,11 +47,10 @@ function photoLine(origin: ImportOrigin | undefined, soft: number): string {
     ? `your photos from ${SOURCE_NAME[origin]}`
     : "your photos";
   const check = `This step checks how sharp ${from} will look full screen.`;
-  const extras = "Other photos you add wait in the editor for new scenes.";
-  if (!soft) return `${check} They're all full size, so they're set. ${extras}`;
+  if (!soft) return `${check} They're all full size, so they're set.`;
   const top =
     soft === 1 ? "the one at the top is" : `the ${soft} at the top are`;
-  return `${check} Tap one to see for yourself: ${top} worth a look. Have the full-size originals on your device? Add them and they'll swap in. ${extras}`;
+  return `${check} Tap one to see for yourself: ${top} worth a look.`;
 }
 
 /**
@@ -203,66 +202,13 @@ export function ImportPhotos({
           </Button>
         }
         controls={
-          <div className="flex flex-col gap-2 sm:max-w-sm">
-            {/* Photos from the library: originals swap in, the rest wait
-                in the editor for new scenes. */}
-            {
-              <label
-                className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress opacity-50" : "cursor-pointer"}`}
-              >
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="sr-only"
-                  disabled={adding}
-                  onChange={(event) => {
-                    const files = Array.from(event.target.files ?? []);
-                    event.target.value = "";
-                    if (files.length) onAdd(files);
-                  }}
-                />
-                <PlusIcon />
-                <span aria-live="polite">
-                  {adding ? "Matching…" : "Add photos"}
-                </span>
-              </label>
-            }
-            {/* A whole folder (computers: on touch screens the photo
-                library picker above does it). */}
-            {
-              <label
-                className={`${buttonClasses("secondary", "tool")} hidden w-full gap-2 pointer-fine:flex has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress opacity-50" : "cursor-pointer"}`}
-              >
-                <input
-                  type="file"
-                  className="sr-only"
-                  disabled={adding}
-                  // A folder picker: every file in it (images kept).
-                  {...{ webkitdirectory: "", directory: "" }}
-                  onChange={(event) => {
-                    const files = Array.from(event.target.files ?? []);
-                    event.target.value = "";
-                    take(files);
-                  }}
-                />
-                <PlusIcon />
-                Add a folder
-              </label>
-            }
-            {
-              <p className="hidden type-label-small text-ink-faint pointer-fine:block">
-                OR DROP PHOTOS OR A FOLDER ANYWHERE HERE
-              </p>
-            }
-            {(notice || skipped > 0) && (
-              <p aria-live="polite" className="type-label text-ink-muted">
-                {[notice, skipped > 0 && `${skipped} LEFT OUT`]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            )}
-          </div>
+          (notice || skipped > 0) && (
+            <p aria-live="polite" className="type-label text-ink-muted">
+              {[notice, skipped > 0 && `${skipped} LEFT OUT`]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )
         }
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -289,6 +235,20 @@ export function ImportPhotos({
                         />
                       ))}
                     </ol>
+                    {/* Check, then swap: under the photos worth a look (or,
+                        with none, under the full-size ones). */}
+                    {(group.name === "WORTH A LOOK" ||
+                      (group.name === "FULL SIZE" && !small.length)) && (
+                      <AddPhotos
+                        line={
+                          small.length
+                            ? "Have the full-size originals on your device? Add them and they'll swap in."
+                            : "Have more photos? Add them and they'll wait in the editor for new scenes."
+                        }
+                        adding={adding}
+                        onFiles={take}
+                      />
+                    )}
                   </section>
                 )
             )}
@@ -394,6 +354,49 @@ export function ImportPhotos({
           </Sheet>
         )}
       </ImportScreen>
+    </div>
+  );
+}
+
+/**
+ * Adding photos, under the grid: a line on what they're for and one
+ * button (the photo library or files; several at once). On computers,
+ * photos or whole folders can also be dropped anywhere on the step. Matches
+ * swap in as originals; the rest wait under NOT IN A SCENE YET.
+ */
+function AddPhotos({
+  line,
+  adding,
+  onFiles,
+}: {
+  line: string;
+  adding: boolean;
+  onFiles: (files: File[]) => void;
+}) {
+  return (
+    <div className="mt-2 flex flex-col gap-2 sm:max-w-sm">
+      <p className="type-ui-body text-ink-muted">{line}</p>
+      <label
+        className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress opacity-50" : "cursor-pointer"}`}
+      >
+        <input
+          type="file"
+          accept="image/*"
+          multiple
+          className="sr-only"
+          disabled={adding}
+          onChange={(event) => {
+            const files = Array.from(event.target.files ?? []);
+            event.target.value = "";
+            if (files.length) onFiles(files);
+          }}
+        />
+        <UploadIcon />
+        <span aria-live="polite">{adding ? "Matching…" : "Upload photos"}</span>
+      </label>
+      <p className="hidden type-label-small text-ink-faint pointer-fine:block">
+        OR DROP PHOTOS OR A FOLDER ANYWHERE HERE
+      </p>
     </div>
   );
 }
