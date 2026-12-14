@@ -87,6 +87,9 @@ export function PhotoPreview({
   const [arming, setArming] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const wipe = useRef<HTMLDivElement>(null);
+  /** The photo (url) whose reveal has played, or that the writer moved
+   * past with Old · New: its old copy is no longer laid over it. */
+  const [revealedUrl, setRevealedUrl] = useState<string | null>(null);
   const reduced = usePrefersReducedMotion();
   const touchX = useRef<number | null>(null);
 
@@ -113,6 +116,8 @@ export function PhotoPreview({
       [{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 0 0 100%)" }],
       { duration: 600, easing: "ease-in-out", fill: "forwards", delay: 150 }
     );
+    // Played: take the old copy away for good.
+    animation.onfinish = () => setRevealedUrl(revealUrl);
     return () => animation.cancel();
   }, [revealUrl]);
 
@@ -165,22 +170,26 @@ export function PhotoPreview({
             className="object-cover"
           />
           {/* The reveal: the old copy over the new, wiping away. */}
-          {reveal && current.before && !showBefore && !reduced && (
-            <div
-              key={current.photo.url}
-              ref={wipe}
-              aria-hidden
-              className="absolute inset-0"
-            >
-              <Image
-                src={current.before.url}
-                alt=""
-                fill
-                unoptimized
-                className="object-cover"
-              />
-            </div>
-          )}
+          {reveal &&
+            current.before &&
+            !showBefore &&
+            !reduced &&
+            revealedUrl !== current.photo.url && (
+              <div
+                key={current.photo.url}
+                ref={wipe}
+                aria-hidden
+                className="absolute inset-0"
+              >
+                <Image
+                  src={current.before.url}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              </div>
+            )}
           {/* The reader's base darkening over every photo. */}
           <div aria-hidden className="absolute inset-0 bg-scrim-base" />
         </Stage>
@@ -207,9 +216,6 @@ export function PhotoPreview({
           <span className="sr-only">
             {soft ? ", may look soft" : ", full size"}
           </span>
-          {reveal && fullSwap && !showBefore && (
-            <span className="text-ink">· FULL SIZE</span>
-          )}
         </p>
         {desktopWindow && (
           <Segmented
@@ -245,7 +251,11 @@ export function PhotoPreview({
               label="Compare"
               hideLabel
               value={showBefore ? "before" : "after"}
-              onChange={(value) => setShowBefore(value === "before")}
+              onChange={(value) => {
+                // Comparing by hand: the reveal is over.
+                setRevealedUrl(current.photo.url);
+                setShowBefore(value === "before");
+              }}
               options={[
                 { value: "before", label: "Old" },
                 { value: "after", label: "New" },
