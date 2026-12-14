@@ -1,5 +1,7 @@
 "use client";
 
+// integration: riff
+
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -7,7 +9,7 @@ import { useState, useTransition } from "react";
 import { inputClasses } from "@/components/editor/field";
 import { NewStory } from "@/components/import/NewStory";
 import { AuthSplit } from "@/components/landing/AuthSplit";
-import { AntennaRiffWordmark } from "@/components/landing/RiffWordmark";
+import { AntennaRiffWordmark } from "../RiffWordmark";
 import { Button } from "@/components/ui/Button";
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import {
@@ -15,7 +17,7 @@ import {
   createAccountFromRiff,
   signInFromRiff,
   switchAccountForRiff,
-} from "./actions";
+} from "../actions";
 
 /** Who's here, and so the one thing to do. */
 export type ReceiveState =

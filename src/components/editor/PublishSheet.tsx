@@ -6,9 +6,10 @@ import {
   isSlugFree,
   type PublishState,
   publishStory,
-  riffReturnLink,
   unpublishStory,
 } from "@/app/edit/[storyId]/actions";
+// integration: riff (Add to your Riff piece)
+import { riffReturnLink } from "@/integrations/riff/actions";
 import { Button } from "@/components/ui/Button";
 import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Sheet } from "@/components/ui/Sheet";
@@ -57,6 +58,7 @@ export function PublishSheet({
 }: {
   /** The site's address (from the server, so both render the same). */
   siteUrl: string;
+  // integration: riff
   /** From a Riff piece: Add to your Riff piece (a signed link, made on
    * the server: `riffReturnLink`). */
   fromRiff?: boolean;
@@ -222,7 +224,8 @@ export function PublishSheet({
             <StatusDot status="live" label="Live" />
             <p className="type-ui-body break-all text-ink">{shown(url)}</p>
             {fromRiff && (
-              // Back to the piece it came from (Riff adds the story there):
+              // integration: riff. Back to the piece it came from (Riff adds
+              // the story there):
               // the main thing to do with a story from Riff, so it leads.
               <Button disabled={busy} onClick={() => void addToRiff()}>
                 Add to your Riff piece

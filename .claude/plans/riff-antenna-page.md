@@ -115,7 +115,7 @@ No story data. If the embed can't reach the page around it, it shows no button a
 
 **3. Back to Riff (Antenna → Riff, in the browser).** After publishing, Antenna's "Add to your Riff piece" opens:
 `<riff>/write/<pieceId>?antenna=<the Antenna story link, URL-encoded>&sig=<HMAC("return|<pieceId>|<username>/<slug>")>`
-- `pieceId` bare (not URL-encoded); `username/slug` the story's two path parts, no host. The signature doesn't expire. Antenna signs it on the server (`riffReturnLink` → `riffReturnUrl` in `src/lib/riff.ts`) when the writer presses the button. Without a good `sig`, Riff just opens the editor and adds nothing.
+- `pieceId` bare (not URL-encoded); `username/slug` the story's two path parts, no host. The signature doesn't expire. Antenna signs it on the server (`riffReturnLink` → `riffReturnUrl` in `src/integrations/riff/`) when the writer presses the button. Without a good `sig`, Riff just opens the editor and adds nothing.
 Riff checks it's an Antenna story link (as for a pasted one), inserts its Antenna embed node under the title and byline (once: not again if the piece already has that story), **saves the piece and redirects to `/read/<pieceId>`**, so the writer sees the edition in place (decided December 13; if saving fails, it stays on the write page with the usual error). The parameter never stays in the address.
 
 **Addresses:** `<antenna>`: `http://localhost:3001` locally, Antenna's develop preview on Riff staging, `https://antenna.page` in production. `<riff>`: `http://localhost:3000`, `https://staging.letsriff.app`, `https://letsriff.app`.

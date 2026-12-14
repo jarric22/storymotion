@@ -2,7 +2,6 @@
 
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
 import { getUser } from "@/lib/auth";
 import { firstFree, slugFrom } from "@/lib/story/slug";
 import { takenSlugs } from "@/lib/story/slug-server";
@@ -10,15 +9,13 @@ import { fetchRemote } from "@/lib/import/remote";
 import { deleteAccountData } from "@/lib/account";
 import { removeStoryFolder } from "@/lib/media/store";
 import { prisma } from "@/lib/prisma";
+// integration: riff (Riff links in the link bar; a draft keeps its piece's
+// link)
 import {
-  fetchRiffPiece,
-  HANDOFF_COOKIE,
-  handoffCookie,
-  handoffCookieOptions,
-  readHandoffCookie,
+  pieceLinkFor,
+  readRiffLink,
   riffPieceId,
-  riffUrl,
-} from "@/lib/riff";
+} from "@/integrations/riff/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   NEW_STORY_SETTINGS,
@@ -41,20 +38,6 @@ export type CreateStoryResult =
     }
   | { ok: false; reason: "signed-out" | "invalid" | "failed" };
 
-/** The Riff piece's public link for its author, from the writer's signed
- * place (`/import/riff`), or null. */
-async function riffSourceUrl(
-  email: string | undefined,
-  piece: string
-): Promise<string | null> {
-  const place = readHandoffCookie((await cookies()).get(HANDOFF_COOKIE)?.value);
-  const base = riffUrl();
-  if (!place || !base || email?.toLowerCase() !== place.email) return null;
-  // The piece this import read, not another tab's since.
-  if (place.piece !== piece) return null;
-  return `${base}/read/${encodeURIComponent(place.piece)}`;
-}
-
 /**
  * An empty draft story for the signed-in writer: its photos, scenes and
  * beats come next (the editor's addPhoto and saveStory). Its link is the
@@ -72,8 +55,8 @@ export async function createDraftStory(input: {
   // The piece's link, from the writer's signed place, never the browser;
   // and only for the piece's author.
   const sourceUrl =
-    typeof input.riffPiece === "string"
-      ? await riffSourceUrl(user.email, input.riffPiece)
+    typeof input.riffPiece === "string" // integration: riff
+      ? await pieceLinkFor(user.email, input.riffPiece)
       : null;
   const title = input.title.trim().slice(0, 200) || "Untitled";
   if (input.mode !== "slide" && input.mode !== "scroll") {
@@ -145,7 +128,8 @@ function googleDocId(url: URL): string | null {
 
 export type FetchPageResult =
   | { ok: true; html: string; url: string; kind: "google-doc" | "page" }
-  /** The writer's own Riff piece, from Riff's signed export. */
+  /** The writer's own Riff piece, from Riff's signed export (integration:
+   * riff). */
   | {
       ok: true;
       kind: "riff";
@@ -171,7 +155,7 @@ export type FetchPageResult =
  * plain mobile view (the doc's words, its photos as links to Google); a doc
  * that isn't shared sends the server to Google's sign-in, which means
  * "not shared". A Riff piece's link brings the piece itself, for its
- * author only (`fetchRiffLink`).
+ * author only (`readRiffLink`, src/integrations/riff).
  */
 export async function fetchPage(link: string): Promise<FetchPageResult> {
   const user = await getUser();
@@ -182,14 +166,15 @@ export async function fetchPage(link: string): Promise<FetchPageResult> {
   } catch {
     return { ok: false, reason: "not-a-link" };
   }
-  // A Riff piece: never its page (Riff builds it in the browser), but
-  // Riff's export, signed with the writer's own email, so only the piece's
+  // integration: riff. A Riff piece: never its page (Riff builds it in the
+  // browser), but Riff's export, signed with the writer's own email, so only the piece's
   // author gets it.
   const riffPiece = riffPieceId(url.toString());
   if (riffPiece) {
     // Only a confirmed email can stand for the piece's author.
     if (!user.email_confirmed_at) return { ok: false, reason: "not-your-riff" };
-    return fetchRiffLink(riffPiece, user.email);
+    const piece = await readRiffLink(riffPiece, user.email);
+    return piece.ok ? { ...piece, kind: "riff" } : piece;
   }
   const docId = googleDocId(url);
   // A Google Doc: its plain mobile view. Its photos are links (the HTML
@@ -227,39 +212,6 @@ export async function fetchPage(link: string): Promise<FetchPageResult> {
     html: result.bytes.toString("utf8"),
     url: result.url.toString(),
     kind: docId ? "google-doc" : "page",
-  };
-}
-
-/**
- * The writer's own Riff piece for the link bar, from Riff's export. A good
- * one holds the writer's place (the receive page's signed cookie), so the
- * draft keeps the piece's link (`createDraftStory`'s `riffPiece`).
- */
-async function fetchRiffLink(
-  piece: string,
-  email: string | undefined
-): Promise<FetchPageResult> {
-  if (!email) return { ok: false, reason: "not-your-riff" };
-  const handoff = { piece, email: email.trim().toLowerCase() };
-  const result = await fetchRiffPiece(handoff);
-  if (!result.ok) {
-    return {
-      ok: false,
-      reason: result.reason === "not-found" ? "not-your-riff" : "failed",
-    };
-  }
-  (await cookies()).set(
-    HANDOFF_COOKIE,
-    handoffCookie(handoff),
-    handoffCookieOptions()
-  );
-  return {
-    ok: true,
-    kind: "riff",
-    piece,
-    title: result.piece.title,
-    html: result.piece.html,
-    cover: result.piece.cover ?? null,
   };
 }
 

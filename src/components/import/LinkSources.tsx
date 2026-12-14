@@ -25,7 +25,7 @@ export function LinkSources({ className = "" }: { className?: string }) {
       <svg viewBox="0 0 24 24" className="size-[1em]" fill="#FF6719">
         <path d="M4 2.5h16v2.6H4Zm0 4.6h16v2.6H4Zm0 4.6h16V22l-8-4.5L4 22Z" />
       </svg>
-      {/* Riff: its own brush-stroke logo. */}
+      {/* Riff: its own brush-stroke logo. integration: riff */}
       <Image
         src="/brand/riff-logo.png"
         alt=""

@@ -496,6 +496,7 @@ export function useImport(byline: string) {
     const created = await createDraftStory({
       title: storyTitle,
       mode,
+      // integration: riff (the draft keeps its piece's link)
       riffPiece: source?.from === "riff" ? source.riffPiece : undefined,
     }).catch(() => null);
     if (!created?.ok) {

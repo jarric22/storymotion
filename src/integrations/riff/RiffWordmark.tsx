@@ -1,6 +1,8 @@
+// integration: riff
+
 import Image from "next/image";
 import { Playfair_Display } from "next/font/google";
-import { Wordmark } from "./Wordmark";
+import { Wordmark } from "@/components/landing/Wordmark";
 
 /** Riff's wordmark face (Playfair Display Black Italic), only where Riff's
  * name is shown with Antenna's. */

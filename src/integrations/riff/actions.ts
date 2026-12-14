@@ -1,14 +1,22 @@
 "use server";
 
+// integration: riff
+//
+// Riff's server actions: the receive page's (sign in, create an account,
+// switch account, read the piece) and the Publish sheet's signed link back
+// to Riff.
+
 import { cookies } from "next/headers";
 import { getUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { siteUrl } from "@/lib/site";
 import {
   fetchRiffPiece,
   HANDOFF_COOKIE,
   readHandoffCookie,
   type RiffHandoff,
-} from "@/lib/riff";
+  riffReturnUrl,
+} from "./server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeUsername, usernameProblem } from "@/lib/username";
@@ -62,9 +70,14 @@ export async function signInFromRiff(password: string): Promise<ActionResult> {
     }
     ({ error } = await signIn());
   }
-  return error
-    ? { ok: false, error: "That password isn't right. Try again." }
-    : { ok: true };
+  if (!error) return { ok: true };
+  return {
+    ok: false,
+    error:
+      error.code === "invalid_credentials"
+        ? "That password isn't right. Try again."
+        : "Couldn't sign you in. Try again in a moment.",
+  };
 }
 
 /**
@@ -183,4 +196,42 @@ export async function readRiffPiece(piece: string): Promise<RiffPieceResult> {
     html: result.piece.html,
     cover: result.piece.cover ?? null,
   };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type RiffReturnResult =
+  | { ok: true; url: string }
+  | { ok: false; reason: "signed-out" | "not-found" | "not-live" };
+
+/**
+ * The signed link back to the Riff piece a Live story came from (the
+ * Publish sheet's "Add to your Riff piece"): signed here, on the server,
+ * so the shared secret never reaches the browser. The writer's own story
+ * only.
+ */
+export async function riffReturnLink(
+  storyId: string
+): Promise<RiffReturnResult> {
+  if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
+  const user = await getUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  const story = await prisma.story.findFirst({
+    where: { id: storyId, authorId: user.id },
+    select: {
+      slug: true,
+      status: true,
+      sourceUrl: true,
+      author: { select: { username: true } },
+    },
+  });
+  if (!story) return { ok: false, reason: "not-found" };
+  if (story.status !== "published") return { ok: false, reason: "not-live" };
+  const url = riffReturnUrl(
+    story.sourceUrl ?? undefined,
+    story.author.username,
+    story.slug,
+    siteUrl()
+  );
+  return url ? { ok: true, url } : { ok: false, reason: "not-found" };
 }

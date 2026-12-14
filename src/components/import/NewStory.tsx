@@ -9,7 +9,8 @@ import { Sheet } from "@/components/ui/Sheet";
 import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
 import { isSmall } from "@/lib/import/plan";
-import { readRiff } from "@/lib/import/riff";
+// integration: riff (the receive page opens the import from a piece)
+import { readRiff } from "@/integrations/riff/import";
 import type { ImportSource } from "@/lib/import/source";
 import { ImportIntro } from "./ImportIntro";
 import { LinkSources } from "./LinkSources";
@@ -93,6 +94,7 @@ export function NewStory({
    * Riff's) for Photo Check or Text Match. `onStatus` reports reading and
    * failure to the page; leaving from the first step calls `onLeave`.
    */
+  // integration: riff
   riff?: {
     /** The piece the receive page shows (read only if it's still the
      * writer's held place). */
@@ -103,6 +105,9 @@ export function NewStory({
 }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>({ kind: "choose" });
+  /** integration: riff. The step a Riff piece opened on (the receive
+   * page skips Begin Import), so Back from Text Match knows where to go. */
+  const [riffFirst, setRiffFirst] = useState<"photos" | "words">("words");
   const [link, setLink] = useState("");
   /** Start from scratch's words, as typed (kept going back and forth). */
   const [text, setText] = useState("");
@@ -139,6 +144,9 @@ export function NewStory({
     setText("");
     setPhotoNotice(null);
     story.reset();
+    // integration: riff. Every way out (Cancel, closing Add a photo, Back
+    // from the first step) hands the receive page back.
+    riff?.onLeave();
   };
 
   /** Back from the first step: Begin Import for others; the receive page
@@ -149,7 +157,6 @@ export function NewStory({
       return;
     }
     close();
-    riff.onLeave();
   };
 
   const startScratch = () => {
@@ -188,9 +195,9 @@ export function NewStory({
       // (Measured from the source here: `story.small` still holds the
       // last render's count until the import re-renders.)
       else if (riff) {
-        setStep({
-          kind: source.photos.some(isSmall) ? "photos" : "words",
-        });
+        const first = source.photos.some(isSmall) ? "photos" : "words";
+        setRiffFirst(first);
+        setStep({ kind: first });
       } else setStep({ kind: "intro" });
     } catch (error) {
       setStep({ kind: "choose", error: failed(error) });
@@ -439,10 +446,14 @@ export function NewStory({
           onPairing={story.setPairing}
           onStep={goTo}
           onBack={() =>
-            // A Riff piece with nothing small came straight here.
-            riff && !story.small ? leaveFirst() : setStep({ kind: "photos" })
+            // A Riff piece that opened here (nothing small then) goes back
+            // to the receive page; one that opened on Photo Check goes
+            // back there, even once its photos are fixed.
+            riff && riffFirst === "words"
+              ? leaveFirst()
+              : setStep({ kind: "photos" })
           }
-          backLabel={riff && !story.small ? "Back" : undefined}
+          backLabel={riff && riffFirst === "words" ? "Back" : undefined}
           onNext={() => setStep({ kind: "mode" })}
         />
       )}

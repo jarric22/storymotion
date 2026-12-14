@@ -14,8 +14,6 @@ import {
 } from "@/lib/media/store";
 import { resolveSong } from "@/lib/music/resolve";
 import { prisma } from "@/lib/prisma";
-import { riffReturnUrl } from "@/lib/riff";
-import { siteUrl } from "@/lib/site";
 import { getEditableStory } from "@/lib/story/db";
 import { firstFree, isValidSlug, slugFrom } from "@/lib/story/slug";
 import { takenSlugs } from "@/lib/story/slug-server";
@@ -535,42 +533,6 @@ export async function removePhoto(
     await removeFile(media.storagePath).catch(() => {});
   }
   return { ok: true };
-}
-
-export type RiffReturnResult =
-  | { ok: true; url: string }
-  | { ok: false; reason: "signed-out" | "not-found" | "not-live" };
-
-/**
- * The signed link back to the Riff piece a Live story came from (the
- * Publish sheet's "Add to your Riff piece"): signed here, on the server,
- * so the shared secret never reaches the browser. The writer's own story
- * only.
- */
-export async function riffReturnLink(
-  storyId: string
-): Promise<RiffReturnResult> {
-  if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
-  const user = await getUser();
-  if (!user) return { ok: false, reason: "signed-out" };
-  const story = await prisma.story.findFirst({
-    where: { id: storyId, authorId: user.id },
-    select: {
-      slug: true,
-      status: true,
-      sourceUrl: true,
-      author: { select: { username: true } },
-    },
-  });
-  if (!story) return { ok: false, reason: "not-found" };
-  if (story.status !== "published") return { ok: false, reason: "not-live" };
-  const url = riffReturnUrl(
-    story.sourceUrl ?? undefined,
-    story.author.username,
-    story.slug,
-    siteUrl()
-  );
-  return url ? { ok: true, url } : { ok: false, reason: "not-found" };
 }
 
 export type PublishResult =
