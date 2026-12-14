@@ -374,7 +374,7 @@ function AddPhotos({
   onFiles: (files: File[]) => void;
 }) {
   return (
-    <div className="mt-2 flex flex-col gap-2 sm:max-w-sm">
+    <div className="mt-2 flex flex-col gap-2">
       <p className="type-ui-body text-ink-muted">{line}</p>
       <label
         className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress opacity-50" : "cursor-pointer"}`}
