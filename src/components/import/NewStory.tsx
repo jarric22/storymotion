@@ -27,7 +27,11 @@ import { useImport } from "./useImport";
 function isLink(text: string): boolean {
   try {
     const url = new URL(text.trim());
-    return /^https?:$/.test(url.protocol) && url.hostname.includes(".");
+    // localhost too: Riff's address in local dev.
+    return (
+      /^https?:$/.test(url.protocol) &&
+      (url.hostname.includes(".") || url.hostname === "localhost")
+    );
   } catch {
     return false;
   }
