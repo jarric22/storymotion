@@ -11,6 +11,7 @@ import {
   DesktopIcon,
   PhoneIcon,
 } from "@/components/ui/icons";
+import { inputClasses } from "@/components/editor/field";
 import { Segmented } from "@/components/ui/Segmented";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useIsWide } from "@/hooks/useIsWide";
@@ -131,7 +132,7 @@ export function useScreenSwitch(): [Screen, ReactNode] {
  */
 export function ImportPreview({
   story,
-  step = 3,
+  step = 2,
   steps,
   backLabel = "Back to Text Match",
   actionLabel = "Import",
@@ -144,6 +145,9 @@ export function ImportPreview({
   onRetrySave,
   onRetry,
   guess,
+  title,
+  onTitle,
+  counts,
 }: {
   story: Story;
   /** Which step this is: the last. */
@@ -166,6 +170,12 @@ export function ImportPreview({
   /** The import's guess at the mode (`guessMode`): sure, the step is just
    * the story, big; not sure, it starts on the guess. */
   guess?: ModeGuess;
+  /** The title to correct (front matter can guess wrong): left out for
+   * Start from scratch, which has its own Title step. */
+  title?: string;
+  onTitle?: (title: string) => void;
+  /** What came in, e.g. "7 PHOTOS · 7 BEATS · FREE PART ONLY". */
+  counts?: string;
 }) {
   const [screen, screenSwitch] = useScreenSwitch();
   // A change of mode starts again at the first real paragraph.
@@ -238,6 +248,18 @@ export function ImportPreview({
           </p>
         ) : (
           <div className="flex flex-col gap-2 sm:max-w-sm">
+            {/* The title to correct (the title page follows it live),
+                and what came in. */}
+            {onTitle && (
+              <input
+                aria-label="Title"
+                className={inputClasses}
+                value={title ?? ""}
+                maxLength={200}
+                onChange={(event) => onTitle(event.target.value)}
+              />
+            )}
+            {counts && <p className="type-label text-ink-muted">{counts}</p>}
             {/* Slide · Scroll, the same switch as Text Match's. */}
             <Segmented<StoryMode>
               label="Mode"

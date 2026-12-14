@@ -81,9 +81,11 @@ export function ImportPhotos({
   onDiscard,
   onUnmatch,
   onRemove,
+  steps,
+  step = 0,
   onStep,
   onBack,
-  backLabel = "Back to Begin Import",
+  backLabel = "Back",
   onNext,
 }: {
   /** Photos the writer looked at and kept as they are (they sit in
@@ -109,10 +111,14 @@ export function ImportPhotos({
   onDiscard: (photo: ImportPhoto) => void;
   onUnmatch: (key: string) => void;
   onRemove: (key: string) => void;
+  /** The import's steps shown (only those that apply), and which this
+   * is. */
+  steps?: readonly string[];
+  step?: number;
   onStep: (step: number) => void;
   onBack: () => void;
-  /** The back button, when it doesn\'t go to the step before (a Riff
-   * piece skipped Begin Import: it goes back to the receive page). */
+  /** The back button's name: the step before, or on the first step
+   * Cancel import (Back to the receive page, for a Riff piece). */
   backLabel?: string;
   onNext: () => void;
 }) {
@@ -238,7 +244,8 @@ export function ImportPhotos({
         </div>
       )}
       <ImportScreen
-        step={1}
+        step={step}
+        steps={steps}
         onStep={adding ? undefined : onStep}
         title={title}
         heading="Photo Check"

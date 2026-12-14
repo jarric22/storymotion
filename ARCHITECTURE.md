@@ -133,7 +133,6 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/stories/StoryActions.tsx` | A story's ⋯ sheet: Edit, Preview, Copy link (once live), Delete story |
 | `src/components/stories/AccountButton.tsx` | The writer's initial chip and account sheet (Sign out) |
 | `src/components/import/ImportPreview.tsx` | Import step Choose Mode: the finished story on the real stage (`StagePreview`, a read-only `StoryView` in a `DeviceFrame`), Slide · Scroll, Import |
-| `src/components/import/ImportIntro.tsx` | Import step Begin Import: the title page on the stage, the title, what the file holds |
 | `src/components/import/ImportPhotos.tsx` | Import step Photo Check: quality only. A grid of every photo, SMALL flags, Add originals (matched files swap in), compare, replace, remove |
 | `src/components/import/ImportWords.tsx` | Import step Text Match: Before photo · After photo, every scene as a card (photo beside its words) |
 | `src/components/import/ImportScreen.tsx` | The import's full-screen frame: the editor's header (colour bars, back, eyebrow and title, actions) |

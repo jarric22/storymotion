@@ -36,9 +36,11 @@ export function ImportWords({
   planned,
   pairing,
   onPairing,
+  steps,
+  step = 0,
   onStep,
   onBack,
-  backLabel = "Back to Photo Check",
+  backLabel = "Back",
   onNext,
 }: {
   title: string;
@@ -46,10 +48,14 @@ export function ImportWords({
   /** Null when the document had no photos (all its words are one scene). */
   pairing: Pairing | null;
   onPairing: (pairing: Pairing) => void;
+  /** The import's steps shown (only those that apply), and which this
+   * is. */
+  steps?: readonly string[];
+  step?: number;
   onStep: (step: number) => void;
   onBack: () => void;
-  /** The back button, when it doesn\'t go to the step before (a Riff
-   * piece skipped Begin Import: it goes back to the receive page). */
+  /** The back button's name: the step before, or on the first step
+   * Cancel import (Back to the receive page, for a Riff piece). */
   backLabel?: string;
   onNext: () => void;
 }) {
@@ -57,7 +63,8 @@ export function ImportWords({
 
   return (
     <ImportScreen
-      step={2}
+      step={step}
+      steps={steps}
       onStep={onStep}
       title={title}
       heading="Text Match"

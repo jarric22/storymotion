@@ -3,9 +3,9 @@
 import type { ReactNode } from "react";
 import { ColorBars } from "@/components/ui/ColorBars";
 
-/** The import's steps, the intro first. */
+/** The import's steps, all of them (a given import shows only those with
+ * a question to ask: NewStory's `flow`). */
 export const IMPORT_STEPS = [
-  "BEGIN IMPORT",
   "PHOTO CHECK",
   "TEXT MATCH",
   "CHOOSE MODE",
@@ -34,7 +34,7 @@ const iconButton =
  * 2. the steps as progress, centred; tap one to go there
  * 3. the band: the step's heading and one line, then its controls, in the
  *    shared column
- * 4. the body: the stage (Begin Import, Choose Mode) or a scrolling list (Photo Check,
+ * 4. the body: the stage (Choose Mode) or a scrolling list (Photo Check,
  *    Text Match), in the same column
  */
 export function ImportScreen({
@@ -118,7 +118,12 @@ export function ImportScreen({
       >
         {/* The steps as progress: a bar each, filled up to this one, and
             its name (this step's in ink). Each goes to its step. */}
-        <nav aria-label="Import steps" className={`${IMPORT_COLUMN} pt-4`}>
+        <nav
+          aria-label="Import steps"
+          // One step alone isn't progress: no bar.
+          hidden={steps.length < 2}
+          className={`${IMPORT_COLUMN} pt-4`}
+        >
           <ol className="flex gap-2">
             {steps.map((name, i) => (
               <li key={name} className="flex-1">
