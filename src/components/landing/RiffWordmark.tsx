@@ -32,9 +32,8 @@ function RiffMark() {
 /**
  * The collaboration lockup: Antenna's wordmark × Riff's (its logo and
  * "Riff" in Playfair Display Black Italic), on the receive page
- * for a writer arriving from Riff: on phones only the two marks (Antenna's
- * TV × Riff's logo), the words from md up. `className` is a display type
- * style; both sides size from it.
+ * for a writer arriving from Riff. `className` is a display type style; both
+ * sides size from it.
  */
 export function AntennaRiffWordmark({
   className = "type-display-title",
@@ -47,16 +46,13 @@ export function AntennaRiffWordmark({
       aria-label="Antenna × Riff"
       className={`inline-flex items-center gap-[0.45em] whitespace-nowrap ${className}`}
     >
-      {/* Phones: the two marks alone; the words from md up. */}
-      <Wordmark className="" wordClassName="max-md:hidden" />
+      <Wordmark className="" />
       <span aria-hidden className="type-ui-body text-ink-muted">
         ×
       </span>
       <span className="inline-flex items-center gap-[0.3em]">
         <RiffMark />
-        <span className={`${playfair.className} leading-none max-md:hidden`}>
-          Riff
-        </span>
+        <span className={`${playfair.className} leading-none`}>Riff</span>
       </span>
     </span>
   );

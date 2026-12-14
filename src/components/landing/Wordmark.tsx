@@ -40,11 +40,8 @@ export function AntennaMark({ className = "" }: { className?: string }) {
  */
 export function Wordmark({
   className = "type-display-title",
-  wordClassName = "",
 }: {
   className?: string;
-  /** For the word alone, e.g. to hide it on phones (the mark stays). */
-  wordClassName?: string;
 }) {
   return (
     <span className={`inline-flex items-baseline gap-[0.4em] ${className}`}>
@@ -52,7 +49,7 @@ export function Wordmark({
           the mark's height), so layouts centre the TV and the word, not the
           antennas. */}
       <AntennaMark className="relative top-[0.28em] -mt-[0.84em]" />
-      <span className={wordClassName}>antenna</span>
+      antenna
     </span>
   );
 }
