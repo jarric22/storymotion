@@ -507,7 +507,7 @@ function AddPhotos({
 }
 
 /**
- * One photo in the grid: 4:3, ORIGINAL or NEW when it is one, nothing else
+ * One photo in the grid: 4:3, NEW when it was added, nothing else
  * (no size, no scene number: the preview shows how it looks, and every
  * action is there). Tap the photo to see it full screen.
  */
@@ -520,8 +520,9 @@ function PhotoTile({
   photo: ImportPhoto;
   onOpen: () => void;
 }) {
-  const tag =
-    entry.kind === "added" ? "NEW" : entry.original ? "ORIGINAL" : null;
+  // A photo added at Text Match is NEW; a swapped one needs no tag (it
+  // moved to KEEPERS, which says it).
+  const tag = entry.kind === "added" ? "NEW" : null;
 
   return (
     <li className="relative">
