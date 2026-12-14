@@ -140,7 +140,6 @@ export function ImportPreview({
   onImport,
   onRetrySave,
   onRetry,
-  pairing,
   guess,
 }: {
   story: Story;
@@ -161,10 +160,8 @@ export function ImportPreview({
   /** Send the built story's words again (after a failed save). */
   onRetrySave: () => void;
   onRetry: () => void;
-  /** Text Match was skipped (the import was sure): how the words paired,
-   * with Change to open Text Match. */
-  pairing?: { text: string; onChange: () => void };
-  /** The import's guess at the mode (`guessMode`): sure, it says why. */
+  /** The import's guess at the mode (`guessMode`): sure, the step is just
+   * the story, big; not sure, it starts on the guess. */
   guess?: ModeGuess;
 }) {
   const [screen, screenSwitch] = useScreenSwitch();
@@ -185,25 +182,12 @@ export function ImportPreview({
       onStep={importing ? undefined : onStep}
       title={story.title}
       heading="Choose Mode"
-      lead={
-        pairing ? (
-          <>
-            Tap the preview to read on. You can edit individual scenes later.{" "}
-            {pairing.text}{" "}
-            <button
-              type="button"
-              onClick={pairing.onChange}
-              disabled={importing}
-              className="cursor-pointer rounded-sm text-ink underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
-            >
-              Change
-            </button>
-          </>
-        ) : (
-          "Tap the preview to read on. You can edit individual scenes later."
-        )
-      }
+      lead="Tap the preview to read on. You can edit individual scenes later."
       stage
+      // Sure of the mode: no choosing needed, so just the story, as big as
+      // it gets (Import in the header). The band comes back while it
+      // imports or if that fails.
+      bare={guess?.sure && !progress}
       back={{
         label: backLabel,
         icon: <ChevronLeftIcon />,

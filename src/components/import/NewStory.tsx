@@ -536,16 +536,6 @@ export function NewStory({
                     : beforeMode === "photos"
                       ? "Back to Photo Check"
                       : "Back to Text Match",
-              pairing: {
-                text:
-                  story.pairing === "before"
-                    ? "Words go with the photo after them."
-                    : "Words go with the photo before them.",
-                onChange: () => {
-                  setPairingSure(false);
-                  setStep({ kind: "words" });
-                },
-              },
             })}
           onImport={() => void create()}
           onRetrySave={() => void retrySave()}

@@ -48,6 +48,7 @@ export function ImportScreen({
   back,
   actions,
   stage = false,
+  bare = false,
   children,
 }: {
   /** Which of `steps` this is (0: the first). */
@@ -73,6 +74,9 @@ export function ImportScreen({
   actions: ReactNode;
   /** The body is the stage: the band gets a border above it. */
   stage?: boolean;
+  /** Just the header and the body (the stage as big as it gets): no steps,
+   * no band. The heading stays for screen readers. */
+  bare?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -101,7 +105,11 @@ export function ImportScreen({
         </div>
       </header>
 
-      <div className={`shrink-0 pb-4 ${stage ? "border-b border-border" : ""}`}>
+      {bare && <h1 className="sr-only">{heading}</h1>}
+      <div
+        hidden={bare}
+        className={`shrink-0 pb-4 ${stage ? "border-b border-border" : ""}`}
+      >
         {/* The steps as progress: a bar each, filled up to this one, and
             its name (this step's in ink). Each goes to its step. */}
         <nav aria-label="Import steps" className={`${IMPORT_COLUMN} pt-4`}>
