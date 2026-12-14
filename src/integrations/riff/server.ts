@@ -253,7 +253,12 @@ export function riffPieceId(link: string | undefined): string | null {
   if (!link || !base) return null;
   try {
     const url = new URL(link);
-    if (url.origin !== new URL(base).origin) return null;
+    // Riff answers on its address with and without `www.` (letsriff.app
+    // sends readers to www.letsriff.app): a link from either is Riff's.
+    const bare = (host: string) => host.replace(/^www\./, "");
+    const riff = new URL(base);
+    if (url.protocol !== riff.protocol || url.port !== riff.port) return null;
+    if (bare(url.hostname) !== bare(riff.hostname)) return null;
     const match = url.pathname.match(/^\/(?:p|read|write)\/([^/]+)\/?$/);
     return match ? decodeURIComponent(match[1]) : null;
   } catch {
