@@ -37,14 +37,21 @@ const SOURCE_NAME: Record<ImportOrigin, string> = {
   riff: "Riff",
 };
 
-/** Photo Check's line when some photos may look soft: the source kept
- * smaller copies (not Antenna), keeping them is fine, and how to judge. */
-function softLine(origin: ImportOrigin | undefined, count: number): string {
-  const these = count === 1 ? "1 photo" : `${count} photos`;
-  const who = origin
-    ? `${SOURCE_NAME[origin]} ${origin === "word" ? "saved" : "keeps"} smaller copies of ${these}.`
-    : `${count === 1 ? "1 photo came" : `${count} photos came`} in small.`;
-  return `${who} Tap one to see how it looks full screen. Keep them as they are, or drop in your originals. Extra photos wait in the editor for new scenes.`;
+/**
+ * Photo Check's line: what the step is for (how sharp the photos from the
+ * source will look), which ones are worth a look, how originals swap in,
+ * and that other added photos wait in the editor.
+ */
+function photoLine(origin: ImportOrigin | undefined, soft: number): string {
+  const from = origin
+    ? `your photos from ${SOURCE_NAME[origin]}`
+    : "your photos";
+  const check = `This step checks how sharp ${from} will look full screen.`;
+  const extras = "Other photos you add wait in the editor for new scenes.";
+  if (!soft) return `${check} They're all full size, so they're set. ${extras}`;
+  const top =
+    soft === 1 ? "the one at the top is" : `the ${soft} at the top are`;
+  return `${check} Tap one to see for yourself: ${top} worth a look. Have the full-size originals on your device? Add them and they'll swap in. ${extras}`;
 }
 
 /**
@@ -172,9 +179,9 @@ export function ImportPhotos({
           className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-md border-2 border-dashed border-accent bg-bg-sunken/85"
         >
           <div className="flex flex-col items-center gap-2 text-center">
-            <p className="type-display-page text-ink">Drop your originals</p>
+            <p className="type-display-page text-ink">Drop your photos</p>
             <p className="type-ui-body text-ink-muted">
-              They&rsquo;ll find their scenes.
+              Originals swap in. The rest wait in the editor.
             </p>
           </div>
         </div>
@@ -184,11 +191,7 @@ export function ImportPhotos({
         onStep={adding ? undefined : onStep}
         title={title}
         heading="Photo Check"
-        lead={
-          small.length > 0
-            ? softLine(origin, small.length)
-            : "All your photos are full size, so they'll look great. Have more? Add them: they wait in the editor, ready for new scenes."
-        }
+        lead={photoLine(origin, small.length)}
         back={{
           label: backLabel,
           icon: <ChevronLeftIcon />,
