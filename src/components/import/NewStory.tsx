@@ -9,6 +9,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
 import { isSmall } from "@/lib/import/plan";
+import { guessPairing } from "@/lib/import/scenes";
 // integration: riff (the receive page opens the import from a piece)
 import { readRiff } from "@/integrations/riff/import";
 import type { ImportSource } from "@/lib/import/source";
@@ -107,7 +108,24 @@ export function NewStory({
   const [step, setStep] = useState<Step>({ kind: "choose" });
   /** integration: riff. The step a Riff piece opened on (the receive
    * page skips Begin Import), so Back from Text Match knows where to go. */
-  const [riffFirst, setRiffFirst] = useState<"photos" | "words">("words");
+  const [riffFirst, setRiffFirst] = useState<"photos" | "words" | "mode">(
+    "words"
+  );
+  /** The import is sure how the words pair with the photos (`guessPairing`):
+   * Text Match is skipped, and Choose Mode says how they paired. */
+  const [pairingSure, setPairingSure] = useState(false);
+  /** Where Choose Mode's Back goes when Text Match was skipped. */
+  const [beforeMode, setBeforeMode] = useState<"intro" | "photos" | "words">(
+    "words"
+  );
+  /** Past Photo Check (or Begin Import, with nothing to check): Text Match,
+   * or straight to Choose Mode when the pairing is sure. */
+  const afterPhotos = (from: "intro" | "photos") => {
+    if (pairingSure) {
+      setBeforeMode(from);
+      setStep({ kind: "mode" });
+    } else setStep({ kind: "words" });
+  };
   const [link, setLink] = useState("");
   /** Start from scratch's words, as typed (kept going back and forth). */
   const [text, setText] = useState("");
@@ -195,6 +213,8 @@ export function NewStory({
       const source = await read();
       riff?.onStatus(null);
       setKeptPhotos(new Set());
+      const sure = guessPairing(source.blocks).sure;
+      setPairingSure(sure);
       if (!story.start(source)) setStep({ kind: "needs-photo" });
       // From the receive page, the piece skips Begin Import: Photo Check
       // only when there's something small, else Text Match. A pasted Riff
@@ -202,7 +222,11 @@ export function NewStory({
       // (Measured from the source here: `story.small` still holds the
       // last render's count until the import re-renders.)
       else if (riff) {
-        const first = source.photos.some(isSmall) ? "photos" : "words";
+        const first = source.photos.some(isSmall)
+          ? "photos"
+          : sure
+            ? "mode"
+            : "words";
         setRiffFirst(first);
         setStep({ kind: first });
       } else setStep({ kind: "intro" });
@@ -417,8 +441,11 @@ export function NewStory({
           onStep={goTo}
           counts={counts}
           onCancel={close}
-          // Nothing small: Photo Check has nothing to do, so Text Match.
-          onStart={() => setStep({ kind: story.small ? "photos" : "words" })}
+          // Nothing small: Photo Check has nothing to do, so Text Match
+          // (or Choose Mode, when the pairing is sure).
+          onStart={() =>
+            story.small ? setStep({ kind: "photos" }) : afterPhotos("intro")
+          }
         />
       )}
 
@@ -445,7 +472,7 @@ export function NewStory({
           onStep={goTo}
           onBack={leaveFirst}
           backLabel={riff ? "Back" : undefined}
-          onNext={() => setStep({ kind: "words" })}
+          onNext={() => afterPhotos("photos")}
         />
       )}
 
@@ -465,7 +492,12 @@ export function NewStory({
               : setStep({ kind: "photos" })
           }
           backLabel={riff && riffFirst === "words" ? "Back" : undefined}
-          onNext={() => setStep({ kind: "mode" })}
+          // Been through Text Match: it's the writer's choice now, and
+          // Choose Mode's Back comes here.
+          onNext={() => {
+            setPairingSure(false);
+            setStep({ kind: "mode" });
+          }}
         />
       )}
 
@@ -484,14 +516,36 @@ export function NewStory({
           onStep={goTo}
           onBack={() => {
             story.setProgress(null);
-            setStep({
-              kind: !scratch
-                ? "words"
-                : placing
-                  ? "scratch-place"
-                  : "scratch-text",
-            });
+            if (scratch) {
+              setStep({ kind: placing ? "scratch-place" : "scratch-text" });
+              return;
+            }
+            // Text Match skipped: back to where they came from (the
+            // receive page, for a Riff piece that opened here).
+            if (riff && riffFirst === "mode") return leaveFirst();
+            setStep({ kind: pairingSure ? beforeMode : "words" });
           }}
+          {...(!scratch &&
+            pairingSure && {
+              backLabel:
+                riff && riffFirst === "mode"
+                  ? "Back"
+                  : beforeMode === "intro"
+                    ? "Back to Begin Import"
+                    : beforeMode === "photos"
+                      ? "Back to Photo Check"
+                      : "Back to Text Match",
+              pairing: {
+                text:
+                  story.pairing === "before"
+                    ? "Words go with the photo after them."
+                    : "Words go with the photo before them.",
+                onChange: () => {
+                  setPairingSure(false);
+                  setStep({ kind: "words" });
+                },
+              },
+            })}
           onImport={() => void create()}
           onRetrySave={() => void retrySave()}
           onRetry={() => story.setProgress(null)}

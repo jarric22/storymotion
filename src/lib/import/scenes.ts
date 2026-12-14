@@ -219,3 +219,49 @@ export function suggestPairing(blocks: ImportBlock[]): Pairing {
   );
   return first?.kind === "photo" ? "after" : "before";
 }
+
+/** The import's guess at the pairing, and whether it's sure enough to skip
+ * Text Match. */
+export interface PairingGuess {
+  pairing: Pairing;
+  sure: boolean;
+}
+
+/**
+ * How lopsided a pairing leaves the scenes: a photo with no words, or one
+ * whose words come from two stretches of text (a photo sits between them
+ * in the document). 0 is balanced: every photo has its own stretch.
+ */
+function lopsided(blocks: ImportBlock[], pairing: Pairing): number {
+  const photoAt = blocks.flatMap((b, at) => (b.kind === "photo" ? [at] : []));
+  return pairScenes(blocks, pairing).reduce((score, scene) => {
+    if (!scene.beats.length) return score + 1;
+    const first = scene.beats[0].at;
+    const last = scene.beats[scene.beats.length - 1].at;
+    const split = photoAt.some((at) => at > first && at < last);
+    return score + (split ? 1 : 0);
+  }, 0);
+}
+
+/**
+ * Whether words go before or after their photos, and how sure that is
+ * (DESIGN-SYSTEM.md → New story → Text Match). Sure, so Text Match can be
+ * skipped, when the two pairings make the same scenes (no words sit
+ * between two photos) or exactly one of them is balanced (every photo its
+ * own stretch of words: the writer's layout). Otherwise the less lopsided
+ * one, or on a tie the document's shape (`suggestPairing`), and the step
+ * shows.
+ */
+export function guessPairing(blocks: ImportBlock[]): PairingGuess {
+  const shape = suggestPairing(blocks);
+  const same =
+    JSON.stringify(pairScenes(blocks, "before")) ===
+    JSON.stringify(pairScenes(blocks, "after"));
+  if (same) return { pairing: shape, sure: true };
+  const before = lopsided(blocks, "before");
+  const after = lopsided(blocks, "after");
+  if (before === 0 && after > 0) return { pairing: "before", sure: true };
+  if (after === 0 && before > 0) return { pairing: "after", sure: true };
+  if (before === after) return { pairing: shape, sure: false };
+  return { pairing: before < after ? "before" : "after", sure: false };
+}
