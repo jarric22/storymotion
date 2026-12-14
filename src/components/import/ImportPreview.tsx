@@ -275,7 +275,7 @@ export function ImportPreview({
                 type="button"
                 onClick={() => setExpanded(false)}
                 aria-label="Close preview"
-                className="absolute top-3 right-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent"
+                className="pointer-events-auto absolute top-3 right-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <CloseIcon />
               </button>
@@ -287,7 +287,7 @@ export function ImportPreview({
                 type="button"
                 onClick={() => setExpanded(true)}
                 aria-label="Expand preview"
-                className="absolute top-3 right-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent"
+                className="pointer-events-auto absolute top-3 right-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <ExpandIcon />
               </button>

@@ -190,23 +190,6 @@ export function markFrontMatter(
 }
 
 /**
- * Slide or Scroll, from the writing itself: short paragraphs read well a
- * beat at a time (Slide); long ones flow better as an essay (Scroll).
- */
-export function suggestMode(blocks: ImportBlock[]): "slide" | "scroll" {
-  const counts = blocks
-    .filter(
-      (b): b is Extract<ImportBlock, { kind: "text" }> =>
-        b.kind === "text" && !b.heading && !b.title
-    )
-    .map((b) => wordCount(b.text))
-    .sort((a, b) => a - b);
-  if (!counts.length) return "slide";
-  const median = counts[Math.floor(counts.length / 2)];
-  return median <= 40 ? "slide" : "scroll";
-}
-
-/**
  * Which side of a photo its words sit on, from the document's shape: one
  * that opens with a photo (before any writing; a title, a date or
  * "Chapter 1" above it doesn't count) puts its photos first, so its words
@@ -293,7 +276,12 @@ const SLIDE_LEANS = 50;
  * Otherwise not sure: a typical paragraph of 50 words or fewer leans
  * Slide.
  */
-export function guessMode(blocks: ImportBlock[]): ModeGuess {
+export function guessMode(
+  blocks: ImportBlock[],
+  /** How many photos, when they aren't among the blocks yet (Start from
+   * scratch picks its photos before placing them). */
+  photoCount?: number
+): ModeGuess {
   const text = blocks.filter(
     (b): b is Extract<ImportBlock, { kind: "text" }> =>
       b.kind === "text" && !b.title
@@ -307,7 +295,7 @@ export function guessMode(blocks: ImportBlock[]): ModeGuess {
   const fallback = median <= SLIDE_LEANS ? "slide" : "scroll";
   const taps = text.length;
   const words = counts.reduce((sum, n) => sum + n, 0);
-  const photos = blocks.filter((b) => b.kind === "photo").length;
+  const photos = photoCount ?? blocks.filter((b) => b.kind === "photo").length;
   const perPhoto = words / Math.max(1, photos);
   const overflowing =
     counts.filter((n) => n > SLIDE_OVERFLOWS).length / counts.length;

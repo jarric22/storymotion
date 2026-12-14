@@ -40,7 +40,7 @@ export interface PreviewPhoto {
 /** An icon button over the photo (DESIGN-SYSTEM.md → Button → Icon
  * button): 44px, square with 4px corners, on a translucent `bg` chip. */
 const iconButtonClasses =
-  "flex size-11 items-center justify-center rounded-md backdrop-blur-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "flex size-11 items-center justify-center rounded-md backdrop-blur-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 has-[:disabled]:opacity-50";
 
 /**
  * A photo truly full screen, so the writer judges it themselves instead of
@@ -62,6 +62,7 @@ export function PhotoPreview({
   onIndex,
   onClose,
   reveal,
+  busy = false,
   onKeep,
   onReplace,
   onRemove,
@@ -73,6 +74,8 @@ export function PhotoPreview({
   /** A full-size swap just landed on this photo: play the reveal (the old
    * copy wiping away to the new). */
   reveal: boolean;
+  /** A swap is being read: every action and the arrows wait. */
+  busy?: boolean;
   /** Keep what's showing: New, or Old (the source's copy back). */
   onKeep: (key: string, choice: "old" | "new") => void;
   onReplace: (key: string, file: File) => void;
@@ -98,6 +101,7 @@ export function PhotoPreview({
 
   const current = photos[index];
   const go = (step: number) => {
+    if (busy) return;
     const next = index + step;
     if (next < 0 || next >= photos.length) return;
     setShowBefore(false);
@@ -237,10 +241,14 @@ export function PhotoPreview({
 
       {photos.length > 1 && (
         <>
-          <Arrow side="left" disabled={index === 0} onClick={() => go(-1)} />
+          <Arrow
+            side="left"
+            disabled={busy || index === 0}
+            onClick={() => go(-1)}
+          />
           <Arrow
             side="right"
-            disabled={index === photos.length - 1}
+            disabled={busy || index === photos.length - 1}
             onClick={() => go(1)}
           />
         </>
@@ -280,6 +288,7 @@ export function PhotoPreview({
           <Action label="Keep">
             <button
               type="button"
+              disabled={busy}
               onClick={() => {
                 const choice = swapped && showBefore ? "old" : "new";
                 setShowBefore(false);
@@ -305,6 +314,7 @@ export function PhotoPreview({
                   type="file"
                   accept="image/*"
                   className="sr-only"
+                  disabled={busy}
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     event.target.value = "";
@@ -319,6 +329,7 @@ export function PhotoPreview({
             <Action label="Remove">
               <button
                 type="button"
+                disabled={busy}
                 onClick={() =>
                   arming ? onRemove(current.key) : setArming(true)
                 }

@@ -282,8 +282,17 @@ export function NewStory({
   }, []);
 
   const pickFirst = async (files: File[]) => {
-    if (await story.pickFirst(files)) setStep({ kind: flow[0] });
-    else
+    const picked = await story.pickFirst(files);
+    if (picked.length) {
+      // The steps again, now there are photos: Photo Check if any may look
+      // soft (the words had nothing to pair with, so no Text Match).
+      const steps: FlowStep[] = [
+        ...(picked.some(isSmall) ? (["photos"] as const) : []),
+        "mode",
+      ];
+      setFlow(steps);
+      setStep({ kind: steps[0] });
+    } else
       setStep({
         kind: "needs-photo",
         error: "That photo couldn't be read. Try a JPEG or PNG.",

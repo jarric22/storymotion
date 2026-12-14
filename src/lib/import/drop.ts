@@ -61,8 +61,10 @@ export async function droppedImages(data: DataTransfer): Promise<File[]> {
     if (entry.isDirectory) {
       queue.push(...(await readAll(entry as FileSystemDirectoryEntry)));
     } else {
+      // Only images count towards the cap (a camera folder is full of
+      // sidecar and RAW files).
       const file = await fileOf(entry as FileSystemFileEntry);
-      if (file) files.push(file);
+      if (file && isImage(file)) files.push(file);
     }
   }
   return imagesIn(files);

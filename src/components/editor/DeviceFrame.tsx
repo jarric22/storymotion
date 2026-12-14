@@ -66,7 +66,9 @@ export function DeviceFrame({
       )}
       {room && scale > 0 && overlay && (
         <div
-          className="pointer-events-none absolute *:pointer-events-auto"
+          // Taps go through to the screen, except on the controls, which
+          // take them (`pointer-events-auto` on each).
+          className="pointer-events-none absolute"
           style={{
             width: device.width * scale,
             height: device.height * scale,

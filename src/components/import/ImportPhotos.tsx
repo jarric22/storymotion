@@ -123,6 +123,8 @@ export function ImportPhotos({
   /** The photo whose full-size swap just landed: the preview plays its
    * reveal. */
   const [revealKey, setRevealKey] = useState<string | null>(null);
+  /** A swap in the preview is being read. */
+  const [swapping, setSwapping] = useState(false);
   /** A drag with files is over the step: show where to drop. */
   const [dragging, setDragging] = useState(false);
   /** An unmatched photo, tapped: which scene's photo it replaces. */
@@ -178,19 +180,27 @@ export function ImportPhotos({
    * (the source's copy back). It moves to KEEPERS, then on. A keeper
    * already: Keep just closes. */
   const keep = (key: string, choice: "old" | "new") => {
+    // Old: the source's copy back, wherever the photo sits.
+    if (choice === "old") onUnmatch(key);
     if (!pending(key)) {
       setOpenKey(null);
       return;
     }
-    if (choice === "old") onUnmatch(key);
     onKeep(key);
     advance(key);
   };
   /** Swap in a file. It stays on screen: a full-size one plays the reveal
    * (old to new) and waits for Keep. */
   const swap = async (key: string, file: File) => {
-    const photo = await onReplace(key, file);
-    if (photo && !isSmall(photo)) setRevealKey(key);
+    // Held while the file is read: nothing in the preview acts on a photo
+    // that's about to change.
+    setSwapping(true);
+    try {
+      const photo = await onReplace(key, file);
+      if (photo && !isSmall(photo)) setRevealKey(key);
+    } finally {
+      setSwapping(false);
+    }
   };
   const take = (files: File[]) => {
     const images = imagesIn(files);
@@ -201,12 +211,13 @@ export function ImportPhotos({
   // swap in, the rest wait in the editor.
   const dragProps = {
     onDragEnter: (event: React.DragEvent) => {
-      if (!dragHasFiles(event.dataTransfer)) return;
+      // Not while a photo is open full screen: Swap replaces that one.
+      if (openKey || !dragHasFiles(event.dataTransfer)) return;
       event.preventDefault();
       setDragging(true);
     },
     onDragOver: (event: React.DragEvent) => {
-      if (!dragHasFiles(event.dataTransfer)) return;
+      if (openKey || !dragHasFiles(event.dataTransfer)) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = adding ? "none" : "copy";
     },
@@ -216,7 +227,7 @@ export function ImportPhotos({
       setDragging(false);
     },
     onDrop: (event: React.DragEvent) => {
-      if (!dragHasFiles(event.dataTransfer)) return;
+      if (openKey || !dragHasFiles(event.dataTransfer)) return;
       event.preventDefault();
       setDragging(false);
       if (adding) return;
@@ -400,6 +411,7 @@ export function ImportPhotos({
             photos={previewPhotos}
             index={openIndex}
             reveal={revealKey === openKey}
+            busy={swapping}
             onIndex={(next) => {
               setRevealKey(null);
               setOpenKey(previewPhotos[next].key);

@@ -22,7 +22,6 @@ import {
   importTitle,
   type Pairing,
   pairScenes,
-  suggestMode,
   guessMode,
   guessPairing,
 } from "@/lib/import/scenes";
@@ -322,7 +321,9 @@ export function useImport(byline: string) {
       words,
       remapPlacements(placed, scratchWords, words)
     );
-    setMode(suggestMode(words));
+    // The same guess as an import's (Choose Mode is shared), counting the
+    // photos picked for it.
+    setMode(guessMode(words, scratchPhotos.length).mode);
   };
 
   /** Place a photo just before beat `gap` (after any already there), or
@@ -338,14 +339,16 @@ export function useImport(byline: string) {
 
   /** No photos in the source: the first picked carries every word; any
    * others come in as new scenes after it. False when none could be read. */
-  const pickFirst = async (files: File[]): Promise<boolean> => {
+  /** Photos for a source that had none. Resolves to the photos read
+   * (none: they couldn't be). */
+  const pickFirst = async (files: File[]): Promise<ImportPhoto[]> => {
     const picked = keep(await Promise.all(files.map(measured))).filter(
       (p): p is ImportPhoto => !!p
     );
-    if (!picked.length) return false;
+    if (!picked.length) return [];
     setDocPhotos([picked[0]]);
     setEntries([...docEntries(1), ...addedEntries(picked.slice(1))]);
-    return true;
+    return picked;
   };
 
   /**
@@ -402,13 +405,17 @@ export function useImport(byline: string) {
    * The photo it replaces, if the writer uploaded it, goes to the unmatched
    * photos so it isn't lost; one taken from there leaves them.
    */
-  const replaceWith = (key: string, photo: ImportPhoto) => {
+  /** A photo in place of a scene's. The writer's earlier upload there
+   * goes to the unmatched (imported as a spare) when `keepOld`, as when an
+   * unmatched photo is used in its place; a swap over it in the preview
+   * (`replace`) means the writer turned it down, so it's dropped. */
+  const replaceWith = (key: string, photo: ImportPhoto, keepOld = true) => {
     const entry = entries.find((e) => e.key === key);
     if (!entry) return;
     const old = entry.kind === "doc" ? entry.original : entry.photo;
     setUnmatched((current) => [
       ...current.filter((p) => p !== photo),
-      ...(old ? [old] : []),
+      ...(old && keepOld ? [old] : []),
     ]);
     setEntries((current) =>
       current.map((e) =>
@@ -432,15 +439,15 @@ export function useImport(byline: string) {
       setNotice("THAT PHOTO COULDN'T BE READ");
       return null;
     }
-    replaceWith(key, photo);
+    replaceWith(key, photo, false);
     return photo;
   };
 
-  /** A wrong match: the source's photo back; the file to the unmatched. */
+  /** The source's photo back (Keep with Old showing): the writer turned
+   * the file down, so it's dropped, not imported as a spare. */
   const unmatch = (key: string) => {
     const entry = entries.find((e) => e.key === key);
     if (entry?.kind !== "doc" || !entry.original) return;
-    setUnmatched((current) => [...current, entry.original!]);
     setEntries((current) =>
       current.map((e) =>
         e.key === key && e.kind === "doc" ? { ...e, original: undefined } : e
