@@ -38,6 +38,7 @@ export function ImportWords({
   onPairing,
   onStep,
   onBack,
+  backLabel = "Back to Photo Check",
   onNext,
 }: {
   title: string;
@@ -47,6 +48,9 @@ export function ImportWords({
   onPairing: (pairing: Pairing) => void;
   onStep: (step: number) => void;
   onBack: () => void;
+  /** The back button, when it doesn\'t go to the step before (a Riff
+   * piece skipped Begin Import: it goes back to the receive page). */
+  backLabel?: string;
   onNext: () => void;
 }) {
   const beatCount = planned.reduce((n, s) => n + s.beats.length, 0);
@@ -59,7 +63,7 @@ export function ImportWords({
       heading="Text Match"
       lead="How should we import your story? You can edit individual scenes later."
       back={{
-        label: "Back to Photo Check",
+        label: backLabel,
         icon: <ChevronLeftIcon />,
         onClick: onBack,
       }}

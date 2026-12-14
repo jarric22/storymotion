@@ -2,6 +2,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { getUser } from "@/lib/auth";
 import { firstFree, slugFrom } from "@/lib/story/slug";
 import { takenSlugs } from "@/lib/story/slug-server";
@@ -9,6 +10,7 @@ import { fetchRemote } from "@/lib/import/remote";
 import { deleteAccountData } from "@/lib/account";
 import { removeStoryFolder } from "@/lib/media/store";
 import { prisma } from "@/lib/prisma";
+import { HANDOFF_COOKIE, readHandoffCookie, riffUrl } from "@/lib/riff";
 import { createClient } from "@/lib/supabase/server";
 import {
   NEW_STORY_SETTINGS,
@@ -31,6 +33,17 @@ export type CreateStoryResult =
     }
   | { ok: false; reason: "signed-out" | "invalid" | "failed" };
 
+/** The Riff piece's public link for its author, from the writer's signed
+ * place (`/import/riff`), or null. */
+async function riffSourceUrl(
+  email: string | undefined
+): Promise<string | null> {
+  const place = readHandoffCookie((await cookies()).get(HANDOFF_COOKIE)?.value);
+  const base = riffUrl();
+  if (!place || !base || email?.toLowerCase() !== place.email) return null;
+  return `${base}/read/${encodeURIComponent(place.piece)}`;
+}
+
 /**
  * An empty draft story for the signed-in writer: its photos, scenes and
  * beats come next (the editor's addPhoto and saveStory). Its link is the
@@ -39,9 +52,14 @@ export type CreateStoryResult =
 export async function createDraftStory(input: {
   title: string;
   mode: StoryMode;
+  /** From a Riff piece (the receive page): keep the piece's link. */
+  fromRiff?: boolean;
 }): Promise<CreateStoryResult> {
   const user = await getUser();
   if (!user) return { ok: false, reason: "signed-out" };
+  // The piece's link, from the writer's signed place, never the browser;
+  // and only for the piece's author.
+  const sourceUrl = input.fromRiff ? await riffSourceUrl(user.email) : null;
   const title = input.title.trim().slice(0, 200) || "Untitled";
   if (input.mode !== "slide" && input.mode !== "scroll") {
     return { ok: false, reason: "invalid" };
@@ -70,6 +88,7 @@ export async function createDraftStory(input: {
           byline,
           slug,
           mode: input.mode,
+          sourceUrl,
           settings: settings as unknown as Prisma.InputJsonValue,
         },
         select: { id: true, updatedAt: true },

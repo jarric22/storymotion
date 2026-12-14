@@ -8,7 +8,7 @@ import {
   publishStory,
   unpublishStory,
 } from "@/app/edit/[storyId]/actions";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Sheet } from "@/components/ui/Sheet";
 import { StatusDot } from "@/components/ui/StatusDot";
@@ -37,11 +37,13 @@ const PUBLISH_ERRORS: Record<string, string> = {
  * (`antenna.page/<username>/` and an editable name, following the title
  * until now, checked as it's typed), "Once it's live, this link won't
  * change.", and Publish (once the story is saved). Once live: the link,
- * Copy link and Unpublish. A story published
+ * Copy link, Add to your Riff piece (a story from a Riff piece) and
+ * Unpublish. A story published
  * before keeps its link: only Publish again.
  */
 export function PublishSheet({
   siteUrl,
+  riffWriteUrl = null,
   storyId,
   username,
   title,
@@ -54,6 +56,8 @@ export function PublishSheet({
 }: {
   /** The site's address (from the server, so both render the same). */
   siteUrl: string;
+  /** From a Riff piece: its write page on Riff (Add to your Riff piece). */
+  riffWriteUrl?: string | null;
   storyId: string;
   username: string;
   title: string;
@@ -204,6 +208,15 @@ export function PublishSheet({
             <Button onClick={() => void copy(url, "Link copied")}>
               Copy link
             </Button>
+            {riffWriteUrl && (
+              // Back to the piece it came from: Riff adds the story there.
+              <a
+                href={`${riffWriteUrl}?antenna=${encodeURIComponent(url)}`}
+                className={buttonClasses("secondary", "tool")}
+              >
+                Add to your Riff piece
+              </a>
+            )}
             <RemoveButton
               label="Unpublish"
               confirmLabel={busy ? "Unpublishing…" : "Unpublish this story"}

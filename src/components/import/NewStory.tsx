@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { leadInputClasses } from "@/components/editor/field";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { PencilIcon, PlusIcon, UploadIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
+import { readRiff } from "@/lib/import/riff";
 import type { ImportSource } from "@/lib/import/source";
 import { ImportIntro } from "./ImportIntro";
 import { ImportPhotos } from "./ImportPhotos";
@@ -74,10 +75,21 @@ const SCRATCH_KINDS = [
 export function NewStory({
   byline,
   first = false,
+  riff,
 }: {
   byline: string;
   /** The first visit: no stories yet, so this is the page. */
   first?: boolean;
+  /**
+   * From a Riff piece (the receive page shows this on "Make it"): no link
+   * field; the piece is read at once, skipping Begin Import (the title is
+   * Riff's) for Photo Check or Text Match. `onStatus` reports reading and
+   * failure to the page; leaving from the first step calls `onLeave`.
+   */
+  riff?: {
+    onStatus: (status: string | null, error?: string) => void;
+    onLeave: () => void;
+  };
 }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>({ kind: "choose" });
@@ -119,6 +131,17 @@ export function NewStory({
     story.reset();
   };
 
+  /** Back from the first step: Begin Import for others; the receive page
+   * for a Riff piece (which skipped it). */
+  const leaveFirst = () => {
+    if (!riff) {
+      setStep({ kind: "intro" });
+      return;
+    }
+    close();
+    riff.onLeave();
+  };
+
   const startScratch = () => {
     story.reset();
     story.startScratch();
@@ -144,13 +167,19 @@ export function NewStory({
     failed: (error: unknown) => string
   ) => {
     setStep({ kind: "reading", status });
+    riff?.onStatus(status);
     try {
       const source = await read();
-      setStep(
-        story.start(source) ? { kind: "intro" } : { kind: "needs-photo" }
-      );
+      riff?.onStatus(null);
+      if (!story.start(source)) setStep({ kind: "needs-photo" });
+      // A Riff piece skips Begin Import: Photo Check only when there's
+      // something small, else Text Match.
+      else if (source.from === "riff") {
+        setStep({ kind: story.small ? "photos" : "words" });
+      } else setStep({ kind: "intro" });
     } catch (error) {
       setStep({ kind: "choose", error: failed(error) });
+      riff?.onStatus(null, failed(error));
     }
   };
 
@@ -179,6 +208,33 @@ export function NewStory({
           : "That page couldn't be read. Try again."
     );
 
+  // From a Riff piece: read it as soon as the steps open (the receive
+  // page shows them on "Make it"). Once per open, Strict Mode included.
+  const readPiece = useEffectEvent(() => {
+    if (!riff) return;
+    void begin(
+      "Bringing your piece over…",
+      () =>
+        readRiff((done, total) => {
+          const status = total
+            ? `Getting photos ${Math.min(done + 1, total)} of ${total}…`
+            : "Bringing your piece over…";
+          setStep({ kind: "reading", status });
+          riff.onStatus(status);
+        }),
+      (error) =>
+        error instanceof LinkError
+          ? error.message
+          : "Your piece couldn't be brought over. Try again."
+    );
+  });
+  const riffRead = useRef(false);
+  useEffect(() => {
+    if (riffRead.current) return;
+    riffRead.current = true;
+    readPiece();
+  }, []);
+
   const pickFirst = async (files: File[]) => {
     if (await story.pickFirst(files)) setStep({ kind: "intro" });
     else
@@ -197,86 +253,88 @@ export function NewStory({
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        {/* A link first: a shared Google Doc or a Substack post. */}
-        <form
-          className="flex flex-col gap-2 sm:flex-row"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (isLink(link) && !reading) void readUrl();
-          }}
-        >
-          <input
-            type="url"
-            inputMode="url"
-            aria-label="Paste a link"
-            placeholder="Paste a Google Docs or Substack link"
-            // The way in that matters most: a brighter edge than other
-            // fields (`ink-faint`), and the only filled button is Import
-            // story, once there's a link.
-            className={`${leadInputClasses} ${first ? "h-13" : ""} sm:flex-1`}
-            value={link}
-            disabled={reading}
-            onChange={(event) => setLink(event.target.value)}
-          />
-          {/* A link that looks real: Import story. Otherwise the two ways
+      {!riff && (
+        <div className="flex flex-col gap-2">
+          {/* A link first: a shared Google Doc or a Substack post. */}
+          <form
+            className="flex flex-col gap-2 sm:flex-row"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (isLink(link) && !reading) void readUrl();
+            }}
+          >
+            <input
+              type="url"
+              inputMode="url"
+              aria-label="Paste a link"
+              placeholder="Paste a Google Docs or Substack link"
+              // The way in that matters most: a brighter edge than other
+              // fields (`ink-faint`), and the only filled button is Import
+              // story, once there's a link.
+              className={`${leadInputClasses} ${first ? "h-13" : ""} sm:flex-1`}
+              value={link}
+              disabled={reading}
+              onChange={(event) => setLink(event.target.value)}
+            />
+            {/* A link that looks real: Import story. Otherwise the two ways
               in without one: New (start from scratch) and Word (a Word
               file; its photos come out compressed, so a link stays the
               main way in). */}
-          {isLink(link) ? (
-            <Button
-              type="submit"
-              size={first ? "page" : "tool"}
-              disabled={reading}
-            >
-              Import story
-            </Button>
-          ) : (
-            <div className="flex gap-2">
+            {isLink(link) ? (
               <Button
-                type="button"
-                variant="secondary"
+                type="submit"
                 size={first ? "page" : "tool"}
                 disabled={reading}
-                onClick={startScratch}
-                className="flex-1 gap-2"
               >
-                <PencilIcon />
-                New
+                Import story
               </Button>
-              <label
-                className={`${buttonClasses("secondary", first ? "page" : "tool")} flex-1 gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${reading ? "cursor-progress opacity-50" : "cursor-pointer"}`}
-              >
-                <input
-                  type="file"
-                  aria-label="Choose a Word file"
-                  accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                  className="sr-only"
+            ) : (
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size={first ? "page" : "tool"}
                   disabled={reading}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (file) void readFile(file);
-                  }}
-                />
-                <UploadIcon />
-                Word
-              </label>
-            </div>
-          )}
-        </form>
-        <p
-          aria-live="polite"
-          className="type-ui-small text-ink-muted empty:hidden"
-        >
-          {step.kind === "reading" ? step.status : null}
-        </p>
-        {step.kind === "choose" && step.error && (
-          <p role="alert" className="type-ui-small text-ink">
-            {step.error}
+                  onClick={startScratch}
+                  className="flex-1 gap-2"
+                >
+                  <PencilIcon />
+                  New
+                </Button>
+                <label
+                  className={`${buttonClasses("secondary", first ? "page" : "tool")} flex-1 gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${reading ? "cursor-progress opacity-50" : "cursor-pointer"}`}
+                >
+                  <input
+                    type="file"
+                    aria-label="Choose a Word file"
+                    accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    className="sr-only"
+                    disabled={reading}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (file) void readFile(file);
+                    }}
+                  />
+                  <UploadIcon />
+                  Word
+                </label>
+              </div>
+            )}
+          </form>
+          <p
+            aria-live="polite"
+            className="type-ui-small text-ink-muted empty:hidden"
+          >
+            {step.kind === "reading" ? step.status : null}
           </p>
-        )}
-      </div>
+          {step.kind === "choose" && step.error && (
+            <p role="alert" className="type-ui-small text-ink">
+              {step.error}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* A source with no photos: one is needed before the steps. */}
       {step.kind === "needs-photo" && (
@@ -340,7 +398,8 @@ export function NewStory({
           onUnmatch={story.unmatch}
           onRemove={story.remove}
           onStep={goTo}
-          onBack={() => setStep({ kind: "intro" })}
+          onBack={leaveFirst}
+          backLabel={riff ? "Back" : undefined}
           onNext={() => setStep({ kind: "words" })}
         />
       )}
@@ -352,7 +411,11 @@ export function NewStory({
           pairing={source?.photos.length ? story.pairing : null}
           onPairing={story.setPairing}
           onStep={goTo}
-          onBack={() => setStep({ kind: "photos" })}
+          onBack={() =>
+            // A Riff piece with nothing small came straight here.
+            riff && !story.small ? leaveFirst() : setStep({ kind: "photos" })
+          }
+          backLabel={riff && !story.small ? "Back" : undefined}
           onNext={() => setStep({ kind: "mode" })}
         />
       )}

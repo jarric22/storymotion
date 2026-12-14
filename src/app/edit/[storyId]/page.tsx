@@ -4,6 +4,7 @@ import { StoryEditor } from "@/components/editor/StoryEditor";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { siteUrl } from "@/lib/site";
+import { riffWriteUrl } from "@/lib/riff";
 import { getEditableStory } from "@/lib/story/db";
 
 export const metadata: Metadata = {
@@ -44,6 +45,7 @@ export default async function EditPage({
       savedAt={editable.savedAt}
       username={profile.username}
       siteUrl={siteUrl()}
+      riffWriteUrl={riffWriteUrl(editable.story.sourceUrl)}
       // ?publish: opened from Your stories' Publish…, so the sheet is up.
       openPublish={(await searchParams).publish !== undefined}
     />

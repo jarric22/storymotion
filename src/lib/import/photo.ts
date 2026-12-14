@@ -9,11 +9,29 @@ const MAX_REMOTE_PHOTO_BYTES = 25 * 1024 * 1024;
 const PHOTO_AS_IS_BYTES = 3.5 * 1024 * 1024;
 const PHOTO_MAX_PX = 2048;
 
+/** Riff's public photo storage for this environment (`RIFF_PHOTOS_URL`),
+ * where a Riff piece's photos live. */
+function isRiffPhoto(url: URL): boolean {
+  const base = process.env.RIFF_PHOTOS_URL?.trim();
+  if (!base) return false;
+  try {
+    const root = new URL(base.endsWith("/") ? base : `${base}/`);
+    return (
+      url.protocol === "https:" &&
+      url.origin === root.origin &&
+      url.pathname.startsWith(root.pathname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Where a linked photo may come from: Google's and Substack's photo
- * servers. */
+ * servers, and Riff's photo storage. */
 export function isPhotoHost(url: URL): boolean {
   const host = url.hostname;
   return (
+    isRiffPhoto(url) ||
     (host === "docs.google.com" &&
       url.pathname.startsWith("/docs-images-rt/")) ||
     host.endsWith(".googleusercontent.com") ||

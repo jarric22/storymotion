@@ -1,6 +1,6 @@
 # Riff × Antenna: the Antenna edition
 
-**Status:** planned, not started (written December 13, 2026). **TODO:** "Riff × Antenna edition" (Next). Supersedes the older "Riff link import" item and 10e's Riff note.
+**Status:** steps 1 and 3 built on Antenna (1 merged; 3 on `feature/riff-import`, tested locally against Riff's `feature/create-antenna`, December 13, 2026). Riff: 1.5 and 2 built on Riff's branch; `?antenna=` handling and step 4 to do. **TODO:** "Riff × Antenna edition" (Next). Supersedes the older "Riff link import" item and 10e's Riff note.
 
 ## The idea
 
@@ -77,21 +77,69 @@ Built before the import flow (2–4): the writer makes the story in Antenna as u
 No story data. If the embed can't reach the page around it, it shows no button and sends nothing, so Riff's own X stays. Riff checks the message's origin is Antenna's and its source is the iframe, hides its own X once "ready" arrives (keeping it as a fallback if the story fails to load), and closes the layer on "close". Treat a repeated message as harmless. The embed never asks for browser full screen.
 
 ### 2. Riff: export route and handoff ticket
-- **Export:** a server-only route (e.g. `/api/antenna/piece`), reachable without a Riff session (exempt it in Riff's middleware; the signature protects it). Checks the HMAC signature, freshness (a few minutes), the piece, and that the author's `User.email` matches with `emailVerified` set. Returns title, subtitle, the body as HTML (reuse Riff's Tiptap → HTML), photos in order (full-size URLs) and the cover. Any failure answers a plain no, without saying whether the piece exists.
+- **Export:** a server-only route (e.g. `/api/antenna/piece`), reachable without a Riff session (Riff's login check already skips `/api/`; the signature protects it). Checks the HMAC signature, freshness (a few minutes), the piece, and that the author's `User.email` matches with `emailVerified` set. Returns title, subtitle, the body as HTML (reuse Riff's Tiptap → HTML), photos in order (full-size URLs) and the cover. Any failure answers a plain no, without saying whether the piece exists.
 - **Handoff ticket:** the "Make an Antenna edition" button signs piece id + author email + time with the secret and opens Antenna's import address.
 
-### 3. Antenna: handoff import and edition lookup
-- **Import address** (e.g. `/import/riff`): verify the ticket (signature, freshness), require a signed-in user whose **confirmed** email matches; otherwise sign in/up with the email prefilled and return here. Then fetch the piece from Riff's export route (signed), turn it into an `ImportSource`, and open the import flow on Text Match (Photo Check only when needed).
-- **Photo allowlist:** add Riff's Supabase storage public `images/` path only (photos are copied into Antenna's storage, never hotlinked).
-- **Errors:** different account; confirm your email; couldn't reach Riff; piece not found.
-- **Edition lookup:** `GET /api/riff/edition?piece=<id>` (signed request): the Live story whose `sourceUrl` is that Riff piece → its embed URL and its moving cover URL. For places that can't run anything (email, Word export), the existing share image. Consider an index on `sourceUrl` (schema change: Jarric approves).
+### 3. Antenna: receive the piece ✅ (built December 13, 2026; `feature/riff-import`)
+**Decided:** an Antenna **receive page** greets every writer coming from Riff (their own piece previewed, a short explainer, one button that fits who they are). New writers **set a password with no confirmation email**: Riff already confirmed the address and the signed ticket vouches for it (existing accounts always need their password). After publishing, Antenna **sends the story back** to Riff ("Add to your Riff piece") and Riff inserts the embed it already has. No automatic lookup yet; no schema change.
+
+#### The handoff contract (both apps build to this)
+- **Secret:** `RIFF_ANTENNA_SECRET`, already set in both apps (paired: production with production, everything else with everything else).
+- **base64url** = URL-safe base64 without padding. **HMAC** = HMAC-SHA256 with the secret, as base64url. Compare signatures in constant time.
+
+**1. Ticket (Riff → Antenna, in the browser).** Riff's "Make an Antenna edition" opens:
+`<antenna>/import/riff?ticket=<payload>.<sig>`
+- `payload` = base64url of the JSON `{ "v": 1, "piece": "<pieceId>", "email": "<the author's verified email>", "exp": <unix seconds, now + 600> }`
+- `sig` = HMAC(`payload`) (the base64url text, as is)
+- Only the piece's author can get a ticket, and only with a verified email.
+
+**2. Export (Antenna → Riff, server to server).** Antenna asks:
+`GET <riff>/api/antenna/piece?piece=<pieceId>&email=<email>&exp=<unix seconds, now + 60>&sig=<HMAC("<piece>|<email>|<exp>")>`
+- Reachable without a Riff session (Riff's login check already skips `/api/`; the signature protects it). Riff checks the signature, that `exp` hasn't passed, and that the piece's author has that email, verified.
+- Any failure: **404** with no detail (never says whether the piece exists).
+- **200** JSON:
+  ```json
+  {
+    "id": "<pieceId>",
+    "url": "<the piece's public link>",
+    "title": "…",
+    "subtitle": "…" or null,
+    "html": "<the body: Riff's Tiptap → HTML; paragraphs, headings, quotes, and photos as <img src=\"…\" alt=\"…\"> at full size>",
+    "cover": "<the piece's own cover image, full size, on Riff's photo storage>" or null,
+    "author": { "name": "…" or null, "username": "…" or null }
+  }
+  ```
+- `author.username` is Riff-internal (never seen or chosen by writers): Antenna doesn't show or suggest it. Riff may drop it from the export.
+- `cover` (added December 13): the piece's cover image (`coverImage`), full size, or `null` when it has none. Antenna shows it on the receive page and makes it the story's cover (its title page); the scenes keep the body's photos. An older Riff that leaves it out still works: Antenna then uses the first photo.
+- Photos must be on Riff's Supabase public storage (`RIFF_PHOTOS_URL` on Antenna's side); Antenna copies them in, never hotlinks.
+
+**3. Back to Riff (Antenna → Riff, in the browser).** After publishing, Antenna's "Add to your Riff piece" opens:
+`<riff>/write/<pieceId>?antenna=<the Antenna story link, URL-encoded>`
+Riff checks it's an Antenna story link (as for a pasted one), inserts its Antenna embed node under the title and byline (once: not again if the piece already has that story), and drops the parameter from the address.
+
+**Addresses:** `<antenna>`: `http://localhost:3001` locally, Antenna's develop preview on Riff staging, `https://antenna.page` in production. `<riff>`: `http://localhost:3000`, `https://staging.letsriff.app`, `https://letsriff.app`.
+
+#### Antenna's side
+- `/import/riff`: verifies the ticket once, then holds the writer's place (piece + email) in a signed, httpOnly cookie for an hour, so a slow sign-up never races the 10-minute ticket.
+- The receive page (on sign in's split layout, `AuthSplit`, with the Antenna × Riff lockup) fetches the piece and shows its **cover** (else its first photo) with its title and byline, three lines on what happens, and **Make it**, for everyone. Signed in as the author (same confirmed email), Make it opens the import. Otherwise it turns to an account step (a back icon in the corner), each ending in **Continue**, after which the import opens by itself: **Switch account** (signed in as someone else); **Welcome back** (an account with that email: the email shown as text, password only; an account never confirmed is confirmed here once the password is right); **Create your account** (new: the email as text, a username they choose, a password; created confirmed, no email, then signed in). Riff usernames are never shown or suggested. Errors: link expired, Riff unreachable, piece not found.
+- An account created here stays even if the writer stops before finishing; coming back from Riff, they sign in and carry on.
+- "Make it" runs the existing import from the piece: Begin Import is skipped (the title comes from Riff); lands on Text Match (Photo Check only when needed), then Choose Mode, then the editor. The piece's cover becomes the story's cover. The story keeps the piece's link (`<riff>/read/<id>`) in `sourceUrl`.
+- The Publish sheet offers "Add to your Riff piece" for a story from a Riff piece.
+- Settings: `RIFF_URL` and `RIFF_PHOTOS_URL` per environment (set locally; **still to add on Vercel** preview and production; production's photos address from Kyle).
+- Still open: previews are behind Vercel's login (friends and Riff staging can't reach them; `preview.antenna.page` would fix it); whether to ask new writers for a name.
+
+#### Riff's side (Riff's session)
+The "Make an Antenna edition" button (on the author's own piece) with a one-line explainer and a small "What's Antenna?" link; minting the ticket; the export route (built, with `cover`); **to do:** handling `?antenna=` on the write page.
+
+#### Later
+Riff finding editions on its own (a signed lookup by piece), re-syncing after the piece changes, rules for private pieces.
 
 ### 4. Riff: suggestion, button and edition section
 - Publish flow card (the ratio rule above), dismissible.
 - The edition section on the piece page, public page and magazine: below title/byline, above the text, the embed with full screen; hidden when the lookup says none.
 - The editor recognises a pasted Antenna link too (same card), for pieces linked by hand.
 
-**Order:** 1 ✅ → **1.5 (the embedded reader, linked by hand; next)** → 2 + 3 together (each needs the other to test; use Riff staging/preview with the secret) → 4, where the import fills in the same Antenna node for the writer.
+**Order:** 1 ✅ → 1.5 ✅ (Riff's embed, linked by hand; on Riff's branch) → **2 + 3 together (now; the contract above)** (each needs the other to test; use Riff staging/preview with the secret) → 4, where the import fills in the same Antenna node for the writer.
 
 ## Decisions still open
 
