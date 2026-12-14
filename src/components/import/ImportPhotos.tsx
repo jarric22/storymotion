@@ -50,19 +50,16 @@ function photoLine(origin: ImportOrigin | undefined, soft: number): string {
 }
 
 /**
- * The import's first step, Photo Check (DESIGN-SYSTEM.md → New story →
- * Photos). The line names the source that kept smaller copies and says
- * keeping them is fine. The photos sit in groups: WORTH A CHECK first (may
- * look soft full screen), then KEEPERS (full size, or kept: Keep in the
- * preview moves a photo there, and keeping the last one moves the import
- * on), so a replacement visibly moves
- * one down; then NOT IN A SCENE YET, added photos that matched none (they
- * come into the editor's photos not in a scene, ready for new scenes). No
- * sizes or scene numbers on the tiles: a tile opens the photo full screen
- * (`PhotoPreview`, Phone · Desktop), where every action is. Photos come in
- * by Add photos, Add a folder, or a drop anywhere on the step (files or
- * folders): originals swap in, matched by look; the rest wait. Skipped
- * when every photo is already full size.
+ * Photo Check (DESIGN-SYSTEM.md → New story → Photo Check): how sharp the
+ * source's photos will look full screen. Shown only when some may look
+ * soft. The photos sit in groups: WORTH A CHECK first (still to decide, in
+ * the swap box: drop full-size photos or a folder there, or upload them,
+ * or Skip), then KEEPERS (full size, or kept), then NOT IN A SCENE YET
+ * (added photos that matched none; they come into the editor's photos not
+ * in a scene, ready for new scenes). The tiles are just the photo: one
+ * opens it full screen (`PhotoPreview`), where every action is; Keep or a
+ * full-size Swap moves on to the next, and the last one moves the import
+ * on. Originals are matched by look and swap in.
  */
 export function ImportPhotos({
   kept,

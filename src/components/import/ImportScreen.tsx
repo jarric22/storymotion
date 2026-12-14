@@ -49,7 +49,6 @@ export function ImportScreen({
   actions,
   stage = false,
   bare = false,
-  eyebrow = "NEW STORY",
   children,
 }: {
   /** Which of `steps` this is (0: the first). */
@@ -66,8 +65,7 @@ export function ImportScreen({
   lead: ReactNode;
   /** The step's controls, under the line. */
   controls?: ReactNode;
-  /** Left out when the body has its own close (the bare preview). */
-  back?: {
+  back: {
     label: string;
     icon: ReactNode;
     onClick: () => void;
@@ -79,8 +77,6 @@ export function ImportScreen({
   /** Just the header and the body (the stage as big as it gets): no steps,
    * no band. The heading stays for screen readers. */
   bare?: boolean;
-  /** Over the title in the header: NEW STORY, or PREVIEW. */
-  eyebrow?: string;
   children: ReactNode;
 }) {
   return (
@@ -88,20 +84,18 @@ export function ImportScreen({
       <header className="shrink-0 border-b border-border bg-bg pt-[env(safe-area-inset-top)]">
         <ColorBars />
         <div className="flex items-center gap-1 px-3 py-2">
-          {back && (
-            <button
-              type="button"
-              onClick={back.onClick}
-              disabled={back.disabled}
-              aria-label={back.label}
-              className={`-ml-0.5 ${iconButton}`}
-            >
-              {back.icon}
-            </button>
-          )}
-          <div className={`min-w-0 flex-1 ${back ? "" : "pl-1"}`}>
+          <button
+            type="button"
+            onClick={back.onClick}
+            disabled={back.disabled}
+            aria-label={back.label}
+            className={`-ml-0.5 ${iconButton}`}
+          >
+            {back.icon}
+          </button>
+          <div className="min-w-0 flex-1">
             <p className="truncate type-label-small text-ink-muted">
-              {eyebrow}
+              NEW STORY
             </p>
             <p className="truncate descender-room type-display-title">
               {title || "Untitled"}

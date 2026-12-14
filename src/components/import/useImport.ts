@@ -15,7 +15,6 @@ import {
   type PhotoEntry,
   planScenes,
   type Removed,
-  isSmall,
 } from "@/lib/import/plan";
 import {
   type ImportBeat,
@@ -155,7 +154,6 @@ export function useImport(byline: string) {
     () => planScenes(entries, removed, scenes, docPhotos),
     [entries, removed, scenes, docPhotos]
   );
-  const small = planned.filter((s) => isSmall(s.photo)).length;
 
   // The story as it would import, for the previews: the photos stay on the
   // device (blob URLs); ids are stable so the stage doesn't restart.
@@ -687,7 +685,6 @@ export function useImport(byline: string) {
     docPhotos,
     planned,
     beatCount,
-    small,
     preview,
     unmatched,
     title,

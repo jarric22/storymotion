@@ -65,10 +65,10 @@ const FLOW_NAMES: Record<FlowStep, string> = {
   words: "TEXT MATCH",
   mode: "CHOOSE MODE",
 };
-const BACK_TO: Record<FlowStep, string> = {
+/** Back's name, to the step before (Choose Mode is always last). */
+const BACK_TO: Record<Exclude<FlowStep, "mode">, string> = {
   photos: "Back to Photo Check",
   words: "Back to Text Match",
-  mode: "Back to Choose Mode",
 };
 const SCRATCH_KINDS = [
   "scratch-title",
@@ -134,7 +134,7 @@ export function NewStory({
   const backLabelFor = (kind: FlowStep) => {
     const at = flow.indexOf(kind);
     if (at <= 0) return riff ? "Back" : "Cancel import";
-    return BACK_TO[flow[at - 1]];
+    return BACK_TO[flow[at - 1] as Exclude<FlowStep, "mode">];
   };
   const [link, setLink] = useState("");
   /** Start from scratch's words, as typed (kept going back and forth). */

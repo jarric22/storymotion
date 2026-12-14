@@ -47,11 +47,14 @@ const iconButtonClasses =
  * a pixel count (DESIGN-SYSTEM.md → New story → Photo Check). Everything
  * floats over the photo. On a computer, Phone · Desktop: Desktop fills the
  * window, Phone is a phone's screen at its real size (scaled down only when
- * the window is shorter). On a phone it's the phone screen, filled. Icon
- * buttons along the bottom: Keep (it's checked: on to the next), Swap
- * in original (a file; after a swap, Undo puts the source's copy back), and
- * Remove (a second tap confirms). Arrows, arrow keys and a swipe move
- * between photos. A native modal dialog: Escape closes, focus stays inside.
+ * the window is shorter). On a phone it's the phone screen, filled. A dot
+ * by the size: green full size, yellow may look soft. Icon buttons along
+ * the bottom: Keep (it's decided: on to the next), Swap (any file in its
+ * place) and Remove (a second tap confirms). After a swap, Old · New, and
+ * Keep keeps whichever is showing; a full-size swap first plays the reveal
+ * (old wiping away to new) and leaves only Old · New and Keep. Arrows,
+ * arrow keys and a swipe move between photos. A native modal dialog:
+ * Escape closes, focus stays inside.
  */
 export function PhotoPreview({
   photos,

@@ -58,7 +58,7 @@ const LOOK = {
 
 /**
  * The story on the real stage in a device frame, read-only: the Story view
- * without its tools. The intro holds it on the title page; Mode lets taps
+ * without its tools. Choose Mode lets taps
  * move through it as in the reader.
  */
 export function StagePreview({

@@ -202,14 +202,6 @@ export const SwapIcon = () => (
   </Icon>
 );
 
-/** Undo: an arrow curling back to the left. */
-export const UndoIcon = () => (
-  <Icon>
-    <path d="M9 14 4 9l5-5" />
-    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-  </Icon>
-);
-
 export const CloseIcon = () => (
   <Icon>
     <path d="M6 6l12 12M18 6L6 18" />
