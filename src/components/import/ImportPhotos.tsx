@@ -60,6 +60,7 @@ export function ImportPhotos({
   onRemove,
   onStep,
   onBack,
+  backLabel = "Back to Begin Import",
   onNext,
 }: {
   title: string;
@@ -82,6 +83,9 @@ export function ImportPhotos({
   onRemove: (key: string) => void;
   onStep: (step: number) => void;
   onBack: () => void;
+  /** The back button, when it doesn\'t go to the step before (a Riff
+   * piece skipped Begin Import: it goes back to the receive page). */
+  backLabel?: string;
   onNext: () => void;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -110,7 +114,7 @@ export function ImportPhotos({
           : "All your photos are full size, so they'll look great. Next, check how your text matches up."
       }
       back={{
-        label: "Back to Begin Import",
+        label: backLabel,
         icon: <ChevronLeftIcon />,
         onClick: onBack,
       }}

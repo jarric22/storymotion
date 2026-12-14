@@ -30,9 +30,11 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
     // A faint glow behind a graphite bezel, so the phone stands off the dark
     // page; its colour changes with each scene.
     <div className="relative shrink-0">
+      {/* Faded by a radial mask, not a blur: Safari draws a large blur
+          whose colour is changing as a hard-edged box. */}
       <div
         aria-hidden
-        className={`absolute -inset-12 rounded-full opacity-20 blur-3xl transition-colors duration-1000 ${GLOWS[Math.max(0, at) % GLOWS.length]}`}
+        className={`absolute -inset-20 opacity-20 transition-colors duration-1000 [mask-image:radial-gradient(closest-side,black_35%,transparent)] ${GLOWS[Math.max(0, at) % GLOWS.length]}`}
       />
       <div
         role="img"

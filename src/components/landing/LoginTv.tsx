@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { CSSProperties } from "react";
 import type { FeaturedStory } from "@/lib/story/featured";
 import { StoryScreen } from "./StoryScreen";
 
@@ -19,20 +20,25 @@ const FOCUS = { x: 0.675, y: 0.66 };
 /**
  * The sign-in page's picture (DESIGN-SYSTEM.md → Sign in): an old TV on a
  * sideboard, playing the landing phone's story on its glass. It covers its
- * positioned parent, centred on the whole TV (`FOCUS`) as far as the photo
- * allows, zoomed in (`--w`, the photo's width): 115% of covering on
- * desktop; on phones 190% of the band's width, so the screen isn't tiny.
+ * positioned parent, zoomed in (`--w`, the photo's width). Desktop: 115%
+ * of covering, centred on the whole TV (`FOCUS`, `--fx`) as far as the
+ * photo allows. Phones (a short band): the whole TV, its height 180% of the
+ * band's, set to the right (`--fx: 1`), so the wordmark sits over the lamp,
+ * not the screen.
  */
 export function LoginTv({ story }: { story: FeaturedStory | null }) {
   const h = `calc(var(--w) * ${PHOTO.h / PHOTO.w})`;
   return (
-    <div className="absolute inset-0 overflow-hidden [container-type:size] [--w:max(100cqw,150cqh,190cqw)] md:[--w:calc(max(100cqw,150cqh)*1.15)]">
+    <div
+      style={{ "--fx-desktop": FOCUS.x } as CSSProperties}
+      className="absolute inset-0 overflow-hidden [container-type:size] [--fx:1] [--w:max(100cqw,180cqh)] md:[--fx:var(--fx-desktop)] md:[--w:calc(max(100cqw,150cqh)*1.15)]"
+    >
       <div
         className="absolute"
         style={{
           width: "var(--w)",
           height: h,
-          left: `clamp(calc(100cqw - var(--w)), calc(50cqw - var(--w) * ${FOCUS.x}), 0px)`,
+          left: `clamp(calc(100cqw - var(--w)), calc(50cqw - var(--w) * var(--fx)), 0px)`,
           top: `clamp(calc(100cqh - ${h}), calc(50cqh - ${h} * ${FOCUS.y}), 0px)`,
         }}
       >
@@ -42,8 +48,9 @@ export function LoginTv({ story }: { story: FeaturedStory | null }) {
           fill
           priority
           // As drawn (`--w`): desktop, 115% of covering a half-width, full-
-          // height panel; phones, 190% of the screen's width.
-          sizes="(min-width: 768px) max(57.5vw, 172.5vh), 190vw"
+          // height panel; phones, at most the screen's width or 180% of a
+          // 28svh band (about 51vh).
+          sizes="(min-width: 768px) max(57.5vw, 172.5vh), max(100vw, 51vh)"
           quality={75}
           className="object-cover"
         />

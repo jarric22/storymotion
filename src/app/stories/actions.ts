@@ -9,6 +9,13 @@ import { fetchRemote } from "@/lib/import/remote";
 import { deleteAccountData } from "@/lib/account";
 import { removeStoryFolder } from "@/lib/media/store";
 import { prisma } from "@/lib/prisma";
+// integration: riff (Riff links in the link bar; a draft keeps its piece's
+// link)
+import {
+  pieceLinkFor,
+  readRiffLink,
+  riffPieceId,
+} from "@/integrations/riff/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   NEW_STORY_SETTINGS,
@@ -39,9 +46,18 @@ export type CreateStoryResult =
 export async function createDraftStory(input: {
   title: string;
   mode: StoryMode;
+  /** From a Riff piece (the receive page or a pasted link): its id, to
+   * keep the piece's link when the writer's held place is that piece. */
+  riffPiece?: string;
 }): Promise<CreateStoryResult> {
   const user = await getUser();
   if (!user) return { ok: false, reason: "signed-out" };
+  // The piece's link, from the writer's signed place, never the browser;
+  // and only for the piece's author.
+  const sourceUrl =
+    typeof input.riffPiece === "string" // integration: riff
+      ? await pieceLinkFor(user.email, input.riffPiece)
+      : null;
   const title = input.title.trim().slice(0, 200) || "Untitled";
   if (input.mode !== "slide" && input.mode !== "scroll") {
     return { ok: false, reason: "invalid" };
@@ -70,6 +86,7 @@ export async function createDraftStory(input: {
           byline,
           slug,
           mode: input.mode,
+          sourceUrl,
           settings: settings as unknown as Prisma.InputJsonValue,
         },
         select: { id: true, updatedAt: true },
@@ -111,11 +128,22 @@ function googleDocId(url: URL): string | null {
 
 export type FetchPageResult =
   | { ok: true; html: string; url: string; kind: "google-doc" | "page" }
+  /** The writer's own Riff piece, from Riff's signed export (integration:
+   * riff). */
+  | {
+      ok: true;
+      kind: "riff";
+      piece: string;
+      title: string;
+      html: string;
+      cover: string | null;
+    }
   | {
       ok: false;
       reason:
         | "signed-out"
         | "not-a-link"
+        | "not-your-riff"
         | "not-shared"
         | "not-found"
         | "too-big"
@@ -126,7 +154,8 @@ export type FetchPageResult =
  * A page's HTML, for reading on the device. A Google Doc's link becomes its
  * plain mobile view (the doc's words, its photos as links to Google); a doc
  * that isn't shared sends the server to Google's sign-in, which means
- * "not shared".
+ * "not shared". A Riff piece's link brings the piece itself, for its
+ * author only (`readRiffLink`, src/integrations/riff).
  */
 export async function fetchPage(link: string): Promise<FetchPageResult> {
   const user = await getUser();
@@ -136,6 +165,16 @@ export async function fetchPage(link: string): Promise<FetchPageResult> {
     url = new URL(link.trim());
   } catch {
     return { ok: false, reason: "not-a-link" };
+  }
+  // integration: riff. A Riff piece: never its page (Riff builds it in the
+  // browser), but Riff's export, signed with the writer's own email, so only the piece's
+  // author gets it.
+  const riffPiece = riffPieceId(url.toString());
+  if (riffPiece) {
+    // Only a confirmed email can stand for the piece's author.
+    if (!user.email_confirmed_at) return { ok: false, reason: "not-your-riff" };
+    const piece = await readRiffLink(riffPiece, user.email);
+    return piece.ok ? { ...piece, kind: "riff" } : piece;
   }
   const docId = googleDocId(url);
   // A Google Doc: its plain mobile view. Its photos are links (the HTML

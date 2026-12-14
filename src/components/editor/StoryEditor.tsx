@@ -208,6 +208,7 @@ export function StoryEditor({
   username,
   openPublish = false,
   siteUrl,
+  fromRiff = false,
 }: {
   story: Story;
   savedAt: string;
@@ -217,6 +218,10 @@ export function StoryEditor({
   openPublish?: boolean;
   /** The site's address, for the links writers share. */
   siteUrl: string;
+  // integration: riff
+  /** From a Riff piece (this environment's Riff): once Live, the Publish
+   * sheet sends the story back there. */
+  fromRiff?: boolean;
 }) {
   /** Live or draft, and the link once it's locked (published before). */
   const [published, setPublished] = useState({
@@ -1525,6 +1530,7 @@ export function StoryEditor({
       {sheet?.kind === "publish" && (
         <PublishSheet
           siteUrl={siteUrl}
+          fromRiff={fromRiff}
           storyId={story.id}
           username={username}
           title={draft.title || "Untitled"}

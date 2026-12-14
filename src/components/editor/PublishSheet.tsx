@@ -8,6 +8,8 @@ import {
   publishStory,
   unpublishStory,
 } from "@/app/edit/[storyId]/actions";
+// integration: riff (Add to your Riff piece)
+import { riffReturnLink } from "@/integrations/riff/actions";
 import { Button } from "@/components/ui/Button";
 import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Sheet } from "@/components/ui/Sheet";
@@ -37,11 +39,13 @@ const PUBLISH_ERRORS: Record<string, string> = {
  * (`antenna.page/<username>/` and an editable name, following the title
  * until now, checked as it's typed), "Once it's live, this link won't
  * change.", and Publish (once the story is saved). Once live: the link,
- * Copy link and Unpublish. A story published
+ * Copy link and Unpublish; a story from a Riff piece leads with Add to
+ * your Riff piece (primary), Copy link then secondary. A story published
  * before keeps its link: only Publish again.
  */
 export function PublishSheet({
   siteUrl,
+  fromRiff = false,
   storyId,
   username,
   title,
@@ -54,6 +58,10 @@ export function PublishSheet({
 }: {
   /** The site's address (from the server, so both render the same). */
   siteUrl: string;
+  // integration: riff
+  /** From a Riff piece: Add to your Riff piece (a signed link, made on
+   * the server: `riffReturnLink`). */
+  fromRiff?: boolean;
   storyId: string;
   username: string;
   title: string;
@@ -167,6 +175,20 @@ export function PublishSheet({
     onChange({ live: true, lockedSlug: result.slug });
   };
 
+  /** Riff's link for the story, signed on the server; then off to Riff
+   * (which adds it to the piece and opens the piece). */
+  const addToRiff = async () => {
+    setBusy(true);
+    setError(null);
+    const result = await riffReturnLink(storyId).catch(() => null);
+    if (!result?.ok) {
+      setBusy(false);
+      setError("Riff's link couldn't be made. Try again.");
+      return;
+    }
+    window.location.assign(result.url);
+  };
+
   const unpublish = async () => {
     setBusy(true);
     setError(null);
@@ -201,7 +223,18 @@ export function PublishSheet({
           <>
             <StatusDot status="live" label="Live" />
             <p className="type-ui-body break-all text-ink">{shown(url)}</p>
-            <Button onClick={() => void copy(url, "Link copied")}>
+            {fromRiff && (
+              // integration: riff. Back to the piece it came from (Riff adds
+              // the story there):
+              // the main thing to do with a story from Riff, so it leads.
+              <Button disabled={busy} onClick={() => void addToRiff()}>
+                Add to your Riff piece
+              </Button>
+            )}
+            <Button
+              variant={fromRiff ? "secondary" : "primary"}
+              onClick={() => void copy(url, "Link copied")}
+            >
               Copy link
             </Button>
             <RemoveButton

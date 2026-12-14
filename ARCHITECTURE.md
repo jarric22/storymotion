@@ -41,7 +41,9 @@ An app that turns finished personal writing — from a few lines that read like 
 | Preview | any non-`main` branch (incl. `develop`) | Preview deployment | `storymotion-dev` |
 | Production | `main` | Production deployment | `storymotion-prod` |
 
-Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`).
+Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`). The Riff integration adds `RIFF_ANTENNA_SECRET`, `RIFF_URL` and `RIFF_PHOTOS_URL` per environment (see `.env.example` and `src/integrations/riff/config.ts`).
+
+**Integrations.** Everything only about Riff lives in `src/integrations/riff/` (its `index.ts` maps it: what each file does, every place Antenna uses it, marked `integration: riff`, and how to remove it).
 
 Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends page loads (GET, HEAD) on Vercel's `*.vercel.app` addresses for production there with a 308, same path and query; other requests (a save from an old tab) go through. `www.antenna.page` → `antenna.page` is a Vercel domain redirect. Page views go to Vercel Web Analytics (`<Analytics />` in the root layout; Hobby plan, no cookies).
 
@@ -52,6 +54,9 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 |-------|------|-------|
 | `/login` | `src/app/login/page.tsx` | Sign in, split with the example story's cover; `?mode=signup` for sign up (email, username, password) |
 | `/[username]/[slug]` | `src/app/[username]/[slug]/page.tsx` | A story in its StoryMode's reader (Slide or Scroll). Published stories open for anyone; drafts only for their signed-in owner. 404 on Vercel production (`VERCEL_ENV`) until publishing (build step 10) |
+| `/embed/[username]/[slug]` | `src/app/embed/[username]/[slug]/page.tsx` | A Live story's embed (Riff × Antenna edition): the story's reader as is, for Riff to show full screen over a piece. Live only (drafts 404, even for their owner); not indexed. With `?close=1` (Riff's full-screen layer) it shows a close button and tells the page around it "ready" and "close" (`EmbedReader`, `postMessage` to allowed framers only). Only Riff may frame it: `frame-ancestors` in `next.config.ts` from `src/lib/embed.ts` (production: letsriff.app; previews and dev: staging.letsriff.app, localhost) |
+| `/embed/[username]/[slug]/cover` | `src/app/embed/[username]/[slug]/cover/page.tsx` | The embed's cover player (`MovingCover`): the story's cover photo breathing, a play button, its title, "Read with" and the Antenna mark, and the song's cover art; one photo and none of the reader. What Riff shows at rest in a piece, under the piece's own title and byline; Riff's own tap opens the full embed full screen, from the start. Same Live-only rule (`live-story.ts`) and framing as the embed |
+| `/import/riff` | `src/app/import/riff/page.tsx` and `start/route.ts`, shells for `src/integrations/riff/receive/` | The receive page for Riff's "Make an Antenna edition" (Riff × Antenna, step 3). Riff's ticket goes through `/import/riff/start` once (`src/integrations/riff/server.ts`: HMAC with `RIFF_ANTENNA_SECRET`) and becomes the writer's place, a signed httpOnly cookie for an hour. The page fetches the piece from Riff's export (`RIFF_URL`) and shows its photo and title, three lines on what happens, and one button: Make it (signed in as the piece's author: the import from the piece, `NewStory` with `riff`, straight to Text Match), Switch account, Sign in to continue, or Create my account (created confirmed: Riff's email is trusted). The draft keeps the piece's link in `sourceUrl`; once Live, the Publish sheet offers Add to your Riff piece |
 | `/dev/scene-engine` | `src/app/dev/scene-engine/page.tsx` | Dev only (404 in production). Tune the scene engine on Baseball Love Letter (signed in as its owner) |
 | `/` | `src/app/page.tsx` | The landing page: the hero beside a phone playing `PHONE_STORY` (else the example story, `FEATURED_STORY`, while Live), the footer |
 | `/manifest.webmanifest` | `src/app/manifest.ts` | The web app manifest (home-screen name and icons); with `icon.svg`, `favicon.ico`, `apple-icon.png` and `opengraph-image.png` in `src/app/` (the site icons and share image) |
@@ -123,7 +128,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/editor/PublishSheet.tsx` | Publish: the link (editable until it locks), Publish, then Copy link, Copy for your newsletter, Unpublish |
 | `src/lib/story/slug.ts` / `slug-server.ts` | A story's link name: from the title, valid form, the first free -2, -3… (and, server-only, the writer's names in use) |
 | `src/lib/site.ts` | `siteUrl()`: the site's own address for absolute links |
-| `src/app/[username]/[slug]/opengraph-image.tsx` | A Live story's share preview image (its title page as a card) |
+| `src/app/[username]/[slug]/opengraph-image.tsx` | A Live story's share preview image: the cover around its focal point with the colour bars, as a ~100KB JPEG (`sharp`) |
 | `src/components/stories/StoryCard.tsx` | A story on Your stories: its title page in miniature (cover at its focal point, title, byline), opening the editor; Live or Draft and when edited |
 | `src/components/stories/StoryActions.tsx` | A story's ⋯ sheet: Edit, Preview, Copy link (once live), Delete story |
 | `src/components/stories/AccountButton.tsx` | The writer's initial chip and account sheet (Sign out) |
@@ -135,7 +140,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/import/plan.ts` | `PhotoEntry`, `Removed` and `planScenes()`: the one place each scene's words are worked out (pairing, removed photos) |
 | `src/lib/import/match.ts` | `fingerprint()` (a 64-bit difference hash) and `matchPhotos()`: which file is which photo's original |
 | `src/lib/import/docx.ts` | `readDocx()`: a .docx's words and photos in order (mammoth, in the browser) |
-| `src/lib/import/link.ts` | `readLink()`: a shared Google Doc or a Substack post into an import source; photos fetched at full size |
+| `src/lib/import/link.ts` | `readLink()`: a shared Google Doc, a Substack post or the writer's own Riff piece into an import source; photos fetched at full size. `riffSource()`: a Riff piece (pasted link or the receive page) with its cover |
 | `src/lib/import/source.ts` | `ImportSource` (what every source gives the import), `ImportPhoto`, `htmlToBlocks()` (any source's HTML into the parser's blocks) |
 | `src/lib/import/remote.ts` | Server-only guarded fetch for links: HTTPS, ordinary public addresses only (`ipaddr.js` ranges, checked on the address actually connected to), every redirect checked, size and time caps |
 | `src/lib/import/photo.ts` | `loadPhoto()`: one linked photo from Google's or Substack's photo servers, as it is or shrunk to 2048px |
@@ -145,7 +150,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/account.ts` | `deleteAccountData()`: deletes a writer's sign-in account (the database follows: profile, stories, scenes, beats, media by cascade) and each story's photo folder. Called by `deleteAccount()` (`src/app/stories/actions.ts`, username-confirmed) |
 | `src/lib/import/text.ts` | `textToBlocks()`: typed or pasted text (Start from scratch) into the parser's blocks, one paragraph per beat |
 | `src/lib/import/scenes.ts` | The import pipeline's one parser: `pairScenes()` (words before or after a photo), `importTitle()`, `suggestMode()` |
-| `src/app/stories/actions.ts` | `createDraftStory()`: an empty draft with a unique slug, byline and default settings |
+| `src/app/stories/actions.ts` | `createDraftStory()`: an empty draft with a unique slug, byline and default settings (a Riff piece's link as `sourceUrl`, from the signed place cookie). `fetchPage()`: a linked page for the import; a Riff link (this environment's `RIFF_URL`, `/read/`, `/p/` or `/write/`) asks Riff's export with the writer's own email, so only the piece's author gets it, and holds the place cookie |
 | `src/components/editor/PageSheets.tsx` · `AddAfter.tsx` · `SongSetting.tsx` · `TitlePositionPicker.tsx` | Title page, Section and Song sheets; the "+" that adds a Scene, Section or Song; the song picker (Find song); the title position picker |
 | `src/components/story/SectionPage.tsx` | A section's title page in the Slide reader |
 | `src/components/editor/PhotoSheet.tsx` · `FocalSheet.tsx` · `SceneSettingsSheet.tsx` · `StorySettingsSheet.tsx` | New scene photo (from the beat being edited, or the "+" after a scene) and Swap photo, focal point with phone/desktop crops, scene settings (photo, darkness, overrides), story settings (font picker, title page) |

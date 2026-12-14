@@ -66,6 +66,8 @@ export function SlideReader({
   story,
   start,
   onExit,
+  exitLabel = "Close preview",
+  credit,
 }: {
   story: Story;
   /**
@@ -73,8 +75,15 @@ export function SlideReader({
    * and beat show straight away, with no title page or dissolve first.
    */
   start?: Place;
-  /** Shows a close button (top left) that calls this (the editor's Preview). */
+  /**
+   * Shows a close button (top left) that calls this, as Escape does (the
+   * editor's Preview; the embed, for the page around it).
+   */
   onExit?: () => void;
+  /** The close button's spoken label (the embed: "Close"). */
+  exitLabel?: string;
+  /** "Made with Antenna" on the end card (the embed, on other sites). */
+  credit?: boolean;
 }) {
   useNoOverscroll();
   const stage = useRef<SceneStageHandle>(null);
@@ -411,7 +420,7 @@ export function SlideReader({
         <button
           type="button"
           onClick={onExit}
-          aria-label="Close preview"
+          aria-label={exitLabel}
           className="absolute top-[calc(env(safe-area-inset-top)+1.5rem)] left-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent desktop:top-8 desktop:left-6"
         >
           <CloseIcon />
@@ -450,6 +459,7 @@ export function SlideReader({
         story={story}
         visible={phase === "end"}
         onReadAgain={readAgain}
+        credit={credit}
       />
     </main>
   );

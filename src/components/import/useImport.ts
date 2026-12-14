@@ -89,6 +89,9 @@ async function measured(file: File): Promise<ImportPhoto | null> {
  * `planScenes()` is the one place scenes and their words are worked out,
  * for every step and the import.
  */
+/** The preview's id for a source's own cover (`ImportSource.cover`). */
+const COVER_ID = "media-cover";
+
 export function useImport(byline: string) {
   const [source, setSource] = useState<ImportSource | null>(null);
   /** The photos the document's words sit on (one the writer picked, when
@@ -152,6 +155,7 @@ export function useImport(byline: string) {
 
   // The story as it would import, for the previews: the photos stay on the
   // device (blob URLs); ids are stable so the stage doesn't restart.
+  const sourceCover = source?.cover;
   const preview = useMemo<Story | null>(() => {
     if (!planned.length) return null;
     const mediaId = (entry: PhotoEntry) => `media-${entry.key}`;
@@ -163,7 +167,8 @@ export function useImport(byline: string) {
       slug: "",
       status: "draft",
       mode,
-      coverMediaId: mediaId(planned[0].entry),
+      // The source's own cover (a Riff piece's), else the first photo.
+      coverMediaId: sourceCover ? COVER_ID : mediaId(planned[0].entry),
       publishedAt: null,
       settings: NEW_STORY_SETTINGS,
       scenes: planned.map(({ entry, beats }) => ({
@@ -176,17 +181,32 @@ export function useImport(byline: string) {
           settings: beat.heading ? { style: "heading" as const } : {},
         })),
       })),
-      media: planned.map(({ entry, photo }) => ({
-        id: mediaId(entry),
-        kind: "image" as const,
-        storagePath: photo.url,
-        width: photo.width,
-        height: photo.height,
-        alt: "",
-        focal: DEFAULT_FOCAL,
-      })),
+      media: [
+        ...planned.map(({ entry, photo }) => ({
+          id: mediaId(entry),
+          kind: "image" as const,
+          storagePath: photo.url,
+          width: photo.width,
+          height: photo.height,
+          alt: "",
+          focal: DEFAULT_FOCAL,
+        })),
+        ...(sourceCover
+          ? [
+              {
+                id: COVER_ID,
+                kind: "image" as const,
+                storagePath: sourceCover.url,
+                width: sourceCover.width,
+                height: sourceCover.height,
+                alt: "",
+                focal: DEFAULT_FOCAL,
+              },
+            ]
+          : []),
+      ],
     };
-  }, [planned, title, byline, mode]);
+  }, [planned, title, byline, mode, sourceCover]);
 
   /** Forget everything (the import closed). */
   const reset = () => {
@@ -211,7 +231,7 @@ export function useImport(byline: string) {
   /** Begin with what a source read. False when it has no photos: one is
    * needed (`pickFirst`) before the steps. */
   const start = (next: ImportSource): boolean => {
-    keep(next.photos);
+    keep(next.cover ? [...next.photos, next.cover] : next.photos);
     setSource(next);
     // A title is at most MAX_TITLE characters (the save checks it).
     setTitle(importTitle(next.blocks, next.name).slice(0, MAX_TITLE));
@@ -470,11 +490,15 @@ export function useImport(byline: string) {
       return null;
     }
     const storyTitle = title.trim().slice(0, MAX_TITLE) || "Untitled";
-    const total = planned.length + extras.length;
+    const cover = source?.cover;
+    const total = planned.length + extras.length + (cover ? 1 : 0);
     setProgress({ kind: "importing", done: 0, total });
-    const created = await createDraftStory({ title: storyTitle, mode }).catch(
-      () => null
-    );
+    const created = await createDraftStory({
+      title: storyTitle,
+      mode,
+      // integration: riff (the draft keeps its piece's link)
+      riffPiece: source?.from === "riff" ? source.riffPiece : undefined,
+    }).catch(() => null);
     if (!created?.ok) {
       setProgress({
         kind: "failed",
@@ -486,11 +510,28 @@ export function useImport(byline: string) {
       return null;
     }
 
+    // The source's own cover first (a Riff piece's), in no scene: the title
+    // page's photo. If it fails, the first scene's photo is the cover.
+    let coverId: string | null = null;
+    if (cover) {
+      const upload = await photoForUpload(cover.blob, cover);
+      if (upload) {
+        const form = new FormData();
+        form.append(
+          "photo",
+          new File([upload], "cover", { type: upload.type })
+        );
+        const added = await addPhoto(created.id, form).catch(() => null);
+        coverId = added?.ok ? added.media.id : null;
+      }
+    }
+    const offset = cover ? 1 : 0;
+
     // Each photo, sent as it is when it's small enough (the server encodes
     // it once), else resized here first.
     const mediaIds: (string | null)[] = [];
     for (const [i, { photo }] of planned.entries()) {
-      setProgress({ kind: "importing", done: i, total });
+      setProgress({ kind: "importing", done: offset + i, total });
       const upload = await photoForUpload(photo.blob, photo);
       if (!upload) {
         mediaIds.push(null);
@@ -507,7 +548,11 @@ export function useImport(byline: string) {
     // Start from scratch's other photos: added to the story, in no scene
     // (one that fails is simply left out).
     for (const [i, photo] of extras.entries()) {
-      setProgress({ kind: "importing", done: planned.length + i, total });
+      setProgress({
+        kind: "importing",
+        done: offset + planned.length + i,
+        total,
+      });
       const upload = await photoForUpload(photo.blob, photo);
       if (!upload) continue;
       const form = new FormData();
@@ -551,7 +596,7 @@ export function useImport(byline: string) {
       title: storyTitle,
       byline: created.byline,
       mode,
-      coverMediaId: built[0].mediaId,
+      coverMediaId: coverId ?? built[0].mediaId,
       settings: created.settings,
       focal: [],
       scenes: built.flatMap(({ mediaId, beats }) => {
@@ -590,7 +635,8 @@ export function useImport(byline: string) {
   const saveWords = async (): Promise<string | null> => {
     const job = pending.current;
     if (!job) return null;
-    const total = planned.length + extras.length;
+    const cover = source?.cover;
+    const total = planned.length + extras.length + (cover ? 1 : 0);
     setProgress({ kind: "importing", done: total, total });
     const save = () =>
       saveStory(job.id, job.draft, job.savedAt).catch(() => null);

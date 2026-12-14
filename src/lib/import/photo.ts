@@ -1,6 +1,8 @@
 import "server-only";
 import sharp from "sharp";
 import { fetchRemote } from "./remote";
+// integration: riff (a Riff piece's photos, on Riff's storage)
+import { isRiffPhoto } from "@/integrations/riff/config";
 
 /** A photo up to this size, as it comes from the host. */
 const MAX_REMOTE_PHOTO_BYTES = 25 * 1024 * 1024;
@@ -10,10 +12,11 @@ const PHOTO_AS_IS_BYTES = 3.5 * 1024 * 1024;
 const PHOTO_MAX_PX = 2048;
 
 /** Where a linked photo may come from: Google's and Substack's photo
- * servers. */
+ * servers, and Riff's photo storage. */
 export function isPhotoHost(url: URL): boolean {
   const host = url.hostname;
   return (
+    isRiffPhoto(url) || // integration: riff
     (host === "docs.google.com" &&
       url.pathname.startsWith("/docs-images-rt/")) ||
     host.endsWith(".googleusercontent.com") ||

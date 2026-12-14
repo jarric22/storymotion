@@ -1,3 +1,4 @@
+import { AntennaMark } from "@/components/landing/Wordmark";
 import { Button } from "@/components/ui/Button";
 import { MOTION } from "@/lib/story/motion";
 import { storySongs, type Story } from "@/lib/story/types";
@@ -10,6 +11,8 @@ interface StoryEndContentProps {
   onAction: () => void;
   /** False while hidden, so the button isn't reachable by keyboard. */
   interactive?: boolean;
+  /** "Made with Antenna" under the action (the embed, on other sites). */
+  credit?: boolean;
 }
 
 /**
@@ -23,6 +26,7 @@ export function StoryEndContent({
   actionLabel,
   onAction,
   interactive = true,
+  credit = false,
 }: StoryEndContentProps) {
   return (
     <div className="relative flex flex-col items-center text-center text-shadow-beat">
@@ -46,6 +50,12 @@ export function StoryEndContent({
       >
         {actionLabel}
       </Button>
+      {credit && (
+        <p className="mt-8 flex items-center gap-2 type-label text-ink-soft">
+          <AntennaMark />
+          Made with Antenna
+        </p>
+      )}
     </div>
   );
 }
@@ -54,10 +64,17 @@ interface StoryEndProps {
   story: Story;
   visible: boolean;
   onReadAgain: () => void;
+  /** "Made with Antenna" under "Read again" (the embed). */
+  credit?: boolean;
 }
 
 /** Slide's closing card, over the darkened last photo. */
-export function StoryEnd({ story, visible, onReadAgain }: StoryEndProps) {
+export function StoryEnd({
+  story,
+  visible,
+  onReadAgain,
+  credit,
+}: StoryEndProps) {
   return (
     <div
       className="absolute inset-0 flex flex-col items-center justify-center px-6"
@@ -76,6 +93,7 @@ export function StoryEnd({ story, visible, onReadAgain }: StoryEndProps) {
         actionLabel="Read again"
         onAction={onReadAgain}
         interactive={visible}
+        credit={credit}
       />
     </div>
   );

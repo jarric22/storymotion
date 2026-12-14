@@ -3,7 +3,13 @@
   "git": {
     "deploymentEnabled": {
       "main": true,
-      "develop": true
+      "develop": true,
+      "feature/*": false,
+      "fix/*": false,
+      "chore/*": false,
+      "docs/*": false,
+      "refactor/*": false,
+      "style/*": false
     }
   }
 }
