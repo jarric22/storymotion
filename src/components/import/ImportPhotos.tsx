@@ -266,8 +266,8 @@ export function ImportPhotos({
                                   Upload them and they&rsquo;ll swap in.
                                 </span>
                                 <span className="hidden pointer-fine:inline">
-                                  Drop the full-size originals here, or upload
-                                  them. They&rsquo;ll swap in.
+                                  Drop full-size photos or a folder here, or
+                                  upload them. They&rsquo;ll swap in.
                                 </span>
                               </>
                             ) : (
@@ -278,23 +278,12 @@ export function ImportPhotos({
                             small.length ? "Full-size photos" : "More photos"
                           }
                           hint={!small.length}
+                          onSkip={small.length ? onNext : undefined}
                           adding={adding}
                           onFiles={take}
                         />
                       )}
                     </section>
-                    {/* Skip, outside the box: keeping these is fine (the same
-                      as Next). */}
-                    {group.name === "WORTH A CHECK" && (
-                      <button
-                        type="button"
-                        onClick={onNext}
-                        disabled={adding}
-                        className="-mt-3 flex min-h-11 cursor-pointer items-center justify-center self-center rounded-sm px-2 type-ui-small text-ink-muted underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
-                      >
-                        Skip, keep these photos
-                      </button>
-                    )}
                   </Fragment>
                 )
             )}
@@ -416,6 +405,7 @@ function AddPhotos({
   hint,
   adding,
   onFiles,
+  onSkip,
 }: {
   line: ReactNode;
   /** What the photos are (the icon says upload): "Full-size photos". */
@@ -425,6 +415,8 @@ function AddPhotos({
   hint: boolean;
   adding: boolean;
   onFiles: (files: File[]) => void;
+  /** Skip: keep the photos as they are and go on (the step is optional). */
+  onSkip?: () => void;
 }) {
   return (
     <div className="mt-2 flex flex-col gap-2">
@@ -451,6 +443,16 @@ function AddPhotos({
         <p className="hidden type-label-small text-ink-faint pointer-fine:block">
           OR DROP PHOTOS OR A FOLDER ANYWHERE HERE
         </p>
+      )}
+      {onSkip && (
+        <button
+          type="button"
+          onClick={onSkip}
+          disabled={adding}
+          className="flex min-h-11 cursor-pointer items-center justify-center self-center rounded-sm px-2 type-ui-small text-ink-muted underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+        >
+          Skip, keep these photos
+        </button>
       )}
     </div>
   );
