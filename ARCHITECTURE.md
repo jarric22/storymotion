@@ -41,9 +41,9 @@ An app that turns finished personal writing — from a few lines that read like 
 | Preview | any non-`main` branch (incl. `develop`) | Preview deployment | `storymotion-dev` |
 | Production | `main` | Production deployment | `storymotion-prod` |
 
-Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`). The Riff integration adds `RIFF_ANTENNA_SECRET`, `RIFF_URL` and `RIFF_PHOTOS_URL` per environment, and `NEXT_PUBLIC_RIFF_ENABLED=false` turns it off (see `.env.example` and `src/integrations/riff/config.ts`).
+Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`). The Riff integration adds `RIFF_ANTENNA_SECRET`, `RIFF_URL` and `RIFF_PHOTOS_URL` per environment (see `.env.example` and `src/integrations/riff/config.ts`).
 
-**Integrations.** Everything only about Riff lives in `src/integrations/riff/` (its `index.ts` maps it: what each file does, every place Antenna uses it, marked `integration: riff`, and how to turn it off or remove it).
+**Integrations.** Everything only about Riff lives in `src/integrations/riff/` (its `index.ts` maps it: what each file does, every place Antenna uses it, marked `integration: riff`, and how to remove it).
 
 Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends page loads (GET, HEAD) on Vercel's `*.vercel.app` addresses for production there with a 308, same path and query; other requests (a save from an old tab) go through. `www.antenna.page` → `antenna.page` is a Vercel domain redirect. Page views go to Vercel Web Analytics (`<Analytics />` in the root layout; Hobby plan, no cookies).
 

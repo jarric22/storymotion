@@ -1,5 +1,4 @@
 import { fetchPage } from "@/app/stories/actions";
-import { RIFF_ENABLED } from "@/integrations/riff/config";
 import { markFrontMatter } from "./scenes";
 import {
   htmlToBlocks,
@@ -117,9 +116,7 @@ function substackPost(doc: Document): Article | null {
 /** What a failed page means, for the writer. */
 const PAGE_ERRORS: Record<string, string> = {
   "signed-out": "You're signed out. Sign in again, then try the link.",
-  "not-a-link": RIFF_ENABLED // integration: riff
-    ? "Paste a Google Docs, Substack or Riff link."
-    : "Paste a Google Docs or Substack link.",
+  "not-a-link": "Paste a Google Docs, Substack or Riff link.",
   // integration: riff
   "not-your-riff":
     "Only the piece's author can bring it over. Sign in to Antenna with your Riff email.",

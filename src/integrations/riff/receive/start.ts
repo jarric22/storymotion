@@ -1,7 +1,6 @@
 // integration: riff
 
 import { NextResponse } from "next/server";
-import { riffUrl } from "../config";
 import {
   HANDOFF_COOKIE,
   handoffCookie,
@@ -17,8 +16,6 @@ import {
  * A bad or expired one goes there too, to be told so.
  */
 export async function GET(request: Request) {
-  // Riff off (src/integrations/riff/config.ts): nothing here.
-  if (!riffUrl()) return new NextResponse(null, { status: 404 });
   const url = new URL(request.url);
   const handoff = readTicket(url.searchParams.get("ticket") ?? "");
   const next = new URL("/import/riff", url);

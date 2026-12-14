@@ -10,7 +10,6 @@ import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
 import { isSmall } from "@/lib/import/plan";
 // integration: riff (the receive page opens the import from a piece)
-import { RIFF_ENABLED } from "@/integrations/riff/config";
 import { readRiff } from "@/integrations/riff/import";
 import type { ImportSource } from "@/lib/import/source";
 import { ImportIntro } from "./ImportIntro";
@@ -300,10 +299,7 @@ export function NewStory({
               {/* What it takes, while it's empty: the marks, in their
                   own colours. */}
               <span id="link-sources" className="sr-only">
-                {/* integration: riff */}
-                {RIFF_ENABLED
-                  ? "Google Docs, Substack or Riff"
-                  : "Google Docs or Substack"}
+                Google Docs, Substack or Riff
               </span>
               {!link && (
                 <LinkSources className="pointer-events-none absolute inset-y-0 right-4 text-base" />

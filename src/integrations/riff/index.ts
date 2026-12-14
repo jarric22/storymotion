@@ -40,13 +40,7 @@
 //   src/lib/embed.ts                Riff may frame the embed
 //   next.config.ts                  Riff's photos may be resized
 //
-// To turn Riff off: NEXT_PUBLIC_RIFF_ENABLED=false (or no RIFF_URL), then
-// redeploy. The receive page and its route answer 404; pasted Riff links
-// read as ordinary pages; the link bar drops the Riff mark; "Add to your
-// Riff piece" no longer shows; Riff can't frame the embed. Stories already
-// made keep their link to the piece (`sourceUrl`), unused while it's off.
-//
-// To remove it: delete this folder, the two route shells and
-// public/brand/riff-logo.png, then each `integration: riff` place above.
-
-export { RIFF_ENABLED } from "./config";
+// To remove it: delete this folder, the two route shells,
+// public/brand/riff-logo.png and the RIFF_* settings (.env.example, Vercel),
+// then each `integration: riff` place above. Stories made from Riff keep
+// their piece's link (`sourceUrl`, a plain column), unused.

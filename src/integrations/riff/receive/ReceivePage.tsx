@@ -2,7 +2,7 @@
 
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { isPhotoHost } from "@/lib/import/photo";
 import { prisma } from "@/lib/prisma";
@@ -12,7 +12,6 @@ import {
   readHandoffCookie,
   type RiffPiece,
 } from "../server";
-import { riffUrl } from "../config";
 import { ReceiveRiff, type ReceiveState } from "./ReceiveRiff";
 
 export const metadata: Metadata = {
@@ -49,8 +48,6 @@ function piecePhoto(piece: RiffPiece): string | null {
 export default async function ReceiveRiffPage({
   searchParams,
 }: PageProps<"/import/riff">) {
-  // Riff off (src/integrations/riff/config.ts): no receive page.
-  if (!riffUrl()) notFound();
   const params = await searchParams;
   if (typeof params.ticket === "string") {
     redirect(`/import/riff/start?ticket=${encodeURIComponent(params.ticket)}`);
