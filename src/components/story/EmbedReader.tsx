@@ -9,17 +9,19 @@ import { SlideReader } from "./SlideReader";
 /**
  * The page around the embed, if it may be messaged: framed (not opened on
  * its own), and its origin one of the `framers`. The origin comes from the
- * referrer, or, when the page around it sends none, from the browser's
- * list of the frame's ancestors (Chrome and Safari). Otherwise null, and
- * nothing is sent.
+ * browser's list of the frame's ancestors (Chrome and Safari), else the
+ * referrer (Firefox). Otherwise null, and nothing is sent.
  */
 function parentOrigin(framers: string[]): string | null {
   if (window.parent === window) return null;
   let origin: string | undefined;
   try {
-    origin = document.referrer
-      ? new URL(document.referrer).origin
-      : window.location.ancestorOrigins?.[0];
+    // The browser's own answer first (Chrome and Safari): the referrer is
+    // whoever loaded the frame, which is Antenna itself if the frame moved
+    // on (the cover player to the story). The referrer for the rest.
+    origin =
+      window.location.ancestorOrigins?.[0] ??
+      (document.referrer ? new URL(document.referrer).origin : undefined);
   } catch {
     return null;
   }

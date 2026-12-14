@@ -43,6 +43,13 @@ export interface RiffPiece {
   author: { name: string | null; username: string | null };
 }
 
+/** Whether the shared secret is set. Without it nothing Riff sends can be
+ * trusted or signed: tickets and the held place read as run out, and Riff
+ * as not set up (never a crash). */
+function hasSecret(): boolean {
+  return !!process.env.RIFF_ANTENNA_SECRET;
+}
+
 function secret(): string {
   const value = process.env.RIFF_ANTENNA_SECRET;
   if (!value) throw new Error("RIFF_ANTENNA_SECRET is not set");
@@ -56,6 +63,7 @@ export function sign(text: string): string {
 
 /** Whether `sig` is `text`'s signature, compared in constant time. */
 export function verifies(text: string, sig: string): boolean {
+  if (!hasSecret()) return false;
   const expected = Buffer.from(sign(text));
   const given = Buffer.from(sig);
   return expected.length === given.length && timingSafeEqual(expected, given);
@@ -123,7 +131,7 @@ export async function fetchRiffPiece(
   { ok: true; piece: RiffPiece } | { ok: false; reason: RiffPieceFailure }
 > {
   const base = riffUrl();
-  if (!base) return { ok: false, reason: "not-set" };
+  if (!base || !hasSecret()) return { ok: false, reason: "not-set" };
   const exp = Math.floor(Date.now() / 1000) + EXPORT_TTL_S;
   const url = new URL(`${base}/api/antenna/piece`);
   url.searchParams.set("piece", handoff.piece);
@@ -187,7 +195,7 @@ export function riffReturnUrl(
 ): string | null {
   const piece = riffPieceId(sourceUrl);
   const write = riffWriteUrl(sourceUrl);
-  if (!piece || !write) return null;
+  if (!piece || !write || !hasSecret()) return null;
   const path = `${username}/${slug}`;
   const story = `${site.replace(/\/$/, "")}/${path}`;
   return `${write}?antenna=${encodeURIComponent(story)}&sig=${sign(`return|${piece}|${path}`)}`;

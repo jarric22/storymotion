@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
-import { isPhotoHost } from "@/lib/import/photo";
+import { isRiffPhoto } from "../config";
 import { prisma } from "@/lib/prisma";
 import {
   fetchRiffPiece,
@@ -27,7 +27,9 @@ function piecePhoto(piece: RiffPiece): string | null {
   for (const src of [piece.cover, first]) {
     if (!src) continue;
     try {
-      if (isPhotoHost(new URL(src))) return src;
+      // Riff's storage only: the picture is resized by next/image, which
+      // takes Riff's photos (next.config.ts), not Google's or Substack's.
+      if (isRiffPhoto(new URL(src))) return src;
     } catch {
       // not a link: try the next
     }

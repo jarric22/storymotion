@@ -70,9 +70,14 @@ export async function signInFromRiff(password: string): Promise<ActionResult> {
     }
     ({ error } = await signIn());
   }
-  return error
-    ? { ok: false, error: "That password isn't right. Try again." }
-    : { ok: true };
+  if (!error) return { ok: true };
+  return {
+    ok: false,
+    error:
+      error.code === "invalid_credentials"
+        ? "That password isn't right. Try again."
+        : "Couldn't sign you in. Try again in a moment.",
+  };
 }
 
 /**
