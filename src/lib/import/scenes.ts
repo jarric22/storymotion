@@ -265,3 +265,80 @@ export function guessPairing(blocks: ImportBlock[]): PairingGuess {
   if (before === after) return { pairing: shape, sure: false };
   return { pairing: before < after ? "before" : "after", sure: false };
 }
+
+/** The import's guess at the mode, how sure it is, and why (in a few plain
+ * words, for Choose Mode). */
+export interface ModeGuess {
+  mode: "slide" | "scroll";
+  sure: boolean;
+  reason: string;
+}
+
+/** About as many words as fit a phone's screen in Slide, comfortably. */
+const SLIDE_FITS = 45;
+/** Past this a paragraph doesn't fit a phone's screen in Slide at all. */
+const SLIDE_OVERFLOWS = 70;
+
+/**
+ * Slide or Scroll from the writing and its photos (DESIGN-SYSTEM.md → New
+ * story → Choose Mode). Slide shows one paragraph at a time over a photo,
+ * so a paragraph must fit a screen, and every paragraph is a tap. Sure
+ * Scroll: a quarter of the paragraphs or more won't fit (over 70 words),
+ * over 100 taps, or a photo per 400 words or more. Sure Slide: nearly
+ * every paragraph fits (90% at 45 words or fewer), 60 taps or fewer, and a
+ * photo every 150 words or so. Otherwise not sure, and the median
+ * paragraph decides (`suggestMode`).
+ */
+export function guessMode(blocks: ImportBlock[]): ModeGuess {
+  const text = blocks.filter(
+    (b): b is Extract<ImportBlock, { kind: "text" }> =>
+      b.kind === "text" && !b.title
+  );
+  const counts = text
+    .filter((b) => !b.heading)
+    .map((b) => wordCount(b.text))
+    .sort((a, b) => a - b);
+  const fallback = suggestMode(blocks);
+  if (!counts.length) {
+    return { mode: fallback, sure: false, reason: "" };
+  }
+  const taps = text.length;
+  const words = counts.reduce((sum, n) => sum + n, 0);
+  const photos = blocks.filter((b) => b.kind === "photo").length;
+  const perPhoto = words / Math.max(1, photos);
+  const overflowing =
+    counts.filter((n) => n > SLIDE_OVERFLOWS).length / counts.length;
+  const p90 = counts[Math.floor(0.9 * (counts.length - 1))];
+
+  if (overflowing >= 0.25) {
+    return {
+      mode: "scroll",
+      sure: true,
+      reason: "Long paragraphs, so Scroll: it reads them like an essay.",
+    };
+  }
+  if (taps > 100) {
+    return {
+      mode: "scroll",
+      sure: true,
+      reason: `A long piece, so Scroll: no tapping through ${taps} screens.`,
+    };
+  }
+  if (perPhoto >= 400) {
+    return {
+      mode: "scroll",
+      sure: true,
+      reason:
+        "Lots of words for each photo, so Scroll: it reads like an essay.",
+    };
+  }
+  if (p90 <= SLIDE_FITS && taps <= 60 && perPhoto <= 150) {
+    return {
+      mode: "slide",
+      sure: true,
+      reason:
+        "Short paragraphs and plenty of photos, so Slide: one at a time, full screen.",
+    };
+  }
+  return { mode: fallback, sure: false, reason: "" };
+}

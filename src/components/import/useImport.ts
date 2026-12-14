@@ -24,6 +24,7 @@ import {
   type Pairing,
   pairScenes,
   suggestMode,
+  guessMode,
   guessPairing,
 } from "@/lib/import/scenes";
 import type { ImportPhoto, ImportSource } from "@/lib/import/source";
@@ -238,7 +239,7 @@ export function useImport(byline: string) {
     setSource(next);
     // A title is at most MAX_TITLE characters (the save checks it).
     setTitle(importTitle(next.blocks, next.name).slice(0, MAX_TITLE));
-    setMode(suggestMode(next.blocks));
+    setMode(guessMode(next.blocks).mode);
     setPairing(guessPairing(next.blocks).pairing);
     setDocPhotos(next.photos);
     setEntries(docEntries(next.photos.length));

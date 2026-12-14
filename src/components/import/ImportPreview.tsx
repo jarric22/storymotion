@@ -14,7 +14,7 @@ import {
 import { Segmented } from "@/components/ui/Segmented";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useIsWide } from "@/hooks/useIsWide";
-import { PROSE_WORDS, wordCount } from "@/lib/import/scenes";
+import { type ModeGuess, PROSE_WORDS, wordCount } from "@/lib/import/scenes";
 import type { Screen, Story, StoryMode } from "@/lib/story/types";
 import { ImportScreen } from "./ImportScreen";
 import type { ImportProgress } from "./ImportWords";
@@ -141,6 +141,7 @@ export function ImportPreview({
   onRetrySave,
   onRetry,
   pairing,
+  guess,
 }: {
   story: Story;
   /** Which step this is: the last. */
@@ -163,6 +164,8 @@ export function ImportPreview({
   /** Text Match was skipped (the import was sure): how the words paired,
    * with Change to open Text Match. */
   pairing?: { text: string; onChange: () => void };
+  /** The import's guess at the mode (`guessMode`): sure, it says why. */
+  guess?: ModeGuess;
 }) {
   const [screen, screenSwitch] = useScreenSwitch();
   // A change of mode starts again at the first real paragraph.
@@ -240,19 +243,29 @@ export function ImportPreview({
           </p>
         ) : (
           <div className="flex flex-col gap-2 sm:max-w-sm">
+            {/* Sure of the mode: the switch goes quiet (words only, still
+                one tap), and the line says why. */}
             <Segmented<StoryMode>
               label="Mode"
               hideLabel
               tone="mode"
+              quiet={guess?.sure}
               value={story.mode}
-              options={MODE_OPTIONS}
+              options={
+                guess?.sure
+                  ? MODE_OPTIONS.map(({ value, label }) => ({ value, label }))
+                  : MODE_OPTIONS
+              }
               onChange={onMode}
             />
-            {/* What the chosen mode does. */}
+            {/* Why this mode (when sure and still on it), or what the
+                chosen mode does. */}
             <p aria-live="polite" className="type-label text-ink-faint">
-              {story.mode === "scroll"
-                ? "Scroll reads like an essay."
-                : "Slide shows your story a beat at a time."}
+              {guess?.sure && story.mode === guess.mode
+                ? guess.reason.toUpperCase()
+                : story.mode === "scroll"
+                  ? "Scroll reads like an essay."
+                  : "Slide shows your story a beat at a time."}
             </p>
           </div>
         )

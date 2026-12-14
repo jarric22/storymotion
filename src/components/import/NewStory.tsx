@@ -9,7 +9,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
 import { isSmall } from "@/lib/import/plan";
-import { guessPairing } from "@/lib/import/scenes";
+import { guessMode, guessPairing } from "@/lib/import/scenes";
 // integration: riff (the receive page opens the import from a piece)
 import { readRiff } from "@/integrations/riff/import";
 import type { ImportSource } from "@/lib/import/source";
@@ -512,6 +512,7 @@ export function NewStory({
             busyLabel: "Creating…",
           })}
           onMode={story.setMode}
+          guess={!scratch && source ? guessMode(source.blocks) : undefined}
           progress={story.progress}
           onStep={goTo}
           onBack={() => {
