@@ -187,13 +187,6 @@ export const CheckIcon = () => (
   </Icon>
 );
 
-/** Forward: an arrow to the right (Start, Next). */
-export const ArrowRightIcon = () => (
-  <Icon>
-    <path d="M5 12h14M13 6l6 6-6 6" />
-  </Icon>
-);
-
 /** Expand: four corners pointing outward. */
 export const ExpandIcon = () => (
   <Icon>

@@ -2,12 +2,7 @@
 
 import Image from "next/image";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import {
-  ArrowRightIcon,
-  ChevronLeftIcon,
-  CloseIcon,
-  PlusIcon,
-} from "@/components/ui/icons";
+import { ChevronLeftIcon, CloseIcon, PlusIcon } from "@/components/ui/icons";
 import type { ImportPhoto } from "@/lib/import/source";
 import { IMPORT_COLUMN, ImportScreen, SCRATCH_STEPS } from "./ImportScreen";
 
@@ -55,12 +50,10 @@ export function ScratchPhotos({
       actions={
         <Button
           size="compact"
-          className="gap-1.5"
           onClick={onNext}
           disabled={adding || !photos.length}
         >
           Next
-          <ArrowRightIcon />
         </Button>
       }
       controls={

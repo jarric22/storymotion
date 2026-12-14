@@ -3,12 +3,7 @@
 import Image from "next/image";
 import { Fragment, type ReactNode, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import {
-  ArrowRightIcon,
-  ChevronLeftIcon,
-  CloseIcon,
-  UploadIcon,
-} from "@/components/ui/icons";
+import { ChevronLeftIcon, CloseIcon, UploadIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { dragHasFiles, droppedImages, imagesIn } from "@/lib/import/drop";
 import type { ImportOrigin, ImportPhoto } from "@/lib/import/source";
@@ -254,14 +249,8 @@ export function ImportPhotos({
           onClick: onBack,
         }}
         actions={
-          <Button
-            size="compact"
-            className="gap-1.5"
-            onClick={onNext}
-            disabled={adding}
-          >
+          <Button size="compact" onClick={onNext} disabled={adding}>
             Next
-            <ArrowRightIcon />
           </Button>
         }
         controls={

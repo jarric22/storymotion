@@ -2,7 +2,7 @@
 
 import { inputClasses } from "@/components/editor/field";
 import { Button } from "@/components/ui/Button";
-import { ArrowRightIcon, CloseIcon } from "@/components/ui/icons";
+import { CloseIcon } from "@/components/ui/icons";
 import { ImportScreen, SCRATCH_STEPS } from "./ImportScreen";
 
 /**
@@ -34,9 +34,8 @@ export function ScratchTitle({
       stage
       back={{ label: "Cancel", icon: <CloseIcon />, onClick: onCancel }}
       actions={
-        <Button size="compact" className="gap-1.5" onClick={onStart}>
-          Start
-          <ArrowRightIcon />
+        <Button size="compact" onClick={onStart}>
+          Next
         </Button>
       }
       controls={

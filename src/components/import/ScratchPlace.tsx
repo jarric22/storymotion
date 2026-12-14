@@ -14,11 +14,7 @@ import {
 import Image from "next/image";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import {
-  ArrowRightIcon,
-  ChevronLeftIcon,
-  CloseIcon,
-} from "@/components/ui/icons";
+import { ChevronLeftIcon, CloseIcon } from "@/components/ui/icons";
 import type { Placement } from "@/lib/import/scratch";
 import type { ImportBlock } from "@/lib/import/scenes";
 import type { ImportPhoto } from "@/lib/import/source";
@@ -133,14 +129,8 @@ export function ScratchPlace({
         onClick: onBack,
       }}
       actions={
-        <Button
-          size="compact"
-          className="gap-1.5"
-          onClick={onNext}
-          disabled={!started}
-        >
+        <Button size="compact" onClick={onNext} disabled={!started}>
           Next
-          <ArrowRightIcon />
         </Button>
       }
       controls={
