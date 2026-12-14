@@ -14,8 +14,8 @@ import {
   ChevronLeftIcon,
   CloseIcon,
   TrashIcon,
+  SwapIcon,
   UndoIcon,
-  UploadIcon,
 } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/Segmented";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
@@ -257,7 +257,7 @@ export function PhotoPreview({
                     if (file) onReplace(current.key, file);
                   }}
                 />
-                <UploadIcon />
+                <SwapIcon />
               </label>
             </Action>
           )}

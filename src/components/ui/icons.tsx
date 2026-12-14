@@ -187,6 +187,14 @@ export const CheckIcon = () => (
   </Icon>
 );
 
+/** Swap: two arrows passing each other, one right, one left. */
+export const SwapIcon = () => (
+  <Icon>
+    <path d="M4 8h15M15 4l4 4-4 4" />
+    <path d="M20 16H5M9 12l-4 4 4 4" />
+  </Icon>
+);
+
 /** Undo: an arrow curling back to the left. */
 export const UndoIcon = () => (
   <Icon>
