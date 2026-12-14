@@ -291,13 +291,13 @@ export function NewStory({
                 disabled={reading}
                 onChange={(event) => setLink(event.target.value)}
               />
-              {/* What it takes, while it's empty: the marks, in the
-                  placeholder's colour. */}
+              {/* What it takes, while it's empty: the marks, in their
+                  own colours. */}
               <span id="link-sources" className="sr-only">
                 Google Docs, Substack or Riff
               </span>
               {!link && (
-                <LinkSources className="pointer-events-none absolute inset-y-0 right-4 text-base text-ink-faint" />
+                <LinkSources className="pointer-events-none absolute inset-y-0 right-4 text-base" />
               )}
             </div>
             {/* A link that looks real: Import story. Otherwise the two ways
