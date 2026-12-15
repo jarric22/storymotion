@@ -58,10 +58,10 @@ const ART = 128;
  * A Live story's share preview (DESIGN-SYSTEM.md → Share preview), as
  * iMessage, Slack or a newsletter shows the link: a still of the cover
  * player. The cover photo cropped to 1200 × 630 around its focal point,
- * under the player's scanlines, vignette and darkening; the title top left
- * (Gloock); a round play button in the middle; READ WITH and the mark
- * bottom left, the first song's art bottom right; the colour bars along the
- * bottom. A draft, a story without a cover, a cover that can't be read, or
+ * under the player's scanlines, vignette and darkening; READ WITH and the
+ * mark top left; a round play button in the middle; the first song's art
+ * bottom right; the colour bars along the bottom. No title: the link's own
+ * card (Substack, iMessage, Slack) shows it under the image. A draft, a story without a cover, a cover that can't be read, or
  * a link that isn't a story gets the site's own share image.
  */
 export default async function Image({
@@ -89,14 +89,14 @@ export default async function Image({
     const top = clamp(cover.focal.y * h - size.height / 2, h - size.height);
 
     const artPath = storySongs(live).find((s) => s.artworkPath)?.artworkPath;
-    const [words, art] = await Promise.all([
-      wordsLayer(live.title),
+    const [readWith, art] = await Promise.all([
+      readWithLayer(),
       artPath ? songArt(artPath) : null,
     ]);
     const layers: OverlayOptions[] = [
-      { input: Buffer.from(effectsSvg(!words)), top: 0, left: 0 },
+      { input: Buffer.from(effectsSvg(!readWith)), top: 0, left: 0 },
     ];
-    if (words) layers.push({ input: words, top: 0, left: 0 });
+    if (readWith) layers.push({ input: readWith, top: 0, left: 0 });
     if (art) {
       layers.push({
         input: art,
@@ -136,9 +136,9 @@ const MARK_MIDDLE = 0.715;
 
 /**
  * The cover player's treatment over the photo, as one SVG: scanlines, the
- * vignette, the darkening from the top (for the title) and from the bottom
- * (for the row), and the play button. With `mark`, the mark alone bottom
- * left (when the words couldn't be drawn).
+ * vignette, the darkening from the top (for READ WITH) and from the bottom
+ * (for the song's art), and the play button. With `mark`, the mark alone
+ * top left (when the label couldn't be drawn).
  */
 function effectsSvg(mark: boolean) {
   const { width: W, height: H } = size;
@@ -147,7 +147,7 @@ function effectsSvg(mark: boolean) {
   const cx = W / 2;
   const cy = H / 2;
   const markLeft = mark
-    ? `<g transform="translate(${EDGE} ${ROW_BOTTOM - MARK})">${markSvg(MARK)}</g>`
+    ? `<g transform="translate(${EDGE} ${EDGE})">${markSvg(MARK)}</g>`
     : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
 <defs>
@@ -166,23 +166,15 @@ ${markLeft}
 </svg>`;
 }
 
-/** Fonts for the words, fetched from Google Fonts once per server (whole
- * font files: the story's own words never leave Antenna). Null when they
- * can't be had: the card goes without words. */
-let fonts: Promise<{
-  gloock: ArrayBuffer;
-  plexMono: ArrayBuffer;
-} | null> | null = null;
-function loadFonts() {
-  fonts ??= Promise.all([
-    googleFont("Gloock", 400),
-    googleFont("IBM Plex Mono", 500),
-  ]).then(([gloock, plexMono]) =>
-    gloock && plexMono ? { gloock, plexMono } : null
-  );
-  return fonts.then((loaded) => {
+/** The label face for READ WITH, fetched from Google Fonts once per server
+ * (the whole font: nothing of the story is sent). Null when it can't be
+ * had: the card goes without the label. */
+let labelFont: Promise<ArrayBuffer | null> | null = null;
+function loadLabelFont() {
+  labelFont ??= googleFont("IBM Plex Mono", 500);
+  return labelFont.then((loaded) => {
     // A failure is tried again next time.
-    if (!loaded) fonts = null;
+    if (!loaded) labelFont = null;
     return loaded;
   });
 }
@@ -211,18 +203,21 @@ async function googleFont(
   }
 }
 
+/** READ WITH's line, and where it sits: under the mark's ears, so the
+ * mark's top is the card's edge and its TV's middle is level with the
+ * label's middle. */
+const LABEL_LINE = 32;
+const LABEL_TOP = EDGE + MARK * MARK_MIDDLE - LABEL_LINE / 2;
+
 /**
- * The card's words, as a transparent layer: the title top left (Gloock, up
- * to two lines, as the player's `display-page`), and along the bottom READ
- * WITH (the label face, `ink-soft`) with the mark beside it. Null when the
- * fonts can't be had.
+ * READ WITH (the label face, `ink-soft`) and the white mark beside it, top
+ * left, as a transparent layer. Null when the font can't be had.
  */
-async function wordsLayer(title: string): Promise<Buffer | null> {
-  const loaded = await loadFonts();
-  if (!loaded) return null;
-  const labelLine = 32;
+async function readWithLayer(): Promise<Buffer | null> {
+  const font = await loadLabelFont();
+  if (!font) return null;
   // The mark hangs so its TV's middle is level with the label's middle.
-  const markTop = labelLine / 2 - MARK * MARK_MIDDLE;
+  const markTop = LABEL_LINE / 2 - MARK * MARK_MIDDLE;
   const image = new ImageResponse(
     <div
       style={{
@@ -235,26 +230,9 @@ async function wordsLayer(title: string): Promise<Buffer | null> {
       <div
         style={{
           position: "absolute",
-          top: EDGE,
           left: EDGE,
-          right: EDGE + 160,
-          fontFamily: "Gloock",
-          fontSize: 60,
-          lineHeight: "68px",
-          color: INK,
-          textShadow: "0 2px 12px rgba(0,0,0,0.5)",
-          display: "block",
-          lineClamp: 2,
-        }}
-      >
-        {title}
-      </div>
-      <div
-        style={{
-          position: "absolute",
-          left: EDGE,
-          top: ROW_BOTTOM - labelLine,
-          height: labelLine,
+          top: LABEL_TOP,
+          height: LABEL_LINE,
           display: "flex",
           alignItems: "flex-start",
           gap: 16,
@@ -267,7 +245,7 @@ async function wordsLayer(title: string): Promise<Buffer | null> {
             letterSpacing: "0.06em",
             textTransform: "uppercase",
             color: INK_SOFT,
-            lineHeight: `${labelLine}px`,
+            lineHeight: `${LABEL_LINE}px`,
           }}
         >
           Read with
@@ -283,10 +261,7 @@ async function wordsLayer(title: string): Promise<Buffer | null> {
     </div>,
     {
       ...size,
-      fonts: [
-        { name: "Gloock", data: loaded.gloock, weight: 400 },
-        { name: "IBM Plex Mono", data: loaded.plexMono, weight: 500 },
-      ],
+      fonts: [{ name: "IBM Plex Mono", data: font, weight: 500 }],
     }
   );
   return Buffer.from(await image.arrayBuffer());
