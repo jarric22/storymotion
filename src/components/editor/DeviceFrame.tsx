@@ -53,6 +53,9 @@ export function DeviceFrame({
           data-screen={screen}
           className="absolute overflow-hidden rounded-md shadow-float"
           style={{
+            // The screen's height in 1% steps, for layouts sized to the
+            // screen (the Scroll reader's svh): a frame isn't the window.
+            ["--sh" as string]: `${device.height / 100}px`,
             width: device.width,
             height: device.height,
             left: (room.width - device.width * scale) / 2,

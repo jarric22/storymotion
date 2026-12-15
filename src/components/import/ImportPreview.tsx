@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState } from "react";
 import { DeviceFrame } from "@/components/editor/DeviceFrame";
+import { ScrollReader } from "@/components/story/ScrollReader";
 import { type StoryPlace, StoryView } from "@/components/editor/StoryView";
 import { Button } from "@/components/ui/Button";
 import {
@@ -78,23 +79,34 @@ export function StagePreview({
   return (
     <div className="min-h-0 flex-1 bg-bg-sunken p-4 lg:p-6">
       <DeviceFrame screen={screen} overlay={overlay}>
-        <StoryView
-          story={story}
-          at={at}
-          onMove={onMove}
-          onBeatText={noop}
-          onOpenPage={noop}
-          onPlay={noop}
-          onScenePosition={noop}
-          onTitlePosition={noop}
-          onSectionPosition={noop}
-          onBack={noop}
-          onStorySettings={noop}
-          look={LOOK}
-          embedded
-          readOnly
-          screen={screen}
-        />
+        {story.mode === "scroll" ? (
+          // Scroll: the real reader, scrolling in the frame (a box of its
+          // own), open on the first paragraph. Fresh for each screen.
+          <ScrollReader
+            key={screen}
+            story={story}
+            start={at.scene >= 0 ? { scene: at.scene } : undefined}
+            box={{ screen }}
+          />
+        ) : (
+          <StoryView
+            story={story}
+            at={at}
+            onMove={onMove}
+            onBeatText={noop}
+            onOpenPage={noop}
+            onPlay={noop}
+            onScenePosition={noop}
+            onTitlePosition={noop}
+            onSectionPosition={noop}
+            onBack={noop}
+            onStorySettings={noop}
+            look={LOOK}
+            embedded
+            readOnly
+            screen={screen}
+          />
+        )}
       </DeviceFrame>
     </div>
   );
@@ -195,7 +207,7 @@ export function ImportPreview({
       onStep={importing ? undefined : onStep}
       title={story.title}
       heading="Choose Mode"
-      lead="Tap the preview to read on. You can edit individual scenes later."
+      lead={`${story.mode === "scroll" ? "Scroll" : "Tap"} the preview to read on. You can edit individual scenes later.`}
       stage
       bare={bare}
       back={{

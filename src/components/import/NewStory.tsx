@@ -491,7 +491,13 @@ export function NewStory({
             busyLabel: "Creating…",
           })}
           onMode={story.setMode}
-          guess={!scratch && source ? guessMode(source.blocks) : undefined}
+          guess={
+            !scratch && source
+              ? // Counting the photos in scenes (a source with none had them
+                // picked).
+                guessMode(source.blocks, planned.length)
+              : undefined
+          }
           progress={story.progress}
           onStep={goTo}
           onBack={() => {

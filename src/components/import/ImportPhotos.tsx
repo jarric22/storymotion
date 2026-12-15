@@ -217,8 +217,14 @@ export function ImportPhotos({
       setDragging(true);
     },
     onDragOver: (event: React.DragEvent) => {
-      if (openKey || !dragHasFiles(event.dataTransfer)) return;
+      if (!dragHasFiles(event.dataTransfer)) return;
+      // Always ours, so the browser never opens a dropped file in place of
+      // the import; with a photo open full screen it does nothing.
       event.preventDefault();
+      if (openKey) {
+        event.dataTransfer.dropEffect = "none";
+        return;
+      }
       event.dataTransfer.dropEffect = adding ? "none" : "copy";
     },
     onDragLeave: (event: React.DragEvent) => {
@@ -227,8 +233,9 @@ export function ImportPhotos({
       setDragging(false);
     },
     onDrop: (event: React.DragEvent) => {
-      if (openKey || !dragHasFiles(event.dataTransfer)) return;
+      if (!dragHasFiles(event.dataTransfer)) return;
       event.preventDefault();
+      if (openKey) return;
       setDragging(false);
       if (adding) return;
       void droppedImages(event.dataTransfer).then(take);

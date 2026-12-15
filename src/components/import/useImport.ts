@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createDraftStory, deleteStory } from "@/app/stories/actions";
 import {
   addPhoto,
@@ -97,6 +104,15 @@ export function useImport(byline: string) {
    * the source had none). Entries point into this. */
   const [docPhotos, setDocPhotos] = useState<ImportPhoto[]>([]);
   const [entries, setEntries] = useState<PhotoEntry[]>([]);
+  /** The entries as last rendered, for a batch that finishes later (it
+   * reads what the writer has chosen by hand meanwhile). */
+  const entriesNow = useRef(entries);
+  useLayoutEffect(() => {
+    entriesNow.current = entries;
+  });
+  /** Files already brought in this import (name, size, date): dropping
+   * the same folder again adds nothing twice. */
+  const filesIn = useRef(new Set<string>());
   /** Document photos the writer removed (their words go to another scene). */
   const [removed, setRemoved] = useState<Removed[]>([]);
   /** Photo Check: uploaded photos not in use (no match, or swapped out). */
@@ -223,6 +239,7 @@ export function useImport(byline: string) {
     setNotice(null);
     setProgress(null);
     prints.current.clear();
+    filesIn.current.clear();
     // A built story whose words never saved can't be edited: let it go.
     if (pending.current) void deleteStory(pending.current.id).catch(() => {});
     pending.current = null;
@@ -242,6 +259,7 @@ export function useImport(byline: string) {
     setEntries(docEntries(next.photos.length));
     setRemoved([]);
     setUnmatched([]);
+    filesIn.current.clear();
     return next.photos.length > 0;
   };
 
@@ -346,6 +364,8 @@ export function useImport(byline: string) {
       (p): p is ImportPhoto => !!p
     );
     if (!picked.length) return [];
+    // The mode again, now there are photos to count.
+    if (source) setMode(guessMode(source.blocks, picked.length).mode);
     setDocPhotos([picked[0]]);
     setEntries([...docEntries(1), ...addedEntries(picked.slice(1))]);
     return picked;
@@ -358,7 +378,12 @@ export function useImport(byline: string) {
    * under NOT IN A SCENE YET and are imported in no scene (the editor's
    * photos not in a scene), unless used in place of one here.
    */
-  const addPhotos = async (files: File[]) => {
+  const addPhotos = async (dropped: File[]) => {
+    // Only files not already brought in (a folder dropped twice).
+    const fileKey = (f: File) => `${f.name}|${f.size}|${f.lastModified}`;
+    const files = dropped.filter((f) => !filesIn.current.has(fileKey(f)));
+    if (!files.length) return;
+    for (const f of files) filesIn.current.add(fileKey(f));
     setAdding(true);
     setNotice(null);
     try {
@@ -382,9 +407,18 @@ export function useImport(byline: string) {
           swaps.set(entry.key, photo);
         }
       });
+      // Never over a photo the writer has since chosen by hand: that
+      // match waits with the unmatched instead of being lost.
+      const chosenSince = new Set(
+        entriesNow.current
+          .filter((e) => e.kind === "doc" && e.original)
+          .map((e) => e.key)
+      );
+      const skipped = [...swaps]
+        .filter(([key]) => chosenSince.has(key))
+        .map(([, photo]) => photo);
       const unmatchedNow = photos.filter((_, i) => !matches.has(i));
-      setUnmatched((current) => [...current, ...unmatchedNow]);
-      // Never over a photo the writer has since chosen by hand.
+      setUnmatched((current) => [...current, ...unmatchedNow, ...skipped]);
       setEntries((current) =>
         current.map((e) =>
           e.kind === "doc" && !e.original && swaps.has(e.key)
@@ -434,6 +468,7 @@ export function useImport(byline: string) {
     key: string,
     file: File
   ): Promise<ImportPhoto | null> => {
+    filesIn.current.add(`${file.name}|${file.size}|${file.lastModified}`);
     const [photo] = keep([await measured(file)]);
     if (!photo) {
       setNotice("THAT PHOTO COULDN'T BE READ");
