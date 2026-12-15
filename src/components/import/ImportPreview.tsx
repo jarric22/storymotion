@@ -207,7 +207,7 @@ export function ImportPreview({
       onStep={importing ? undefined : onStep}
       title={story.title}
       heading="Choose Mode"
-      lead="Tap the preview to read on. You can edit individual scenes later."
+      lead={`${story.mode === "scroll" ? "Scroll" : "Tap"} the preview to read on. You can edit individual scenes later.`}
       stage
       bare={bare}
       back={{

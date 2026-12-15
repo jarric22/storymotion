@@ -246,15 +246,13 @@ export function useScrollScenes(
     update();
     const scroller: HTMLElement | Window = box ?? window;
     scroller.addEventListener("scroll", schedule, { passive: true });
-    // The box's size changes with the frame's (its window resizing).
-    const resized = box ? new ResizeObserver(schedule) : null;
-    if (box) resized?.observe(box);
-    else window.addEventListener("resize", schedule);
+    // A box keeps its size (a DeviceFrame only scales it, and every number
+    // here is scale-free); the window can resize.
+    if (!box) window.addEventListener("resize", schedule);
     return () => {
       updateRef.current = null;
       cancelAnimationFrame(frame);
       scroller.removeEventListener("scroll", schedule);
-      resized?.disconnect();
       if (!box) window.removeEventListener("resize", schedule);
     };
   }, [elsRef, options.enabled, options.container]);

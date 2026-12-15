@@ -174,14 +174,18 @@ export function ScrollReader({
   }, [phase, box]);
 
   // Keep keyboard and screen-reader focus with what's on screen: the
-  // soundtrack page's first choice, then the essay.
+  // soundtrack page's first choice, then the essay. Not in a box that's a
+  // preview on a page (Choose Mode: no close of its own), where focus
+  // stays with the page's controls.
+  const takesFocus = !box || !!onExit;
   useEffect(() => {
+    if (!takesFocus) return;
     if (phase === "soundtrack") {
       overlay.current?.querySelector<HTMLElement>("a, button")?.focus();
     } else if (phase === "reading") {
       article.current?.focus({ preventScroll: true });
     }
-  }, [phase]);
+  }, [phase, takesFocus]);
 
   const begin = useCallback(() => {
     (scroller.current ?? window).scrollTo(0, 0);
