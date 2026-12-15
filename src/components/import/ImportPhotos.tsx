@@ -5,7 +5,8 @@ import { Fragment, type ReactNode, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ChevronLeftIcon, CloseIcon, UploadIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
-import { dragHasFiles, droppedImages, imagesIn } from "@/lib/import/drop";
+import { imagesIn } from "@/lib/import/drop";
+import { type DropNote, useFileDrop } from "@/hooks/useFileDrop";
 import type { ImportOrigin, ImportPhoto } from "@/lib/import/source";
 import { type PhotoEntry, type PlannedScene, isSmall } from "@/lib/import/plan";
 import { IMPORT_COLUMN, ImportScreen } from "./ImportScreen";
@@ -125,8 +126,6 @@ export function ImportPhotos({
   const [revealKey, setRevealKey] = useState<string | null>(null);
   /** A swap in the preview is being read. */
   const [swapping, setSwapping] = useState(false);
-  /** A drag with files is over the step: show where to drop. */
-  const [dragging, setDragging] = useState(false);
   /** An unmatched photo, tapped: which scene's photo it replaces. */
   const [placing, setPlacing] = useState<ImportPhoto | null>(null);
   const numbered = planned.map((scene, i) => ({ scene, number: i + 1 }));
@@ -204,47 +203,27 @@ export function ImportPhotos({
   };
   const take = (files: File[]) => {
     const images = imagesIn(files);
-    if (images.length && !adding) onAdd(images);
+    if (images.length && !busy) onAdd(images);
   };
 
+  /** What the last drop brought, when it needs saying. */
+  const [dropNote, setDropNote] = useState<DropNote | null>(null);
   // Dropping photos anywhere on the step (files or folders): originals
-  // swap in, the rest wait in the editor.
-  const dragProps = {
-    onDragEnter: (event: React.DragEvent) => {
-      // Not while a photo is open full screen: Swap replaces that one.
-      if (openKey || !dragHasFiles(event.dataTransfer)) return;
-      event.preventDefault();
-      setDragging(true);
+  // swap in, the rest wait in the editor. Not while a photo is open full
+  // screen (Swap replaces that one).
+  const drop = useFileDrop({
+    accepting: !openKey && !adding,
+    onFiles: (files, note) => {
+      setDropNote(note);
+      take(files);
     },
-    onDragOver: (event: React.DragEvent) => {
-      if (!dragHasFiles(event.dataTransfer)) return;
-      // Always ours, so the browser never opens a dropped file in place of
-      // the import; with a photo open full screen it does nothing.
-      event.preventDefault();
-      if (openKey) {
-        event.dataTransfer.dropEffect = "none";
-        return;
-      }
-      event.dataTransfer.dropEffect = adding ? "none" : "copy";
-    },
-    onDragLeave: (event: React.DragEvent) => {
-      // Only when it leaves the step, not moving between its parts.
-      if (event.currentTarget.contains(event.relatedTarget as Node)) return;
-      setDragging(false);
-    },
-    onDrop: (event: React.DragEvent) => {
-      if (!dragHasFiles(event.dataTransfer)) return;
-      event.preventDefault();
-      if (openKey) return;
-      setDragging(false);
-      if (adding) return;
-      void droppedImages(event.dataTransfer).then(take);
-    },
-  };
+  });
+  /** Matching, or a drop's folders still being read: the step waits. */
+  const busy = adding || drop.reading;
 
   return (
-    <div className="contents" {...dragProps}>
-      {dragging && !small.length && (
+    <div className="contents" {...drop.props}>
+      {drop.dragging && !small.length && (
         // Where to drop, with no photos to swap: the whole step.
         <div
           aria-hidden
@@ -261,7 +240,7 @@ export function ImportPhotos({
       <ImportScreen
         step={step}
         steps={steps}
-        onStep={adding ? undefined : onStep}
+        onStep={busy ? undefined : onStep}
         title={title}
         heading="Photo Check"
         lead={photoLine(origin, small.length)}
@@ -272,14 +251,14 @@ export function ImportPhotos({
           onClick: onBack,
         }}
         actions={
-          <Button size="compact" onClick={onNext} disabled={adding}>
+          <Button size="compact" onClick={onNext} disabled={busy}>
             Next
           </Button>
         }
         controls={
-          (notice || skipped > 0) && (
+          (notice || dropNote || skipped > 0) && (
             <p aria-live="polite" className="type-label text-ink-muted">
-              {[notice, skipped > 0 && `${skipped} LEFT OUT`]
+              {[notice, dropNote, skipped > 0 && `${skipped} LEFT OUT`]
                 .filter(Boolean)
                 .join(" · ")}
             </p>
@@ -303,11 +282,11 @@ export function ImportPhotos({
                           ? // The swap box: drop the originals on the photos
                             // they replace (a dashed drop zone on computers, a
                             // plain card on touch screens; lit while dragging).
-                            `relative flex flex-col gap-2 rounded-md border p-3 transition-colors sm:p-4 ${dragging ? "border-accent bg-accent/10" : "border-border pointer-fine:border-dashed pointer-fine:border-border-strong"}`
+                            `relative flex flex-col gap-2 rounded-md border p-3 transition-colors sm:p-4 ${drop.dragging ? "border-accent bg-accent/10" : "border-border pointer-fine:border-dashed pointer-fine:border-border-strong"}`
                           : "flex flex-col gap-2"
                       }
                     >
-                      {group.name === "WORTH A CHECK" && dragging && (
+                      {group.name === "WORTH A CHECK" && drop.dragging && (
                         <div
                           aria-hidden
                           className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-md bg-bg-sunken/80"
@@ -326,9 +305,7 @@ export function ImportPhotos({
                             key={scene.entry.key}
                             entry={scene.entry}
                             photo={scene.photo}
-                            onOpen={() =>
-                              !adding && setOpenKey(scene.entry.key)
-                            }
+                            onOpen={() => !busy && setOpenKey(scene.entry.key)}
                           />
                         ))}
                       </ol>
@@ -358,8 +335,11 @@ export function ImportPhotos({
                           }
                           hint={!small.length}
                           onSkip={small.length ? onNext : undefined}
-                          adding={adding}
-                          onFiles={take}
+                          adding={busy}
+                          onFiles={(files) => {
+                            setDropNote(null);
+                            take(files);
+                          }}
                         />
                       )}
                     </section>
@@ -385,7 +365,7 @@ export function ImportPhotos({
                     <li key={photo.url} className="relative">
                       <button
                         type="button"
-                        onClick={() => !adding && setPlacing(photo)}
+                        onClick={() => !busy && setPlacing(photo)}
                         aria-label="Added photo, not in a scene. Use it in place of a photo"
                         className="group relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-sm bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       >
