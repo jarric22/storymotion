@@ -1,6 +1,6 @@
 # Antenna — Master TODO
 
-Last updated: December 10, 2026
+Last updated: December 14, 2026
 
 Add items as they come up with `/todo`.
 
@@ -23,15 +23,15 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [x] 8b. Editor: edit in the reader + Preview
 - [x] 8c. Editor: desktop three-panel layout
 - [x] 9 (part 1). New story from a Word upload: Begin Import → Photo Check (originals matched and swapped in) → Text Match → Choose Mode, then a draft in the editor
-- [ ] 9. New story sheet: Word upload first, then paste/blank, then Google Docs and Substack; photos before or after text; luminance at import; mode recommendation, fit check
+- [x] 9. New story sheet: Word upload, links (Google Docs, Substack, Riff), Start from scratch, photos before or after text, mode guessed from the writing
 - [x] 9 (part 2). New story from a link: a Google Doc shared as anyone with the link (read from its mobile view, photos at the size Google keeps: far bigger than a .docx download's) or a Substack post (photos from the original uploads), through the same four steps. The import engine (`useImport`) and one HTML walker are shared by every source; Word upload is now the fallback link; Photo Check flags a photo only when it's soft on both phone and desktop
 - [ ] 9 (part 3). More link sources: Medium, WordPress and Ghost readers (each finding its full-size photos), then a general article fallback (likely Mozilla Readability). Photos then come from each site's own address as well as known image services: relax the photo hosts with care (the address checks stay)
-- [ ] 🔨 @jarric — Riff × Antenna edition (plan: `.claude/plans/riff-antenna-page.md`): Riff suggests an Antenna edition at publish for photo-rich pieces; one click hands the piece to Antenna (signed ticket, email-matched), landing on Text Match; the edition stays linked (`sourceUrl`) and, once Live, plays inside the Riff piece below the title and byline, above the text, while comments stay on Riff. No Riff schema change (Antenna answers "is there a Live edition of piece X?"). Done: the secret in both apps (December 13); Antenna's embed pages (`/embed/<username>/<slug>` and its `/cover` player). Riff's embedded reader, linked by hand, is on Riff's branch (plan step 1.5). Antenna's receive page is done (`/import/riff`, plan step 3: Make it, then an account step only if needed; new accounts created confirmed; the piece's cover becomes the story's; "Add to your Riff piece" after publishing). Riff's ticket and export are built on Riff's branch; still Riff's: `?antenna=` on the write page. Riff links in the new story link bar: built (`feature/riff-link-import`; the author's own pieces only, through Riff's existing export, no Riff change). Next: `RIFF_URL` and `RIFF_PHOTOS_URL` on Vercel preview and production (redeploy after: the photo setting is read at build). The embed pages are also the start of 10e. Open: privacy for non-public Riff pieces (start with public pieces only)
+- [x] Riff × Antenna edition (plan: `.claude/plans/riff-antenna-page.md`): Riff hands a piece to Antenna (signed ticket, email-matched) at `/import/riff`; Riff links in the link bar for the author; "Add to your Riff piece" after publishing (signed return link); the Live edition plays inside the Riff piece (`/embed/<username>/<slug>` and `/cover`)
 - [x] 9.5. Dashboard (Your stories, `/stories`): the writer's home screen, designed (it was a stopgap list since step 7). Title-page story cards (cover at its focal point, title, Draft or Live on the photo), the link bar on the page (New story, a document button for Word), ⋯ for Edit, Preview, Copy link once live, Delete with the trash-can confirm; a first-visit page; phone and desktop. "stories" reserved as a username. Gives step 10's Live status and share links a home. Includes Delete a story (rows and the `stories/<storyId>/` storage folder)
 - [x] 10a. Publish: a Publish button that makes a story Live, the public reader on production, the link locked at first publish (old links redirect after a rename), share previews (cover, title, author), Copy link and All · Live · Drafts on Your stories; a Live story's card opens it as readers see it; desktop Story settings in the panel; the phone editor header's ☰ drop-down
 - [x] 10f. Landing page and sign in: the public home page (what Antenna is, from the Claude Design Broadcast landing mock-up and hero explorations) and a designed sign-in and sign-up page
-- [ ] 10e. Live embed: a Live story playable inline on other sites. Started for Riff (December 13): `/embed/<username>/<slug>` and the `/cover` player already work for any site; still to do here: open the framing beyond Riff (`next.config.ts`), what a tap does on sites without Riff's full-screen layer (open antenna.page in a new tab, or a small Antenna script that opens the same layer), the embed code and oEmbed. An embed version of the reader (`/embed/<username>/<slug>`: compact, tap-through, "Open in Antenna"), an embed code to copy from the Publish sheet (`<iframe>`, sized for the mode), and oEmbed so platforms turn a pasted link into the embed on their own (WordPress, Ghost, Notion via Iframely). Riff's embed is planned in the Riff × Antenna edition item (its embed page comes first). Email and Google Docs can't run live content: a motion card (a short looping GIF/MP4 of the title page, made in the browser) is the option there, and a rich "copy for email" card with it
-- [ ] 10. Publish and pilot: custom SMTP (e.g. Resend) for Supabase's emails, so reset links work on any device (the Reset password template becomes `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery`, which `/auth/callback` already takes), the few-an-hour limit goes and the emails come from Antenna; real-phone + in-app browser soundtrack tests first; slugs, Live status, public route, share previews, newsletter snippet, reading events, custom domain + SMTP; then invite outside writers
+- [x] 10e. Live embed on Riff: `/embed/<username>/<slug>` and the `/cover` player, framed by Riff's domains
+- [ ] 10. Publish and pilot: newsletter snippet, reading events; then invite outside writers
 
 ## Soon
 
@@ -43,11 +43,8 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [x] Slide auto-play: Typer stories advance on their own (on by default, author can turn off, reader can pause); holds after typed lines, headings and breathers (Short / Medium / Long); 150ms more at line breaks
 - [x] Type size review: every size is a named style; line heights are whole pixels on the 4px grid where close; script-beat 15px, ui-heading 20px, label-small only where 11px won't fit; font picker shows each font at 75% of its reading size; no raw sizes left
 - [x] Start from scratch: a new story with no doc or link, in the import's steps (Title, Photos, Text, Mode). Photos batch-uploaded (at least one), text typed or pasted (one paragraph per beat, may be skipped: then each photo a scene, Slide), Place (drag photos between the beats; leftovers wait under Not in a scene yet)
-- [ ] Next: Scroll preview on its phone screen. On desktop, Preview in Scroll always plays the desktop layout full-window (Slide already plays in a phone frame when the editor's screen is Phone). Make the Scroll reader scroll inside its own box and size by it (not the window and `svh`), so Preview can play it in the same `DeviceFrame`; check the public reader is unchanged
-- [ ] Private Google Docs: Google sign-in and Google's file picker (`drive.file`), so a doc needn't be shared; needs Google's app review before outside writers
 - [x] Password reset: "Forgot password?" on Sign in (`?mode=reset`, an email for the link) and on the Riff page's Welcome back (the link goes to Riff's email and comes back to the piece); the link lands on Set a new password (`?mode=new`), then on to where they were going
 - [ ] Google sign-in (email + password is enough to start)
-- [ ] Update Supabase auth redirect URLs when the custom domain lands (step 10)
 
 ## Backlog
 
@@ -55,9 +52,8 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 
 - [ ] Paired photos (after the database step, with the editor): a scene can hold 2 photos, split along the screen's long side — side by side on desktop (best for 2 portraits), stacked on phones (best for 2 landscapes). Each keeps its own focal point and drifts on its own; the pair dissolves as one; thin dark seam; text and scrim unchanged. Data: a scene's `mediaId` becomes 1–2 photos. Editor: "Add a second photo" + swap; import can suggest a pair for back-to-back photos
 - [ ] Short muted video scenes in both readers, the editor and import (decided: after the MVP)
-- [ ] Phone check of the Scroll reader on a real device (with step 10's phone tests)
+- [ ] Embed beyond Riff: open the framing to other sites (`next.config.ts`), what a tap does without Riff's full-screen layer, an embed code to copy from the Publish sheet, and oEmbed (WordPress, Ghost, Notion via Iframely)
 
 ## Tech Debt
 
 - [ ] Dev server sometimes serves stale Tailwind CSS (new or changed classes missing) until `.next/dev` is cleared and the server restarted. Likely the custom `@tailwindcss/turbopack` loader in `next.config.ts`; try the standard `@tailwindcss/postcss` setup
-- [ ] Typing click sound for typer pace (parked: page audio vs the reader's own song)
