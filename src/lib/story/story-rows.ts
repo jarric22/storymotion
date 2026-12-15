@@ -1,4 +1,6 @@
 import type { Prisma } from "@prisma/client";
+// `.ts`: the export script loads this file under plain Node, which needs
+// the extension for a value import (`beatFontOf`).
 import {
   type BeatSettings,
   beatFontOf,
@@ -6,7 +8,7 @@ import {
   type SceneSettings,
   type Story,
   type StorySettings,
-} from "./types";
+} from "./types.ts";
 
 /** A story's stored settings, with a font that's no longer offered read as
  * today's nearest (`beatFontOf`). */

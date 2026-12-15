@@ -247,7 +247,7 @@ Build against the [Antenna Design System](https://claude.ai/artifact/GACgHrEy4df
 | Role | Font | Where |
 | --- | --- | --- |
 | Logo and titles | Gloock | The Antenna wordmark, story titles, display headings |
-| Beats | The author's choice; default IBM Plex Sans | Beat text in the reader, Preview and the published piece |
+| Beats | The author's choice; default Newsreader | Beat text in the reader, Preview and the published piece |
 | Editor UI | Space Grotesk | Buttons, settings, sheets |
 | Script view | IBM Plex Sans | Beat text in the script view and the desktop script panel |
 | Labels | IBM Plex Mono | Scene and beat labels, counts, status |
@@ -255,20 +255,21 @@ Build against the [Antenna Design System](https://claude.ai/artifact/GACgHrEy4df
 **Story font picker**
 
 - The author picks the beat font in story settings, next to StoryMode and pace. Titles stay in Gloock.
-- The default plus six alternates, each tested over busy photos, with the text-darkening scrim and at typer speed.
+- Ten fonts in three groups (serif, sans, handwritten), Newsreader first and the default, each tested over busy photos, with the text-darkening scrim and at typer speed.
 - The font applies only where the story is shown. The script view always uses IBM Plex Sans, so structure work focuses on the words, not their styling.
 
 | Font | Style | Best for |
 | --- | --- | --- |
-| IBM Plex Sans (default) | Clean humanist sans | Any piece; the most legible over busy photos |
-| Newsreader | Book serif | Traditional essays in Scroll |
+| Newsreader (default) | Book serif | Essays and most pieces |
+| Lora | Warm, rounded serif | Nostalgic, personal stories |
+| Playfair Display | High-contrast display serif | Elegant, editorial pieces |
 | Cormorant Garamond | Elegant old-style serif | Poems and quiet, lyrical pieces |
-| Fraunces | Warm, soft serif | Nostalgic, personal stories |
 | Courier Prime | Typewriter | Typer pace; letters, journals, raw drafts |
-| Anton | Bold condensed sans | Short, punchy lines in Slide only |
-| Caveat | Handwritten | Notes and letters, very short lines |
-
-Anton and Caveat only work for short beats; Antenna warns when a beat is too long for the chosen font.
+| IBM Plex Sans | Clean humanist sans | Any piece; the most legible over busy photos |
+| Josefin Sans | Geometric, vintage sans | Travel, places, a touch of the 1920s |
+| Helvetica | Neutral grotesque | Plain, modern pieces |
+| Playpen Sans | Handwritten, friendly | Notes, family stories, lighter pieces |
+| Klee One | Handwritten with a pen | Letters, journals, diaries |
 
 ## Scope
 

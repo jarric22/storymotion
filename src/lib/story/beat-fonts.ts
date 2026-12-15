@@ -12,16 +12,17 @@ import type { BeatFont } from "./types";
 
 /**
  * The author's beat font (DESIGN-SYSTEM.md → Type → Beat fonts): serif,
- * then sans, then handwritten. Newsreader is a new story's default. IBM
+ * then sans, then handwritten. Newsreader is a new story's default, and
+ * preloaded on the pages that show stories. IBM
  * Plex Sans is loaded in the root layout (it's also the app's); Helvetica
  * is the device's own (Arial where there's none). The rest are not
  * preloaded, so a page only downloads the one its story uses.
  */
 
+// Preloaded: the default, so most stories' first lines are already in it.
 const newsreader = Newsreader({
   subsets: ["latin"],
   display: "swap",
-  preload: false,
   variable: "--font-newsreader",
 });
 

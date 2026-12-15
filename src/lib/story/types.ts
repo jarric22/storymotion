@@ -53,7 +53,7 @@ const RETIRED_FONTS: Record<string, BeatFont> = {
  * unknown is the default). */
 export function beatFontOf(stored: unknown): BeatFont {
   const font = String(stored ?? "");
-  if (font in RETIRED_FONTS) return RETIRED_FONTS[font];
+  if (Object.hasOwn(RETIRED_FONTS, font)) return RETIRED_FONTS[font];
   return BEAT_FONT_IDS.includes(font as BeatFont)
     ? (font as BeatFont)
     : "newsreader";
