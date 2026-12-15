@@ -70,6 +70,12 @@ interface Options {
    * from the floor up must stay mounted, or the background shows through.
    */
   onScene: (top: number, floor: number) => void;
+  /**
+   * The box that scrolls, when it isn't the window (the reader inside a
+   * `DeviceFrame`: Choose Mode, the editor's phone frame). Measurements are
+   * then taken against the box and undone from the frame's scale.
+   */
+  container?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -107,10 +113,27 @@ export function useScrollScenes(
     let lastTop = -1;
     let lastFloor = -1;
 
+    const box = options.container?.current ?? null;
+
     const update = () => {
       const els = elsRef.current;
       const { desktop, reducedMotion, parallax } = opts.current;
-      const vh = window.innerHeight;
+      // The window, or the box: its top as the screen's top, its height as
+      // the screen's, and its scale (a DeviceFrame shrinks it) undone, so
+      // every number is in the screen's own pixels.
+      const boxRect = box?.getBoundingClientRect();
+      const origin = boxRect?.top ?? 0;
+      const ratio =
+        box && boxRect && box.clientHeight
+          ? boxRect.height / box.clientHeight
+          : 1;
+      const at = (y: number) => (y - origin) / ratio;
+      const measured = (r: DOMRect) => ({
+        top: at(r.top),
+        bottom: at(r.bottom),
+        height: r.height / ratio,
+      });
+      const vh = box ? box.clientHeight : window.innerHeight;
       const zone = MOTION.scrollTransitionZone * vh;
 
       // ---- Read: every measurement before any write (no layout thrash).
@@ -118,18 +141,20 @@ export function useScrollScenes(
         const first = section.querySelector("p") ?? section;
         return {
           i,
-          rect: section.getBoundingClientRect(),
+          rect: measured(section.getBoundingClientRect()),
           // The first line of text, ignoring the space above a heading.
-          firstTop: first.getBoundingClientRect().top,
+          firstTop: at(first.getBoundingClientRect().top),
         };
       });
       const beats = [...els.beats].map(([el, band]) => ({
         el,
-        rect: el.getBoundingClientRect(),
+        rect: measured(el.getBoundingClientRect()),
         band: band(desktop),
       }));
-      const endTop = els.end?.getBoundingClientRect().top ?? Infinity;
-      const scrollY = window.scrollY;
+      const endTop = els.end
+        ? at(els.end.getBoundingClientRect().top)
+        : Infinity;
+      const scrollY = box ? box.scrollTop : window.scrollY;
 
       // ---- Compute.
       const blends: number[] = [];
@@ -219,15 +244,20 @@ export function useScrollScenes(
     };
     updateRef.current = update;
     update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+    const scroller: HTMLElement | Window = box ?? window;
+    scroller.addEventListener("scroll", schedule, { passive: true });
+    // The box's size changes with the frame's (its window resizing).
+    const resized = box ? new ResizeObserver(schedule) : null;
+    if (box) resized?.observe(box);
+    else window.addEventListener("resize", schedule);
     return () => {
       updateRef.current = null;
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      scroller.removeEventListener("scroll", schedule);
+      resized?.disconnect();
+      if (!box) window.removeEventListener("resize", schedule);
     };
-  }, [elsRef, options.enabled]);
+  }, [elsRef, options.enabled, options.container]);
 
   /**
    * Apply the current scroll position right away, e.g. after new scene

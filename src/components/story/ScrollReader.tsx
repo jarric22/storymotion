@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  type ReactNode,
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -37,6 +39,7 @@ import {
   sceneKind,
   sceneTextPosition,
   type Scene,
+  type Screen,
   type Story,
 } from "@/lib/story/types";
 
@@ -59,6 +62,7 @@ export function ScrollReader({
   onExit,
   exitLabel = "Close preview",
   credit,
+  box,
 }: {
   story: Story;
   /**
@@ -76,9 +80,20 @@ export function ScrollReader({
   exitLabel?: string;
   /** "Made with Antenna" on the end card (the embed, on other sites). */
   credit?: boolean;
+  /**
+   * Inside a `DeviceFrame` (Choose Mode's preview, the editor's phone
+   * frame): the reader scrolls a box of its own, not the window, and lays
+   * itself out for this screen, whatever the window's width. Its fixed
+   * layers pin to the frame (its transform holds them), and its heights
+   * follow the frame's `--sh`.
+   */
+  box?: { screen: Screen };
 }) {
   const reduced = usePrefersReducedMotion();
-  const isDesktop = useIsDesktop();
+  const wide = useIsDesktop();
+  const isDesktop = box ? box.screen === "desktop" : wide;
+  /** The box that scrolls, in a frame. */
+  const scroller = useRef<HTMLDivElement>(null);
   // A song page first in the sequence comes before the essay, as a page of
   // its own; the essay scrolls through everything after it.
   const openingSong =
@@ -139,6 +154,7 @@ export function ScrollReader({
     parallax: !isDesktop,
     desktop: isDesktop,
     onScene,
+    container: box ? scroller : undefined,
   });
 
   // New scene layers mount as the reader moves: place them before paint.
@@ -146,14 +162,16 @@ export function ScrollReader({
     refresh();
   }, [current, refresh]);
 
-  // The page only scrolls once reading begins.
+  // The page (or the box) only scrolls once reading begins.
   useEffect(() => {
-    const root = document.documentElement;
-    root.style.overflow = phase === "reading" ? "" : "hidden";
+    const root = box ? scroller.current : document.documentElement;
+    if (!root) return;
+    const scroll = box ? "auto" : "";
+    root.style.overflowY = phase === "reading" ? scroll : "hidden";
     return () => {
-      root.style.overflow = "";
+      root.style.overflowY = scroll;
     };
-  }, [phase]);
+  }, [phase, box]);
 
   // Keep keyboard and screen-reader focus with what's on screen: the
   // soundtrack page's first choice, then the essay.
@@ -166,7 +184,7 @@ export function ScrollReader({
   }, [phase]);
 
   const begin = useCallback(() => {
-    window.scrollTo(0, 0);
+    (scroller.current ?? window).scrollTo(0, 0);
     setPhase("reading");
   }, []);
 
@@ -194,7 +212,11 @@ export function ScrollReader({
     }
     scrolledToStart.current = true;
     const section = els.current.sections.get(startAt);
-    if (section) {
+    if (section && scroller.current) {
+      // In a box: the section's place in the essay (the article starts at
+      // the box's top), unaffected by the frame's scale.
+      scroller.current.scrollTo(0, section.offsetTop);
+    } else if (section) {
       window.scrollTo(0, section.getBoundingClientRect().top + window.scrollY);
     }
   }, [startAt, phase]);
@@ -210,7 +232,10 @@ export function ScrollReader({
   }, [onExit]);
 
   const backToTop = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    (scroller.current ?? window).scrollTo({
+      top: 0,
+      behavior: reduced ? "auto" : "smooth",
+    });
   }, [reduced]);
 
   const font = BEAT_FONTS[story.settings.beatFont];
@@ -249,7 +274,7 @@ export function ScrollReader({
 
   return (
     <main
-      className={`${font.variable} relative bg-bg-sunken`}
+      className={`${font.variable} relative bg-bg-sunken ${box ? "h-full overflow-hidden" : ""}`}
       aria-roledescription="story"
       aria-label={story.title}
     >
@@ -271,7 +296,7 @@ export function ScrollReader({
                   els.current.photos.delete(i);
                 };
               }}
-              className="absolute inset-x-0 -inset-y-[20svh] overflow-hidden"
+              className="absolute inset-x-0 -inset-y-[calc(20*var(--sh,1svh))] overflow-hidden"
               style={{ opacity: i === 0 ? 1 : 0 }}
             >
               <div
@@ -335,113 +360,124 @@ export function ScrollReader({
         />
       </div>
 
-      {/* The essay, scrolling over the photos. */}
-      <article
-        ref={article}
-        tabIndex={-1}
-        aria-label={story.title}
-        className="relative outline-none"
-        aria-hidden={phase !== "reading"}
-        style={{ visibility: phase === "reading" ? "visible" : "hidden" }}
-      >
-        <div className="flex h-[85svh] items-end justify-center pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
-          <p
-            ref={(el) => {
-              els.current.hint = el;
-            }}
-            className="type-label text-ink text-shadow-beat"
-          >
-            Scroll
-          </p>
-        </div>
-        {scenes.map((scene, i) => {
-          const scenePosition = sceneTextPosition(story, scene);
-          const kind = sceneKind(scene);
-          return (
-            <section
-              key={scene.id}
-              ref={(el) => {
-                if (!el) return;
-                els.current.sections.set(i, el);
-                return () => {
-                  els.current.sections.delete(i);
-                };
-              }}
-
-              // Phones break between scenes; desktop reads as one continuous essay.
-              className={i === 0 ? "pt-[10svh]" : "pt-[50svh] desktop:pt-0"}
-            >
-              <div className={scrollColumnClasses(scenePosition)}>
-                <div className={scrollBlockClasses(scenePosition)}>
-                  {kind === "section" && (
-                    // A section opens with its title over its photo.
-                    <div
-                      ref={beatRef}
-                      // Desktop: room for the photo before a section, but
-                      // not at the opening (the photo has had the hint's
-                      // screen already).
-                      className={`mb-6 text-shadow-beat ${i === 0 ? "" : "desktop:mt-[70svh]"}`}
-                      style={{ opacity: 0 }}
-                    >
-                      {scene.settings.section?.label && (
-                        <p className="mb-3 type-label text-ink-soft">
-                          {scene.settings.section.label}
-                        </p>
-                      )}
-                      <h2 className="type-display-cover text-ink desktop:type-display-cover-wide">
-                        {scene.settings.section?.title}
-                      </h2>
-                    </div>
-                  )}
-                  {kind === "song" && scene.settings.song && (
-                    <div ref={beatRef} className="mb-6" style={{ opacity: 0 }}>
-                      <SongInline
-                        storySlug={story.slug}
-                        pageId={scene.id}
-                        song={scene.settings.song}
-                      />
-                    </div>
-                  )}
-                  {scene.beats.map((beat, j) => (
-                    <p
-                      key={beat.id}
-                      ref={beatRef}
-                      className={`whitespace-pre-line text-ink text-shadow-beat ${
-                        beat.settings.style === "heading"
-                          ? // Desktop: room for the photo before a heading,
-                            // but not when it opens the story (the photo
-                            // has had the hint's screen already).
-                            `mt-4 mb-6 type-display-section desktop:mb-8 desktop:type-display-section-wide ${
-                              i === 0 && j === 0 && kind === "scene"
-                                ? ""
-                                : "desktop:mt-[70svh]"
-                            }`
-                          : `mb-6 ${font.family} type-essay desktop:type-essay-wide`
-                      }`}
-                      style={{ opacity: 0 }}
-                    >
-                      {beat.text}
-                    </p>
-                  ))}
-                </div>
-              </div>
-            </section>
-          );
-        })}
-        <section
-          ref={(el) => {
-            els.current.end = el;
-          }}
-          className="flex min-h-svh items-center justify-center px-6 pt-[40svh] pb-24"
+      {/* The essay, scrolling over the photos: the window scrolls it, or
+          in a frame, a box of its own over the photos. */}
+      <ScrollBox box={!!box} scroller={scroller}>
+        <article
+          ref={article}
+          tabIndex={-1}
+          aria-label={story.title}
+          className="relative outline-none"
+          aria-hidden={phase !== "reading"}
+          style={{ visibility: phase === "reading" ? "visible" : "hidden" }}
         >
-          <StoryEndContent
-            story={story}
-            actionLabel="Back to top"
-            onAction={backToTop}
-            credit={credit}
-          />
-        </section>
-      </article>
+          <div className="flex h-[calc(85*var(--sh,1svh))] items-end justify-center pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
+            <p
+              ref={(el) => {
+                els.current.hint = el;
+              }}
+              className="type-label text-ink text-shadow-beat"
+            >
+              Scroll
+            </p>
+          </div>
+          {scenes.map((scene, i) => {
+            const scenePosition = sceneTextPosition(story, scene);
+            const kind = sceneKind(scene);
+            return (
+              <section
+                key={scene.id}
+                ref={(el) => {
+                  if (!el) return;
+                  els.current.sections.set(i, el);
+                  return () => {
+                    els.current.sections.delete(i);
+                  };
+                }}
+
+                // Phones break between scenes; desktop reads as one continuous essay.
+                className={
+                  i === 0
+                    ? "pt-[calc(10*var(--sh,1svh))]"
+                    : "pt-[calc(50*var(--sh,1svh))] desktop:pt-0"
+                }
+              >
+                <div className={scrollColumnClasses(scenePosition)}>
+                  <div className={scrollBlockClasses(scenePosition)}>
+                    {kind === "section" && (
+                      // A section opens with its title over its photo.
+                      <div
+                        ref={beatRef}
+                        // Desktop: room for the photo before a section, but
+                        // not at the opening (the photo has had the hint's
+                        // screen already).
+                        className={`mb-6 text-shadow-beat ${i === 0 ? "" : "desktop:mt-[calc(70*var(--sh,1svh))]"}`}
+                        style={{ opacity: 0 }}
+                      >
+                        {scene.settings.section?.label && (
+                          <p className="mb-3 type-label text-ink-soft">
+                            {scene.settings.section.label}
+                          </p>
+                        )}
+                        <h2 className="type-display-cover text-ink desktop:type-display-cover-wide">
+                          {scene.settings.section?.title}
+                        </h2>
+                      </div>
+                    )}
+                    {kind === "song" && scene.settings.song && (
+                      <div
+                        ref={beatRef}
+                        className="mb-6"
+                        style={{ opacity: 0 }}
+                      >
+                        <SongInline
+                          storySlug={story.slug}
+                          pageId={scene.id}
+                          song={scene.settings.song}
+                        />
+                      </div>
+                    )}
+                    {scene.beats.map((beat, j) => (
+                      <p
+                        key={beat.id}
+                        ref={beatRef}
+                        className={`whitespace-pre-line text-ink text-shadow-beat ${
+                          beat.settings.style === "heading"
+                            ? // Desktop: room for the photo before a heading,
+                              // but not when it opens the story (the photo
+                              // has had the hint's screen already).
+                              `mt-4 mb-6 type-display-section desktop:mb-8 desktop:type-display-section-wide ${
+                                i === 0 && j === 0 && kind === "scene"
+                                  ? ""
+                                  : "desktop:mt-[calc(70*var(--sh,1svh))]"
+                              }`
+                            : `mb-6 ${font.family} type-essay desktop:type-essay-wide`
+                        }`}
+                        style={{ opacity: 0 }}
+                      >
+                        {beat.text}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            );
+          })}
+          <section
+            ref={(el) => {
+              els.current.end = el;
+            }}
+            className="flex min-h-[calc(100*var(--sh,1svh))] items-center justify-center px-6 pt-[calc(40*var(--sh,1svh))] pb-24"
+          >
+            <StoryEndContent
+              story={story}
+              actionLabel="Back to top"
+              onAction={backToTop}
+              credit={credit}
+            />
+          </section>
+        </article>
+      </ScrollBox>
 
       {/* Cover and soundtrack page, over the first photo. They fade out
           when reading begins. */}
@@ -492,5 +528,30 @@ export function ScrollReader({
         </button>
       )}
     </main>
+  );
+}
+
+/**
+ * The essay's scroller: the window as it is, or in a frame a box of its
+ * own (the frame's full screen, scrolling, its scrollbar hidden like a
+ * phone's).
+ */
+function ScrollBox({
+  box,
+  scroller,
+  children,
+}: {
+  box: boolean;
+  scroller: RefObject<HTMLDivElement | null>;
+  children: ReactNode;
+}) {
+  if (!box) return children;
+  return (
+    <div
+      ref={scroller}
+      className="absolute inset-0 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
+      {children}
+    </div>
   );
 }
