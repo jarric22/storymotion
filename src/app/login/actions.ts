@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { RESET_EXPIRED, RESET_SENT, sendResetLink } from "@/lib/passwordReset";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeUsername, usernameProblem } from "@/lib/username";
@@ -85,4 +86,52 @@ export async function signUp(formData: FormData) {
     );
   }
   redirect("/stories");
+}
+
+/** Forgot password: email a link to set a new one. */
+export async function requestReset(formData: FormData) {
+  const next = safeNext(formData.get("next"));
+  const keepNext =
+    next !== "/stories" ? `&next=${encodeURIComponent(next)}` : "";
+  const email = String(formData.get("email") ?? "").trim();
+  const { error } = await sendResetLink(email, next);
+  // Too many asked for: say so. Anything else reads as sent, so nobody
+  // learns which emails have an account.
+  if (error?.code === "over_email_send_rate_limit") {
+    redirect(
+      `/login?mode=reset&error=${encodeURIComponent("Too many emails just now. Try again in a minute.")}${keepNext}`
+    );
+  }
+  redirect(
+    `/login?mode=reset&message=${encodeURIComponent(RESET_SENT)}${keepNext}`
+  );
+}
+
+/** Set a new password, signed in by the reset link; then on to `next`. */
+export async function setNewPassword(formData: FormData) {
+  const next = safeNext(formData.get("next"));
+  const keepNext =
+    next !== "/stories" ? `&next=${encodeURIComponent(next)}` : "";
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    redirect(
+      `/login?mode=reset&error=${encodeURIComponent(RESET_EXPIRED)}${keepNext}`
+    );
+  }
+  const { error } = await supabase.auth.updateUser({
+    password: String(formData.get("password") ?? ""),
+  });
+  if (error) {
+    redirect(
+      `/login?mode=new&error=${encodeURIComponent(
+        error.code === "same_password"
+          ? "That's your current password. Choose a new one."
+          : error.message
+      )}${keepNext}`
+    );
+  }
+  redirect(next);
 }

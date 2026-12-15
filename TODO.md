@@ -45,7 +45,7 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [x] Start from scratch: a new story with no doc or link, in the import's steps (Title, Photos, Text, Mode). Photos batch-uploaded (at least one), text typed or pasted (one paragraph per beat, may be skipped: then each photo a scene, Slide), Place (drag photos between the beats; leftovers wait under Not in a scene yet)
 - [ ] Next: Scroll preview on its phone screen. On desktop, Preview in Scroll always plays the desktop layout full-window (Slide already plays in a phone frame when the editor's screen is Phone). Make the Scroll reader scroll inside its own box and size by it (not the window and `svh`), so Preview can play it in the same `DeviceFrame`; check the public reader is unchanged
 - [ ] Private Google Docs: Google sign-in and Google's file picker (`drive.file`), so a doc needn't be shared; needs Google's app review before outside writers
-- [ ] Password reset: "Forgot password?" on Sign in and on the Riff receive page's Welcome back (keeping the writer's place from Riff), an email with a link back, and a page to set a new password (Supabase `resetPasswordForEmail` + `updateUser`). Antenna has none yet, so a writer who forgets their password can't get back in
+- [x] Password reset: "Forgot password?" on Sign in (`?mode=reset`, an email for the link) and on the Riff page's Welcome back (the link goes to Riff's email and comes back to the piece); the link lands on Set a new password (`?mode=new`), then on to where they were going
 - [ ] Google sign-in (email + password is enough to start)
 - [ ] Update Supabase auth redirect URLs when the custom domain lands (step 10)
 
