@@ -101,9 +101,9 @@ export function ScratchPhotos({
           </Button>
         }
         controls={
-          // The drop zone: dashed on computers (where dropping works), a plain
-          // card on touch screens.
-          <div className="flex flex-col gap-2 rounded-md border border-border p-3 sm:p-4 pointer-fine:border-dashed pointer-fine:border-border-strong">
+          // The drop zone, on computers (where dropping works): a dashed
+          // card. On touch screens, just the button.
+          <div className="flex flex-col gap-2 pointer-fine:rounded-md pointer-fine:border pointer-fine:border-dashed pointer-fine:border-border-strong pointer-fine:p-4">
             <p className="hidden type-ui-body text-ink-muted pointer-fine:block">
               Drop photos or a folder here, or add them.
             </p>
