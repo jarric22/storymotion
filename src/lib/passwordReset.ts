@@ -20,8 +20,10 @@ export async function sendResetLink(email: string, next = "/stories") {
 
 /** What the writer sees once a link is sent: the same whether or not
  * there's an account (nobody learns who has one). */
+/** The link works only in the browser that asked (Supabase's built-in
+ * email sends a `code` link; the any-device template needs custom SMTP). */
 export const RESET_SENT =
-  "If there's an account for that email, a link to reset your password is on its way.";
+  "If there's an account for that email, a link to reset your password is on its way. Open it on this device.";
 
 /** A reset link that's run out or was already used. */
 export const RESET_EXPIRED =
