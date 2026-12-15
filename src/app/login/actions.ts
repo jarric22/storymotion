@@ -1,8 +1,16 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { RESET_EXPIRED, RESET_SENT, sendResetLink } from "@/lib/passwordReset";
+import {
+  cameFromResetLink,
+  MIN_PASSWORD,
+  RESET_COOKIE,
+  RESET_EXPIRED,
+  RESET_SENT,
+  RESET_UNSENT,
+  sendResetLink,
+} from "@/lib/passwordReset";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeUsername, usernameProblem } from "@/lib/username";
@@ -95,11 +103,15 @@ export async function requestReset(formData: FormData) {
     next !== "/stories" ? `&next=${encodeURIComponent(next)}` : "";
   const email = String(formData.get("email") ?? "").trim();
   const { error } = await sendResetLink(email, next);
-  // Too many asked for: say so. Anything else reads as sent, so nobody
-  // learns which emails have an account.
-  if (error?.code === "over_email_send_rate_limit") {
+  // Supabase answers an unknown email as sent, so an error is a real
+  // failure (too many asked for, or the email couldn't go).
+  if (error) {
+    const problem =
+      error.code === "over_email_send_rate_limit"
+        ? "Too many emails just now. Try again in a minute."
+        : RESET_UNSENT;
     redirect(
-      `/login?mode=reset&error=${encodeURIComponent("Too many emails just now. Try again in a minute.")}${keepNext}`
+      `/login?mode=reset&error=${encodeURIComponent(problem)}${keepNext}`
     );
   }
   redirect(
@@ -116,14 +128,19 @@ export async function setNewPassword(formData: FormData) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) {
+  // Only just after a reset link: a session alone can't change it.
+  if (!user || !(await cameFromResetLink(user.id))) {
     redirect(
       `/login?mode=reset&error=${encodeURIComponent(RESET_EXPIRED)}${keepNext}`
     );
   }
-  const { error } = await supabase.auth.updateUser({
-    password: String(formData.get("password") ?? ""),
-  });
+  const password = String(formData.get("password") ?? "");
+  if (password.length < MIN_PASSWORD) {
+    redirect(
+      `/login?mode=new&error=${encodeURIComponent(`Use at least ${MIN_PASSWORD} characters.`)}${keepNext}`
+    );
+  }
+  const { error } = await supabase.auth.updateUser({ password });
   if (error) {
     redirect(
       `/login?mode=new&error=${encodeURIComponent(
@@ -133,5 +150,6 @@ export async function setNewPassword(formData: FormData) {
       )}${keepNext}`
     );
   }
+  (await cookies()).delete(RESET_COOKIE);
   redirect(next);
 }

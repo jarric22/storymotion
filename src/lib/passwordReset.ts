@@ -1,4 +1,4 @@
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -26,3 +26,19 @@ export const RESET_SENT =
 /** A reset link that's run out or was already used. */
 export const RESET_EXPIRED =
   "That link has run out or was already used. Send a new one.";
+
+/** Couldn't send: a real failure (Supabase answers unknown emails as sent). */
+export const RESET_UNSENT = "Couldn't send the email. Try again.";
+
+/** Set a new password stays open this long after the reset link. */
+export const RESET_WINDOW_S = 15 * 60;
+/** Marks a session as signed in by a reset link: holds the user's id. */
+export const RESET_COOKIE = "antenna_reset";
+
+/** Whether this signed-in user arrived by a reset link, just now. */
+export async function cameFromResetLink(userId: string): Promise<boolean> {
+  return (await cookies()).get(RESET_COOKIE)?.value === userId;
+}
+
+/** Shortest password Antenna takes (the forms say so too). */
+export const MIN_PASSWORD = 8;

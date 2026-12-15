@@ -6,7 +6,7 @@ import { LoginTv } from "@/components/landing/LoginTv";
 import { Wordmark } from "@/components/landing/Wordmark";
 import { Button } from "@/components/ui/Button";
 import { getUser } from "@/lib/auth";
-import { RESET_EXPIRED } from "@/lib/passwordReset";
+import { cameFromResetLink, RESET_EXPIRED } from "@/lib/passwordReset";
 import { getPhoneStory } from "@/lib/story/featured";
 import { requestReset, setNewPassword, signIn, signUp } from "./actions";
 
@@ -36,8 +36,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const story = await getPhoneStory();
   const keepNext =
     next !== "/stories" ? `&next=${encodeURIComponent(next)}` : "";
-  // Set a new password needs the reset link's sign-in.
-  if (mode === "new" && !(await getUser())) {
+  // Set a new password needs the reset link's sign-in, just now.
+  const user = mode === "new" ? await getUser() : null;
+  if (mode === "new" && !(user && (await cameFromResetLink(user.id)))) {
     redirect(
       `/login?mode=reset&error=${encodeURIComponent(RESET_EXPIRED)}${keepNext}`
     );

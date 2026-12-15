@@ -242,7 +242,8 @@ export function ReceiveRiff({
                   {resetSent ? (
                     <p role="status" className="type-ui-small text-ink-soft">
                       A link to reset your password is on its way to{" "}
-                      {state.email}. It brings you back here.
+                      {state.email}. Back within the hour, it brings you to your
+                      piece.
                     </p>
                   ) : (
                     <button

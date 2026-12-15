@@ -8,7 +8,7 @@
 
 import { cookies } from "next/headers";
 import { getUser } from "@/lib/auth";
-import { sendResetLink } from "@/lib/passwordReset";
+import { RESET_UNSENT, sendResetLink } from "@/lib/passwordReset";
 import { prisma } from "@/lib/prisma";
 import { siteUrl } from "@/lib/site";
 import {
@@ -50,10 +50,13 @@ export async function resetFromRiff(): Promise<ActionResult> {
   const place = await handoff();
   if (!place) return { ok: false, error: EXPIRED };
   const { error } = await sendResetLink(place.email, "/import/riff");
-  if (error?.code === "over_email_send_rate_limit") {
+  if (error) {
     return {
       ok: false,
-      error: "Too many emails just now. Try again in a minute.",
+      error:
+        error.code === "over_email_send_rate_limit"
+          ? "Too many emails just now. Try again in a minute."
+          : RESET_UNSENT,
     };
   }
   return { ok: true };
