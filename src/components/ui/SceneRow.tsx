@@ -35,7 +35,7 @@ export function SceneRow({
   focal: FocalPoint;
   /** After the number, e.g. "3 BT" or "breather"; leave out for none. */
   note?: string;
-  /** A short yellow warning, e.g. "LONG FOR ANTON". */
+  /** A short yellow warning, e.g. a beat too long for its font. */
   attention?: string;
   /** What the warning means, for screen readers (e.g. "short for desktop"). */
   attentionDescription?: string;

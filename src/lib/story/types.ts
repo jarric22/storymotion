@@ -25,17 +25,51 @@ export type BreatherLength = "short" | "medium" | "long";
 export type StoryStatus = "draft" | "published";
 
 /**
- * The beat typeface. `plex-sans` is the default; the rest match the
- * `option-*` type styles in design-system/tokens.json.
+ * The beat typeface. `newsreader` is the default for new stories; the rest
+ * match the `option-*` type styles in design-system/tokens.json. Serif,
+ * then sans, then handwritten (the picker's order, `BEAT_FONTS`).
  */
 export type BeatFont =
-  | "plex-sans"
   | "newsreader"
+  | "lora"
   | "cormorant"
-  | "fraunces"
   | "courier"
-  | "anton"
-  | "caveat";
+  | "plex-sans"
+  | "josefin-sans"
+  | "helvetica"
+  | "playpen-sans"
+  | "klee-one";
+
+/** Fonts that were offered once, and what a story saved with one reads in
+ * now (`beatFontOf`). */
+const RETIRED_FONTS: Record<string, BeatFont> = {
+  fraunces: "lora",
+  anton: "josefin-sans",
+  caveat: "playpen-sans",
+};
+
+/** A stored font, as one of today's (a retired one mapped; anything
+ * unknown is the default). */
+export function beatFontOf(stored: unknown): BeatFont {
+  const font = String(stored ?? "");
+  if (font in RETIRED_FONTS) return RETIRED_FONTS[font];
+  return BEAT_FONT_IDS.includes(font as BeatFont)
+    ? (font as BeatFont)
+    : "newsreader";
+}
+
+/** Every font id, in the picker's order. */
+export const BEAT_FONT_IDS: readonly BeatFont[] = [
+  "newsreader",
+  "lora",
+  "cormorant",
+  "courier",
+  "plex-sans",
+  "josefin-sans",
+  "helvetica",
+  "playpen-sans",
+  "klee-one",
+];
 
 /** Up/down in the 3 × 3 text position grid. */
 export type Vertical = "top" | "center" | "bottom";
@@ -221,10 +255,10 @@ export const DEFAULT_TEXT_POSITION: TextPosition = {
   desktop: { v: "center", h: "left" },
 };
 
-/** A new story's settings: Typer pace, IBM Plex Sans, the default places. */
+/** A new story's settings: Typer pace, Newsreader, the default places. */
 export const NEW_STORY_SETTINGS: StorySettings = {
   pace: "typer",
-  beatFont: "plex-sans",
+  beatFont: "newsreader",
   textPosition: DEFAULT_TEXT_POSITION,
 };
 

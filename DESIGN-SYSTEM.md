@@ -42,25 +42,27 @@ The product is dark only for now. Every colour is a token, so a light theme can 
 | Role | Family | Styles |
 | --- | --- | --- |
 | Logo and titles | Gloock | `display-hero`, `display-page`, `display-title`, `display-header`, `display-cover`, `display-cover-wide`, `display-section`, `display-section-wide` |
-| Beats | IBM Plex Sans by default, or the author's pick | `beat`, `beat-wide` (Slide); `essay`, `essay-wide` (Scroll paragraphs) |
+| Beats | Newsreader by default, or the author's pick | `beat`, `beat-wide` (Slide); `essay`, `essay-wide` (Scroll paragraphs) |
 | The tool | Space Grotesk | `ui-heading`, `ui-body`, `ui-button`, `ui-small` |
 | The script | IBM Plex Sans | `script-beat` |
 | Labels | IBM Plex Mono | `label`, `label-small` |
 
 - The wordmark is "Story*motion*": Gloock, with *motion* in italic. Story titles are always Gloock, whatever beat font the author picks.
-- **Beat fonts.** The author picks one in story settings. The default and six alternates (`option-*` styles) cover a range of voices:
+- **Beat fonts.** The author picks one in story settings, from nine in three groups (the picker's order: serif, then sans, then handwritten). Newsreader is a new story's default:
 
 | Font | Style | Best for |
 | --- | --- | --- |
-| IBM Plex Sans (default) | Clean humanist sans | Any piece; most legible over busy photos |
-| Newsreader | Book serif | Traditional essays in Scroll |
+| Newsreader (default) | Book serif | Essays and most pieces |
+| Lora | Warm, rounded serif | Nostalgic, personal stories |
 | Cormorant Garamond | Elegant old-style serif | Poems and quiet, lyrical pieces |
-| Fraunces | Warm, soft serif | Nostalgic, personal stories |
 | Courier Prime | Typewriter | Typer pace; letters, journals, raw drafts |
-| Anton | Bold condensed sans | Short, punchy lines in Slide only |
-| Caveat | Handwritten | Notes and letters, very short lines |
+| IBM Plex Sans | Clean humanist sans | Any piece; most legible over busy photos |
+| Josefin Sans | Geometric, vintage sans | Travel, places, a touch of the 1920s |
+| Helvetica | Neutral grotesque (the device's own; Arial where there's none) | Plain, modern pieces |
+| Playpen Sans | Handwritten, friendly | Notes, family stories, lighter pieces |
+| Klee One | Handwritten with a pen | Letters, journals, diaries |
 
-- Each option has its own size so they read at the same visual weight. Anton and Caveat only suit short beats; warn the author when a beat runs long.
+- Each option has its own size so they read at the same visual weight. Retired fonts read as their nearest today (`beatFontOf`: Fraunces → Lora, Anton → Josefin Sans, Caveat → Playpen Sans), so no stored story breaks.
 - The beat font appears only where the story is shown: the reader, Preview and the published piece. The script view always uses `script-beat`, so structure work focuses on the words, not their styling.
 - Every family loads from Google Fonts.
 
@@ -151,7 +153,7 @@ The author's photos are the only imagery. Marketing uses real Antenna pieces, ne
 
 ### Type families
 
-Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex Sans, IBM Plex Mono, Space Grotesk; beat alternates Newsreader, Cormorant Garamond, Fraunces, Courier Prime, Anton, Caveat). Load the beat alternates only on pages that show a story using them.
+Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex Sans, IBM Plex Mono, Space Grotesk; beat alternates Newsreader, Lora, Cormorant Garamond, Courier Prime, Josefin Sans, Playpen Sans, Klee One; Helvetica is the device's own). Load the beat alternates only on pages that show a story using them.
 
 | Family token | Stack |
 | --- | --- |
@@ -162,10 +164,12 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | `mono` | `"IBM Plex Mono", ui-monospace, monospace` |
 | `beat-newsreader` | `Newsreader, Georgia, serif` |
 | `beat-cormorant` | `"Cormorant Garamond", Garamond, serif` |
-| `beat-fraunces` | `Fraunces, Georgia, serif` |
+| `beat-lora` | `Lora, Georgia, serif` |
 | `beat-courier` | `"Courier Prime", "Courier New", monospace` |
-| `beat-anton` | `Anton, Impact, sans-serif` |
-| `beat-caveat` | `Caveat, cursive` |
+| `beat-josefin` | `"Josefin Sans", sans-serif` |
+| `beat-helvetica` | `"Helvetica Neue", Helvetica, Arial, sans-serif` |
+| `beat-playpen` | `"Playpen Sans", cursive` |
+| `beat-klee` | `"Klee One", cursive` |
 
 ### Type styles
 
@@ -179,16 +183,18 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | `display-cover-wide` | display | 64px | 65px | 400 |  | The same, desktop. |
 | `display-section` | display | 30px | 35px | 400 |  | Section headings inside a Scroll story, phone. |
 | `display-section-wide` | display | 40px | 44px | 400 |  | Section headings inside a Scroll story, desktop. |
-| `beat` | beat | 23px | 32px | 400 |  | Beat text over a photo on phone, in the default beat font. Authors can swap the family for one of the six alternates. |
+| `beat` | beat | 23px | 32px | 400 |  | Beat text over a photo on phone, in IBM Plex Sans (one of the beat fonts; the `option-*` styles are the others). |
 | `beat-wide` | beat | 28px | 38px | 400 |  | Beat text over a photo on desktop. |
 | `essay` | beat | 18px | 28px | 400 |  | Paragraphs in a Scroll story, phone. Size and leading only: the family is the author's beat font. |
 | `essay-wide` | beat | 20px | 32px | 400 |  | Paragraphs in a Scroll story, desktop. |
-| `option-newsreader` | beat-newsreader | 24px | 32px | 400 |  | Book serif. Traditional essays in Scroll. |
+| `option-newsreader` | beat-newsreader | 24px | 32px | 400 |  | Book serif, the default. Essays and most pieces. |
+| `option-lora` | beat-lora | 22px | 32px | 400 |  | Warm, rounded serif. Nostalgic, personal stories. |
 | `option-cormorant` | beat-cormorant | 27px | 36px | 500 |  | Elegant old-style serif. Poems and quiet, lyrical pieces. Set larger: it runs small. |
-| `option-fraunces` | beat-fraunces | 23px | 32px | 400 |  | Warm, soft serif. Nostalgic, personal stories. |
 | `option-courier` | beat-courier | 21px | 30px | 400 |  | Typewriter. Typer pace; letters, journals, raw drafts. |
-| `option-anton` | beat-anton | 30px | 35px | 400 |  | Bold condensed sans. Short, punchy lines in Slide only; warn on long beats. |
-| `option-caveat` | beat-caveat | 30px | 38px | 500 |  | Handwritten. Notes and letters, very short lines; warn on long beats. |
+| `option-josefin` | beat-josefin | 24px | 32px | 400 |  | Geometric, vintage sans. Set larger: it runs small. |
+| `option-helvetica` | beat-helvetica | 22px | 32px | 400 |  | Neutral grotesque, the device's own (Arial where there's none). |
+| `option-playpen` | beat-playpen | 21px | 32px | 400 |  | Handwritten, friendly. Set smaller: it runs wide. |
+| `option-klee` | beat-klee | 22px | 32px | 600 |  | Handwritten with a pen; semibold, to hold up over photos. |
 | `ui-heading` | ui | 20px | 26px | 600 |  | Sheet and section headings in the tool; the song title on a song page. |
 | `ui-body` | ui | 15px | 22px | 400 |  | Body text in sheets, settings and the landing page. |
 | `ui-button` | ui | 15px | 18px | 600 |  | Button labels; the song title on Scroll's inline song card. |

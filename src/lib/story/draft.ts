@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { type Story, withSongPhotos } from "./types";
+import {
+  BEAT_FONT_IDS,
+  type BeatFont,
+  type Story,
+  withSongPhotos,
+} from "./types";
 
 /**
  * What the editor sends on every save: the parts of a `Story` a writer can
@@ -36,15 +41,7 @@ const song = z.object({
 const storySettings = z.object({
   pace: z.enum(["typer", "fade"]),
   autoPlay: z.boolean().optional(),
-  beatFont: z.enum([
-    "plex-sans",
-    "newsreader",
-    "cormorant",
-    "fraunces",
-    "courier",
-    "anton",
-    "caveat",
-  ]),
+  beatFont: z.enum(BEAT_FONT_IDS as [BeatFont, ...BeatFont[]]),
   textPosition,
   cover: z
     .object({

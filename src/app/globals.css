@@ -97,11 +97,13 @@
   --font-beat-newsreader: var(--font-newsreader, Newsreader), Georgia, serif;
   --font-beat-cormorant:
     var(--font-cormorant, "Cormorant Garamond"), Garamond, serif;
-  --font-beat-fraunces: var(--font-fraunces, Fraunces), Georgia, serif;
+  --font-beat-lora: var(--font-lora, Lora), Georgia, serif;
   --font-beat-courier:
     var(--font-courier-prime, "Courier Prime"), "Courier New", monospace;
-  --font-beat-anton: var(--font-anton, Anton), Impact, sans-serif;
-  --font-beat-caveat: var(--font-caveat, Caveat), cursive;
+  --font-beat-josefin: var(--font-josefin-sans, "Josefin Sans"), sans-serif;
+  --font-beat-helvetica: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-beat-playpen: var(--font-playpen-sans, "Playpen Sans"), cursive;
+  --font-beat-klee: var(--font-klee-one, "Klee One"), cursive;
 }
 
 /* Type styles (DESIGN-SYSTEM.md → Type styles) */
@@ -194,9 +196,9 @@
   line-height: 36px;
   font-weight: 500;
 }
-@utility type-option-fraunces {
-  font-family: var(--font-beat-fraunces);
-  font-size: 23px;
+@utility type-option-lora {
+  font-family: var(--font-beat-lora);
+  font-size: 22px;
   line-height: 32px;
   font-weight: 400;
 }
@@ -206,17 +208,29 @@
   line-height: 30px;
   font-weight: 400;
 }
-@utility type-option-anton {
-  font-family: var(--font-beat-anton);
-  font-size: 30px;
-  line-height: 35px;
+@utility type-option-josefin {
+  font-family: var(--font-beat-josefin);
+  font-size: 24px;
+  line-height: 32px;
   font-weight: 400;
 }
-@utility type-option-caveat {
-  font-family: var(--font-beat-caveat);
-  font-size: 30px;
-  line-height: 38px;
-  font-weight: 500;
+@utility type-option-helvetica {
+  font-family: var(--font-beat-helvetica);
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 400;
+}
+@utility type-option-playpen {
+  font-family: var(--font-beat-playpen);
+  font-size: 21px;
+  line-height: 32px;
+  font-weight: 400;
+}
+@utility type-option-klee {
+  font-family: var(--font-beat-klee);
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 600;
 }
 
 /* Scroll paragraphs: size and leading only, so the author's beat font

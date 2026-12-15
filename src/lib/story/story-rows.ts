@@ -1,11 +1,19 @@
 import type { Prisma } from "@prisma/client";
-import type {
-  BeatSettings,
-  Media,
-  SceneSettings,
-  Story,
-  StorySettings,
+import {
+  type BeatSettings,
+  beatFontOf,
+  type Media,
+  type SceneSettings,
+  type Story,
+  type StorySettings,
 } from "./types";
+
+/** A story's stored settings, with a font that's no longer offered read as
+ * today's nearest (`beatFontOf`). */
+function storySettingsOf(json: Prisma.JsonValue): StorySettings {
+  const settings = json as unknown as StorySettings;
+  return { ...settings, beatFont: beatFontOf(settings?.beatFont) };
+}
 
 /**
  * Database rows ↔ the `Story` shape the readers and editor use. Kept free of
@@ -46,7 +54,7 @@ export function toStory(row: StoryRow): Story {
     coverMediaId: row.coverMediaId ?? row.scenes[0]?.mediaId ?? "",
     sourceUrl: row.sourceUrl ?? undefined,
     publishedAt: row.publishedAt?.toISOString() ?? null,
-    settings: row.settings as unknown as StorySettings,
+    settings: storySettingsOf(row.settings),
     scenes: row.scenes.map((scene) => ({
       id: scene.id,
       mediaId: scene.mediaId,
