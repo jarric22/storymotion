@@ -5,6 +5,7 @@ import {
   Klee_One,
   Lora,
   Newsreader,
+  Playfair_Display,
   Playpen_Sans,
 } from "next/font/google";
 import type { BeatFont } from "./types";
@@ -29,6 +30,13 @@ const lora = Lora({
   display: "swap",
   preload: false,
   variable: "--font-lora",
+});
+
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+  variable: "--font-playfair",
 });
 
 const cormorant = Cormorant_Garamond({
@@ -102,6 +110,14 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     label: "Lora",
     variable: lora.variable,
     className: "type-option-lora",
+    wideClassName: "",
+    shortBeatsOnly: false,
+  },
+  playfair: {
+    family: "font-beat-playfair",
+    label: "Playfair Display",
+    variable: playfair.variable,
+    className: "type-option-playfair",
     wideClassName: "",
     shortBeatsOnly: false,
   },

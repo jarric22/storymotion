@@ -98,6 +98,8 @@
   --font-beat-cormorant:
     var(--font-cormorant, "Cormorant Garamond"), Garamond, serif;
   --font-beat-lora: var(--font-lora, Lora), Georgia, serif;
+  --font-beat-playfair:
+    var(--font-playfair, "Playfair Display"), Georgia, serif;
   --font-beat-courier:
     var(--font-courier-prime, "Courier Prime"), "Courier New", monospace;
   --font-beat-josefin: var(--font-josefin-sans, "Josefin Sans"), sans-serif;
@@ -187,6 +189,12 @@
 @utility type-option-newsreader {
   font-family: var(--font-beat-newsreader);
   font-size: 24px;
+  line-height: 32px;
+  font-weight: 400;
+}
+@utility type-option-playfair {
+  font-family: var(--font-beat-playfair);
+  font-size: 22px;
   line-height: 32px;
   font-weight: 400;
 }

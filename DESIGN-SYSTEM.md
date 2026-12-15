@@ -48,12 +48,13 @@ The product is dark only for now. Every colour is a token, so a light theme can 
 | Labels | IBM Plex Mono | `label`, `label-small` |
 
 - The wordmark is "Story*motion*": Gloock, with *motion* in italic. Story titles are always Gloock, whatever beat font the author picks.
-- **Beat fonts.** The author picks one in story settings, from nine in three groups (the picker's order: serif, then sans, then handwritten). Newsreader is a new story's default:
+- **Beat fonts.** The author picks one in story settings, from ten in three groups (the picker's order: serif, then sans, then handwritten). Newsreader is a new story's default:
 
 | Font | Style | Best for |
 | --- | --- | --- |
 | Newsreader (default) | Book serif | Essays and most pieces |
 | Lora | Warm, rounded serif | Nostalgic, personal stories |
+| Playfair Display | High-contrast display serif | Elegant, editorial pieces |
 | Cormorant Garamond | Elegant old-style serif | Poems and quiet, lyrical pieces |
 | Courier Prime | Typewriter | Typer pace; letters, journals, raw drafts |
 | IBM Plex Sans | Clean humanist sans | Any piece; most legible over busy photos |
@@ -153,7 +154,7 @@ The author's photos are the only imagery. Marketing uses real Antenna pieces, ne
 
 ### Type families
 
-Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex Sans, IBM Plex Mono, Space Grotesk; beat alternates Newsreader, Lora, Cormorant Garamond, Courier Prime, Josefin Sans, Playpen Sans, Klee One; Helvetica is the device's own). Load the beat alternates only on pages that show a story using them.
+Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex Sans, IBM Plex Mono, Space Grotesk; beat alternates Newsreader, Lora, Playfair Display, Cormorant Garamond, Courier Prime, Josefin Sans, Playpen Sans, Klee One; Helvetica is the device's own). Load the beat alternates only on pages that show a story using them.
 
 | Family token | Stack |
 | --- | --- |
@@ -165,6 +166,7 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | `beat-newsreader` | `Newsreader, Georgia, serif` |
 | `beat-cormorant` | `"Cormorant Garamond", Garamond, serif` |
 | `beat-lora` | `Lora, Georgia, serif` |
+| `beat-playfair` | `"Playfair Display", Georgia, serif` |
 | `beat-courier` | `"Courier Prime", "Courier New", monospace` |
 | `beat-josefin` | `"Josefin Sans", sans-serif` |
 | `beat-helvetica` | `"Helvetica Neue", Helvetica, Arial, sans-serif` |
@@ -189,6 +191,7 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | `essay-wide` | beat | 20px | 32px | 400 |  | Paragraphs in a Scroll story, desktop. |
 | `option-newsreader` | beat-newsreader | 24px | 32px | 400 |  | Book serif, the default. Essays and most pieces. |
 | `option-lora` | beat-lora | 22px | 32px | 400 |  | Warm, rounded serif. Nostalgic, personal stories. |
+| `option-playfair` | beat-playfair | 22px | 32px | 400 |  | High-contrast display serif. Elegant, editorial pieces. |
 | `option-cormorant` | beat-cormorant | 27px | 36px | 500 |  | Elegant old-style serif. Poems and quiet, lyrical pieces. Set larger: it runs small. |
 | `option-courier` | beat-courier | 21px | 30px | 400 |  | Typewriter. Typer pace; letters, journals, raw drafts. |
 | `option-josefin` | beat-josefin | 24px | 32px | 400 |  | Geometric, vintage sans. Set larger: it runs small. |

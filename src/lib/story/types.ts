@@ -32,6 +32,7 @@ export type StoryStatus = "draft" | "published";
 export type BeatFont =
   | "newsreader"
   | "lora"
+  | "playfair"
   | "cormorant"
   | "courier"
   | "plex-sans"
@@ -62,6 +63,7 @@ export function beatFontOf(stored: unknown): BeatFont {
 export const BEAT_FONT_IDS: readonly BeatFont[] = [
   "newsreader",
   "lora",
+  "playfair",
   "cormorant",
   "courier",
   "plex-sans",
