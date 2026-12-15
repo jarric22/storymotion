@@ -127,13 +127,13 @@ export function ScratchPhotos({
                 {adding ? "Adding…" : "Add photos"}
               </span>
             </label>
-            <p aria-live="polite" className="type-label text-ink-muted">
-              {[
-                `${photos.length} ${photos.length === 1 ? "PHOTO" : "PHOTOS"}`,
-                notice,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+            {/* Only when an upload had a problem (no count: the photos
+                show it). */}
+            <p
+              aria-live="polite"
+              className="type-label text-ink-muted empty:hidden"
+            >
+              {notice}
             </p>
           </div>
         }
