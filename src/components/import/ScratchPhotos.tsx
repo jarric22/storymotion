@@ -4,8 +4,8 @@ import Image from "next/image";
 import { useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ChevronLeftIcon, CloseIcon, PlusIcon } from "@/components/ui/icons";
-import { dragHasFiles, droppedImages } from "@/lib/import/drop";
 import type { ImportPhoto } from "@/lib/import/source";
+import { type DropNote, useFileDrop } from "@/hooks/useFileDrop";
 import { IMPORT_COLUMN, ImportScreen, SCRATCH_STEPS } from "./ImportScreen";
 
 /**
@@ -37,41 +37,23 @@ export function ScratchPhotos({
   onBack: () => void;
   onNext: () => void;
 }) {
-  const [dragging, setDragging] = useState(false);
-
-  // Dropping photos or folders anywhere on the step (as on Photo Check).
-  const dragProps = {
-    onDragEnter: (event: React.DragEvent) => {
-      if (!dragHasFiles(event.dataTransfer)) return;
-      event.preventDefault();
-      setDragging(true);
+  /** What the last drop brought, when it needs saying (none, or cut at
+   * the cap). */
+  const [dropNote, setDropNote] = useState<DropNote | null>(null);
+  const drop = useFileDrop({
+    accepting: !adding,
+    onFiles: (files, note) => {
+      setDropNote(note);
+      if (files.length) onAdd(files);
     },
-    onDragOver: (event: React.DragEvent) => {
-      if (!dragHasFiles(event.dataTransfer)) return;
-      // Always ours, so the browser never opens a dropped file in place of
-      // the import.
-      event.preventDefault();
-      event.dataTransfer.dropEffect = adding ? "none" : "copy";
-    },
-    onDragLeave: (event: React.DragEvent) => {
-      // Only when it leaves the step, not moving between its parts.
-      if (event.currentTarget.contains(event.relatedTarget as Node)) return;
-      setDragging(false);
-    },
-    onDrop: (event: React.DragEvent) => {
-      if (!dragHasFiles(event.dataTransfer)) return;
-      event.preventDefault();
-      setDragging(false);
-      if (adding) return;
-      void droppedImages(event.dataTransfer).then((files) => {
-        if (files.length) onAdd(files);
-      });
-    },
-  };
+  });
+  /** Adding, or a drop's folders still being read: the step waits. */
+  const busy = adding || drop.reading;
+  const lines = [notice, dropNote].filter(Boolean).join(" · ");
 
   return (
-    <div className="contents" {...dragProps}>
-      {dragging && (
+    <div className="contents" {...drop.props}>
+      {drop.dragging && (
         <div
           aria-hidden
           className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-md border-2 border-dashed border-accent bg-bg-sunken/85"
@@ -82,7 +64,7 @@ export function ScratchPhotos({
       <ImportScreen
         step={1}
         steps={SCRATCH_STEPS}
-        onStep={adding ? undefined : onStep}
+        onStep={busy ? undefined : onStep}
         title={title}
         heading="Photos"
         lead="Add the photos for your story. You'll place them among your words in a later step."
@@ -95,7 +77,7 @@ export function ScratchPhotos({
           <Button
             size="compact"
             onClick={onNext}
-            disabled={adding || !photos.length}
+            disabled={busy || !photos.length}
           >
             Next
           </Button>
@@ -108,32 +90,36 @@ export function ScratchPhotos({
               Drop photos or a folder here, or add them.
             </p>
             <label
-              className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress opacity-50" : "cursor-pointer"}`}
+              className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${busy ? "cursor-progress opacity-50" : "cursor-pointer"}`}
             >
               <input
                 type="file"
                 accept="image/*"
                 multiple
                 className="sr-only"
-                disabled={adding}
+                disabled={busy}
                 onChange={(event) => {
                   const files = Array.from(event.target.files ?? []);
                   event.target.value = "";
+                  setDropNote(null);
                   if (files.length) onAdd(files);
                 }}
               />
               <PlusIcon />
-              <span aria-live="polite">
-                {adding ? "Adding…" : "Add photos"}
-              </span>
+              <span aria-live="polite">{busy ? "Adding…" : "Add photos"}</span>
             </label>
-            {/* Only when an upload had a problem (no count: the photos
-                show it). */}
+            {/* Only when an upload or drop had a problem (no count on
+                screen: the photos show it). Screen readers hear the count
+                and the problem, so the region always stays. */}
             <p
               aria-live="polite"
-              className="type-label text-ink-muted empty:hidden"
+              // Out of sight (but still read) when there's only the count.
+              className={lines ? "type-label text-ink-muted" : "sr-only"}
             >
-              {notice}
+              <span className="sr-only">
+                {`${photos.length} ${photos.length === 1 ? "photo" : "photos"}${lines ? ". " : ""}`}
+              </span>
+              {lines}
             </p>
           </div>
         }
@@ -156,7 +142,7 @@ export function ScratchPhotos({
                   <button
                     type="button"
                     onClick={() => onRemove(photo)}
-                    disabled={adding}
+                    disabled={busy}
                     aria-label={`Remove photo ${i + 1}`}
                     className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-bg/80 text-ink backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-accent"
                   >
