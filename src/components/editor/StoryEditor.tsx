@@ -913,19 +913,29 @@ export function StoryEditor({
   if (preview) {
     const close = () => setPreview(undefined);
     const start = preview === "start" ? undefined : preview;
-    if (draftStory.mode === "scroll") {
-      return <ScrollReader story={draftStory} start={start} onExit={close} />;
-    }
     // The desktop editor on its phone frame: play it as a phone shows it,
     // in a phone-sized frame (the reader's own close button and Escape).
+    // Scroll scrolls a box of its own there.
     if (isWide && previewScreen === "phone") {
       return (
         <div className="fixed inset-0 bg-bg-sunken p-6">
           <DeviceFrame screen="phone">
-            <SlideReader story={draftStory} start={start} onExit={close} />
+            {draftStory.mode === "scroll" ? (
+              <ScrollReader
+                story={draftStory}
+                start={start}
+                onExit={close}
+                box={{ screen: "phone" }}
+              />
+            ) : (
+              <SlideReader story={draftStory} start={start} onExit={close} />
+            )}
           </DeviceFrame>
         </div>
       );
+    }
+    if (draftStory.mode === "scroll") {
+      return <ScrollReader story={draftStory} start={start} onExit={close} />;
     }
     return <SlideReader story={draftStory} start={start} onExit={close} />;
   }

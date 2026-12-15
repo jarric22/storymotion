@@ -9,10 +9,10 @@ import { Sheet } from "@/components/ui/Sheet";
 import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
 import { isSmall } from "@/lib/import/plan";
+import { guessMode, guessPairing } from "@/lib/import/scenes";
 // integration: riff (the receive page opens the import from a piece)
 import { readRiff } from "@/integrations/riff/import";
 import type { ImportSource } from "@/lib/import/source";
-import { ImportIntro } from "./ImportIntro";
 import { LinkSources } from "./LinkSources";
 import { ImportPhotos } from "./ImportPhotos";
 import { ImportPreview } from "./ImportPreview";
@@ -46,7 +46,6 @@ type Step =
   | { kind: "reading"; status: string }
   /** The source has no photos: one is needed before the steps. */
   | { kind: "needs-photo"; error?: string }
-  | { kind: "intro" }
   | { kind: "photos" }
   | { kind: "words" }
   | { kind: "mode" }
@@ -57,7 +56,20 @@ type Step =
   | { kind: "scratch-place" };
 
 /** The steps, in order, for the progress: tap one to go there. */
-const STEP_KINDS = ["intro", "photos", "words", "mode"] as const;
+/** The import's steps, each shown only when it has a question to ask
+ * (`flow`): Photo Check when photos may look soft, Text Match when the
+ * pairing isn't sure; Choose Mode always, last. */
+type FlowStep = "photos" | "words" | "mode";
+const FLOW_NAMES: Record<FlowStep, string> = {
+  photos: "PHOTO CHECK",
+  words: "TEXT MATCH",
+  mode: "CHOOSE MODE",
+};
+/** Back's name, to the step before (Choose Mode is always last). */
+const BACK_TO: Record<Exclude<FlowStep, "mode">, string> = {
+  photos: "Back to Photo Check",
+  words: "Back to Text Match",
+};
 const SCRATCH_KINDS = [
   "scratch-title",
   "scratch-photos",
@@ -72,10 +84,12 @@ const SCRATCH_KINDS = [
  * the link, or a Substack post). Empty, it sits beside two buttons, New
  * (start from scratch) and Word (a Word file); once it holds a link,
  * they give way to Import story. Larger as the first visit's whole page
- * (`first`). An import then has four full-screen steps, one decision
- * each: Begin Import (the title page, the title), Photo Check (every photo
- * at full size), Text Match (words before or after each photo) and Choose
- * Mode, where Import builds the draft and opens it. New has its own:
+ * (`first`). An import then has up to three full-screen steps, one
+ * decision each, shown only when they have a question to ask (`flow`):
+ * Photo Check (photos that may look soft), Text Match (words before or
+ * after each photo, when that isn't clear) and Choose Mode (always; Slide
+ * or Scroll), where Import builds the draft and opens it. The title is
+ * the source's; it's edited later, in the editor. New has its own:
  * Title, Photos, Text (may be left empty: then each photo a scene, Slide),
  * Place (photos between the beats) and Mode. The engine (`useImport`) is
  * the same for every source.
@@ -90,8 +104,7 @@ export function NewStory({
   first?: boolean;
   /**
    * From a Riff piece (the receive page shows this on "Make it"): no link
-   * field; the piece is read at once, skipping Begin Import (the title is
-   * Riff's) for Photo Check or Text Match. `onStatus` reports reading and
+   * field; the piece is read at once, then its steps as for any source. `onStatus` reports reading and
    * failure to the page; leaving from the first step calls `onLeave`.
    */
   // integration: riff
@@ -105,9 +118,24 @@ export function NewStory({
 }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>({ kind: "choose" });
-  /** integration: riff. The step a Riff piece opened on (the receive
-   * page skips Begin Import), so Back from Text Match knows where to go. */
-  const [riffFirst, setRiffFirst] = useState<"photos" | "words">("words");
+  /** The steps this import shows, in order (see FlowStep). */
+  const [flow, setFlow] = useState<FlowStep[]>(["mode"]);
+  const flowNames = flow.map((kind) => FLOW_NAMES[kind]);
+  /** On to the step after this one in the flow. */
+  const nextAfter = (kind: FlowStep) =>
+    setStep({ kind: flow[flow.indexOf(kind) + 1] ?? "mode" });
+  /** Back to the step before; from the first, out of the import (for a
+   * Riff piece, back to the receive page). */
+  const backFrom = (kind: FlowStep) => {
+    const at = flow.indexOf(kind);
+    if (at <= 0) return close();
+    setStep({ kind: flow[at - 1] });
+  };
+  const backLabelFor = (kind: FlowStep) => {
+    const at = flow.indexOf(kind);
+    if (at <= 0) return riff ? "Back" : "Cancel import";
+    return BACK_TO[flow[at - 1] as Exclude<FlowStep, "mode">];
+  };
   const [link, setLink] = useState("");
   /** Start from scratch's words, as typed (kept going back and forth). */
   const [text, setText] = useState("");
@@ -125,7 +153,7 @@ export function NewStory({
   const goTo = (i: number) => {
     story.setProgress(null);
     if (!scratch) {
-      setStep({ kind: STEP_KINDS[i] });
+      if (flow[i]) setStep({ kind: flow[i] });
       return;
     }
     // Text on needs a photo; Place needs words and photos to place; Mode
@@ -137,6 +165,12 @@ export function NewStory({
     setStep({ kind });
   };
 
+  /** Photo Check's kept photos (looked at, kept as they are): held here so
+   * they stay kept going back and forth between the steps. */
+  const [keptPhotos, setKeptPhotos] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+
   const close = () => {
     if (reading || story.progress?.kind === "importing") return;
     setStep({ kind: "choose" });
@@ -147,16 +181,6 @@ export function NewStory({
     // integration: riff. Every way out (Cancel, closing Add a photo, Back
     // from the first step) hands the receive page back.
     riff?.onLeave();
-  };
-
-  /** Back from the first step: Begin Import for others; the receive page
-   * for a Riff piece (which skipped it). */
-  const leaveFirst = () => {
-    if (!riff) {
-      setStep({ kind: "intro" });
-      return;
-    }
-    close();
   };
 
   const startScratch = () => {
@@ -188,17 +212,17 @@ export function NewStory({
     try {
       const source = await read();
       riff?.onStatus(null);
+      setKeptPhotos(new Set());
+      // Only the steps with a question to ask (measured from the source
+      // here: the import's state still holds the last render's).
+      const steps: FlowStep[] = [
+        ...(source.photos.some(isSmall) ? (["photos"] as const) : []),
+        ...(guessPairing(source.blocks).sure ? [] : (["words"] as const)),
+        "mode",
+      ];
+      setFlow(steps);
       if (!story.start(source)) setStep({ kind: "needs-photo" });
-      // From the receive page, the piece skips Begin Import: Photo Check
-      // only when there's something small, else Text Match. A pasted Riff
-      // link begins like any link.
-      // (Measured from the source here: `story.small` still holds the
-      // last render's count until the import re-renders.)
-      else if (riff) {
-        const first = source.photos.some(isSmall) ? "photos" : "words";
-        setRiffFirst(first);
-        setStep({ kind: first });
-      } else setStep({ kind: "intro" });
+      else setStep({ kind: steps[0] });
     } catch (error) {
       setStep({ kind: "choose", error: failed(error) });
       riff?.onStatus(null, failed(error));
@@ -258,8 +282,17 @@ export function NewStory({
   }, []);
 
   const pickFirst = async (files: File[]) => {
-    if (await story.pickFirst(files)) setStep({ kind: "intro" });
-    else
+    const picked = await story.pickFirst(files);
+    if (picked.length) {
+      // The steps again, now there are photos: Photo Check if any may look
+      // soft (the words had nothing to pair with, so no Text Match).
+      const steps: FlowStep[] = [
+        ...(picked.some(isSmall) ? (["photos"] as const) : []),
+        "mode",
+      ];
+      setFlow(steps);
+      setStep({ kind: steps[0] });
+    } else
       setStep({
         kind: "needs-photo",
         error: "That photo couldn't be read. Try a JPEG or PNG.",
@@ -403,22 +436,14 @@ export function NewStory({
         </Sheet>
       )}
 
-      {step.kind === "intro" && preview && (
-        <ImportIntro
-          story={preview}
-          onTitle={story.setTitle}
-          onStep={goTo}
-          counts={counts}
-          onCancel={close}
-          // Nothing small: Photo Check has nothing to do, so Text Match.
-          onStart={() => setStep({ kind: story.small ? "photos" : "words" })}
-        />
-      )}
-
       {step.kind === "photos" && (
         <ImportPhotos
+          kept={keptPhotos}
+          onKeep={(key) =>
+            setKeptPhotos((current) => new Set(current).add(key))
+          }
           title={story.title}
-          sourceKind={source?.kind === "link" ? "link" : "docx"}
+          origin={source?.origin}
           planned={planned}
           docPhotos={story.docPhotos}
           unmatched={story.unmatched}
@@ -428,13 +453,15 @@ export function NewStory({
           notice={story.notice}
           adding={story.adding}
           onAdd={(files) => void story.addPhotos(files)}
-          onReplace={(key, file) => void story.replace(key, file)}
+          onReplace={story.replace}
           onUnmatch={story.unmatch}
           onRemove={story.remove}
+          steps={flowNames}
+          step={flow.indexOf("photos")}
           onStep={goTo}
-          onBack={leaveFirst}
-          backLabel={riff ? "Back" : undefined}
-          onNext={() => setStep({ kind: "words" })}
+          onBack={() => backFrom("photos")}
+          backLabel={backLabelFor("photos")}
+          onNext={() => nextAfter("photos")}
         />
       )}
 
@@ -444,17 +471,12 @@ export function NewStory({
           planned={planned}
           pairing={source?.photos.length ? story.pairing : null}
           onPairing={story.setPairing}
+          steps={flowNames}
+          step={flow.indexOf("words")}
           onStep={goTo}
-          onBack={() =>
-            // A Riff piece that opened here (nothing small then) goes back
-            // to the receive page; one that opened on Photo Check goes
-            // back there, even once its photos are fixed.
-            riff && riffFirst === "words"
-              ? leaveFirst()
-              : setStep({ kind: "photos" })
-          }
-          backLabel={riff && riffFirst === "words" ? "Back" : undefined}
-          onNext={() => setStep({ kind: "mode" })}
+          onBack={() => backFrom("words")}
+          backLabel={backLabelFor("words")}
+          onNext={() => nextAfter("words")}
         />
       )}
 
@@ -469,18 +491,29 @@ export function NewStory({
             busyLabel: "Creating…",
           })}
           onMode={story.setMode}
+          guess={
+            !scratch && source
+              ? // Counting the photos in scenes (a source with none had them
+                // picked).
+                guessMode(source.blocks, planned.length)
+              : undefined
+          }
           progress={story.progress}
           onStep={goTo}
           onBack={() => {
             story.setProgress(null);
-            setStep({
-              kind: !scratch
-                ? "words"
-                : placing
-                  ? "scratch-place"
-                  : "scratch-text",
-            });
+            if (scratch) {
+              setStep({ kind: placing ? "scratch-place" : "scratch-text" });
+              return;
+            }
+            backFrom("mode");
           }}
+          {...(!scratch && {
+            steps: flowNames,
+            step: flow.indexOf("mode"),
+            backLabel: backLabelFor("mode"),
+            counts,
+          })}
           onImport={() => void create()}
           onRetrySave={() => void retrySave()}
           onRetry={() => story.setProgress(null)}

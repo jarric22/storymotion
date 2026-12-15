@@ -180,6 +180,28 @@ export const SettingsIcon = () => (
   </Icon>
 );
 
+/** A tick: keep, done. */
+export const CheckIcon = () => (
+  <Icon>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </Icon>
+);
+
+/** Expand: four corners pointing outward. */
+export const ExpandIcon = () => (
+  <Icon>
+    <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+  </Icon>
+);
+
+/** Swap: two arrows passing each other, one right, one left. */
+export const SwapIcon = () => (
+  <Icon>
+    <path d="M4 8h15M15 4l4 4-4 4" />
+    <path d="M20 16H5M9 12l-4 4 4 4" />
+  </Icon>
+);
+
 export const CloseIcon = () => (
   <Icon>
     <path d="M6 6l12 12M18 6L6 18" />

@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createDraftStory, deleteStory } from "@/app/stories/actions";
 import {
   addPhoto,
@@ -15,7 +22,6 @@ import {
   type PhotoEntry,
   planScenes,
   type Removed,
-  isSmall,
 } from "@/lib/import/plan";
 import {
   type ImportBeat,
@@ -23,8 +29,8 @@ import {
   importTitle,
   type Pairing,
   pairScenes,
-  suggestMode,
-  suggestPairing,
+  guessMode,
+  guessPairing,
 } from "@/lib/import/scenes";
 import type { ImportPhoto, ImportSource } from "@/lib/import/source";
 import {
@@ -98,6 +104,15 @@ export function useImport(byline: string) {
    * the source had none). Entries point into this. */
   const [docPhotos, setDocPhotos] = useState<ImportPhoto[]>([]);
   const [entries, setEntries] = useState<PhotoEntry[]>([]);
+  /** The entries as last rendered, for a batch that finishes later (it
+   * reads what the writer has chosen by hand meanwhile). */
+  const entriesNow = useRef(entries);
+  useLayoutEffect(() => {
+    entriesNow.current = entries;
+  });
+  /** Files already brought in this import (name, size, date): dropping
+   * the same folder again adds nothing twice. */
+  const filesIn = useRef(new Set<string>());
   /** Document photos the writer removed (their words go to another scene). */
   const [removed, setRemoved] = useState<Removed[]>([]);
   /** Photo Check: uploaded photos not in use (no match, or swapped out). */
@@ -105,6 +120,9 @@ export function useImport(byline: string) {
   /** Start from scratch: photos after the first, added to the story but
    * in no scene (they wait under Not in a scene yet in the editor). */
   const [extras, setExtras] = useState<ImportPhoto[]>([]);
+  /** Photos imported in no scene (the editor's Not in a scene yet): Start
+   * from scratch's extras and Photo Check's uploads that matched nothing. */
+  const spares = [...extras, ...unmatched];
   const [title, setTitle] = useState("");
   const [mode, setMode] = useState<StoryMode>("slide");
   const [pairing, setPairing] = useState<Pairing>("before");
@@ -151,7 +169,6 @@ export function useImport(byline: string) {
     () => planScenes(entries, removed, scenes, docPhotos),
     [entries, removed, scenes, docPhotos]
   );
-  const small = planned.filter((s) => isSmall(s.photo)).length;
 
   // The story as it would import, for the previews: the photos stay on the
   // device (blob URLs); ids are stable so the stage doesn't restart.
@@ -222,6 +239,7 @@ export function useImport(byline: string) {
     setNotice(null);
     setProgress(null);
     prints.current.clear();
+    filesIn.current.clear();
     // A built story whose words never saved can't be edited: let it go.
     if (pending.current) void deleteStory(pending.current.id).catch(() => {});
     pending.current = null;
@@ -235,12 +253,13 @@ export function useImport(byline: string) {
     setSource(next);
     // A title is at most MAX_TITLE characters (the save checks it).
     setTitle(importTitle(next.blocks, next.name).slice(0, MAX_TITLE));
-    setMode(suggestMode(next.blocks));
-    setPairing(suggestPairing(next.blocks));
+    setMode(guessMode(next.blocks).mode);
+    setPairing(guessPairing(next.blocks).pairing);
     setDocPhotos(next.photos);
     setEntries(docEntries(next.photos.length));
     setRemoved([]);
     setUnmatched([]);
+    filesIn.current.clear();
     return next.photos.length > 0;
   };
 
@@ -320,7 +339,9 @@ export function useImport(byline: string) {
       words,
       remapPlacements(placed, scratchWords, words)
     );
-    setMode(suggestMode(words));
+    // The same guess as an import's (Choose Mode is shared), counting the
+    // photos picked for it.
+    setMode(guessMode(words, scratchPhotos.length).mode);
   };
 
   /** Place a photo just before beat `gap` (after any already there), or
@@ -336,23 +357,33 @@ export function useImport(byline: string) {
 
   /** No photos in the source: the first picked carries every word; any
    * others come in as new scenes after it. False when none could be read. */
-  const pickFirst = async (files: File[]): Promise<boolean> => {
+  /** Photos for a source that had none. Resolves to the photos read
+   * (none: they couldn't be). */
+  const pickFirst = async (files: File[]): Promise<ImportPhoto[]> => {
     const picked = keep(await Promise.all(files.map(measured))).filter(
       (p): p is ImportPhoto => !!p
     );
-    if (!picked.length) return false;
+    if (!picked.length) return [];
+    // The mode again, now there are photos to count.
+    if (source) setMode(guessMode(source.blocks, picked.length).mode);
     setDocPhotos([picked[0]]);
     setEntries([...docEntries(1), ...addedEntries(picked.slice(1))]);
-    return true;
+    return picked;
   };
 
   /**
    * Batch upload (Photo Check): each file is matched against the source's
    * photos that haven't been swapped yet. A match at least as big swaps in
    * (ORIGINAL); a smaller one is the same photo, left out; the rest wait
-   * under DIDN'T MATCH, to use by hand.
+   * under NOT IN A SCENE YET and are imported in no scene (the editor's
+   * photos not in a scene), unless used in place of one here.
    */
-  const addPhotos = async (files: File[]) => {
+  const addPhotos = async (dropped: File[]) => {
+    // Only files not already brought in (a folder dropped twice).
+    const fileKey = (f: File) => `${f.name}|${f.size}|${f.lastModified}`;
+    const files = dropped.filter((f) => !filesIn.current.has(fileKey(f)));
+    if (!files.length) return;
+    for (const f of files) filesIn.current.add(fileKey(f));
     setAdding(true);
     setNotice(null);
     try {
@@ -376,9 +407,18 @@ export function useImport(byline: string) {
           swaps.set(entry.key, photo);
         }
       });
+      // Never over a photo the writer has since chosen by hand: that
+      // match waits with the unmatched instead of being lost.
+      const chosenSince = new Set(
+        entriesNow.current
+          .filter((e) => e.kind === "doc" && e.original)
+          .map((e) => e.key)
+      );
+      const skipped = [...swaps]
+        .filter(([key]) => chosenSince.has(key))
+        .map(([, photo]) => photo);
       const unmatchedNow = photos.filter((_, i) => !matches.has(i));
-      setUnmatched((current) => [...current, ...unmatchedNow]);
-      // Never over a photo the writer has since chosen by hand.
+      setUnmatched((current) => [...current, ...unmatchedNow, ...skipped]);
       setEntries((current) =>
         current.map((e) =>
           e.kind === "doc" && !e.original && swaps.has(e.key)
@@ -399,13 +439,17 @@ export function useImport(byline: string) {
    * The photo it replaces, if the writer uploaded it, goes to the unmatched
    * photos so it isn't lost; one taken from there leaves them.
    */
-  const replaceWith = (key: string, photo: ImportPhoto) => {
+  /** A photo in place of a scene's. The writer's earlier upload there
+   * goes to the unmatched (imported as a spare) when `keepOld`, as when an
+   * unmatched photo is used in its place; a swap over it in the preview
+   * (`replace`) means the writer turned it down, so it's dropped. */
+  const replaceWith = (key: string, photo: ImportPhoto, keepOld = true) => {
     const entry = entries.find((e) => e.key === key);
     if (!entry) return;
     const old = entry.kind === "doc" ? entry.original : entry.photo;
     setUnmatched((current) => [
       ...current.filter((p) => p !== photo),
-      ...(old ? [old] : []),
+      ...(old && keepOld ? [old] : []),
     ]);
     setEntries((current) =>
       current.map((e) =>
@@ -418,20 +462,27 @@ export function useImport(byline: string) {
     );
   };
 
-  const replace = async (key: string, file: File) => {
+  /** A file in place of a photo (matched or not). Resolves to the photo
+   * it became, or null when it couldn't be read. */
+  const replace = async (
+    key: string,
+    file: File
+  ): Promise<ImportPhoto | null> => {
+    filesIn.current.add(`${file.name}|${file.size}|${file.lastModified}`);
     const [photo] = keep([await measured(file)]);
     if (!photo) {
       setNotice("THAT PHOTO COULDN'T BE READ");
-      return;
+      return null;
     }
-    replaceWith(key, photo);
+    replaceWith(key, photo, false);
+    return photo;
   };
 
-  /** A wrong match: the source's photo back; the file to the unmatched. */
+  /** The source's photo back (Keep with Old showing): the writer turned
+   * the file down, so it's dropped, not imported as a spare. */
   const unmatch = (key: string) => {
     const entry = entries.find((e) => e.key === key);
     if (entry?.kind !== "doc" || !entry.original) return;
-    setUnmatched((current) => [...current, entry.original!]);
     setEntries((current) =>
       current.map((e) =>
         e.key === key && e.kind === "doc" ? { ...e, original: undefined } : e
@@ -491,7 +542,7 @@ export function useImport(byline: string) {
     }
     const storyTitle = title.trim().slice(0, MAX_TITLE) || "Untitled";
     const cover = source?.cover;
-    const total = planned.length + extras.length + (cover ? 1 : 0);
+    const total = planned.length + spares.length + (cover ? 1 : 0);
     setProgress({ kind: "importing", done: 0, total });
     const created = await createDraftStory({
       title: storyTitle,
@@ -545,9 +596,10 @@ export function useImport(byline: string) {
       const added = await addPhoto(created.id, form).catch(() => null);
       mediaIds.push(added?.ok ? added.media.id : null);
     }
-    // Start from scratch's other photos: added to the story, in no scene
-    // (one that fails is simply left out).
-    for (const [i, photo] of extras.entries()) {
+    // Photos in no scene: Start from scratch's others, and uploads that
+    // matched no photo (Photo Check: extras for the editor's Not in a scene
+    // yet). One that fails is simply left out.
+    for (const [i, photo] of spares.entries()) {
       setProgress({
         kind: "importing",
         done: offset + planned.length + i,
@@ -636,7 +688,7 @@ export function useImport(byline: string) {
     const job = pending.current;
     if (!job) return null;
     const cover = source?.cover;
-    const total = planned.length + extras.length + (cover ? 1 : 0);
+    const total = planned.length + spares.length + (cover ? 1 : 0);
     setProgress({ kind: "importing", done: total, total });
     const save = () =>
       saveStory(job.id, job.draft, job.savedAt).catch(() => null);
@@ -675,7 +727,6 @@ export function useImport(byline: string) {
     docPhotos,
     planned,
     beatCount,
-    small,
     preview,
     unmatched,
     title,

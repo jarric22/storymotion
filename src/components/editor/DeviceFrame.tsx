@@ -17,9 +17,13 @@ export const DEVICES: Record<Screen, { width: number; height: number }> = {
  */
 export function DeviceFrame({
   screen,
+  overlay,
   children,
 }: {
   screen: Screen;
+  /** Controls over the screen at their own size (not scaled with it), e.g.
+   * the import preview's PREVIEW and close. */
+  overlay?: ReactNode;
   children: ReactNode;
 }) {
   const space = useRef<HTMLDivElement>(null);
@@ -49,6 +53,9 @@ export function DeviceFrame({
           data-screen={screen}
           className="absolute overflow-hidden rounded-md shadow-float"
           style={{
+            // The screen's height in 1% steps, for layouts sized to the
+            // screen (the Scroll reader's svh): a frame isn't the window.
+            ["--sh" as string]: `${device.height / 100}px`,
             width: device.width,
             height: device.height,
             left: (room.width - device.width * scale) / 2,
@@ -58,6 +65,21 @@ export function DeviceFrame({
           }}
         >
           {children}
+        </div>
+      )}
+      {room && scale > 0 && overlay && (
+        <div
+          // Taps go through to the screen, except on the controls, which
+          // take them (`pointer-events-auto` on each).
+          className="pointer-events-none absolute"
+          style={{
+            width: device.width * scale,
+            height: device.height * scale,
+            left: (room.width - device.width * scale) / 2,
+            top: (room.height - device.height * scale) / 2,
+          }}
+        >
+          {overlay}
         </div>
       )}
     </div>
