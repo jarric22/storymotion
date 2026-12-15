@@ -8,6 +8,7 @@
 
 import { cookies } from "next/headers";
 import { getUser } from "@/lib/auth";
+import { RESET_UNSENT, sendResetLink } from "@/lib/passwordReset";
 import { prisma } from "@/lib/prisma";
 import { siteUrl } from "@/lib/site";
 import {
@@ -39,6 +40,27 @@ export type ActionResult =
 
 const EXPIRED =
   "This link from Riff has run out. Go back to Riff and try again.";
+
+/**
+ * Forgot password on Welcome back: the link goes to Riff's email for the
+ * piece, and comes back here (`/import/riff`, the place kept in its
+ * cookie) once the new password is saved.
+ */
+export async function resetFromRiff(): Promise<ActionResult> {
+  const place = await handoff();
+  if (!place) return { ok: false, error: EXPIRED };
+  const { error } = await sendResetLink(place.email, "/import/riff");
+  if (error) {
+    return {
+      ok: false,
+      error:
+        error.code === "over_email_send_rate_limit"
+          ? "Too many emails just now. Try again in a minute."
+          : RESET_UNSENT,
+    };
+  }
+  return { ok: true };
+}
 
 /**
  * Sign in as the piece's author: the email is Riff's, the password theirs.

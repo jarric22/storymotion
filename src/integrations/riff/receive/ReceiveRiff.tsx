@@ -15,6 +15,7 @@ import { ChevronLeftIcon } from "@/components/ui/icons";
 import {
   type ActionResult,
   createAccountFromRiff,
+  resetFromRiff,
   signInFromRiff,
   switchAccountForRiff,
 } from "../actions";
@@ -83,6 +84,18 @@ export function ReceiveRiff({
   /** Which screen: what happens and Make it, or the account step. */
   const [step, setStep] = useState<"intro" | "account">("intro");
   const [status, setStatus] = useState<string | null>(null);
+  /** Forgot password: the reset link was sent to Riff's email. */
+  const [resetSent, setResetSent] = useState(false);
+
+  const forgotPassword = () => {
+    setError(null);
+    startTransition(async () => {
+      const result = await resetFromRiff().catch(() => null);
+      if (!result) setError("Something went wrong. Try again.");
+      else if (!result.ok) setError(result.error);
+      else setResetSent(true);
+    });
+  };
 
   // Signed in as the author: always the first screen (with the import
   // opening over it, or opening by itself after the account step).
@@ -226,6 +239,22 @@ export function ReceiveRiff({
                       className={inputClasses}
                     />
                   </Field>
+                  {resetSent ? (
+                    <p role="status" className="type-ui-small text-ink-soft">
+                      A link to reset your password is on its way to{" "}
+                      {state.email}. Back within the hour, it brings you to your
+                      piece.
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={forgotPassword}
+                      className="-mt-1 self-end rounded-sm type-ui-small text-ink-faint underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
                   <Button
                     type="submit"
                     size="page"

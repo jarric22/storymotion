@@ -1,7 +1,16 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import {
+  cameFromResetLink,
+  MIN_PASSWORD,
+  RESET_COOKIE,
+  RESET_EXPIRED,
+  RESET_SENT,
+  RESET_UNSENT,
+  sendResetLink,
+} from "@/lib/passwordReset";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeUsername, usernameProblem } from "@/lib/username";
@@ -85,4 +94,62 @@ export async function signUp(formData: FormData) {
     );
   }
   redirect("/stories");
+}
+
+/** Forgot password: email a link to set a new one. */
+export async function requestReset(formData: FormData) {
+  const next = safeNext(formData.get("next"));
+  const keepNext =
+    next !== "/stories" ? `&next=${encodeURIComponent(next)}` : "";
+  const email = String(formData.get("email") ?? "").trim();
+  const { error } = await sendResetLink(email, next);
+  // Supabase answers an unknown email as sent, so an error is a real
+  // failure (too many asked for, or the email couldn't go).
+  if (error) {
+    const problem =
+      error.code === "over_email_send_rate_limit"
+        ? "Too many emails just now. Try again in a minute."
+        : RESET_UNSENT;
+    redirect(
+      `/login?mode=reset&error=${encodeURIComponent(problem)}${keepNext}`
+    );
+  }
+  redirect(
+    `/login?mode=reset&message=${encodeURIComponent(RESET_SENT)}${keepNext}`
+  );
+}
+
+/** Set a new password, signed in by the reset link; then on to `next`. */
+export async function setNewPassword(formData: FormData) {
+  const next = safeNext(formData.get("next"));
+  const keepNext =
+    next !== "/stories" ? `&next=${encodeURIComponent(next)}` : "";
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  // Only just after a reset link: a session alone can't change it.
+  if (!user || !(await cameFromResetLink(user.id))) {
+    redirect(
+      `/login?mode=reset&error=${encodeURIComponent(RESET_EXPIRED)}${keepNext}`
+    );
+  }
+  const password = String(formData.get("password") ?? "");
+  if (password.length < MIN_PASSWORD) {
+    redirect(
+      `/login?mode=new&error=${encodeURIComponent(`Use at least ${MIN_PASSWORD} characters.`)}${keepNext}`
+    );
+  }
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    redirect(
+      `/login?mode=new&error=${encodeURIComponent(
+        error.code === "same_password"
+          ? "That's your current password. Choose a new one."
+          : error.message
+      )}${keepNext}`
+    );
+  }
+  (await cookies()).delete(RESET_COOKIE);
+  redirect(next);
 }
