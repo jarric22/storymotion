@@ -380,7 +380,11 @@ export function ImportPhotos({
                       </button>
                       <button
                         type="button"
-                        onClick={() => onDiscard(photo)}
+                        onClick={() => {
+                          // The last drop's note no longer fits.
+                          setDropNote(null);
+                          onDiscard(photo);
+                        }}
                         aria-label="Leave this photo out"
                         className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-bg/80 text-ink backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-accent"
                       >
@@ -413,6 +417,7 @@ export function ImportPhotos({
             onRemove={
               planned.length > 1
                 ? (key) => {
+                    setDropNote(null);
                     onRemove(key);
                     setOpenKey(null);
                   }
