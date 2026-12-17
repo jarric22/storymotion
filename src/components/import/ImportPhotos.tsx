@@ -130,8 +130,10 @@ export function ImportPhotos({
   const [placing, setPlacing] = useState<ImportPhoto | null>(null);
   const numbered = planned.map((scene, i) => ({ scene, number: i + 1 }));
   /** Still to decide: its copy from the source (or itself) may look soft,
-   * and the writer hasn't kept it yet. A full-size swap stays to decide
-   * until Keep (Old or New). */
+   * and the writer hasn't kept it yet. A full-size swap in the preview
+   * stays to decide until Keep (Old or New), so it doesn't move out from
+   * under the writer; one dropped or uploaded here is kept at once
+   * (`addPhotos`), to KEEPERS. */
   const pending = (key: string) => {
     const scene = planned.find((s) => s.entry.key === key);
     if (!scene || kept.has(key)) return false;
