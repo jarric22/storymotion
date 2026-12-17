@@ -95,11 +95,6 @@ export function transitionTiming(reducedMotion = false): TransitionTiming {
   return { inMs, firstBeatMs: inMs * MOTION.firstBeatAt };
 }
 
-/** Comfortable reading speed for fade pace, in words per minute. */
-const READ_WPM = 200;
-/** Extra time a reader lingers on each beat before tapping on. */
-const BEAT_LINGER_MS = 1500;
-
 const wordCount = (text: string) =>
   text.trim().split(/\s+/).filter(Boolean).length;
 
@@ -133,8 +128,8 @@ export function breatherMs(length: BreatherLength = "medium"): number {
 
 /**
  * How long a reader will likely spend on a beat, so a Slide scene's drift can
- * span the whole scene: typing plus the auto-play hold, or reading time and a
- * linger for fade pace.
+ * span the whole scene: typing plus the auto-play hold, or for fade pace the
+ * line arriving plus its reading-time hold (as auto-play holds it).
  */
 export function estimateBeatMs(text: string, pace: Pace): number {
   if (pace === "typer") {
@@ -151,9 +146,8 @@ export function estimateBeatMs(text: string, pace: Pace): number {
       beatHoldMs(text, "typed")
     );
   }
-  return (
-    (wordCount(text) / READ_WPM) * 60_000 + MOTION.beatInMs + BEAT_LINGER_MS
-  );
+  // As the reader holds it under auto-play: in, then its reading time.
+  return MOTION.beatInMs + beatHoldMs(text, "faded");
 }
 
 /**

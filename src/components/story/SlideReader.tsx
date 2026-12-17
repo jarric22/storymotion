@@ -117,6 +117,9 @@ export function SlideReader({
   // Auto-play: the author allows it; the reader can pause for this visit.
   const canAutoPlay = autoPlays(story);
   const [paused, setPaused] = useState(false);
+  /** The place where the reader last pressed play: its hold starts again,
+   * and the bar glides down from full rather than snapping. */
+  const [resumedOn, setResumedOn] = useState<string | null>(null);
   const hidden = useSyncExternalStore(
     subscribeVisibility,
     () => document.hidden,
@@ -326,8 +329,11 @@ export function SlideReader({
           ? 1
           : typer.revealed / Math.max(1, beat?.text.length ?? 1)
         : 0;
+    // Paused (or the tab hidden): the line on screen counts as read, as
+    // when tapping, so pausing never sends the bar back.
+    const waiting = paused || hidden;
     autoPlayFill = {
-      fill: start + (share / 2) * typed,
+      fill: waiting ? start + share : start + (share / 2) * typed,
       run:
         holdMs === null
           ? undefined
@@ -335,6 +341,10 @@ export function SlideReader({
               to: start + share,
               ms: holdMs,
               key: `${place.scene}:${place.beat}:${shown.revisit}:${holdMs}`,
+              shown:
+                resumedOn === `${place.scene}:${place.beat}`
+                  ? start + share
+                  : undefined,
             },
     };
   }
@@ -468,7 +478,10 @@ export function SlideReader({
         <AutoPlayButton
           playing={!paused}
           visible={phase === "reading" && !songPage?.settings.song}
-          onToggle={() => setPaused((p) => !p)}
+          onToggle={() => {
+            if (paused) setResumedOn(`${place.scene}:${place.beat}`);
+            setPaused(!paused);
+          }}
         />
       )}
 

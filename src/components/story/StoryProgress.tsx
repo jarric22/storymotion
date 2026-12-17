@@ -4,7 +4,9 @@ import { sceneKind, type Story } from "@/lib/story/types";
  * while a beat holds, where it runs to and how long it takes. */
 export interface AutoPlayFill {
   fill: number;
-  run?: { to: number; ms: number; key: string };
+  /** `shown`: where the bar rested before this run (full, after a pause),
+   * to glide down from rather than snap. */
+  run?: { to: number; ms: number; key: string; shown?: number };
 }
 
 interface StoryProgressProps {
@@ -59,6 +61,7 @@ export function StoryProgress({
                 style={{
                   transform: `scaleX(${timed.run.to})`,
                   animation: `progress-run ${timed.run.ms}ms linear both`,
+                  ["--run-shown" as string]: timed.run.shown ?? timed.fill,
                   ["--run-from" as string]: timed.fill,
                   ["--run-to" as string]: timed.run.to,
                 }}

@@ -135,7 +135,7 @@ One editor serves both StoryModes. The writer edits a storyboard, and the StoryM
 | --- | --- | --- |
 | Scene | Image holds while its beats advance | Image pins while its beats scroll past |
 | Beat | One slide of text, at the story's pace | One block of scrolling text |
-| Scene settings | Pace override (hidden while auto-play is on); breather length when auto-playing; text position override (a cell per screen) | Desktop column override |
+| Scene settings | Pace override (auto-play or not); breather length when auto-playing; text position override (a cell per screen) | Desktop column override |
 | Story settings | Pace; auto-play on or off (either pace, on by default); text position: one cell of a 3 × 3 grid per screen (phone and desktop) | Desktop column: left, center or right |
 | Title page (both modes) | Title position: phone band top, center or bottom (left, centered, left aligned); desktop column left, center or right (left, centered, left aligned). Centered by default | Same |
 
