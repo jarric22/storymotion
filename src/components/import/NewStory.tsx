@@ -452,7 +452,14 @@ export function NewStory({
           skipped={source?.skipped ?? 0}
           notice={story.notice}
           adding={story.adding}
-          onAdd={(files) => void story.addPhotos(files)}
+          onAdd={(files) =>
+            void story.addPhotos(files).then((swapped) => {
+              // Full-size originals the writer dropped in: kept already.
+              if (swapped.length) {
+                setKeptPhotos((current) => new Set([...current, ...swapped]));
+              }
+            })
+          }
           onReplace={story.replace}
           onUnmatch={story.unmatch}
           onRemove={story.remove}

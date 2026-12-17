@@ -18,6 +18,7 @@ import { type Fingerprint, fingerprint, matchPhotos } from "@/lib/import/match";
 import {
   addedEntries,
   docEntries,
+  isSmall,
   longSide,
   type PhotoEntry,
   planScenes,
@@ -376,13 +377,15 @@ export function useImport(byline: string) {
    * photos that haven't been swapped yet. A match at least as big swaps in
    * (ORIGINAL); a smaller one is the same photo, left out; the rest wait
    * under NOT IN A SCENE YET and are imported in no scene (the editor's
-   * photos not in a scene), unless used in place of one here.
+   * photos not in a scene), unless used in place of one here. Resolves to
+   * the photos that took a full-size original: the writer supplied it, so
+   * Photo Check counts them kept (KEEPERS; Old · New still a tap away).
    */
-  const addPhotos = async (dropped: File[]) => {
+  const addPhotos = async (dropped: File[]): Promise<string[]> => {
     // Only files not already brought in (a folder dropped twice).
     const fileKey = (f: File) => `${f.name}|${f.size}|${f.lastModified}`;
     const files = dropped.filter((f) => !filesIn.current.has(fileKey(f)));
-    if (!files.length) return;
+    if (!files.length) return [];
     for (const f of files) filesIn.current.add(fileKey(f));
     setAdding(true);
     setNotice(null);
@@ -428,6 +431,9 @@ export function useImport(byline: string) {
       );
       // The result shows in the groups; only a failure needs words.
       setNotice(unread ? `${unread} COULDN'T BE READ` : null);
+      return [...swaps]
+        .filter(([key, photo]) => !chosenSince.has(key) && !isSmall(photo))
+        .map(([key]) => key);
     } finally {
       setAdding(false);
     }
