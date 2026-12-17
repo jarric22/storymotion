@@ -114,6 +114,9 @@ export function useImport(byline: string) {
   /** Files already brought in this import (name, size, date): dropping
    * the same folder again adds nothing twice. */
   const filesIn = useRef(new Set<string>());
+  /** Which import this is: a new source (or closing) moves it on, so a
+   * batch still matching from the last one is dropped when it finishes. */
+  const generation = useRef(0);
   /** Document photos the writer removed (their words go to another scene). */
   const [removed, setRemoved] = useState<Removed[]>([]);
   /** Photo Check: uploaded photos not in use (no match, or swapped out). */
@@ -241,6 +244,7 @@ export function useImport(byline: string) {
     setProgress(null);
     prints.current.clear();
     filesIn.current.clear();
+    generation.current += 1;
     // A built story whose words never saved can't be edited: let it go.
     if (pending.current) void deleteStory(pending.current.id).catch(() => {});
     pending.current = null;
@@ -261,6 +265,7 @@ export function useImport(byline: string) {
     setRemoved([]);
     setUnmatched([]);
     filesIn.current.clear();
+    generation.current += 1;
     return next.photos.length > 0;
   };
 
@@ -387,6 +392,7 @@ export function useImport(byline: string) {
     const files = dropped.filter((f) => !filesIn.current.has(fileKey(f)));
     if (!files.length) return [];
     for (const f of files) filesIn.current.add(fileKey(f));
+    const batchOf = generation.current;
     setAdding(true);
     setNotice(null);
     try {
@@ -401,6 +407,8 @@ export function useImport(byline: string) {
         Promise.all(openEntries.map((e) => printOf(docPhotos[e.index].blob))),
         Promise.all(photos.map((p) => printOf(p.blob))),
       ]);
+      // Another import began while this one matched: it isn't theirs.
+      if (batchOf !== generation.current) return [];
       const matches = matchPhotos(docPrints, filePrints);
       const swaps = new Map<string, ImportPhoto>();
       matches.forEach((entryAt, fileAt) => {
@@ -431,9 +439,18 @@ export function useImport(byline: string) {
       );
       // The result shows in the groups; only a failure needs words.
       setNotice(unread ? `${unread} COULDN'T BE READ` : null);
+      // Kept: the photos still here that took a full-size original.
+      const stillHere = new Set(entriesNow.current.map((e) => e.key));
       return [...swaps]
-        .filter(([key, photo]) => !chosenSince.has(key) && !isSmall(photo))
+        .filter(
+          ([key, photo]) =>
+            stillHere.has(key) && !chosenSince.has(key) && !isSmall(photo)
+        )
         .map(([key]) => key);
+    } catch {
+      // Something in the drop couldn't be read or matched: say so.
+      if (batchOf === generation.current) setNotice("COULDN'T BE READ");
+      return [];
     } finally {
       setAdding(false);
     }

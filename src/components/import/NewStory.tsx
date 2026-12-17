@@ -172,7 +172,10 @@ export function NewStory({
   );
 
   const close = () => {
-    if (reading || story.progress?.kind === "importing") return;
+    // Not while photos are being read or matched: they belong to this import.
+    if (reading || story.adding || story.progress?.kind === "importing") {
+      return;
+    }
     setStep({ kind: "choose" });
     setLink("");
     setText("");
