@@ -17,7 +17,7 @@ import { BeatOverlay } from "./BeatOverlay";
 import { SectionPage } from "./SectionPage";
 import { StoryCover } from "./StoryCover";
 import { StoryEnd } from "./StoryEnd";
-import { StoryProgress } from "./StoryProgress";
+import { type AutoPlayFill, StoryProgress } from "./StoryProgress";
 import { SoundtrackCard } from "./SoundtrackCard";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useNoOverscroll } from "@/hooks/useNoOverscroll";
@@ -308,6 +308,37 @@ export function SlideReader({
       }
     }
   }
+  // The progress bar while auto-playing: a beat's share of its scene fills
+  // half while it types (with the typing), the rest over its hold; a line
+  // that arrives whole, or a breather, fills over its hold.
+  let autoPlayFill: AutoPlayFill | undefined;
+  const barScene = story.scenes[place.scene];
+  if (canAutoPlay && sceneKind(barScene) === "scene") {
+    const count = barScene.beats.length;
+    const share = count ? 1 / count : 1;
+    const start = count ? place.beat * share : 0;
+    // How far into the beat's typed half: the typing so far (all of it once
+    // typed out); nothing for a line that arrives whole, or while the scene
+    // is still changing (the bar waits at the beat's start).
+    const typed =
+      onPlace && typing
+        ? typer.done
+          ? 1
+          : typer.revealed / Math.max(1, beat?.text.length ?? 1)
+        : 0;
+    autoPlayFill = {
+      fill: start + (share / 2) * typed,
+      run:
+        holdMs === null
+          ? undefined
+          : {
+              to: start + share,
+              ms: holdMs,
+              key: `${place.scene}:${place.beat}:${shown.revisit}:${holdMs}`,
+            },
+    };
+  }
+
   useEffect(() => {
     if (holdMs === null) return;
     const timer = setTimeout(() => forwardRef.current(), holdMs);
@@ -401,6 +432,7 @@ export function SlideReader({
         beat={place.beat}
         // A song page is a page of its own, like the title page.
         visible={phase === "reading" && !songPage?.settings.song}
+        autoPlay={autoPlayFill}
       />
 
       {/* Tap zones: left ~30% back, right ~70% forward. */}
