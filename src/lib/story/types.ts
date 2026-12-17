@@ -25,17 +25,53 @@ export type BreatherLength = "short" | "medium" | "long";
 export type StoryStatus = "draft" | "published";
 
 /**
- * The beat typeface. `plex-sans` is the default; the rest match the
- * `option-*` type styles in design-system/tokens.json.
+ * The beat typeface. `newsreader` is the default for new stories; the rest
+ * match the `option-*` type styles in design-system/tokens.json. Serif,
+ * then sans, then handwritten (the picker's order, `BEAT_FONTS`).
  */
 export type BeatFont =
-  | "plex-sans"
   | "newsreader"
+  | "lora"
+  | "playfair"
   | "cormorant"
-  | "fraunces"
   | "courier"
-  | "anton"
-  | "caveat";
+  | "plex-sans"
+  | "josefin-sans"
+  | "helvetica"
+  | "playpen-sans"
+  | "klee-one";
+
+/** Fonts that were offered once, and what a story saved with one reads in
+ * now (`beatFontOf`). */
+const RETIRED_FONTS: Record<string, BeatFont> = {
+  fraunces: "lora",
+  anton: "josefin-sans",
+  caveat: "playpen-sans",
+};
+
+/** A stored font, as one of today's (a retired one mapped; anything
+ * unknown is the default). */
+export function beatFontOf(stored: unknown): BeatFont {
+  const font = String(stored ?? "");
+  if (Object.hasOwn(RETIRED_FONTS, font)) return RETIRED_FONTS[font];
+  return BEAT_FONT_IDS.includes(font as BeatFont)
+    ? (font as BeatFont)
+    : "newsreader";
+}
+
+/** Every font id, in the picker's order. */
+export const BEAT_FONT_IDS: readonly BeatFont[] = [
+  "newsreader",
+  "lora",
+  "playfair",
+  "cormorant",
+  "courier",
+  "plex-sans",
+  "josefin-sans",
+  "helvetica",
+  "playpen-sans",
+  "klee-one",
+];
 
 /** Up/down in the 3 × 3 text position grid. */
 export type Vertical = "top" | "center" | "bottom";
@@ -126,8 +162,8 @@ export interface StorySettings {
   /** Slide only. */
   pace: Pace;
   /**
-   * Slide + Typer only: beats advance on their own (the reader can pause).
-   * Left out: on. See `autoPlays()`.
+   * Slide only, either pace: beats advance on their own (the reader can
+   * pause). Left out: on. See `autoPlays()`.
    */
   autoPlay?: boolean;
   beatFont: BeatFont;
@@ -152,8 +188,8 @@ export interface SceneSettings {
    */
   scrim?: number;
   /**
-   * Slide only: overrides the story's pace for this scene. Ignored while the
-   * story auto-plays (auto-play is Typer only). See `scenePace()`.
+   * Slide only: overrides the story's pace for this scene, auto-play or
+   * not. See `scenePace()`.
    */
   pace?: Pace;
   /** A breather's length when the story auto-plays. Left out: medium. */
@@ -221,10 +257,10 @@ export const DEFAULT_TEXT_POSITION: TextPosition = {
   desktop: { v: "center", h: "left" },
 };
 
-/** A new story's settings: Typer pace, IBM Plex Sans, the default places. */
+/** A new story's settings: Typer pace, Newsreader, the default places. */
 export const NEW_STORY_SETTINGS: StorySettings = {
   pace: "typer",
-  beatFont: "plex-sans",
+  beatFont: "newsreader",
   textPosition: DEFAULT_TEXT_POSITION,
 };
 
@@ -298,24 +334,17 @@ export function coverTextPosition(
   return { phone: coverPhoneCell(phone), desktop: coverDesktopCell(desktop) };
 }
 
-/** True when a story's beats advance on their own: Slide, Typer, not off. */
+/** True when a story's beats advance on their own: Slide (typed or faded
+ * in), not turned off. */
 export function autoPlays(story: Pick<Story, "mode" | "settings">): boolean {
-  return (
-    story.mode === "slide" &&
-    story.settings.pace === "typer" &&
-    story.settings.autoPlay !== false
-  );
+  return story.mode === "slide" && story.settings.autoPlay !== false;
 }
 
-/**
- * A scene's pace: its override, else the story's. Auto-play is Typer only,
- * so while the story auto-plays every scene types.
- */
+/** A scene's pace: its override, else the story's (auto-play or not). */
 export function scenePace(
   story: Pick<Story, "mode" | "settings">,
   scene: Pick<Scene, "settings">
 ): Pace {
-  if (autoPlays(story)) return "typer";
   return scene.settings.pace ?? story.settings.pace;
 }
 

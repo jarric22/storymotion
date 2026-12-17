@@ -62,6 +62,10 @@ export const MOTION = {
     headingHoldMs: 3000,
     revisitWpm: 250,
     revisitMaxMs: 8000,
+    /** A line that fades in whole (Beat pace) is read from scratch once
+     * it's in: reading time at this pace, then the typed hold. */
+    fadedWpm: 200,
+    fadedMaxMs: 30_000,
     /** A breather's hold, counted once its photo has dissolved in. */
     breatherMs: { short: 2500, medium: 4500, long: 8000 },
   },
@@ -91,22 +95,23 @@ export function transitionTiming(reducedMotion = false): TransitionTiming {
   return { inMs, firstBeatMs: inMs * MOTION.firstBeatAt };
 }
 
-/** Comfortable reading speed for fade pace, in words per minute. */
-const READ_WPM = 200;
-/** Extra time a reader lingers on each beat before tapping on. */
-const BEAT_LINGER_MS = 1500;
-
 const wordCount = (text: string) =>
   text.trim().split(/\s+/).filter(Boolean).length;
 
 /** What is on screen when an auto-play hold starts. */
-export type HoldKind = "typed" | "heading" | "revisit";
+export type HoldKind = "typed" | "faded" | "heading" | "revisit";
 
 /** Slide auto-play: how long a fully shown beat holds before the next. */
 export function beatHoldMs(text: string, kind: HoldKind): number {
   const a = MOTION.autoPlay;
   const words = wordCount(text);
   if (kind === "heading") return a.headingHoldMs;
+  if (kind === "faded") {
+    return Math.min(
+      a.fadedMaxMs,
+      (words / a.fadedWpm) * 60_000 + a.typedHoldMs
+    );
+  }
   if (kind === "revisit") {
     return Math.min(
       a.revisitMaxMs,
@@ -123,8 +128,8 @@ export function breatherMs(length: BreatherLength = "medium"): number {
 
 /**
  * How long a reader will likely spend on a beat, so a Slide scene's drift can
- * span the whole scene: typing plus the auto-play hold, or reading time and a
- * linger for fade pace.
+ * span the whole scene: typing plus the auto-play hold, or for fade pace the
+ * line arriving plus its reading-time hold (as auto-play holds it).
  */
 export function estimateBeatMs(text: string, pace: Pace): number {
   if (pace === "typer") {
@@ -141,9 +146,8 @@ export function estimateBeatMs(text: string, pace: Pace): number {
       beatHoldMs(text, "typed")
     );
   }
-  return (
-    (wordCount(text) / READ_WPM) * 60_000 + MOTION.beatInMs + BEAT_LINGER_MS
-  );
+  // As the reader holds it under auto-play: in, then its reading time.
+  return MOTION.beatInMs + beatHoldMs(text, "faded");
 }
 
 /**

@@ -42,25 +42,28 @@ The product is dark only for now. Every colour is a token, so a light theme can 
 | Role | Family | Styles |
 | --- | --- | --- |
 | Logo and titles | Gloock | `display-hero`, `display-page`, `display-title`, `display-header`, `display-cover`, `display-cover-wide`, `display-section`, `display-section-wide` |
-| Beats | IBM Plex Sans by default, or the author's pick | `beat`, `beat-wide` (Slide); `essay`, `essay-wide` (Scroll paragraphs) |
+| Beats | Newsreader by default, or the author's pick | `beat`, `beat-wide` (Slide); `essay`, `essay-wide` (Scroll paragraphs) |
 | The tool | Space Grotesk | `ui-heading`, `ui-body`, `ui-button`, `ui-small` |
 | The script | IBM Plex Sans | `script-beat` |
 | Labels | IBM Plex Mono | `label`, `label-small` |
 
 - The wordmark is "Story*motion*": Gloock, with *motion* in italic. Story titles are always Gloock, whatever beat font the author picks.
-- **Beat fonts.** The author picks one in story settings. The default and six alternates (`option-*` styles) cover a range of voices:
+- **Beat fonts.** The author picks one in story settings, from ten in three groups (the picker's order: serif, then sans, then handwritten). Newsreader is a new story's default:
 
 | Font | Style | Best for |
 | --- | --- | --- |
-| IBM Plex Sans (default) | Clean humanist sans | Any piece; most legible over busy photos |
-| Newsreader | Book serif | Traditional essays in Scroll |
+| Newsreader (default) | Book serif | Essays and most pieces |
+| Lora | Warm, rounded serif | Nostalgic, personal stories |
+| Playfair Display | High-contrast display serif | Elegant, editorial pieces |
 | Cormorant Garamond | Elegant old-style serif | Poems and quiet, lyrical pieces |
-| Fraunces | Warm, soft serif | Nostalgic, personal stories |
 | Courier Prime | Typewriter | Typer pace; letters, journals, raw drafts |
-| Anton | Bold condensed sans | Short, punchy lines in Slide only |
-| Caveat | Handwritten | Notes and letters, very short lines |
+| IBM Plex Sans | Clean humanist sans | Any piece; most legible over busy photos |
+| Josefin Sans | Geometric, vintage sans | Travel, places, a touch of the 1920s |
+| Helvetica | Neutral grotesque (the device's own; Arial where there's none) | Plain, modern pieces |
+| Playpen Sans | Handwritten, friendly | Notes, family stories, lighter pieces |
+| Klee One | Handwritten with a pen | Letters, journals, diaries |
 
-- Each option has its own size so they read at the same visual weight. Anton and Caveat only suit short beats; warn the author when a beat runs long.
+- Each option has its own size so they read at the same visual weight. Retired fonts read as their nearest today (`beatFontOf`: Fraunces → Lora, Anton → Josefin Sans, Caveat → Playpen Sans), so no stored story breaks.
 - The beat font appears only where the story is shown: the reader, Preview and the published piece. The script view always uses `script-beat`, so structure work focuses on the words, not their styling.
 - Every family loads from Google Fonts.
 
@@ -87,7 +90,7 @@ Images and text run on separate clocks. Nothing hard-cuts; images always drift s
 | Scroll transition zone | 35% of the viewport height (tuned from 60%) |
 | Scroll parallax | During a dissolve the outgoing photo eases up 15% of the viewport height while the incoming one rises 15% into place (`MOTION.scrollParallax`; none with reduced motion). Phones only: desktop always plainly dissolves |
 | Typer | 30 characters/s; 250 ms pause at commas, 600 ms at sentence ends, 150 ms more at a line break (750 ms after a sentence) |
-| Auto-play hold (`MOTION.autoPlay`) | Once a beat is fully on screen: a typed line 1.6 s + 30 ms a word (up to 3.2 s); a heading 3 s; a beat revisited by going back reading time at 250 wpm + 1.6 s (up to 8 s); a breather Short 2.5 s, Medium 4.5 s or Long 8 s after its photo dissolves in |
+| Auto-play hold (`MOTION.autoPlay`) | Once a beat is fully on screen: a typed line 1.6 s + 30 ms a word (up to 3.2 s); a line faded in (Beat pace) reading time at 200 wpm + 1.6 s (up to 30 s); a heading 3 s; a beat revisited by going back reading time at 250 wpm + 1.6 s (up to 8 s); a breather Short 2.5 s, Medium 4.5 s or Long 8 s after its photo dissolves in |
 | Embed cover player (`MovingCover`, `MOTION.cover`) | The story at rest in another site's page (Riff's edition; Claude Design → Antenna × Riff, option 1 "Cover player"). The story's cover photo, breathing scale 1.03 → 1.13 and back, 14 s each way, ease-in-out, endlessly, under broadcast scanlines (a `bg-sunken` line every 3px at 6%), a faint lighter band rolling down (`ink` 10%, a quarter of the frame tall, every 7 s) and a vignette (edges and corners darkening to `bg-sunken` 45%, clear for the middle half), on the photo only: every overlay sits above them; the story's **title** top left (`display-header`, 16px in, up to two lines) over a light darkening from the top (`bg-sunken` 60% → none over a third); a gradient rising from the bottom (`bg-sunken` 80% → 10% at 40% → none). No words of the story. A round play button in the middle (52px, `bg-sunken` 55%, a 1.5px `ink` 60% ring; round, as the mock-up, unlike the reader's square buttons). Along the bottom, a row: **READ WITH** and the logo (`label`, `ink-soft`, then the `AntennaMark` alone, sized by `ui-small`: about 24px tall) on the left, and the song's cover art on the right (48px, `radius-sm`; the first song with art, else nothing). The row lines up along its bottom: READ WITH's bottom with the art's bottom edge (the mark hangs centred on the label's middle line without making the row taller), over the colour bars on the bottom edge. The breathing and the band rest off screen; reduced motion: still. **In a wide frame** (`wide-frame:`, 560px and up, a desktop reading column; phones stay under it) everything but the photo grows: title `display-page`, the mark sized by `ui-body` (about 28px), play button 64px (icon 24px), cover art 72px, edges 24px in. Never on the story itself. In the full-screen embed, the end card adds a quiet **Made with Antenna** (the mark, `label`, `ink-soft`) under its action, not linked |
 
 With reduced motion on, drift stops and dissolves shorten to 400 ms. Text and scrims do not change.
@@ -151,7 +154,7 @@ The author's photos are the only imagery. Marketing uses real Antenna pieces, ne
 
 ### Type families
 
-Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex Sans, IBM Plex Mono, Space Grotesk; beat alternates Newsreader, Cormorant Garamond, Fraunces, Courier Prime, Anton, Caveat). Load the beat alternates only on pages that show a story using them.
+Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex Sans, IBM Plex Mono, Space Grotesk; beat alternates Newsreader, Lora, Playfair Display, Cormorant Garamond, Courier Prime, Josefin Sans, Playpen Sans, Klee One; Helvetica is the device's own). Load the beat alternates only on pages that show a story using them.
 
 | Family token | Stack |
 | --- | --- |
@@ -162,10 +165,13 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | `mono` | `"IBM Plex Mono", ui-monospace, monospace` |
 | `beat-newsreader` | `Newsreader, Georgia, serif` |
 | `beat-cormorant` | `"Cormorant Garamond", Garamond, serif` |
-| `beat-fraunces` | `Fraunces, Georgia, serif` |
+| `beat-lora` | `Lora, Georgia, serif` |
+| `beat-playfair` | `"Playfair Display", Georgia, serif` |
 | `beat-courier` | `"Courier Prime", "Courier New", monospace` |
-| `beat-anton` | `Anton, Impact, sans-serif` |
-| `beat-caveat` | `Caveat, cursive` |
+| `beat-josefin` | `"Josefin Sans", sans-serif` |
+| `beat-helvetica` | `"Helvetica Neue", Helvetica, Arial, sans-serif` |
+| `beat-playpen` | `"Playpen Sans", cursive` |
+| `beat-klee` | `"Klee One", cursive` |
 
 ### Type styles
 
@@ -179,16 +185,19 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | `display-cover-wide` | display | 64px | 65px | 400 |  | The same, desktop. |
 | `display-section` | display | 30px | 35px | 400 |  | Section headings inside a Scroll story, phone. |
 | `display-section-wide` | display | 40px | 44px | 400 |  | Section headings inside a Scroll story, desktop. |
-| `beat` | beat | 23px | 32px | 400 |  | Beat text over a photo on phone, in the default beat font. Authors can swap the family for one of the six alternates. |
+| `beat` | beat | 23px | 32px | 400 |  | Beat text over a photo on phone, in IBM Plex Sans (one of the beat fonts; the `option-*` styles are the others). |
 | `beat-wide` | beat | 28px | 38px | 400 |  | Beat text over a photo on desktop. |
 | `essay` | beat | 18px | 28px | 400 |  | Paragraphs in a Scroll story, phone. Size and leading only: the family is the author's beat font. |
 | `essay-wide` | beat | 20px | 32px | 400 |  | Paragraphs in a Scroll story, desktop. |
-| `option-newsreader` | beat-newsreader | 24px | 32px | 400 |  | Book serif. Traditional essays in Scroll. |
+| `option-newsreader` | beat-newsreader | 24px | 32px | 400 |  | Book serif, the default. Essays and most pieces. |
+| `option-lora` | beat-lora | 22px | 32px | 400 |  | Warm, rounded serif. Nostalgic, personal stories. |
+| `option-playfair` | beat-playfair | 22px | 32px | 400 |  | High-contrast display serif. Elegant, editorial pieces. |
 | `option-cormorant` | beat-cormorant | 27px | 36px | 500 |  | Elegant old-style serif. Poems and quiet, lyrical pieces. Set larger: it runs small. |
-| `option-fraunces` | beat-fraunces | 23px | 32px | 400 |  | Warm, soft serif. Nostalgic, personal stories. |
 | `option-courier` | beat-courier | 21px | 30px | 400 |  | Typewriter. Typer pace; letters, journals, raw drafts. |
-| `option-anton` | beat-anton | 30px | 35px | 400 |  | Bold condensed sans. Short, punchy lines in Slide only; warn on long beats. |
-| `option-caveat` | beat-caveat | 30px | 38px | 500 |  | Handwritten. Notes and letters, very short lines; warn on long beats. |
+| `option-josefin` | beat-josefin | 24px | 32px | 400 |  | Geometric, vintage sans. Set larger: it runs small. |
+| `option-helvetica` | beat-helvetica | 22px | 32px | 400 |  | Neutral grotesque, the device's own (Arial where there's none). |
+| `option-playpen` | beat-playpen | 21px | 32px | 400 |  | Handwritten, friendly. Set smaller: it runs wide. |
+| `option-klee` | beat-klee | 22px | 32px | 600 |  | Handwritten with a pen; semibold, to hold up over photos. |
 | `ui-heading` | ui | 20px | 26px | 600 |  | Sheet and section headings in the tool; the song title on a song page. |
 | `ui-body` | ui | 15px | 22px | 400 |  | Body text in sheets, settings and the landing page. |
 | `ui-button` | ui | 15px | 18px | 600 |  | Button labels; the song title on Scroll's inline song card. |
@@ -278,10 +287,10 @@ Built: `src/components/story/ScrollReader.tsx` with `useScrollScenes()` (`src/ho
 
 Built: `src/components/story/`. Compose these for any Slide view (the reader, and later Preview).
 
-- **`SlideReader`** — `story`. Cover → beats → end card over a `SceneStage`. Instagram-Stories input: tap the right ~70% to go forward (finishes typing first, completes a dissolve), the left ~30% to go back (revisited beats show whole). Desktop: click either side, or keys → Space Enter forward and ← back. No on-screen arrows. A Typer story auto-plays unless its author turned it off (`autoPlays()`): each beat holds once fully shown, then the next follows; taps still work, and it waits while the tab is hidden. Stops on the end card; the cover and soundtrack page still wait for the reader.
+- **`SlideReader`** — `story`. Cover → beats → end card over a `SceneStage`. Instagram-Stories input: tap the right ~70% to go forward (finishes typing first, completes a dissolve), the left ~30% to go back (revisited beats show whole). Desktop: click either side, or keys → Space Enter forward and ← back. No on-screen arrows. A story auto-plays, at either pace, unless its author turned it off (`autoPlays()`): each beat holds once fully shown, then the next follows; taps still work, and it waits while the tab is hidden. Stops on the end card; the cover and soundtrack page still wait for the reader.
 - **`AutoPlayButton`** — the reader's pause / play while reading an auto-playing story: a 44px icon button (`PauseIcon` / `PlayIcon`, `ink`) on a translucent `bg`/50 chip with a light blur, `radius-sm`, in the top-right corner, just under the progress bars. Paused, the story moves by tapping. The choice lasts for the visit.
 - **`StoryCover`** — cover photo (or the first scene's, continuing seamlessly), title in `display-cover` / `display-cover-wide`, byline in `ui-body` `ink-soft`, placed by `coverTextPosition()`: a phone band (top and bottom left-aligned, centre centred) and a desktop column (vertically centred; lines centred in the middle column, left-aligned on either side, so a right-hand title reads like a caption), from the title page's own title position (`settings.cover.textPosition`, `{ phone: band, desktop: column }`), centred on both screens until the writer picks. It draws its own darkening, shaped for the title's position (the first scene's photo at that scene's darkness, or its own photo at the default); the scenes' darkening stays hidden under it (`SceneStage` `hideScrim`) and cross-fades in as the story begins. Phone text sits 80px below the top safe area (12px under the auto-play button) and 64px above the bottom one, so bottom text isn't on the very edge. On phones the title page uses a wider `space-8` side margin than story text (`space-6`), for its large title. "Tap to begin" (`label`, `ink`) sits apart at the bottom centre of the screen, never right under the byline.
-- **`StoryProgress`** — one 2px bar per scene, `ink` fill on `ink`/30 track, `space-1` gaps; the current bar fills a step per beat (transform only).
+- **`StoryProgress`** — one 2px bar per scene, `ink` fill on `ink`/30 track, `space-1` gaps; the current bar fills a step per beat (transform only). While the story auto-plays, it runs with time instead: a typed beat's share fills half with the typing and the rest over its hold, a line that arrives whole (faded in, a heading) or a breather over its hold (`progress-run`, linear), so the reader sees when the next line comes; paused, it waits at the start of the hold (resuming starts the hold again).
 - **`StoryEnd`** — "The end" label, title, byline, a credit line for every song in the story, and a primary `Button` ("Read again") over the darkened last photo. Sharing joins it when publishing lands (build step 10).
 - **`SoundtrackCard`** — a song page, over its photo (the first usually right after the title page, labelled `SOUNDTRACK` with Begin and Skip soundtrack; a later one `NEXT SONG` with Continue and Skip song), over the cover photo for the first with an extra 50% `scrim`: 160px art (`rounded-sm`, `shadow-float`), `SOUNDTRACK` label, title (`ui-heading` `ink`), artist (`ui-body` `ink-soft`), "Put it on, then come back to begin.", Spotify and Apple Music as equal secondary `page` buttons (never one favoured), then "Skip soundtrack" as a quiet link set well apart below them (`space-12`), so it reads as an opt-out, not a third choice. Once the song is on: a full-width primary Begin, "Open … again" and "Choose a different app" (back to the two buttons). `SoundtrackCredit` is its one-line form for the end card.
 - **`SectionPage`** — a section's title page in the Slide sequence: optional label (`label`, `ink-soft`) over the title (`display-cover` / `display-cover-wide`), placed by `sectionTextPosition()` like the story's title page, with its own darkening (the scenes' hides under it). A tap continues; auto-play waits. Progress bars count scenes only, and hide on song pages.
@@ -485,7 +494,7 @@ Built: `src/components/editor/PublishSheet.tsx` (actions `publishStory`, `unpubl
 
 ### Share preview
 
-Built: `src/app/[username]/[slug]/opengraph-image.tsx` (1200 × 630 JPEG), with the page's Open Graph and Twitter tags (`generateMetadata`; absolute links from `siteUrl()`, `src/lib/site.ts`). For Live stories only: the cover photo cropped to 1200 × 630 around its focal point, with the colour bars across the top edge (8px), made with `sharp` as a JPEG (quality 82, about 100KB, so every app shows it). No words on the image: the card under it (iMessage, Slack) already shows the title, the description and the address, so text on the photo would repeat them and fight the photo for contrast. A draft, a story without a cover, or an unknown link gets the site's share image (`src/app/opengraph-image.png`). Stories stay `noindex` during the pilot: shared links unfurl, search engines don't list them.
+Built: `src/app/[username]/[slug]/opengraph-image.tsx` (1200 × 630 JPEG), with the page's Open Graph and Twitter tags (`generateMetadata`; absolute links from `siteUrl()`, `src/lib/site.ts`). For Live stories only: **a still of the cover player** (`MovingCover`), so a pasted link (Substack, iMessage, Slack, X; anywhere that can't run the live embed) looks like the embed and opens the story. The cover photo cropped to 1200 × 630 around its focal point, under the player's scanlines, vignette and darkening from the top and bottom; **READ WITH** (IBM Plex Mono, `ink-soft`) and the white mark **top left** (the mark's top 48px in, its TV level with the label); the **play button** in the middle (120px, `bg-sunken` 55%, a 3px `ink` 60% ring); the first song's **art** bottom right (128px, rounded), when there is one; the **colour bars** along the bottom (8px). **No title:** the link's own card (Substack, iMessage, Slack) shows it under the image. About twice the player's wide-frame sizes, 48px from the edges. Effects drawn with `sharp`; READ WITH with `next/og` in IBM Plex Mono Medium, shipped with the route (`src/assets/fonts/`, OFL; `next.config.ts` traces it in), drawn while the cover is fetched. If the label can't be drawn, the card goes with the mark alone, top left; the photo is turned upright first (a camera's rotation). A JPEG (quality 82, about 65KB). A draft, a story without a cover, or an unknown link gets the site's share image (`src/app/opengraph-image.png`). Stories stay `noindex` during the pilot: shared links unfurl, search engines don't list them.
 
 ### New story
 
@@ -526,7 +535,7 @@ Every step has the same parts (`ImportScreen`), top to bottom:
 
 **Start from scratch** (no doc or link): **New** (beside the empty link field) opens the same full-screen steps named **TITLE · PHOTOS · TEXT · PLACE · MODE** (`ImportScreen`'s `steps`, `SCRATCH_STEPS`), one job each, on the same engine (`useImport`: `startScratch`, `addScratchPhotos`, `setScratchText`, `placeScratchPhoto`; the layout in `scratchLayout()`, `src/lib/import/scratch.ts`):
 - **Title** (`ScratchTitle`): "Start from Scratch", the title field (blank: "Untitled"), **Next**; no stage yet (no photo), the body `bg-sunken`.
-- **Photos** (`ScratchPhotos`): **Add photos** (secondary, several at once), then the photos in the order picked, 4:3 tiles with a ✕ chip and no tags (where they go is the Place step's job). The counts line ("4 PHOTOS"), with "1 COULDN'T BE READ · TRY A JPEG OR PNG" when one can't be read. At least one photo to go on.
+- **Photos** (`ScratchPhotos`): a drop zone (a `radius-md` card, dashed `border-strong` on computers with "Drop photos or a folder here, or add them." over the button; on touch screens no card, just the button) holding **Add photos** (secondary, several at once). Photos and whole folders dropped anywhere on the step come in too (`useFileDrop` and `src/lib/import/drop.ts`, shared with Photo Check: images only, up to 300; the step waits, as "Adding…", while a folder is read), with a "Drop your photos" overlay while dragging (never while adding). A drop with no photos says NO PHOTOS IN THAT DROP; one cut at the cap, THE FIRST 300 CAME IN. Then the photos in the order they came, 4:3 tiles with a ✕ chip and no tags (where they go is the Place step's job). No count (the photos show it); a line under the button only when one can't be read ("1 COULDN'T BE READ · TRY A JPEG OR PNG"). At least one photo to go on.
 - **Text** (`ScratchText`): a text area in the input's look, growing with its words; one paragraph per beat (`textToBlocks`, `src/lib/import/text.ts`: blank lines separate paragraphs and line breaks inside one stay, so a poem keeps its lines; with no blank lines, each line is one). The counts line ("5 BEATS"). Left empty it's skipped: "NO WORDS · SLIDE", and **Create story** builds it here as Slide, each photo a scene of its own in the order picked (no Place or Mode; progress and Try again as on Mode). With one photo, Next skips Place (it holds every word).
 - **Place** (`ScratchPlace`, "Place Photos"): the beats as `surface` cards (three lines each) down the column, the photos in a tray along the bottom (`PHOTOS`, 112px 4:3 tiles, scrolling sideways). Drag a photo (dnd-kit, pointer or keyboard) into the space before a beat and a scene starts there; placed photos show their scene number (SC 01…) and a ✕ back to the tray. Or tap a photo (outlined in `accent`) and every space shows **Place here**. Spaces are thin lines until a photo is dragged or chosen, then dashed drop zones (`border-strong`; `accent` at 10% under the pointer); the space above the first beat always shows ("DRAG A PHOTO HERE TO START") and needs a photo for **Next** (the first scene, and the cover). The counts line: "2 OF 4 PLACED · THE REST WAIT IN THE EDITOR": photos left in the tray join the story in no scene (the editor photo sheet's Not in a scene yet). Several photos in one space play back to back, the first a photo-only scene. Each beat card has a ✕ (32px, `ink-faint`, "Remove this line") to trim a line on the spot (a chapter break, an old caption); the Text step then shows the trimmed text. **Photos stay with their words** whenever the text changes, here or back on Text (`remapPlacements()`, `alignParagraphs()` in `scratch.ts`: unchanged paragraphs line up as in a diff, an edited one is still itself when it shares enough words): a photo whose line was deleted moves to the next line and shows **MOVED** (bottom left, `attention`), worth a check; nothing else moves, and no alert.
 - **Mode**: Choose Mode as in an import, the mode suggested from the words; its button reads **Create story** ("Creating…").

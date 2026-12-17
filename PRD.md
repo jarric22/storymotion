@@ -135,8 +135,8 @@ One editor serves both StoryModes. The writer edits a storyboard, and the StoryM
 | --- | --- | --- |
 | Scene | Image holds while its beats advance | Image pins while its beats scroll past |
 | Beat | One slide of text, at the story's pace | One block of scrolling text |
-| Scene settings | Pace override (hidden while auto-play is on); breather length when auto-playing; text position override (a cell per screen) | Desktop column override |
-| Story settings | Pace; auto-play on or off (Typer only, on by default); text position: one cell of a 3 × 3 grid per screen (phone and desktop) | Desktop column: left, center or right |
+| Scene settings | Pace override (auto-play or not); breather length when auto-playing; text position override (a cell per screen) | Desktop column override |
+| Story settings | Pace; auto-play on or off (either pace, on by default); text position: one cell of a 3 × 3 grid per screen (phone and desktop) | Desktop column: left, center or right |
 | Title page (both modes) | Title position: phone band top, center or bottom (left, centered, left aligned); desktop column left, center or right (left, centered, left aligned). Centered by default | Same |
 
 **Storyboard requirements**
@@ -247,7 +247,7 @@ Build against the [Antenna Design System](https://claude.ai/artifact/GACgHrEy4df
 | Role | Font | Where |
 | --- | --- | --- |
 | Logo and titles | Gloock | The Antenna wordmark, story titles, display headings |
-| Beats | The author's choice; default IBM Plex Sans | Beat text in the reader, Preview and the published piece |
+| Beats | The author's choice; default Newsreader | Beat text in the reader, Preview and the published piece |
 | Editor UI | Space Grotesk | Buttons, settings, sheets |
 | Script view | IBM Plex Sans | Beat text in the script view and the desktop script panel |
 | Labels | IBM Plex Mono | Scene and beat labels, counts, status |
@@ -255,20 +255,21 @@ Build against the [Antenna Design System](https://claude.ai/artifact/GACgHrEy4df
 **Story font picker**
 
 - The author picks the beat font in story settings, next to StoryMode and pace. Titles stay in Gloock.
-- The default plus six alternates, each tested over busy photos, with the text-darkening scrim and at typer speed.
+- Ten fonts in three groups (serif, sans, handwritten), Newsreader first and the default, each tested over busy photos, with the text-darkening scrim and at typer speed.
 - The font applies only where the story is shown. The script view always uses IBM Plex Sans, so structure work focuses on the words, not their styling.
 
 | Font | Style | Best for |
 | --- | --- | --- |
-| IBM Plex Sans (default) | Clean humanist sans | Any piece; the most legible over busy photos |
-| Newsreader | Book serif | Traditional essays in Scroll |
+| Newsreader (default) | Book serif | Essays and most pieces |
+| Lora | Warm, rounded serif | Nostalgic, personal stories |
+| Playfair Display | High-contrast display serif | Elegant, editorial pieces |
 | Cormorant Garamond | Elegant old-style serif | Poems and quiet, lyrical pieces |
-| Fraunces | Warm, soft serif | Nostalgic, personal stories |
 | Courier Prime | Typewriter | Typer pace; letters, journals, raw drafts |
-| Anton | Bold condensed sans | Short, punchy lines in Slide only |
-| Caveat | Handwritten | Notes and letters, very short lines |
-
-Anton and Caveat only work for short beats; Antenna warns when a beat is too long for the chosen font.
+| IBM Plex Sans | Clean humanist sans | Any piece; the most legible over busy photos |
+| Josefin Sans | Geometric, vintage sans | Travel, places, a touch of the 1920s |
+| Helvetica | Neutral grotesque | Plain, modern pieces |
+| Playpen Sans | Handwritten, friendly | Notes, family stories, lighter pieces |
+| Klee One | Handwritten with a pen | Letters, journals, diaries |
 
 ## Scope
 
@@ -380,7 +381,7 @@ Build the product first and launch once, at the end: the readers, then the datab
 
 - [ ] Confirm phone-first web for the MVP, with native later
 - [x] What do Slide and Scroll look like on desktop? Slide: full-bleed, text in the story's column, click either side or use the arrow keys. Scroll: full-bleed pinned photos, the essay scrolling in the story's left, centre or right column, with the darkening on that side.
-- [x] How does a reader move through a Slide? Tap, Instagram-Stories style: right side forward (finishing typing first), left side back. No swipe for the MVP. A Typer story auto-plays by default: each beat holds once it is fully shown, then the next follows. The author can turn auto-play off (then the reader taps); when it is on, the reader can pause and resume it for the visit, and taps still work to go faster. Beat (fade) pace never auto-plays, since its reading time is hard to predict, so while auto-play is on every scene types.
+- [x] How does a reader move through a Slide? Tap, Instagram-Stories style: right side forward (finishing typing first), left side back. No swipe for the MVP. A Slide story auto-plays by default, at either pace: each beat holds once it is fully shown (typed out, or faded in and given time to read), then the next follows. The author can turn auto-play off (then the reader taps); when it is on, the reader can pause and resume it for the visit, and taps still work to go faster. A faded-in line holds for its reading time (200 wpm + 1.6 s, up to 30 s); each scene keeps its own pace.
 - [ ] How many photos are "enough" for the fit check?
 - [ ] How should import handle paywalled posts, galleries and embedded video?
 - [ ] Which production-music library to partner with, and on what terms?

@@ -84,8 +84,8 @@ export function StorySettingsSheet({
           />
         )}
 
-        {/* Auto-play is Typer only: a Beat (fade) story always taps. */}
-        {draft.mode === "slide" && settings.pace === "typer" && (
+        {/* Auto-play: Slide, either pace (lines typed or faded in). */}
+        {draft.mode === "slide" && (
           <Segmented<"on" | "off">
             label="Auto-play"
             value={settings.autoPlay === false ? "off" : "on"}
@@ -145,9 +145,11 @@ export function StorySettingsSheet({
               const style = BEAT_FONTS[font];
               const checked = settings.beatFont === font;
               return (
+                // `relative` holds its hidden radio, so picking a font
+                // never scrolls the page to where the radio would be.
                 <label
                   key={font}
-                  className={`flex cursor-pointer items-center rounded-sm px-3 py-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${checked ? "bg-control ring-1 ring-accent ring-inset" : "bg-surface-alt hover:bg-control"}`}
+                  className={`relative flex cursor-pointer items-center rounded-sm px-3 py-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${checked ? "bg-control ring-1 ring-accent ring-inset" : "bg-surface-alt hover:bg-control"}`}
                 >
                   <input
                     type="radio"

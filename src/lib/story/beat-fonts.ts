@@ -1,24 +1,43 @@
 import {
-  Anton,
-  Caveat,
   Cormorant_Garamond,
   Courier_Prime,
-  Fraunces,
+  Josefin_Sans,
+  Klee_One,
+  Lora,
   Newsreader,
+  Playfair_Display,
+  Playpen_Sans,
 } from "next/font/google";
 import type { BeatFont } from "./types";
 
 /**
- * The author's beat font (DESIGN-SYSTEM.md → Type → Beat fonts). IBM Plex
- * Sans is the default and is loaded in the root layout. The six alternates
- * are not preloaded, so a page only downloads the one its story uses.
+ * The author's beat font (DESIGN-SYSTEM.md → Type → Beat fonts): serif,
+ * then sans, then handwritten. Newsreader is a new story's default, and
+ * preloaded on the pages that show stories. IBM
+ * Plex Sans is loaded in the root layout (it's also the app's); Helvetica
+ * is the device's own (Arial where there's none). The rest are not
+ * preloaded, so a page only downloads the one its story uses.
  */
 
+// Preloaded: the default, so most stories' first lines are already in it.
 const newsreader = Newsreader({
   subsets: ["latin"],
   display: "swap",
-  preload: false,
   variable: "--font-newsreader",
+});
+
+const lora = Lora({
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+  variable: "--font-lora",
+});
+
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+  variable: "--font-playfair",
 });
 
 const cormorant = Cormorant_Garamond({
@@ -29,13 +48,6 @@ const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
 });
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  display: "swap",
-  preload: false,
-  variable: "--font-fraunces",
-});
-
 const courier = Courier_Prime({
   weight: "400",
   subsets: ["latin"],
@@ -44,20 +56,26 @@ const courier = Courier_Prime({
   variable: "--font-courier-prime",
 });
 
-const anton = Anton({
-  weight: "400",
+const josefin = Josefin_Sans({
   subsets: ["latin"],
   display: "swap",
   preload: false,
-  variable: "--font-anton",
+  variable: "--font-josefin-sans",
 });
 
-const caveat = Caveat({
-  weight: ["500"],
+const playpen = Playpen_Sans({
   subsets: ["latin"],
   display: "swap",
   preload: false,
-  variable: "--font-caveat",
+  variable: "--font-playpen-sans",
+});
+
+const klee = Klee_One({
+  weight: "600",
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+  variable: "--font-klee-one",
 });
 
 interface BeatFontStyle {
@@ -71,7 +89,7 @@ interface BeatFontStyle {
   className: string;
   /** Desktop (`desktop:`) type style, if it differs from the phone one. */
   wideClassName: string;
-  /** Anton and Caveat only suit short beats; warn the author on long ones. */
+  /** Suits short beats only: the editor warns on long ones (none today). */
   shortBeatsOnly: boolean;
 }
 
@@ -79,19 +97,28 @@ interface BeatFontStyle {
 export const SHORT_BEAT_MAX_CHARS = 60;
 
 export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
-  "plex-sans": {
-    family: "font-beat",
-    label: "IBM Plex Sans",
-    variable: "",
-    className: "type-beat",
-    wideClassName: "desktop:type-beat-wide",
-    shortBeatsOnly: false,
-  },
+  // Serif
   newsreader: {
     family: "font-beat-newsreader",
     label: "Newsreader",
     variable: newsreader.variable,
     className: "type-option-newsreader",
+    wideClassName: "",
+    shortBeatsOnly: false,
+  },
+  lora: {
+    family: "font-beat-lora",
+    label: "Lora",
+    variable: lora.variable,
+    className: "type-option-lora",
+    wideClassName: "",
+    shortBeatsOnly: false,
+  },
+  playfair: {
+    family: "font-beat-playfair",
+    label: "Playfair Display",
+    variable: playfair.variable,
+    className: "type-option-playfair",
     wideClassName: "",
     shortBeatsOnly: false,
   },
@@ -103,14 +130,6 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     wideClassName: "",
     shortBeatsOnly: false,
   },
-  fraunces: {
-    family: "font-beat-fraunces",
-    label: "Fraunces",
-    variable: fraunces.variable,
-    className: "type-option-fraunces",
-    wideClassName: "",
-    shortBeatsOnly: false,
-  },
   courier: {
     family: "font-beat-courier",
     label: "Courier Prime",
@@ -119,20 +138,46 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     wideClassName: "",
     shortBeatsOnly: false,
   },
-  anton: {
-    family: "font-beat-anton",
-    label: "Anton",
-    variable: anton.variable,
-    className: "type-option-anton",
-    wideClassName: "",
-    shortBeatsOnly: true,
+  // Sans
+  "plex-sans": {
+    family: "font-beat",
+    label: "IBM Plex Sans",
+    variable: "",
+    className: "type-beat",
+    wideClassName: "desktop:type-beat-wide",
+    shortBeatsOnly: false,
   },
-  caveat: {
-    family: "font-beat-caveat",
-    label: "Caveat",
-    variable: caveat.variable,
-    className: "type-option-caveat",
+  "josefin-sans": {
+    family: "font-beat-josefin",
+    label: "Josefin Sans",
+    variable: josefin.variable,
+    className: "type-option-josefin",
     wideClassName: "",
-    shortBeatsOnly: true,
+    shortBeatsOnly: false,
+  },
+  helvetica: {
+    family: "font-beat-helvetica",
+    label: "Helvetica",
+    variable: "",
+    className: "type-option-helvetica",
+    wideClassName: "",
+    shortBeatsOnly: false,
+  },
+  // Handwritten
+  "playpen-sans": {
+    family: "font-beat-playpen",
+    label: "Playpen Sans",
+    variable: playpen.variable,
+    className: "type-option-playpen",
+    wideClassName: "",
+    shortBeatsOnly: false,
+  },
+  "klee-one": {
+    family: "font-beat-klee",
+    label: "Klee One",
+    variable: klee.variable,
+    className: "type-option-klee",
+    wideClassName: "",
+    shortBeatsOnly: false,
   },
 };

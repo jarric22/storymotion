@@ -106,7 +106,9 @@ export function PositionGrid(props: Props) {
             ) : (
               <span aria-hidden className="size-1 rounded-full bg-draft" />
             );
-            const base = `flex items-center justify-center rounded-sm transition-colors ${chosen ? "bg-control" : "hover:bg-control/60"}`;
+            // `relative` holds a hidden radio, so choosing never scrolls
+            // the page to it.
+            const base = `relative flex items-center justify-center rounded-sm transition-colors ${chosen ? "bg-control" : "hover:bg-control/60"}`;
             if (props.allowNone) {
               return (
                 <button

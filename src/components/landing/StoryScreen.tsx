@@ -278,7 +278,7 @@ export function StoryScreen({
   /** The on scene's drift lasts its whole time on screen. */
   const driftMs = SCENE_MS + MOTION.dissolveMs;
 
-  const font = BEAT_FONTS[story?.beatFont ?? "plex-sans"];
+  const font = BEAT_FONTS[story?.beatFont ?? "newsreader"];
 
   return (
     <div ref={fillRef} className="absolute inset-0 overflow-hidden">

@@ -44,7 +44,10 @@ const nextConfig: NextConfig = {
   // A story's share image falls back to the site's (read from disk), so
   // make sure that file ships with the route.
   outputFileTracingIncludes: {
-    "/[username]/[slug]/opengraph-image": ["./src/app/opengraph-image.png"],
+    "/[username]/[slug]/opengraph-image": [
+      "./src/app/opengraph-image.png",
+      "./src/assets/fonts/IBMPlexMono-Medium.ttf",
+    ],
   },
   experimental: {
     // Photos are resized on the device first (2048px JPEG, well under 2MB); this
