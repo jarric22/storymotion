@@ -64,12 +64,12 @@ export function useFileDrop({
       // its folders are walked after.
       setReading(true);
       void droppedImages(event.dataTransfer)
-        .then((files) =>
+        .then(({ files, more }) =>
           onFiles(
             files,
             !files.length
               ? "NO PHOTOS IN THAT DROP"
-              : files.length >= MAX_DROPPED_PHOTOS
+              : more
                 ? `THE FIRST ${MAX_DROPPED_PHOTOS} CAME IN`
                 : null
           )

@@ -141,7 +141,11 @@ export function ScratchPhotos({
                   </span>
                   <button
                     type="button"
-                    onClick={() => onRemove(photo)}
+                    onClick={() => {
+                      // The last drop's note no longer fits.
+                      setDropNote(null);
+                      onRemove(photo);
+                    }}
                     disabled={busy}
                     aria-label={`Remove photo ${i + 1}`}
                     className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-bg/80 text-ink backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-accent"

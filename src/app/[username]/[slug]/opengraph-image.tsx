@@ -75,11 +75,16 @@ export default async function Image({
   // A cover whose media row is gone counts as no cover.
   const cover = live?.media.find((m) => m.id === live.coverMediaId) ?? null;
 
+  // The label is drawn while the cover is fetched.
+  const readWithDrawn = readWithLayer();
   const photo = cover ? await bytesOf(mediaUrl(cover.storagePath)) : null;
   if (!live || !cover || !photo) return siteImage();
 
   try {
-    const { width = 0, height = 0 } = await sharp(photo).metadata();
+    // Upright first: a photo that still carries its camera's rotation is
+    // turned, and measured as it's seen.
+    const upright = await sharp(photo).rotate().toBuffer();
+    const { width = 0, height = 0 } = await sharp(upright).metadata();
     const scale = Math.max(size.width / width, size.height / height);
     const w = Math.max(size.width, Math.round(width * scale));
     const h = Math.max(size.height, Math.round(height * scale));
@@ -90,7 +95,7 @@ export default async function Image({
 
     const artPath = storySongs(live).find((s) => s.artworkPath)?.artworkPath;
     const [readWith, art] = await Promise.all([
-      readWithLayer(),
+      readWithDrawn,
       artPath ? songArt(artPath) : null,
     ]);
     const layers: OverlayOptions[] = [
@@ -110,7 +115,7 @@ export default async function Image({
       left: 0,
     });
 
-    const out = await sharp(photo)
+    const out = await sharp(upright)
       .resize(w, h)
       .extract({ left, top, width: size.width, height: size.height })
       .composite(layers)
@@ -166,41 +171,15 @@ ${markLeft}
 </svg>`;
 }
 
-/** The label face for READ WITH, fetched from Google Fonts once per server
- * (the whole font: nothing of the story is sent). Null when it can't be
- * had: the card goes without the label. */
-let labelFont: Promise<ArrayBuffer | null> | null = null;
+/** The label face for READ WITH (IBM Plex Mono Medium, OFL), shipped with
+ * the route (`next.config.ts`), read once per server. Null if it can't be:
+ * the card goes with the mark alone. */
+let labelFont: Promise<Buffer | null> | null = null;
 function loadLabelFont() {
-  labelFont ??= googleFont("IBM Plex Mono", 500);
-  return labelFont.then((loaded) => {
-    // A failure is tried again next time.
-    if (!loaded) labelFont = null;
-    return loaded;
-  });
-}
-
-async function googleFont(
-  family: string,
-  weight: number
-): Promise<ArrayBuffer | null> {
-  try {
-    // Asked plainly (no browser's user agent), Google answers with TrueType,
-    // which the renderer reads.
-    const css = await fetch(
-      `https://fonts.googleapis.com/css2?family=${family.replace(/ /g, "+")}:wght@${weight}`,
-      { signal: AbortSignal.timeout(COVER_TIMEOUT_MS) }
-    ).then((r) => (r.ok ? r.text() : ""));
-    const url = css.match(
-      /src: url\((.+?)\) format\('(?:opentype|truetype)'\)/
-    )?.[1];
-    if (!url) return null;
-    const res = await fetch(url, {
-      signal: AbortSignal.timeout(COVER_TIMEOUT_MS),
-    });
-    return res.ok ? await res.arrayBuffer() : null;
-  } catch {
-    return null;
-  }
+  labelFont ??= readFile(
+    join(process.cwd(), "src/assets/fonts/IBMPlexMono-Medium.ttf")
+  ).catch(() => null);
+  return labelFont;
 }
 
 /** READ WITH's line, and where it sits: under the mark's ears, so the
@@ -216,6 +195,15 @@ const LABEL_TOP = EDGE + MARK * MARK_MIDDLE - LABEL_LINE / 2;
 async function readWithLayer(): Promise<Buffer | null> {
   const font = await loadLabelFont();
   if (!font) return null;
+  // A label that can't be drawn costs the label, never the card.
+  try {
+    return await drawReadWith(font);
+  } catch {
+    return null;
+  }
+}
+
+async function drawReadWith(font: Buffer): Promise<Buffer> {
   // The mark hangs so its TV's middle is level with the label's middle.
   const markTop = LABEL_LINE / 2 - MARK * MARK_MIDDLE;
   const image = new ImageResponse(
@@ -261,7 +249,16 @@ async function readWithLayer(): Promise<Buffer | null> {
     </div>,
     {
       ...size,
-      fonts: [{ name: "IBM Plex Mono", data: font, weight: 500 }],
+      fonts: [
+        {
+          name: "IBM Plex Mono",
+          data: font.buffer.slice(
+            font.byteOffset,
+            font.byteOffset + font.byteLength
+          ) as ArrayBuffer,
+          weight: 500,
+        },
+      ],
     }
   );
   return Buffer.from(await image.arrayBuffer());
