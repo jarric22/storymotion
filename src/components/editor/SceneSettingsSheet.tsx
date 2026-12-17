@@ -98,7 +98,7 @@ export function SceneSettingsSheet({
   open: boolean;
   onClose: () => void;
   mode: StoryMode;
-  /** The story auto-plays (Slide, Typer): no pace override; breathers get a length. */
+  /** The story auto-plays (Slide, either pace): breathers get a length. */
   autoPlay: boolean;
   sceneNumber: number;
   beatCount: number;
@@ -336,8 +336,8 @@ export function SceneSettingsSheet({
           />
         )}
 
-        {/* Auto-play is Typer only, so the pace override waits until it's off. */}
-        {mode === "slide" && !autoPlay && (
+        {/* A scene can type or fade on its own, auto-play or not. */}
+        {mode === "slide" && (
           <Segmented<Pace>
             label="Pace · override"
             allowNone

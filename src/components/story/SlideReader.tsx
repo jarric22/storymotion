@@ -58,9 +58,10 @@ function subscribeVisibility(onChange: () => void) {
  * The Slide reader: a story as a sequence of beats over scene photos, moved
  * through Instagram-Stories style. Tap the right side to go forward (a tap
  * finishes typing first, and completes a dissolve), the left side to go
- * back. Opens on a cover and closes on an end card. A Typer story auto-plays
- * unless its author turned that off: each beat holds once it is fully shown,
- * then the next follows; taps still work, and the reader can pause.
+ * back. Opens on a cover and closes on an end card. A story auto-plays
+ * unless its author turned that off: each beat holds once it is fully shown
+ * (typed out, or faded in and given time to read), then the next follows;
+ * taps still work, and the reader can pause.
  */
 export function SlideReader({
   story,
@@ -296,10 +297,14 @@ export function SlideReader({
       if (typing) {
         if (typer.done) holdMs = beatHoldMs(beat.text, "typed");
       } else {
-        // Arrives whole and rises in: hold once it has landed.
+        // Arrives whole and rises in (a heading, a line faded in, or one
+        // seen before): hold once it has landed, long enough to read it.
         holdMs =
           MOTION.beatInMs +
-          beatHoldMs(beat.text, heading ? "heading" : "revisit");
+          beatHoldMs(
+            beat.text,
+            heading ? "heading" : shown.revisit ? "revisit" : "faded"
+          );
       }
     }
   }

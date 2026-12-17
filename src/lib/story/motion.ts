@@ -62,6 +62,10 @@ export const MOTION = {
     headingHoldMs: 3000,
     revisitWpm: 250,
     revisitMaxMs: 8000,
+    /** A line that fades in whole (Beat pace) is read from scratch once
+     * it's in: reading time at this pace, then the typed hold. */
+    fadedWpm: 200,
+    fadedMaxMs: 10_000,
     /** A breather's hold, counted once its photo has dissolved in. */
     breatherMs: { short: 2500, medium: 4500, long: 8000 },
   },
@@ -100,13 +104,19 @@ const wordCount = (text: string) =>
   text.trim().split(/\s+/).filter(Boolean).length;
 
 /** What is on screen when an auto-play hold starts. */
-export type HoldKind = "typed" | "heading" | "revisit";
+export type HoldKind = "typed" | "faded" | "heading" | "revisit";
 
 /** Slide auto-play: how long a fully shown beat holds before the next. */
 export function beatHoldMs(text: string, kind: HoldKind): number {
   const a = MOTION.autoPlay;
   const words = wordCount(text);
   if (kind === "heading") return a.headingHoldMs;
+  if (kind === "faded") {
+    return Math.min(
+      a.fadedMaxMs,
+      (words / a.fadedWpm) * 60_000 + a.typedHoldMs
+    );
+  }
   if (kind === "revisit") {
     return Math.min(
       a.revisitMaxMs,
