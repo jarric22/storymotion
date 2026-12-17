@@ -357,3 +357,18 @@ body {
     font-size: max(16px, 1em);
   }
 }
+
+/* Slide auto-play: the current scene's progress bar running over a beat's
+   hold (StoryProgress), from --run-from to --run-to; from where it rested
+   (--run-shown, e.g. full while paused), it glides there first. */
+@keyframes progress-run {
+  0% {
+    transform: scaleX(var(--run-shown));
+  }
+  4% {
+    transform: scaleX(var(--run-from));
+  }
+  100% {
+    transform: scaleX(var(--run-to));
+  }
+}

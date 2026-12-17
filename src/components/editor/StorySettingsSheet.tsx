@@ -84,8 +84,8 @@ export function StorySettingsSheet({
           />
         )}
 
-        {/* Auto-play is Typer only: a Beat (fade) story always taps. */}
-        {draft.mode === "slide" && settings.pace === "typer" && (
+        {/* Auto-play: Slide, either pace (lines typed or faded in). */}
+        {draft.mode === "slide" && (
           <Segmented<"on" | "off">
             label="Auto-play"
             value={settings.autoPlay === false ? "off" : "on"}

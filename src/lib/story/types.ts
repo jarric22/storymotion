@@ -162,8 +162,8 @@ export interface StorySettings {
   /** Slide only. */
   pace: Pace;
   /**
-   * Slide + Typer only: beats advance on their own (the reader can pause).
-   * Left out: on. See `autoPlays()`.
+   * Slide only, either pace: beats advance on their own (the reader can
+   * pause). Left out: on. See `autoPlays()`.
    */
   autoPlay?: boolean;
   beatFont: BeatFont;
@@ -188,8 +188,8 @@ export interface SceneSettings {
    */
   scrim?: number;
   /**
-   * Slide only: overrides the story's pace for this scene. Ignored while the
-   * story auto-plays (auto-play is Typer only). See `scenePace()`.
+   * Slide only: overrides the story's pace for this scene, auto-play or
+   * not. See `scenePace()`.
    */
   pace?: Pace;
   /** A breather's length when the story auto-plays. Left out: medium. */
@@ -334,24 +334,17 @@ export function coverTextPosition(
   return { phone: coverPhoneCell(phone), desktop: coverDesktopCell(desktop) };
 }
 
-/** True when a story's beats advance on their own: Slide, Typer, not off. */
+/** True when a story's beats advance on their own: Slide (typed or faded
+ * in), not turned off. */
 export function autoPlays(story: Pick<Story, "mode" | "settings">): boolean {
-  return (
-    story.mode === "slide" &&
-    story.settings.pace === "typer" &&
-    story.settings.autoPlay !== false
-  );
+  return story.mode === "slide" && story.settings.autoPlay !== false;
 }
 
-/**
- * A scene's pace: its override, else the story's. Auto-play is Typer only,
- * so while the story auto-plays every scene types.
- */
+/** A scene's pace: its override, else the story's (auto-play or not). */
 export function scenePace(
   story: Pick<Story, "mode" | "settings">,
   scene: Pick<Scene, "settings">
 ): Pace {
-  if (autoPlays(story)) return "typer";
   return scene.settings.pace ?? story.settings.pace;
 }
 
