@@ -6,21 +6,22 @@ Keep this file current. `/letsstory` reads it at the start of every session, and
 
 An app that turns finished personal writing — from a few lines that read like a poem to a full essay — into a scored, cinematic story readers move through on their phone. Product spec, StoryModes (Slide and Scroll) and the build order: [`PRD.md`](PRD.md).
 
-## Current State (December 9, 2026)
+## Current State (December 17, 2026)
 
 ### What's Working
-- Email + password sign-up / sign-in / sign-out (Supabase Auth)
-- Protected `/stories`, Your stories (redirects to `/login` when signed out)
-- `profiles` row auto-created for every new auth user (database trigger)
-- Stories live in the database (`stories`, `scenes`, `beats`, `media`), each owned by a profile; Your stories (`/stories`) lists them
-- Public `media` storage bucket for essay images/video
+- Live at antenna.page: landing page, sign up / sign in / sign out (Supabase Auth), password reset (Sign in and the Riff page)
+- Your stories (`/stories`): bring a story in from a Word file, a link (Google Docs, Substack, the writer's own Riff piece) or Start from scratch (photos and folders dropped or picked)
+- The import: Photo Check (full-screen preview, full-size swaps by drop or upload), Text Match and Choose Mode, each shown only when needed (`guessPairing`, `guessMode`); Choose Mode previews Slide or the real Scroll reader in a device frame
+- The editor (phone and desktop): script, Story view, page settings, photos, songs, sections, ten beat fonts (Newsreader first), Preview (Slide and Scroll in a phone frame on desktop)
+- Slide and Scroll readers; Slide auto-play at either pace with a timed progress bar
+- Publishing: Live links, share previews as a still of the cover player, Copy for your newsletter
+- Riff × Antenna: the receive page, Riff links in the link bar, the embed and cover player inside Riff pieces, the signed link back to Riff
+- The logo: the thicker TV mark, white by colour bars and on photos, colour elsewhere; app icons and favicon
 
 ### Known Gaps / In Progress
-- Slide and Scroll readers work for stories in the dev database (dev and previews; drafts open only for their owner)
-- Phone script editor (8a part 1): edit, split and merge beats, drag scenes and beats, place photos, focal point, scene and story settings, autosave. Not yet: new photos from the camera roll, changing the song (8a part 2)
-- Design tokens and fonts are in the Tailwind theme; no shared components built yet (see the catalog in `DESIGN-SYSTEM.md`)
-- Stories exist only in the dev database (their photos are in the dev bucket); copying them to prod comes with publishing (step 10)
-- Auth emails use Supabase's built-in sender (rate-limited). Add custom SMTP before real users
+- Auth emails use Supabase's built-in sender (a few an hour; reset links open only in the browser that asked). Custom SMTP would lift both (the reset template is ready in `/auth/callback`)
+- More link sources (Medium, WordPress, Ghost, a general fallback) and the embed beyond Riff: not yet
+- The dev server sometimes serves stale Tailwind CSS (new classes or keyframes missing) until `.next/dev` is cleared and it restarts
 
 ## Tech Stack
 
@@ -52,7 +53,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 ### Pages
 | Route | File | Notes |
 |-------|------|-------|
-| `/login` | `src/app/login/page.tsx` | Sign in, split with the example story's cover; `?mode=signup` for sign up (email, username, password) |
+| `/login` | `src/app/login/page.tsx` | Sign in, split with the example story's cover; `?mode=signup` for sign up (email, username, password); `?mode=reset` Reset your password (an email for a link); `?mode=new` Set a new password (only within 15 minutes of a reset link) |
 | `/[username]/[slug]` | `src/app/[username]/[slug]/page.tsx` | A story in its StoryMode's reader (Slide or Scroll). Published stories open for anyone; drafts only for their signed-in owner. 404 on Vercel production (`VERCEL_ENV`) until publishing (build step 10) |
 | `/embed/[username]/[slug]` | `src/app/embed/[username]/[slug]/page.tsx` | A Live story's embed (Riff × Antenna edition): the story's reader as is, for Riff to show full screen over a piece. Live only (drafts 404, even for their owner); not indexed. With `?close=1` (Riff's full-screen layer) it shows a close button and tells the page around it "ready" and "close" (`EmbedReader`, `postMessage` to allowed framers only). Only Riff may frame it: `frame-ancestors` in `next.config.ts` from `src/lib/embed.ts` (production: letsriff.app; previews and dev: staging.letsriff.app, localhost) |
 | `/embed/[username]/[slug]/cover` | `src/app/embed/[username]/[slug]/cover/page.tsx` | The embed's cover player (`MovingCover`): the story's cover photo breathing, a play button, its title, "Read with" and the Antenna mark, and the song's cover art; one photo and none of the reader. What Riff shows at rest in a piece, under the piece's own title and byline; Riff's own tap opens the full embed full screen, from the start. Same Live-only rule (`live-story.ts`) and framing as the embed |
@@ -69,8 +70,8 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 ### Route Handlers / Actions
 | Path | File | Notes |
 |------|------|-------|
-| sign in / sign up | `src/app/login/actions.ts` | Server actions |
-| `GET /auth/callback` | `src/app/auth/callback/route.ts` | Exchanges the email-confirmation code for a session |
+| sign in / sign up / reset | `src/app/login/actions.ts` | Server actions: `signIn`, `signUp`, `requestReset` (the same message whether or not there's an account), `setNewPassword` (needs the reset marker; 8 characters, checked here) |
+| `GET /auth/callback` | `src/app/auth/callback/route.ts` | The link in Supabase's emails: a `code` (same browser) or a `token_hash` (any device) becomes a session. A reset link sets the 15-minute reset marker and lands on Set a new password; one that ran out goes to Reset your password, keeping `next` |
 | `saveStory` · `loadStoryIfChanged` | `src/app/edit/[storyId]/actions.ts` | Server actions: validate the editor's draft (zod), owner only, refuse if saved elsewhere since (conflict), write only changed rows in one transaction; catch up a window that fell behind. They use `getUser()`, not `requireUser()`: a redirect mid-autosave would lose edits, so signed-out returns a typed `signed-out` result and the editor keeps the edits and says so |
 | `POST /auth/signout` | `src/app/auth/signout/route.ts` | Signs out, redirects home |
 
@@ -78,6 +79,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | File | Purpose |
 |------|---------|
 | `src/lib/auth.ts` | `getUser()`, `requireUser()` (pages), `requireAuth()` (API routes) |
+| `src/lib/passwordReset.ts` | `sendResetLink()` (Supabase's `resetPasswordForEmail`, landing on Set a new password then `next`), the reset messages, and the reset marker (`RESET_COOKIE`, `cameFromResetLink()`) |
 | `src/lib/prisma.ts` | Shared Prisma client |
 | `src/lib/supabase/server.ts` | Supabase client for server code |
 | `src/lib/supabase/client.ts` | Supabase client for client components |
@@ -109,12 +111,12 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | File | Purpose |
 |------|---------|
 | `src/components/story/ScrollReader.tsx` | The Scroll reader: pinned photos, scroll-linked dissolves, the essay column, end section |
-| `src/hooks/useScrollScenes.ts` | Scroll engine: per-frame photo blends, drift and beat fades from the scroll position |
+| `src/hooks/useScrollScenes.ts` | Scroll engine: per-frame photo blends, drift and beat fades from the scroll position (the window's, or a box's: `container`, measured with the frame's scale undone) |
 | `src/hooks/useSoundtrack.ts` | Soundtrack state shared by both readers (ready, preferred service) |
 | `src/components/story/SlideReader.tsx` | The Slide reader: cover, beats, tap zones, keys, auto-play, progress, end card |
 | `src/components/story/AutoPlayButton.tsx` | The reader's pause / play for an auto-playing story |
 | `src/components/story/BeatOverlay.tsx` | A beat over its photo: position, font, typer or fade |
-| `src/components/story/StoryCover.tsx` · `StoryProgress.tsx` · `StoryEnd.tsx` | Cover page, per-scene progress bars, closing card |
+| `src/components/story/StoryCover.tsx` · `StoryProgress.tsx` · `StoryEnd.tsx` | Cover page, per-scene progress bars (a step per beat; while auto-playing, running with time), closing card |
 | `src/components/story/SoundtrackCard.tsx` | Soundtrack page between cover and story (Put it on, Skip soundtrack, Begin) and the end-card credit |
 | `src/components/ui/Button.tsx` | Primary / secondary button; `buttonClasses()` for button-styled links |
 | `src/components/editor/StoryEditor.tsx` | The script editor: scenes and beats, drag to reorder (`@dnd-kit`), toolbar, sheets, autosave; at 1024px and up the desktop editor (Script, framed Story view, inline page settings) |
@@ -123,17 +125,20 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/editor/DeviceFrame.tsx` | The desktop editor's preview frame: a phone or desktop screen at real size, scaled to fit; `data-screen` picks the story's layout |
 | `src/components/import/NewStory.tsx` | Bringing a story in, right on Your stories: the link field and New story, a document button in the bar for a Word file; then the import's full-screen steps |
 | `src/components/landing/HeroPhone.tsx` | The landing page's phone: the example story's first scenes dissolving, lines fading in |
-| `src/components/landing/Wordmark.tsx` | Story*motion* in Gloock |
+| `src/components/landing/Wordmark.tsx` | `AntennaMark` (the thicker TV: white by default, `color` for the colour-bar border) and `Wordmark` (the mark and "antenna" in Gloock) |
 | `src/lib/story/featured.ts` | `getPhoneStory()`: what the landing phone and sign-in TV play: `PHONE_STORY` (Live or a draft), else the example story (`FEATURED_STORY`), only while Live |
 | `src/components/editor/PublishSheet.tsx` | Publish: the link (editable until it locks), Publish, then Copy link, Copy for your newsletter, Unpublish |
 | `src/lib/story/slug.ts` / `slug-server.ts` | A story's link name: from the title, valid form, the first free -2, -3… (and, server-only, the writer's names in use) |
 | `src/lib/site.ts` | `siteUrl()`: the site's own address for absolute links |
-| `src/app/[username]/[slug]/opengraph-image.tsx` | A Live story's share preview image: the cover around its focal point with the colour bars, as a ~100KB JPEG (`sharp`) |
+| `src/app/[username]/[slug]/opengraph-image.tsx` | A Live story's share preview image: a still of the cover player (cover at its focal point, scanlines and darkening, READ WITH and the mark, play button, the song's art, colour bars), a ~65KB JPEG (`sharp`, the label with `next/og` in IBM Plex Mono from `src/assets/fonts/`) |
 | `src/components/stories/StoryCard.tsx` | A story on Your stories: its title page in miniature (cover at its focal point, title, byline), opening the editor; Live or Draft and when edited |
 | `src/components/stories/StoryActions.tsx` | A story's ⋯ sheet: Edit, Preview, Copy link (once live), Delete story |
 | `src/components/stories/AccountButton.tsx` | The writer's initial chip and account sheet (Sign out) |
-| `src/components/import/ImportPreview.tsx` | Import step Choose Mode: the finished story on the real stage (`StagePreview`, a read-only `StoryView` in a `DeviceFrame`), Slide · Scroll, Import |
-| `src/components/import/ImportPhotos.tsx` | Import step Photo Check: quality only. A grid of every photo, SMALL flags, Add originals (matched files swap in), compare, replace, remove |
+| `src/components/import/ImportPreview.tsx` | Import step Choose Mode: the finished story in a `DeviceFrame` (`StagePreview`: Slide as a read-only `StoryView`, Scroll as the real `ScrollReader` in a box), Slide · Scroll, an expanded preview when the mode is sure, Import |
+| `src/components/import/ImportPhotos.tsx` | Import step Photo Check: WORTH A CHECK (a drop zone: full-size originals swap in, by drop, folder or upload), KEEPERS, NOT IN A SCENE YET (extras, imported as spares) |
+| `src/components/import/PhotoPreview.tsx` | Photo Check's full-screen preview: phone (and desktop on computers) at real size, Keep · Swap · Remove, a full-size swap's reveal and Old · New |
+| `src/components/import/ScratchPhotos.tsx` | Start from scratch's Photos step: Add photos, or photos and folders dropped anywhere (a dashed zone on computers) |
+| `src/lib/import/drop.ts` · `src/hooks/useFileDrop.ts` | Dropped files and folders (images only, up to 300, `more` when cut) and the drop handling both photo steps share (overlay, no flicker, waits while a folder is read, notes) |
 | `src/components/import/ImportWords.tsx` | Import step Text Match: Before photo · After photo, every scene as a card (photo beside its words) |
 | `src/components/import/ImportScreen.tsx` | The import's full-screen frame: the editor's header (colour bars, back, eyebrow and title, actions) |
 | `src/lib/import/plan.ts` | `PhotoEntry`, `Removed` and `planScenes()`: the one place each scene's words are worked out (pairing, removed photos) |
@@ -148,7 +153,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/import/scratch.ts` | `scratchLayout()`: Start from scratch's photos placed among its words, as the parser's blocks (and the photos left unplaced); `remapPlacements()`/`alignParagraphs()`: placed photos follow their paragraphs when the text changes |
 | `src/lib/account.ts` | `deleteAccountData()`: deletes a writer's sign-in account (the database follows: profile, stories, scenes, beats, media by cascade) and each story's photo folder. Called by `deleteAccount()` (`src/app/stories/actions.ts`, username-confirmed) |
 | `src/lib/import/text.ts` | `textToBlocks()`: typed or pasted text (Start from scratch) into the parser's blocks, one paragraph per beat |
-| `src/lib/import/scenes.ts` | The import pipeline's one parser: `pairScenes()` (words before or after a photo), `importTitle()`, `suggestMode()` |
+| `src/lib/import/scenes.ts` | The import pipeline's one parser: `pairScenes()` (words before or after a photo), `importTitle()`, `guessPairing()` and `guessMode()` (and whether each is sure, so the step can be skipped) |
 | `src/app/stories/actions.ts` | `createDraftStory()`: an empty draft with a unique slug, byline and default settings (a Riff piece's link as `sourceUrl`, from the signed place cookie). `fetchPage()`: a linked page for the import; a Riff link (this environment's `RIFF_URL`, `/read/`, `/p/` or `/write/`) asks Riff's export with the writer's own email, so only the piece's author gets it, and holds the place cookie |
 | `src/components/editor/PageSheets.tsx` · `AddAfter.tsx` · `SongSetting.tsx` · `TitlePositionPicker.tsx` | Title page, Section and Song sheets; the "+" that adds a Scene, Section or Song; the song picker (Find song); the title position picker |
 | `src/components/story/SectionPage.tsx` | A section's title page in the Slide reader |
@@ -187,7 +192,8 @@ Usernames: the database enforces the format and the reserved words too (`is_rese
 ## Authentication
 
 1. Sign up → Supabase sends a confirmation email → link hits `/auth/callback` → session cookie set → `/stories`
-2. `src/proxy.ts` refreshes the session on every request and redirects signed-out users away from protected prefixes (`PROTECTED_PREFIXES` in `src/lib/supabase/proxy.ts`)
+2. Forgot password → `requestReset` (or `resetFromRiff`, to the Riff email) → Supabase's reset email → `/auth/callback` signs in and sets the 15-minute reset marker → Set a new password → on to `next` (back to a Riff piece, say)
+3. `src/proxy.ts` refreshes the session on every request and redirects signed-out users away from protected prefixes (`PROTECTED_PREFIXES` in `src/lib/supabase/proxy.ts`)
 
 ## Branch Strategy
 
