@@ -581,9 +581,17 @@ export function useImport(byline: string) {
     if (sceneCount > MAX_SCENES) {
       setProgress({
         kind: "failed",
-        message: `This story would have ${sceneCount} scenes; a story can have up to ${MAX_SCENES}. Remove some photos in Review import, then import again.`,
-        // The fix is in Photo Check: the intro opens it, flagged or not.
-        review: true,
+        // The fix: an import, fewer photos (Photo Check, which the intro
+        // opens, flagged or not); Bring it all in, its text or photos (back
+        // on Text and Place).
+        ...(source.kind === "scratch"
+          ? {
+              message: `This story would have ${sceneCount} scenes; a story can have up to ${MAX_SCENES}. Shorten the text or use fewer photos, then try again.`,
+            }
+          : {
+              message: `This story would have ${sceneCount} scenes; a story can have up to ${MAX_SCENES}. Remove some photos in Photo Check, then import again.`,
+              review: true,
+            }),
       });
       return null;
     }

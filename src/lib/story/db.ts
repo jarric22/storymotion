@@ -73,6 +73,8 @@ export interface StorySummary {
   /** The title page's photo, where it's cropped. Null for a story with no
    * photo yet. */
   cover: { storagePath: string; focalX: number; focalY: number } | null;
+  /** It has a scene: something to read (a draft's Preview needs one). */
+  hasScenes: boolean;
 }
 
 /** A writer's stories for Your stories, most recently changed first:
@@ -95,12 +97,21 @@ export async function listStoriesByOwner(
       media: {
         select: { id: true, storagePath: true, focalX: true, focalY: true },
       },
+      // The first scene: its photo stands in for a cover not saved yet, as
+      // the reader does (`toStory`).
+      scenes: {
+        orderBy: { position: "asc" },
+        take: 1,
+        select: { mediaId: true },
+      },
     },
   });
-  return rows.map(({ coverMediaId, media, ...story }) => {
-    const cover = media.find((m) => m.id === coverMediaId) ?? null;
+  return rows.map(({ coverMediaId, media, scenes, ...story }) => {
+    const coverId = coverMediaId ?? scenes[0]?.mediaId;
+    const cover = media.find((m) => m.id === coverId) ?? null;
     return {
       ...story,
+      hasScenes: scenes.length > 0,
       cover: cover && {
         storagePath: cover.storagePath,
         focalX: cover.focalX,

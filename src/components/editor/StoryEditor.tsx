@@ -80,12 +80,12 @@ import {
 import {
   beatText,
   insertPageAfter,
+  removePage,
   splitSceneAt,
   firstBeat,
   newSceneAt,
   findBeat,
   mergeBeat,
-  removeScene,
   replacePhoto,
   setBeatText,
   setFocal,
@@ -403,7 +403,12 @@ export function StoryEditor({
   const isDesktop = useIsDesktop();
   // Wide screens get the desktop editor (three panels) instead.
   const isWide = useIsWide();
-  const storyViewOffered = !isWide && (draft.mode === "slide" || isDesktop);
+  // Not before the first scene: there's nothing to step through yet.
+  const storyViewOffered =
+    !isWide &&
+    (draft.mode === "slide" || isDesktop) &&
+    draft.scenes.length > 0 &&
+    !!draft.coverMediaId;
   /**
    * The desktop editor: the preview's screen (desktop first, the screen in
    * use) and the settings panel. The panel starts hidden beside the wide
@@ -815,11 +820,19 @@ export function StoryEditor({
       halves: [scene.id, split.scenes[where.sceneIndex + 1].id],
     };
   };
-  /** Sections that went between beats: the halves of the scene they split,
-   * joined again if the section is closed empty. */
-  const [splitBy, setSplitBy] = useState<
-    Readonly<Record<string, [string, string]>>
+  /** Sections and songs added in this session, with the halves of the
+   * scene they split when they went between beats: an empty section left
+   * behind is dropped (only these: an older one is the writer's), and
+   * removing one of these pages joins its halves again. */
+  const [fresh, setFresh] = useState<
+    Readonly<Record<string, { halves?: [string, string] }>>
   >({});
+  const forget = (sceneId: string) =>
+    setFresh((m) => {
+      const rest = { ...m };
+      delete rest[sceneId];
+      return rest;
+    });
 
   /** The song was found: now the page joins the story. */
   const addSong = (song: Song) => {
@@ -828,50 +841,40 @@ export function StoryEditor({
     // first photo); none would mean nothing to show behind it.
     const photo = photoBefore(sheet.afterSceneId);
     if (!photo) return setSheet(null);
-    const next = insertPageAfter(
-      splitFor(sheet.afterSceneId, sheet.splitAt).draft,
-      sheet.afterSceneId,
-      {
-        mediaId: photo,
-        settings: { kind: "song", song },
-        beats: [],
-      }
-    );
+    const { draft: base, halves } = splitFor(sheet.afterSceneId, sheet.splitAt);
+    const next = insertPageAfter(base, sheet.afterSceneId, {
+      mediaId: photo,
+      settings: { kind: "song", song },
+      beats: [],
+    });
     if (!next) return setSheet(null);
+    setFresh((m) => ({ ...m, [next.sceneId]: { halves } }));
     setDraft(next.draft);
     setActiveSceneId(next.sceneId);
     setActiveBeatId(null);
     openPage({ kind: "scene", sceneId: next.sceneId }, next.draft.scenes);
   };
 
-  /** A section with no words at all isn't kept; one that went between
-   * beats joins its scene's halves again (still side by side). */
+  /** A section with no words at all, added in this session, isn't kept
+   * (one from before is the writer's, words or not). */
   const dropIfEmpty = (sceneId: string) => {
-    const halves = splitBy[sceneId];
+    const added = fresh[sceneId];
+    if (!added) return;
+    forget(sceneId);
     setDraft((d) => {
       const page = d.scenes.find((s) => s.id === sceneId);
       if (!page || sceneKind(page) !== "section") return d;
       const words = page.settings.section;
       if (words?.title?.trim() || words?.label?.trim()) return d;
-      const removed = removeScene(d, sceneId);
-      if (!halves) return removed;
-      const at = removed.scenes.findIndex((s) => s.id === halves[0]);
-      const second = removed.scenes[at + 1];
-      if (at < 0 || second?.id !== halves[1]) return removed;
-      const scenes = [...removed.scenes];
-      scenes.splice(at, 2, {
-        ...scenes[at],
-        beats: [...scenes[at].beats, ...second.beats],
-      });
-      return { ...removed, scenes };
+      return removePage(d, sceneId, added.halves);
     });
-    if (halves) {
-      setSplitBy((m) => {
-        const rest = { ...m };
-        delete rest[sceneId];
-        return rest;
-      });
-    }
+  };
+  /** Remove a page from its settings: one that went between beats in this
+   * session joins its scene's halves again. */
+  const removeFromSettings = (sceneId: string) => {
+    const halves = fresh[sceneId]?.halves;
+    forget(sceneId);
+    setDraft((d) => removePage(d, sceneId, halves));
   };
   /** Phones: closing a section's sheet. */
   const closeSection = (sceneId: string) => {
@@ -909,7 +912,7 @@ export function StoryEditor({
       beats: [],
     });
     if (!next) return setSheet(null);
-    if (halves) setSplitBy((m) => ({ ...m, [next.sceneId]: halves }));
+    setFresh((m) => ({ ...m, [next.sceneId]: { halves } }));
     setDraft(withCover(next.draft, mediaId));
     setActiveSceneId(next.sceneId);
     setActiveBeatId(null);
@@ -1375,6 +1378,18 @@ export function StoryEditor({
           <PlusIcon />
           Add your first scene
         </Button>
+        {/* Phones: the Story view has no header; back to the Script (its
+            last scene was removed while here). */}
+        {!embedded && (
+          <button
+            type="button"
+            onClick={() => switchView("script")}
+            aria-label="Back to the script"
+            className="absolute top-[calc(env(safe-area-inset-top)+12px)] left-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <ChevronLeftIcon />
+          </button>
+        )}
       </div>
     ) : (
       <StoryView
@@ -1685,7 +1700,7 @@ export function StoryEditor({
               }
               onSwapPhoto={() => setSheet({ kind: "swap", sceneId: sceneId })}
               onRemove={() => {
-                setDraft((d) => removeScene(d, sceneId));
+                removeFromSettings(sceneId);
                 setSheet(null);
                 setActiveSceneId(null);
               }}
@@ -1708,7 +1723,7 @@ export function StoryEditor({
                 })
               }
               onRemove={() => {
-                setDraft((d) => removeScene(d, sceneId));
+                removeFromSettings(sceneId);
                 setSheet(null);
                 setActiveSceneId(null);
               }}
@@ -1734,15 +1749,19 @@ export function StoryEditor({
                 draft.mode === "scroll" && shortForDesktop(draft.scenes, index)
               }
               settings={draft.scenes[index].settings}
-              // The last scene can't go (its words would have nowhere to go).
+              // The last scene can't go (its words would have nowhere to go),
+              // nor a Live story's last page (readers need one); an empty
+              // draft's can.
               canRemove={
-                sceneCount > 1 || draft.scenes[index].beats.length === 0
+                sceneCount > 1 ||
+                (draft.scenes[index].beats.length === 0 &&
+                  (!published.live || draft.scenes.length > 1))
               }
               onChange={(settings) =>
                 setDraft((d) => setSceneSettings(d, sceneId, settings))
               }
               onRemove={() => {
-                setDraft((d) => removeScene(d, sceneId));
+                removeFromSettings(sceneId);
                 setSheet(null);
                 setActiveSceneId(null);
               }}

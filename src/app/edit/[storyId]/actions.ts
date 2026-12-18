@@ -115,6 +115,15 @@ export async function saveStory(
     return { ok: false, reason: "conflict" };
   }
 
+  // A Live story keeps something to read: a cover and a scene (only a
+  // draft may be empty, while it's written).
+  if (
+    story.status === "published" &&
+    (!draft.scenes.length || draft.coverMediaId === null)
+  ) {
+    return { ok: false, reason: "invalid" };
+  }
+
   // Scenes may only show this story's photos.
   const mediaIds = new Set(story.media.map((m) => m.id));
   if (

@@ -47,6 +47,7 @@ export function ScratchPlace({
   onPlace,
   onRemoveBeat,
   adding,
+  notice,
   onAdd,
   onStep,
   onBack,
@@ -64,6 +65,8 @@ export function ScratchPlace({
   onRemoveBeat: (index: number) => void;
   /** More photos are being read. */
   adding: boolean;
+  /** What the last add couldn't do, e.g. "1 COULDN'T BE READ…". */
+  notice: string | null;
   /** More photos, dropped or picked here: they join the tray. */
   onAdd: (files: File[]) => void;
   onStep: (step: number) => void;
@@ -172,6 +175,7 @@ export function ScratchPlace({
             {tray.length > 0 && placed.length > 0
               ? " · THE REST WAIT IN THE EDITOR"
               : ""}
+            {notice ? ` · ${notice}` : ""}
           </p>
         }
       >

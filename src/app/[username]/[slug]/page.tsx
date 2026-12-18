@@ -60,10 +60,12 @@ export default async function ReadPage({
   const { username, slug } = await params;
   const story = await readableStory(username, slug);
   if (!story) notFound();
-  // A draft with nothing to show yet (no photos, or every scene removed):
-  // only its owner gets here, and there's nothing to read, so the editor.
+  // Nothing to show yet (a draft with no photos, or every scene removed):
+  // its owner goes to the editor; anyone else finds nothing.
   if (!story.scenes.length || !story.coverMediaId) {
-    redirect(`/edit/${story.id}`);
+    const user = await getUser();
+    if (user?.id === story.authorId) redirect(`/edit/${story.id}`);
+    notFound();
   }
   return story.mode === "scroll" ? (
     <ScrollReader story={story} />

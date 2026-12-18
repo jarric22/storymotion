@@ -667,7 +667,15 @@ export function NewStory({
           placed={story.placed}
           onPlace={story.placeScratchPhoto}
           adding={story.adding}
-          onAdd={(files) => void story.addScratchPhotos(files)}
+          notice={photoNotice}
+          onAdd={async (files) => {
+            // As on Photos: a file that can't be read says so.
+            setPhotoNotice(null);
+            const unread = await story.addScratchPhotos(files);
+            if (unread) {
+              setPhotoNotice(`${unread} COULDN'T BE READ · TRY A JPEG OR PNG`);
+            }
+          }}
           onRemoveBeat={(index) => {
             // The words without that line, a blank line between each (the
             // same beats); the Text step shows the trimmed text.

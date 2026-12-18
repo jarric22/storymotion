@@ -9,35 +9,39 @@ const VERSE_LINE_WORDS = 12;
 const SENTENCE_END = /[.!?…]["'”’)\]]*$/;
 
 /**
- * Whether a block's lines are verse, kept together as one beat: two lines
- * or more, all short, and most not ending a sentence. Otherwise each line
- * is a paragraph of its own (prose pasted with single line breaks between
- * paragraphs; short dialogue ends its sentences).
+ * A block of lines (between blank lines), read three ways:
+ * - Most lines end a sentence: each line is a paragraph of its own (pasted
+ *   writing with single breaks between paragraphs: Google Docs, Notes).
+ * - All short, most not ending a sentence: verse, one beat with its lines
+ *   kept (a poem's stanza).
+ * - Otherwise: hard-wrapped prose (email, Markdown, a .txt wrapped at
+ *   about 75 characters), joined back into one paragraph.
+ * One line is a paragraph.
  */
-function isVerse(lines: string[]): boolean {
-  if (lines.length < 2) return false;
+function paragraphsOf(lines: string[]): string[] {
+  if (lines.length < 2) return lines;
+  const ended = lines.filter((line) => SENTENCE_END.test(line)).length;
+  if (ended > lines.length / 2) return lines;
   const short = lines.every(
     (line) => line.split(/\s+/).length <= VERSE_LINE_WORDS
   );
-  const ended = lines.filter((line) => SENTENCE_END.test(line)).length;
-  return short && ended < lines.length / 2;
+  return [short ? lines.join("\n") : lines.join(" ")];
 }
 
 /**
  * Typed or pasted text (Bring it all in) into the parser's blocks, one
- * paragraph per beat. Blank lines always separate; a single line break
- * separates too, unless the lines around it read as verse (`isVerse`: a
- * poem's stanza stays one beat, its lines kept). Pasted writing usually
- * has single breaks between paragraphs and blank lines only here and
- * there, so the whole text is never judged by one rule. Plain words only:
- * no headings or title.
+ * paragraph per beat. Blank lines always separate; within a block the lines
+ * are read as paragraphs, verse or wrapped prose (`paragraphsOf`), so the
+ * whole text is never judged by one rule. Plain words only: no headings or
+ * title.
  */
 export function textToBlocks(text: string): ImportBlock[] {
   const normal = text.replace(/\r\n?/g, "\n").trim();
-  const paragraphs = normal.split(/\n[ \t]*\n/).flatMap((block) => {
-    const lines = block.split("\n").map(tidy).filter(Boolean);
-    return isVerse(lines) ? [lines.join("\n")] : lines;
-  });
+  const paragraphs = normal
+    .split(/\n[ \t]*\n/)
+    .flatMap((block) =>
+      paragraphsOf(block.split("\n").map(tidy).filter(Boolean))
+    );
   return paragraphs
     .filter(Boolean)
     .map((words) => ({ kind: "text", text: words, heading: false }));
