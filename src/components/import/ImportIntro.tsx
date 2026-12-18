@@ -32,6 +32,7 @@ export function ImportIntro({
   backLabel,
   onBack,
   onReview,
+  onReviewPhotos,
   onQuickImport,
   onRetrySave,
   onRetry,
@@ -49,6 +50,9 @@ export function ImportIntro({
   backLabel: string;
   onBack: () => void;
   onReview: () => void;
+  /** Photo Check, whether or not it's among the steps (the fix for too
+   * many scenes is removing photos there). */
+  onReviewPhotos: () => void;
   onQuickImport: () => void;
   /** Send the built story's words again (after a failed save). */
   onRetrySave: () => void;
@@ -57,7 +61,6 @@ export function ImportIntro({
   const reduced = usePrefersReducedMotion();
   const cover = getMedia(story, story.coverMediaId);
   const importing = progress?.kind === "importing";
-  const drafted = progress?.kind === "failed" && !!progress.retry;
 
   const worth = [
     ...(softPhotos
@@ -134,6 +137,10 @@ export function ImportIntro({
                 <Button size="page" onClick={onRetrySave}>
                   Try again
                 </Button>
+              ) : progress.review ? (
+                <Button size="page" onClick={onReviewPhotos}>
+                  Review import
+                </Button>
               ) : (
                 <Button size="page" onClick={onRetry}>
                   Back
@@ -144,17 +151,12 @@ export function ImportIntro({
             // Something's worth a look: Review is the primary, first;
             // straight on is the secondary, on the overlay's backing.
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button
-                size="page"
-                onClick={onReview}
-                disabled={importing || drafted}
-              >
+              <Button size="page" onClick={onReview}>
                 Review import
               </Button>
               <button
                 type="button"
                 onClick={onQuickImport}
-                disabled={importing || drafted}
                 className={`${buttonClasses("secondary", "page")} cursor-pointer bg-bg/50 backdrop-blur-sm`}
               >
                 Straight to editor
@@ -166,7 +168,6 @@ export function ImportIntro({
             <Button
               size="page"
               onClick={onQuickImport}
-              disabled={importing || drafted}
               className="self-start lg:self-center"
             >
               Start editing

@@ -515,7 +515,7 @@ export function StoryEditor({
     accepting: isWide && !originals.status,
     onFiles: (files, note) => {
       if (note && !files.length) return originals.showNote(note);
-      void originals.swap(files);
+      void originals.swap(files, note);
     },
   });
   /** A scene's photo for the top of its settings sheet. */
@@ -768,18 +768,46 @@ export function StoryEditor({
     }
   };
 
-  /** The story to add a page to: split first, when it goes between beats. */
-  const splitFor = (splitAt?: string) =>
-    splitAt ? splitSceneAt(latestDraft.current, splitAt) : latestDraft.current;
+  /**
+   * The story to add a page to: split first when it goes between beats,
+   * at the beat as it is now. The beat may have moved since the "+" (to
+   * another scene, or to its scene's start): then no split, and the page
+   * goes after the item as asked. `halves`: the split's two scenes.
+   */
+  const splitFor = (
+    afterSceneId: string | null,
+    splitAt?: string
+  ): { draft: StoryDraft; halves?: [string, string] } => {
+    const current = latestDraft.current;
+    if (!splitAt) return { draft: current };
+    const where = findBeat(current.scenes, splitAt);
+    const scene = where ? current.scenes[where.sceneIndex] : undefined;
+    if (!where || !scene || scene.id !== afterSceneId || where.beatIndex === 0)
+      return { draft: current };
+    const split = splitSceneAt(current, splitAt);
+    return {
+      draft: split,
+      halves: [scene.id, split.scenes[where.sceneIndex + 1].id],
+    };
+  };
+  /** Sections that went between beats: the halves of the scene they split,
+   * joined again if the section is closed empty. */
+  const [splitBy, setSplitBy] = useState<
+    Readonly<Record<string, [string, string]>>
+  >({});
 
   /** The song was found: now the page joins the story. */
   const addSong = (song: Song) => {
     if (sheet?.kind !== "new-song") return;
-    const next = insertPageAfter(splitFor(sheet.splitAt), sheet.afterSceneId, {
-      mediaId: photoBefore(sheet.afterSceneId),
-      settings: { kind: "song", song },
-      beats: [],
-    });
+    const next = insertPageAfter(
+      splitFor(sheet.afterSceneId, sheet.splitAt).draft,
+      sheet.afterSceneId,
+      {
+        mediaId: photoBefore(sheet.afterSceneId),
+        settings: { kind: "song", song },
+        beats: [],
+      }
+    );
     if (!next) return setSheet(null);
     setDraft(next.draft);
     setActiveSceneId(next.sceneId);
@@ -787,26 +815,44 @@ export function StoryEditor({
     openPage({ kind: "scene", sceneId: next.sceneId }, next.draft.scenes);
   };
 
-  /** A section closed with no words at all isn't kept. */
+  /** A section closed with no words at all isn't kept; one that went
+   * between beats joins its scene's halves again (still side by side). */
   const closeSection = (sceneId: string) => {
+    const halves = splitBy[sceneId];
+    setSplitBy((m) => {
+      const rest = { ...m };
+      delete rest[sceneId];
+      return rest;
+    });
     setDraft((d) => {
       const page = d.scenes.find((s) => s.id === sceneId);
       const words = page?.settings.section;
-      return page && !words?.title?.trim() && !words?.label?.trim()
-        ? removeScene(d, sceneId)
-        : d;
+      if (!page || words?.title?.trim() || words?.label?.trim()) return d;
+      const removed = removeScene(d, sceneId);
+      if (!halves) return removed;
+      const at = removed.scenes.findIndex((s) => s.id === halves[0]);
+      const second = removed.scenes[at + 1];
+      if (at < 0 || second?.id !== halves[1]) return removed;
+      const scenes = [...removed.scenes];
+      scenes.splice(at, 2, {
+        ...scenes[at],
+        beats: [...scenes[at].beats, ...second.beats],
+      });
+      return { ...removed, scenes };
     });
     setSheet(null);
   };
 
   const addSection = (mediaId: string) => {
     if (sheet?.kind !== "new-section") return;
-    const next = insertPageAfter(splitFor(sheet.splitAt), sheet.afterSceneId, {
+    const { draft: base, halves } = splitFor(sheet.afterSceneId, sheet.splitAt);
+    const next = insertPageAfter(base, sheet.afterSceneId, {
       mediaId,
       settings: { kind: "section", section: { title: "" } },
       beats: [],
     });
     if (!next) return setSheet(null);
+    if (halves) setSplitBy((m) => ({ ...m, [next.sceneId]: halves }));
     setDraft(next.draft);
     setActiveSceneId(next.sceneId);
     setActiveBeatId(null);

@@ -269,7 +269,9 @@ export function SceneSettingsSheet({
             </>
           )}
           {/* Its size, and whether it holds up full screen. */}
-          <PhotoSize width={photo.width} height={photo.height} />
+          {photo.width > 0 && photo.height > 0 && (
+            <PhotoSize width={photo.width} height={photo.height} />
+          )}
         </div>
 
         <DarknessSlider

@@ -569,17 +569,26 @@ export function useImport(byline: string) {
     if (sceneCount > MAX_SCENES) {
       setProgress({
         kind: "failed",
-        message: `This story would have ${sceneCount} scenes; a story can have up to ${MAX_SCENES}. Remove some photos in Photo Check, then import.`,
+        message: `This story would have ${sceneCount} scenes; a story can have up to ${MAX_SCENES}. Remove some photos in Review import, then import again.`,
+        // The fix is in Photo Check: the intro opens it, flagged or not.
+        review: true,
       });
       return null;
     }
     const storyTitle = title.trim().slice(0, MAX_TITLE) || "Untitled";
     const cover = source?.cover;
     const total = planned.length + spares.length + (cover ? 1 : 0);
+    // An import's mode is never asked: guessed again now, counting the
+    // photos it ends with (Photo Check may have removed some). Start from
+    // scratch's is the writer's, from its Mode step.
+    const storyMode =
+      source.kind === "scratch"
+        ? mode
+        : guessMode(source.blocks, planned.length).mode;
     setProgress({ kind: "importing", done: 0, total });
     const created = await createDraftStory({
       title: storyTitle,
-      mode,
+      mode: storyMode,
       // integration: riff (the draft keeps its piece's link)
       riffPiece: source?.from === "riff" ? source.riffPiece : undefined,
     }).catch(() => null);
@@ -680,7 +689,7 @@ export function useImport(byline: string) {
     const draft: StoryDraft = {
       title: storyTitle,
       byline: created.byline,
-      mode,
+      mode: storyMode,
       // The source's cover, else the first photo unless it's far too small
       // (`coverAt`), else the first scene's.
       coverMediaId: coverId ?? mediaIds[coverAt(planned)] ?? built[0].mediaId,

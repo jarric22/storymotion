@@ -460,6 +460,11 @@ export function NewStory({
           backLabel={riff ? "Back" : "Cancel import"}
           onBack={close}
           onReview={() => setStep({ kind: flow[0] })}
+          onReviewPhotos={() => {
+            story.setProgress(null);
+            if (!flow.includes("photos")) setFlow(["photos", ...flow]);
+            setStep({ kind: "photos" });
+          }}
           onQuickImport={() => void create()}
           onRetrySave={() => void retrySave()}
           onRetry={() => story.setProgress(null)}

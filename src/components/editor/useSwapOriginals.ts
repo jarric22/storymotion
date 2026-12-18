@@ -62,7 +62,9 @@ export function useSwapOriginals({
   /** What the last drop did, e.g. "3 SWAPPED IN · 2 NO MATCH". */
   const [note, setNote] = useState<string | null>(null);
 
-  const swap = async (files: File[]) => {
+  /** `dropNote`: what the drop itself said (e.g. only the first 300 came
+   * in), kept in the summary. */
+  const swap = async (files: File[], dropNote?: string | null) => {
     if (status || !files.length) return;
     setNote(null);
     setStatus("MATCHING…");
@@ -72,7 +74,9 @@ export function useSwapOriginals({
       );
       const [photoPrints, filePrints] = await Promise.all([
         Promise.all(shown.map(storedPrint)),
-        Promise.all(files.map((f) => fingerprint(f))),
+        // A file that can't be read (a HEIC outside Safari, a broken one)
+        // just matches nothing: the rest still swap in.
+        Promise.all(files.map((f) => fingerprint(f).catch(() => null))),
       ]);
       const matches = matchPhotos(photoPrints, filePrints);
 
@@ -133,6 +137,7 @@ export function useSwapOriginals({
           ...(sharpAlready ? [`${sharpAlready} ALREADY SHARP`] : []),
           ...(noMatch ? [`${noMatch} NO MATCH`] : []),
           ...(failed ? [`${failed} COULDN'T BE ADDED`] : []),
+          ...(dropNote ? [dropNote] : []),
         ].join(" · ")
       );
     } catch {

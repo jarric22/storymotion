@@ -17,12 +17,14 @@ const PAIRING_OPTIONS = [
 /** A scene with more beats than this shows its first two, then its last. */
 const SHOWN_BEATS = 4;
 
-/** The import's progress, shown on the Mode step while it runs. */
+/** The import's progress, shown on the intro (Start from scratch: its
+ * Mode step) while it runs. */
 export type ImportProgress =
   | { kind: "importing"; done: number; total: number }
   /** `retry`: the story is built and only its words' save failed; Try
-   * again sends them (nothing uploads again). */
-  | { kind: "failed"; message: string; retry?: boolean };
+   * again sends them (nothing uploads again). `review`: the fix is in
+   * Photo Check (too many scenes: remove some photos). */
+  | { kind: "failed"; message: string; retry?: boolean; review?: boolean };
 
 /**
  * The import's Text Match step (DESIGN-SYSTEM.md → New story → Text
