@@ -136,7 +136,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/stories/StoryActions.tsx` | A story's ⋯ sheet: Edit, Preview, Copy link (once live), Delete story |
 | `src/components/stories/AccountButton.tsx` | The writer's initial chip and account sheet (Sign out) |
 | `src/components/import/ImportPreview.tsx` | Import step Choose Mode: the finished story in a `DeviceFrame` (`StagePreview`: Slide as a read-only `StoryView`, Scroll as the real `ScrollReader` in a box), Slide · Scroll, an expanded preview on request, Import |
-| `src/components/import/ImportIntro.tsx` | The import's intro, once the source is read: Import · Edit · Publish · Share, what's worth a look now, Review now or Quick import |
+| `src/components/import/ImportIntro.tsx` | The import's intro, once the source is read: the cover full screen, what's worth a look, Review import or Straight to editor |
 | `src/components/import/ImportPhotos.tsx` | Import step Photo Check: WORTH A CHECK (a drop zone: full-size originals swap in, by drop, folder or upload), KEEPERS, NOT IN A SCENE YET (extras, imported as spares) |
 | `src/components/import/PhotoPreview.tsx` | Photo Check's full-screen preview: phone (and desktop on computers) at real size, Keep · Swap · Remove, a full-size swap's reveal and Old · New |
 | `src/components/import/ScratchPhotos.tsx` | Start from scratch's Photos step: Add photos, or photos and folders dropped anywhere (a dashed zone on computers) |

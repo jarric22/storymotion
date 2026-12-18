@@ -1,32 +1,32 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
+import { ScenePhoto } from "@/components/scene/ScenePhoto";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { ChevronLeftIcon, CloseIcon } from "@/components/ui/icons";
-import type { StoryMode } from "@/lib/story/types";
-import { IMPORT_COLUMN, ImportScreen } from "./ImportScreen";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { getMedia } from "@/lib/story/media";
+import { MOTION } from "@/lib/story/motion";
+import type { Story } from "@/lib/story/types";
 import type { ImportProgress } from "./ImportWords";
 
-/** The way from a piece to readers, one line each. */
-const PATH = [
-  { name: "IMPORT", line: "Check photos and words now, or later." },
-  { name: "EDIT", line: "Scenes, fonts and a song, in the editor." },
-  { name: "PUBLISH", line: "Your story gets its own link." },
-  { name: "SHARE", line: "Send the link, or embed the story." },
-] as const;
+/** A button on the photo: the reader's overlay buttons. */
+const overlayButton =
+  "flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
 
 /**
  * The import's first screen, once the source is read (DESIGN-SYSTEM.md →
- * New story → Intro): the way from here to readers (Import, Edit, Publish,
- * Share), what's worth a look before importing (only the steps this import
- * has), then Review now (the steps) or Quick import (the guesses as they
- * are, straight to the editor). Importing isn't finishing: it says so.
+ * New story → Intro): the wow moment. The story's cover, full screen and
+ * drifting as on the reader's title page, and over it only what a writer
+ * needs to choose: what came in, the title, one line on what's worth a look
+ * (or that it looks ready), then **Review import** (the steps) or
+ * **Straight to editor** (the guesses as they are). The one worth doing is
+ * the primary. A last line says importing publishes nothing.
  */
 export function ImportIntro({
-  title,
+  story,
   counts,
   softPhotos,
   textMatch,
-  mode,
   progress,
   backLabel,
   onBack,
@@ -35,15 +35,14 @@ export function ImportIntro({
   onRetrySave,
   onRetry,
 }: {
-  title: string;
-  /** What came in, e.g. "7 PHOTOS · 7 BEATS". */
+  /** The story as it would import (its cover is the background). */
+  story: Story;
+  /** What came in, e.g. "9 PHOTOS · 41 BEATS". */
   counts: string;
   /** Photos that may look soft (Photo Check is a step when there are). */
   softPhotos: number;
   /** Text Match is a step (the pairing isn't sure). */
   textMatch: boolean;
-  /** The mode the import guessed. */
-  mode: StoryMode;
   progress: ImportProgress | null;
   /** Cancel import, or Back (to the receive page, for a Riff piece). */
   backLabel: string;
@@ -54,129 +53,118 @@ export function ImportIntro({
   onRetrySave: () => void;
   onRetry: () => void;
 }) {
+  const reduced = usePrefersReducedMotion();
+  const cover = getMedia(story, story.coverMediaId);
   const importing = progress?.kind === "importing";
   const drafted = progress?.kind === "failed" && !!progress.retry;
+
   const worth = [
     ...(softPhotos
-      ? [
-          {
-            name: "PHOTO CHECK",
-            line: `${softPhotos} ${softPhotos === 1 ? "photo may" : "photos may"} look soft. Drop a folder of your originals to swap in full-size ones.`,
-          },
-        ]
+      ? [`${softPhotos} ${softPhotos === 1 ? "photo" : "photos"} may look soft`]
       : []),
-    ...(textMatch
-      ? [
-          {
-            name: "TEXT MATCH",
-            line: "Check which words go with each photo.",
-          },
-        ]
-      : []),
-    {
-      name: "CHOOSE MODE",
-      line: `Slide or Scroll. We'd pick ${mode === "scroll" ? "Scroll" : "Slide"}.`,
-    },
+    ...(textMatch ? ["words to match with photos"] : []),
   ];
+  const review = worth.length > 0;
+  const status = importing
+    ? progress.done < progress.total
+      ? `Adding photo ${progress.done + 1} of ${progress.total}…`
+      : "Saving…"
+    : review
+      ? `Worth a look: ${worth.join(" · ")}.`
+      : "Looks ready. Fine-tune it in the editor.";
 
   return (
-    <ImportScreen
-      step={0}
-      steps={[]}
-      title={title}
-      heading="Before you import"
-      lead="Importing doesn't publish anything. Bring it in, then edit, publish and share."
-      back={{
-        label: backLabel,
-        icon:
-          backLabel === "Cancel import" ? <CloseIcon /> : <ChevronLeftIcon />,
-        onClick: onBack,
-        disabled: importing,
-      }}
-      actions={null}
-      stage
-    >
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className={`${IMPORT_COLUMN} flex flex-col gap-8 py-6`}>
-          {/* The way to readers: four stops, Import first (here). */}
-          <ol
-            aria-label="From here to readers"
-            className="grid grid-cols-2 gap-4 sm:grid-cols-4"
-          >
-            {PATH.map(({ name, line }, i) => (
-              <li key={name} className="flex flex-col gap-1.5">
-                <span
-                  aria-hidden
-                  className={`h-0.5 w-full rounded-full ${i === 0 ? "bg-ink" : "bg-control"}`}
-                />
-                <span
-                  className={`type-label-small ${i === 0 ? "text-ink" : "text-ink-muted"}`}
-                >
-                  {name}
-                </span>
-                <span className="type-ui-small text-ink-muted">{line}</span>
-              </li>
-            ))}
-          </ol>
+    <div className="fixed inset-0 z-50 overflow-hidden bg-bg-sunken">
+      <ScenePhoto
+        media={cover}
+        drift={
+          reduced
+            ? { kind: "none" }
+            : {
+                kind: "time",
+                durationMs: MOTION.slideDriftMinMs,
+                scale: MOTION.slideDriftScale,
+              }
+        }
+      />
+      {/* Darker toward the bottom, for the words and buttons; a little at
+          the top, for back. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-linear-to-t from-bg-sunken/90 via-bg-sunken/45 via-45% to-transparent"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-linear-to-b from-bg-sunken/50 to-transparent"
+      />
 
-          <section
-            className="flex flex-col gap-3"
-            aria-labelledby="worth-a-look"
-          >
-            <div className="flex flex-col gap-1">
-              <h2 id="worth-a-look" className="type-label text-ink-muted">
-                WORTH A LOOK NOW
-              </h2>
-              <p className="type-label-small text-ink-faint">{counts}</p>
-            </div>
-            <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
-              {worth.map(({ name, line }) => (
-                <li key={name} className="flex flex-col gap-1 px-4 py-3">
-                  <span className="type-label-small text-ink">{name}</span>
-                  <span className="type-ui-body text-ink-soft">{line}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+      <button
+        type="button"
+        onClick={onBack}
+        disabled={importing}
+        aria-label={backLabel}
+        className={`absolute top-[calc(env(safe-area-inset-top)+12px)] left-3 ${overlayButton}`}
+      >
+        {backLabel === "Cancel import" ? <CloseIcon /> : <ChevronLeftIcon />}
+      </button>
+
+      <div className="absolute inset-x-0 bottom-0 pb-[calc(env(safe-area-inset-bottom)+32px)]">
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6">
+          <div className="flex flex-col gap-2 text-shadow-beat">
+            <p className="type-label text-ink-soft">{counts}</p>
+            <h1 className="line-clamp-3 type-display-cover text-ink">
+              {story.title || "Untitled"}
+            </h1>
+            <p aria-live="polite" className="type-ui-body text-ink-soft">
+              {progress?.kind === "failed" ? progress.message : status}
+            </p>
+          </div>
 
           {progress?.kind === "failed" ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <p role="alert" className="type-ui-body text-ink">
-                {progress.message}
-              </p>
+            <div className="flex flex-wrap gap-2">
               {progress.retry ? (
-                <Button onClick={onRetrySave}>Try again</Button>
+                <Button size="page" onClick={onRetrySave}>
+                  Try again
+                </Button>
               ) : (
-                <Button variant="secondary" onClick={onRetry}>
+                <Button size="page" onClick={onRetry}>
                   Back
                 </Button>
               )}
             </div>
           ) : (
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Button onClick={onReview} disabled={importing || drafted}>
-                  Review now
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={onQuickImport}
-                  disabled={importing || drafted}
-                >
-                  {importing ? "Importing…" : "Quick import"}
-                </Button>
-              </div>
-              <p aria-live="polite" className="type-ui-small text-ink-muted">
-                {importing
-                  ? progress.done < progress.total
-                    ? `Adding photo ${progress.done + 1} of ${progress.total}…`
-                    : "Saving…"
-                  : "Quick import keeps our guesses. You can swap photos and change the mode in the editor."}
-              </p>
+            <div
+              // The primary comes first, on phones (stacked) and wider.
+              className={`flex gap-2 ${review ? "flex-col sm:flex-row" : "flex-col-reverse sm:flex-row-reverse sm:justify-end"}`}
+            >
+              {/* The one worth doing is the primary: Review when something's
+                  worth a look, else straight on. Secondary sits on the
+                  photo, so it gets the overlay's backing. */}
+              <button
+                type="button"
+                onClick={onReview}
+                disabled={importing || drafted}
+                className={`${buttonClasses(review ? "primary" : "secondary", "page")} cursor-pointer ${review ? "" : "bg-bg/50 backdrop-blur-sm"}`}
+              >
+                Review import
+              </button>
+              <button
+                type="button"
+                onClick={onQuickImport}
+                disabled={importing || drafted}
+                className={`${buttonClasses(review ? "secondary" : "primary", "page")} cursor-pointer ${review ? "bg-bg/50 backdrop-blur-sm" : ""}`}
+              >
+                {importing ? "Importing…" : "Straight to editor"}
+              </button>
             </div>
           )}
+
+          <p className="type-ui-small text-ink-muted text-shadow-beat">
+            Importing publishes nothing. Edit, then publish when you&apos;re
+            ready.
+          </p>
         </div>
       </div>
-    </ImportScreen>
+    </div>
   );
 }

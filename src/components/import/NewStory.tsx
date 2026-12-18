@@ -440,9 +440,9 @@ export function NewStory({
         </Sheet>
       )}
 
-      {step.kind === "intro" && (
+      {step.kind === "intro" && preview && (
         <ImportIntro
-          title={story.title}
+          story={preview}
           counts={counts}
           softPhotos={
             flow.includes("photos")
@@ -450,7 +450,6 @@ export function NewStory({
               : 0
           }
           textMatch={flow.includes("words")}
-          mode={story.mode}
           progress={story.progress}
           backLabel={riff ? "Back" : "Cancel import"}
           onBack={close}
