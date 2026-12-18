@@ -30,7 +30,9 @@ export function SceneRow({
   label?: string;
   /** What tapping opens, for screen readers. */
   opens?: string;
-  photoSrc: string;
+  /** Left out: no photo yet (a story's title page before its first
+   * scene), an empty thumbnail. */
+  photoSrc?: string;
   photoAlt: string;
   focal: FocalPoint;
   /** After the number, e.g. "3 BT" or "breather"; leave out for none. */
@@ -55,15 +57,17 @@ export function SceneRow({
         className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-accent"
       >
         <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-sm bg-bg-sunken">
-          <Image
-            src={photoSrc}
-            alt={photoAlt}
-            fill
-            sizes="56px"
-            unoptimized={isLocalPhoto(photoSrc)}
-            className="object-cover"
-            style={{ objectPosition: focalPosition(focal) }}
-          />
+          {photoSrc && (
+            <Image
+              src={photoSrc}
+              alt={photoAlt}
+              fill
+              sizes="56px"
+              unoptimized={isLocalPhoto(photoSrc)}
+              className="object-cover"
+              style={{ objectPosition: focalPosition(focal) }}
+            />
+          )}
         </span>
         <span className="min-w-0 flex-1 truncate type-label text-ink">
           {label}{" "}

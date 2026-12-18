@@ -55,7 +55,7 @@ for (const scene of story.scenes) {
     );
   }
 }
-if (!mediaIds.has(story.coverMediaId)) {
+if (!story.coverMediaId || !mediaIds.has(story.coverMediaId)) {
   usage(`The cover photo ${story.coverMediaId} isn't in media.`);
 }
 
@@ -195,7 +195,7 @@ try {
         }
         return tx.story.update({
           where: { id: row.id },
-          data: { coverMediaId: newId.get(story.coverMediaId)! },
+          data: { coverMediaId: newId.get(story.coverMediaId!)! },
         });
       },
       { timeout: 60_000 }

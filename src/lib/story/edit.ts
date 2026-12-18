@@ -208,6 +208,28 @@ export function splitSceneAt(draft: StoryDraft, beatId: string): StoryDraft {
 }
 
 /**
+ * Remove a page, and when it went between two beats (`halves`: the scene
+ * it split), join those halves again if they're still side by side.
+ */
+export function removePage(
+  draft: StoryDraft,
+  sceneId: string,
+  halves?: [string, string]
+): StoryDraft {
+  const removed = removeScene(draft, sceneId);
+  if (!halves) return removed;
+  const at = removed.scenes.findIndex((s) => s.id === halves[0]);
+  const second = removed.scenes[at + 1];
+  if (at < 0 || second?.id !== halves[1]) return removed;
+  const scenes = [...removed.scenes];
+  scenes.splice(at, 2, {
+    ...scenes[at],
+    beats: [...scenes[at].beats, ...second.beats],
+  });
+  return { ...removed, scenes };
+}
+
+/**
  * Remove a scene, keeping its words: its beats join the end of the scene
  * above (or the start of the scene below, for the first scene).
  */

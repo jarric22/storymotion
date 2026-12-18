@@ -284,6 +284,12 @@ export function useImport(byline: string) {
   const [scratchPhotos, setScratchAll] = useState<ImportPhoto[]>([]);
   const [scratchWords, setScratchWords] = useState<ImportBlock[]>([]);
   const [placed, setPlaced] = useState<Placement[]>([]);
+  /** The scratch state as it is now, for work that finishes after an await
+   * (photos read while the writer goes on placing). */
+  const scratchNow = useRef({ scratchPhotos, scratchWords, placed });
+  useEffect(() => {
+    scratchNow.current = { scratchPhotos, scratchWords, placed };
+  }, [scratchPhotos, scratchWords, placed]);
 
   const applyScratch = (
     all: ImportPhoto[],
@@ -331,7 +337,13 @@ export function useImport(byline: string) {
       const picked = keep(await Promise.all(files.map(measured))).filter(
         (p): p is ImportPhoto => !!p
       );
-      applyScratch([...scratchPhotos, ...picked], scratchWords, placed);
+      // Built on the state now: placing goes on while they're read.
+      const now = scratchNow.current;
+      applyScratch(
+        [...now.scratchPhotos, ...picked],
+        now.scratchWords,
+        now.placed
+      );
       return files.length - picked.length;
     } finally {
       setAdding(false);
@@ -569,21 +581,33 @@ export function useImport(byline: string) {
     if (sceneCount > MAX_SCENES) {
       setProgress({
         kind: "failed",
-        message: `This story would have ${sceneCount} scenes; a story can have up to ${MAX_SCENES}. Remove some photos in Review import, then import again.`,
-        // The fix is in Photo Check: the intro opens it, flagged or not.
-        review: true,
+        // The fix: an import, fewer photos (Photo Check, which the intro
+        // opens, flagged or not); Bring it all in, its text or photos (back
+        // on Text and Place).
+        ...(source.kind === "scratch"
+          ? {
+              message: `This story would have ${sceneCount} scenes; a story can have up to ${MAX_SCENES}. Shorten the text or use fewer photos, then try again.`,
+            }
+          : {
+              message: `This story would have ${sceneCount} scenes; a story can have up to ${MAX_SCENES}. Remove some photos in Photo Check, then import again.`,
+              review: true,
+            }),
       });
       return null;
     }
-    const storyTitle = title.trim().slice(0, MAX_TITLE) || "Untitled";
+    // Bring it all in's title may be left empty: "New Story", as Write it
+    // here starts.
+    const storyTitle = title.trim().slice(0, MAX_TITLE) || "New Story";
     const cover = source?.cover;
     const total = planned.length + spares.length + (cover ? 1 : 0);
-    // An import's mode is never asked: guessed again now, counting the
-    // photos it ends with (Photo Check may have removed some). Start from
-    // scratch's is the writer's, from its Mode step.
+    // The mode is never asked: guessed again now, from the words and the
+    // photos it ends with (Photo Check may have removed some; Bring it all
+    // in may have added more since its words). No words: Slide.
     const storyMode =
       source.kind === "scratch"
-        ? mode
+        ? scratchWords.length
+          ? guessMode(scratchWords, scratchPhotos.length).mode
+          : "slide"
         : guessMode(source.blocks, planned.length).mode;
     setProgress({ kind: "importing", done: 0, total });
     const created = await createDraftStory({

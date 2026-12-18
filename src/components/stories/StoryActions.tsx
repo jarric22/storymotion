@@ -23,10 +23,14 @@ export function StoryActions({
   live,
   edited,
   readHref,
+  previewable = true,
 }: {
   id: string;
   title: string;
   live: boolean;
+  /** A draft with photos to show: Preview is offered (a draft with none
+   * yet has nothing to read). */
+  previewable?: boolean;
   /** When it was last edited, e.g. "2H AGO". */
   edited: string;
   readHref: string;
@@ -105,7 +109,7 @@ export function StoryActions({
               Edit
             </Link>
             {/* A Live story's card already opens it as readers see it. */}
-            {!live && (
+            {!live && previewable && (
               <Link
                 href={readHref}
                 className={`${buttonClasses("secondary", "tool")} w-full`}

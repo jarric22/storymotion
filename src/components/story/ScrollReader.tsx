@@ -27,7 +27,7 @@ import {
 import { useSoundtrack } from "@/hooks/useSoundtrack";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
-import { getMedia } from "@/lib/story/media";
+import { getCover, getMedia } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
 import { preloadPhoto } from "@/lib/story/preload";
 import { sceneScrim } from "@/lib/story/scrim";
@@ -244,7 +244,7 @@ export function ScrollReader({
 
   const font = BEAT_FONTS[story.settings.beatFont];
   const coverIsFirstPhoto = scenes[0]?.mediaId === story.coverMediaId;
-  const coverMedia = getMedia(story, story.coverMediaId);
+  const coverMedia = getCover(story);
   const topScene = scenes[current];
   const prevScene = current > 0 ? scenes[current - 1] : null;
 

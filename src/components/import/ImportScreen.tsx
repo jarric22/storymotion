@@ -7,14 +7,9 @@ import { ColorBars } from "@/components/ui/ColorBars";
  * a question to ask: NewStory's `flow`). */
 export const IMPORT_STEPS = ["PHOTO CHECK", "TEXT MATCH"] as const;
 
-/** Start from scratch's steps: what's brought, then where the photos go. */
-export const SCRATCH_STEPS = [
-  "TITLE",
-  "PHOTOS",
-  "TEXT",
-  "PLACE",
-  "MODE",
-] as const;
+/** Bring it all in's steps: what's brought, then where the photos go
+ * (the mode is guessed; the intro follows). */
+export const SCRATCH_STEPS = ["PHOTOS", "TEXT", "PLACE"] as const;
 
 /** The column every step's band and list share. */
 export const IMPORT_COLUMN = "mx-auto w-full max-w-2xl px-4";
@@ -94,7 +89,7 @@ export function ImportScreen({
               NEW STORY
             </p>
             <p className="truncate descender-room type-display-title">
-              {title || "Untitled"}
+              {title || "New Story"}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-3">{actions}</div>

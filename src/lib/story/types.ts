@@ -239,7 +239,9 @@ export interface Story {
   slug: string;
   status: StoryStatus;
   mode: StoryMode;
-  coverMediaId: string;
+  /** Null only for a draft with no photos yet (Write it here): its first
+   * scene's photo becomes the cover. A Live story always has one. */
+  coverMediaId: string | null;
   /** The original post, if the story was imported. */
   sourceUrl?: string;
   /** ISO 8601 timestamp. Null while a draft. */
@@ -380,7 +382,7 @@ export function sectionTextPosition(
  */
 export function withSongPhotos<S extends Pick<Scene, "mediaId" | "settings">>(
   scenes: S[],
-  coverMediaId: string
+  coverMediaId: string | null
 ): S[] {
   let before = coverMediaId;
   return scenes.map((scene) => {
@@ -388,6 +390,9 @@ export function withSongPhotos<S extends Pick<Scene, "mediaId" | "settings">>(
       before = scene.mediaId;
       return scene;
     }
-    return scene.mediaId === before ? scene : { ...scene, mediaId: before };
+    // No photo before it (no cover yet): it keeps its own. The editor
+    // offers no song before the first photo, so this is only a safeguard.
+    if (before === null || scene.mediaId === before) return scene;
+    return { ...scene, mediaId: before };
   });
 }

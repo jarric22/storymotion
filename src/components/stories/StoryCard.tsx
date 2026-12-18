@@ -117,6 +117,7 @@ export function StoryCard({
           live={live}
           edited={editedLabel(story.updatedAt)}
           readHref={readHref}
+          previewable={!!story.cover && story.hasScenes}
         />
       </span>
     </li>

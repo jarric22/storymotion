@@ -49,6 +49,9 @@ const fileOf = (entry: FileSystemFileEntry) =>
 export interface DroppedImages {
   files: File[];
   more: boolean;
+  /** The folder's name, when the drop was one folder (and nothing else):
+   * Bring it all in takes it as the story's title. */
+  folder?: string;
 }
 
 /**
@@ -73,6 +76,10 @@ export async function droppedImages(
   }
 
   const files: File[] = [];
+  const folder =
+    entries.length === 1 && entries[0].isDirectory
+      ? entries[0].name
+      : undefined;
   const queue = [...entries];
   // One past the cap, to know whether any were left.
   while (queue.length && files.length <= MAX_DROPPED_PHOTOS) {
@@ -90,6 +97,7 @@ export async function droppedImages(
   return {
     files: imagesIn(files),
     more: files.length > MAX_DROPPED_PHOTOS,
+    folder,
   };
 }
 

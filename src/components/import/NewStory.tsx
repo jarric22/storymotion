@@ -4,7 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { leadInputClasses } from "@/components/editor/field";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import { PencilIcon, PlusIcon, UploadIcon } from "@/components/ui/icons";
+import {
+  FolderIcon,
+  PencilIcon,
+  PlusIcon,
+  UploadIcon,
+} from "@/components/ui/icons";
+import { createDraftStory } from "@/app/stories/actions";
 import { Sheet } from "@/components/ui/Sheet";
 import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
@@ -16,12 +22,9 @@ import type { ImportSource } from "@/lib/import/source";
 import { LinkSources } from "./LinkSources";
 import { ImportIntro } from "./ImportIntro";
 import { ImportPhotos } from "./ImportPhotos";
-import { ImportPreview } from "./ImportPreview";
-import { SCRATCH_STEPS } from "./ImportScreen";
 import { ScratchPhotos } from "./ScratchPhotos";
 import { ScratchPlace } from "./ScratchPlace";
 import { ScratchText } from "./ScratchText";
-import { ScratchTitle } from "./ScratchTitle";
 import { ImportWords } from "./ImportWords";
 import { useImport } from "./useImport";
 
@@ -51,9 +54,7 @@ type Step =
   | { kind: "intro" }
   | { kind: "photos" }
   | { kind: "words" }
-  | { kind: "mode" }
-  /** Start from scratch: its own first three steps, then Mode. */
-  | { kind: "scratch-title" }
+  /** Bring it all in: its own three steps, then the intro. */
   | { kind: "scratch-photos" }
   | { kind: "scratch-text" }
   | { kind: "scratch-place" };
@@ -73,11 +74,9 @@ const BACK_TO: Record<FlowStep, string> = {
   words: "Back to Text Match",
 };
 const SCRATCH_KINDS = [
-  "scratch-title",
   "scratch-photos",
   "scratch-text",
   "scratch-place",
-  "mode",
 ] as const;
 
 /**
@@ -93,9 +92,11 @@ const SCRATCH_KINDS = [
  * soft) and Text Match (words before or after each photo, when that isn't
  * clear); the last one's Import builds the draft and opens it. The mode
  * is guessed (`guessMode`), never asked. The title is
- * the source's; it's edited later, in the editor. New has its own:
- * Title, Photos, Text (may be left empty: then each photo a scene, Slide),
- * Place (photos between the beats) and Mode. The engine (`useImport`) is
+ * the source's; it's edited later, in the editor. **New** opens a sheet:
+ * Write it here (a blank draft, no photos yet, straight to the editor) or
+ * Bring it all in, with its own steps: Photos, Text (with its title; may be
+ * left empty: then each photo a scene, Slide) and Place (photos between the
+ * beats), then the intro; its mode is guessed too. The engine (`useImport`) is
  * the same for every source.
  */
 export function NewStory({
@@ -156,7 +157,7 @@ export function NewStory({
   /** Start from scratch: more than one photo, so there's placing to do
    * (one photo simply holds every word). */
   const placing = story.scratchPhotos.length > 1;
-  /** The first scene has its photo (Mode can show the story). */
+  /** The first scene has its photo (the intro can show the story). */
   const firstScene = !placing || story.placed.some((p) => p.gap === 0);
 
   const goTo = (i: number) => {
@@ -165,12 +166,10 @@ export function NewStory({
       if (flow[i]) setStep({ kind: flow[i] });
       return;
     }
-    // Text on needs a photo; Place needs words and photos to place; Mode
-    // needs words and a first scene.
+    // Text on needs a photo; Place needs words and photos to place.
     const kind = SCRATCH_KINDS[i];
-    if (i >= 2 && !story.scratchPhotos.length) return;
+    if (i >= 1 && !story.scratchPhotos.length) return;
     if (kind === "scratch-place" && (!story.beatCount || !placing)) return;
-    if (kind === "mode" && (!story.beatCount || !firstScene)) return;
     setStep({ kind });
   };
 
@@ -195,12 +194,39 @@ export function NewStory({
     riff?.onLeave();
   };
 
+  /** New's sheet: Write it here, or Bring it all in. */
+  const [newOpen, setNewOpen] = useState(false);
+  /** Write it here is making the draft; or what stopped it. */
+  const [blankState, setBlankState] = useState<"making" | string | null>(null);
+
+  /** Bring it all in: photos, then words, then where the photos go. */
   const startScratch = () => {
+    setNewOpen(false);
     story.reset();
     story.startScratch();
     setText("");
     setPhotoNotice(null);
-    setStep({ kind: "scratch-title" });
+    setStep({ kind: "scratch-photos" });
+  };
+
+  /** Write it here: a draft with no photos yet, straight to the editor
+   * (it's renamed there; its first scene's photo becomes the cover). */
+  const writeHere = async () => {
+    if (blankState === "making") return;
+    setBlankState("making");
+    const created = await createDraftStory({
+      title: "New Story",
+      mode: "slide",
+    }).catch(() => null);
+    if (created?.ok) {
+      router.push(`/edit/${created.id}`);
+      return;
+    }
+    setBlankState(
+      created?.reason === "signed-out"
+        ? "You're signed out. Sign in again, then try again."
+        : "The story couldn't be started. Try again."
+    );
   };
 
   /** Build the story and open it in the editor. */
@@ -372,7 +398,10 @@ export function NewStory({
                   variant="secondary"
                   size={first ? "page" : "tool"}
                   disabled={reading}
-                  onClick={startScratch}
+                  onClick={() => {
+                    setBlankState(null);
+                    setNewOpen(true);
+                  }}
                   className="flex-1 gap-2"
                 >
                   <PencilIcon />
@@ -413,6 +442,56 @@ export function NewStory({
         </div>
       )}
 
+      {/* New: the two ways to start without a link. */}
+      {newOpen && (
+        <Sheet open onClose={() => setNewOpen(false)} title="New story">
+          <div className="flex flex-col gap-3">
+            <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+              {[
+                {
+                  icon: <PencilIcon />,
+                  name: "Write it here",
+                  line: "A blank story. Add photos and write scene by scene.",
+                  onPick: () => void writeHere(),
+                  busy: blankState === "making",
+                },
+                {
+                  icon: <FolderIcon />,
+                  name: "Bring it all in",
+                  line: "Drop your photos, paste your text, and match them up.",
+                  onPick: startScratch,
+                  busy: false,
+                },
+              ].map(({ icon, name, line, onPick, busy }) => (
+                <li key={name}>
+                  <button
+                    type="button"
+                    onClick={onPick}
+                    disabled={blankState === "making"}
+                    className="flex min-h-16 w-full cursor-pointer items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-control focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-progress"
+                  >
+                    <span className="mt-0.5 shrink-0 text-ink">{icon}</span>
+                    <span className="flex flex-col gap-0.5">
+                      <span className="type-ui-heading text-ink">
+                        {busy ? "Starting…" : name}
+                      </span>
+                      <span className="type-ui-body text-ink-muted">
+                        {line}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {blankState && blankState !== "making" && (
+              <p role="alert" className="type-ui-small text-ink">
+                {blankState}
+              </p>
+            )}
+          </div>
+        </Sheet>
+      )}
+
       {/* A source with no photos: one is needed before the steps. */}
       {step.kind === "needs-photo" && (
         <Sheet open onClose={close} title="Add a photo">
@@ -451,17 +530,23 @@ export function NewStory({
           story={preview}
           counts={counts}
           softPhotos={
-            flow.includes("photos")
+            !scratch && flow.includes("photos")
               ? // Not those already looked at and kept in Photo Check.
                 planned.filter(
                   (p) => isSmall(p.photo) && !keptPhotos.has(p.entry.key)
                 ).length
               : 0
           }
-          textMatch={flow.includes("words")}
+          textMatch={!scratch && flow.includes("words")}
           progress={story.progress}
-          backLabel={riff ? "Back" : "Cancel import"}
-          onBack={close}
+          backLabel={scratch || riff ? "Back" : "Cancel import"}
+          onBack={() => {
+            // Bring it all in: back to where the photos were placed (or the
+            // words, with one photo). An import: out.
+            if (!scratch) return close();
+            story.setProgress(null);
+            setStep({ kind: placing ? "scratch-place" : "scratch-text" });
+          }}
           onReview={() => setStep({ kind: flow[0] })}
           onReviewPhotos={() => {
             story.setProgress(null);
@@ -527,46 +612,18 @@ export function NewStory({
         />
       )}
 
-      {/* Start from scratch's last step (imports guess their mode). */}
-      {step.kind === "mode" && preview && (
-        <ImportPreview
-          story={preview}
-          step={4}
-          steps={SCRATCH_STEPS}
-          backLabel="Back to Text"
-          actionLabel="Create story"
-          busyLabel="Creating…"
-          onMode={story.setMode}
-          progress={story.progress}
-          onStep={goTo}
-          onBack={() => {
-            story.setProgress(null);
-            setStep({ kind: placing ? "scratch-place" : "scratch-text" });
-          }}
-          onImport={() => void create()}
-          onRetrySave={() => void retrySave()}
-          onRetry={() => story.setProgress(null)}
-        />
-      )}
-
-      {step.kind === "scratch-title" && (
-        <ScratchTitle
-          title={story.title}
-          onTitle={story.setTitle}
-          onStep={goTo}
-          onCancel={close}
-          onStart={() => setStep({ kind: "scratch-photos" })}
-        />
-      )}
-
       {step.kind === "scratch-photos" && (
         <ScratchPhotos
           title={story.title}
           photos={story.scratchPhotos}
           adding={story.adding}
           notice={photoNotice}
-          onAdd={async (files) => {
+          onAdd={async (files, folder) => {
             setPhotoNotice(null);
+            // A dropped folder names the story, until the writer does.
+            if (folder && !story.title.trim()) {
+              story.setTitle(folder.trim().slice(0, 200));
+            }
             const unread = await story.addScratchPhotos(files);
             if (unread) {
               setPhotoNotice(`${unread} COULDN'T BE READ · TRY A JPEG OR PNG`);
@@ -574,7 +631,7 @@ export function NewStory({
           }}
           onRemove={story.removeScratchPhoto}
           onStep={goTo}
-          onBack={() => setStep({ kind: "scratch-title" })}
+          onBack={close}
           onNext={() => setStep({ kind: "scratch-text" })}
         />
       )}
@@ -582,6 +639,7 @@ export function NewStory({
       {step.kind === "scratch-text" && (
         <ScratchText
           title={story.title}
+          onTitle={story.setTitle}
           text={text}
           beats={beatCount}
           progress={story.progress}
@@ -594,7 +652,7 @@ export function NewStory({
             story.setProgress(null);
             setStep({ kind: "scratch-photos" });
           }}
-          onNext={() => setStep({ kind: placing ? "scratch-place" : "mode" })}
+          onNext={() => setStep({ kind: placing ? "scratch-place" : "intro" })}
           onCreate={() => void create()}
           onRetrySave={() => void retrySave()}
           onRetry={() => story.setProgress(null)}
@@ -608,6 +666,16 @@ export function NewStory({
           photos={story.scratchPhotos}
           placed={story.placed}
           onPlace={story.placeScratchPhoto}
+          adding={story.adding}
+          notice={photoNotice}
+          onAdd={async (files) => {
+            // As on Photos: a file that can't be read says so.
+            setPhotoNotice(null);
+            const unread = await story.addScratchPhotos(files);
+            if (unread) {
+              setPhotoNotice(`${unread} COULDN'T BE READ · TRY A JPEG OR PNG`);
+            }
+          }}
           onRemoveBeat={(index) => {
             // The words without that line, a blank line between each (the
             // same beats); the Text step shows the trimmed text.
@@ -620,7 +688,7 @@ export function NewStory({
           }}
           onStep={goTo}
           onBack={() => setStep({ kind: "scratch-text" })}
-          onNext={() => setStep({ kind: "mode" })}
+          onNext={() => firstScene && setStep({ kind: "intro" })}
         />
       )}
     </>

@@ -53,7 +53,7 @@ export function toStory(row: StoryRow): Story {
     slug: row.slug,
     status: row.status,
     mode: row.mode,
-    coverMediaId: row.coverMediaId ?? row.scenes[0]?.mediaId ?? "",
+    coverMediaId: row.coverMediaId ?? row.scenes[0]?.mediaId ?? null,
     sourceUrl: row.sourceUrl ?? undefined,
     publishedAt: row.publishedAt?.toISOString() ?? null,
     settings: storySettingsOf(row.settings),

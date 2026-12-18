@@ -3,14 +3,14 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import { ChevronLeftIcon, CloseIcon, PlusIcon } from "@/components/ui/icons";
+import { CloseIcon, PlusIcon } from "@/components/ui/icons";
 import type { ImportPhoto } from "@/lib/import/source";
 import { type DropNote, useFileDrop } from "@/hooks/useFileDrop";
 import { IMPORT_COLUMN, ImportScreen, SCRATCH_STEPS } from "./ImportScreen";
 
 /**
- * Start from scratch's Photos step (DESIGN-SYSTEM.md → New story → Start
- * from scratch): a batch upload from the camera roll, or photos and whole
+ * Bring it all in's Photos step (DESIGN-SYSTEM.md → New story → Bring
+ * it all in): a batch upload from the camera roll, or photos and whole
  * folders dropped anywhere on the step (a dashed drop zone on computers),
  * then the photos in the order they came, each with a ✕. Where they go
  * comes later (Place). At least one is needed to go on.
@@ -31,7 +31,8 @@ export function ScratchPhotos({
   adding: boolean;
   /** A line about the last upload, e.g. one couldn't be read. */
   notice: string | null;
-  onAdd: (files: File[]) => void;
+  /** `folder`: a dropped folder's name (a title, if there's none yet). */
+  onAdd: (files: File[], folder?: string) => void;
   onRemove: (photo: ImportPhoto) => void;
   onStep: (step: number) => void;
   onBack: () => void;
@@ -42,9 +43,9 @@ export function ScratchPhotos({
   const [dropNote, setDropNote] = useState<DropNote | null>(null);
   const drop = useFileDrop({
     accepting: !adding,
-    onFiles: (files, note) => {
+    onFiles: (files, note, folder) => {
       setDropNote(note);
-      if (files.length) onAdd(files);
+      if (files.length) onAdd(files, folder);
     },
   });
   /** Adding, or a drop's folders still being read: the step waits. */
@@ -56,21 +57,21 @@ export function ScratchPhotos({
       {drop.dragging && (
         <div
           aria-hidden
-          className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-md border-2 border-dashed border-accent bg-bg-sunken/85"
+          className="pointer-events-none fixed inset-3 z-[60] flex items-center justify-center rounded-md border-2 border-dashed border-accent bg-bg-sunken/85"
         >
           <p className="type-display-page text-ink">Drop your photos</p>
         </div>
       )}
       <ImportScreen
-        step={1}
+        step={0}
         steps={SCRATCH_STEPS}
         onStep={busy ? undefined : onStep}
         title={title}
         heading="Photos"
         lead="Add the photos for your story. You'll place them among your words in a later step."
         back={{
-          label: "Back to Title",
-          icon: <ChevronLeftIcon />,
+          label: "Cancel",
+          icon: <CloseIcon />,
           onClick: onBack,
         }}
         actions={

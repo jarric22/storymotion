@@ -24,7 +24,7 @@ import { useNoOverscroll } from "@/hooks/useNoOverscroll";
 import { useSoundtrack } from "@/hooks/useSoundtrack";
 import { useTyper } from "@/hooks/useTyper";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
-import { getMedia } from "@/lib/story/media";
+import { getCover } from "@/lib/story/media";
 import { beatHoldMs, breatherMs, MOTION } from "@/lib/story/motion";
 import {
   autoPlays,
@@ -128,7 +128,7 @@ export function SlideReader({
   /** The scene whose photo has finished dissolving in (breathers wait). */
   const [settled, setSettled] = useState(start?.scene ?? 0);
 
-  const coverMedia = getMedia(story, story.coverMediaId);
+  const coverMedia = getCover(story);
   const coverIsFirstPhoto = story.scenes[0].mediaId === story.coverMediaId;
 
   // Section and song pages sit in the sequence like scenes without beats.

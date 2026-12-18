@@ -14,7 +14,8 @@ import {
 import Image from "next/image";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { ChevronLeftIcon, CloseIcon } from "@/components/ui/icons";
+import { ChevronLeftIcon, CloseIcon, PlusIcon } from "@/components/ui/icons";
+import { useFileDrop } from "@/hooks/useFileDrop";
 import type { Placement } from "@/lib/import/scratch";
 import type { ImportBlock } from "@/lib/import/scenes";
 import type { ImportPhoto } from "@/lib/import/source";
@@ -29,8 +30,8 @@ const TRAY = "tray";
 const gapId = (gap: number) => `gap-${gap}`;
 
 /**
- * Start from scratch's Place step (DESIGN-SYSTEM.md → New story → Start
- * from scratch): the words as beats, the photos in a tray below. Drag a
+ * Bring it all in's Place step (DESIGN-SYSTEM.md → New story → Bring
+ * it all in): the words as beats, the photos in a tray below. Drag a
  * photo into the space before a beat and a scene starts there with that
  * photo; drag it back to the tray to take it out. Or tap a photo, then
  * Place here. The space above the first beat needs one (the first scene,
@@ -45,6 +46,9 @@ export function ScratchPlace({
   placed,
   onPlace,
   onRemoveBeat,
+  adding,
+  notice,
+  onAdd,
   onStep,
   onBack,
   onNext,
@@ -59,11 +63,26 @@ export function ScratchPlace({
   onPlace: (photo: ImportPhoto, gap: number | null) => void;
   /** Delete a beat (its line). */
   onRemoveBeat: (index: number) => void;
+  /** More photos are being read. */
+  adding: boolean;
+  /** What the last add couldn't do, e.g. "1 COULDN'T BE READ…". */
+  notice: string | null;
+  /** More photos, dropped or picked here: they join the tray. */
+  onAdd: (files: File[]) => void;
   onStep: (step: number) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
   const [dragging, setDragging] = useState<ImportPhoto | null>(null);
+  /** Photos dropped anywhere on the step (finding you need another while
+   * placing): they join the tray, as on Photos. */
+  const fileDrop = useFileDrop({
+    accepting: !adding,
+    onFiles: (files) => {
+      if (files.length) onAdd(files);
+    },
+  });
+  const busy = adding || fileDrop.reading;
   /** Tapped, to place with Place here (no drag needed). */
   const [selected, setSelected] = useState<ImportPhoto | null>(null);
   const sensors = useSensors(
@@ -75,7 +94,15 @@ export function ScratchPlace({
   // Story order (by gap, ties in the order placed), for scene numbers.
   const ordered = [...placed].sort((a, b) => a.gap - b.gap);
   const sceneOf = new Map(ordered.map((p, i) => [p.photo, i + 1]));
-  const tray = photos.filter((p) => !sceneOf.has(p));
+  // Photos added here (placing showed one missing) lead the tray, newest
+  // first: they're about to be placed. The batch from Photos keeps its
+  // order after them.
+  const [firstBatch] = useState(() => new Set(photos));
+  const unplaced = photos.filter((p) => !sceneOf.has(p));
+  const tray = [
+    ...unplaced.filter((p) => !firstBatch.has(p)).reverse(),
+    ...unplaced.filter((p) => firstBatch.has(p)),
+  ];
   const at = (gap: number) => ordered.filter((p) => p.gap === gap);
   const started = at(0).length > 0;
   const choosing = !!dragging || !!selected;
@@ -116,99 +143,134 @@ export function ScratchPlace({
   );
 
   return (
-    <ImportScreen
-      step={3}
-      steps={SCRATCH_STEPS}
-      onStep={onStep}
-      title={title}
-      heading="Place Photos"
-      lead="Drag each photo to where its scene starts, or tap a photo, then Place here. One goes above your first line."
-      back={{
-        label: "Back to Text",
-        icon: <ChevronLeftIcon />,
-        onClick: onBack,
-      }}
-      actions={
-        <Button size="compact" onClick={onNext} disabled={!started}>
-          Next
-        </Button>
-      }
-      controls={
-        <p className="type-label text-ink-muted">
-          {placed.length} OF {photos.length} PLACED
-          {tray.length > 0 && placed.length > 0
-            ? " · THE REST WAIT IN THE EDITOR"
-            : ""}
-        </p>
-      }
-    >
-      <DndContext
-        sensors={sensors}
-        onDragStart={({ active }) => {
-          setSelected(null);
-          setDragging(byUrl.get(String(active.id)) ?? null);
-        }}
-        onDragCancel={() => setDragging(null)}
-        onDragEnd={onDragEnd}
-      >
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <ol className={`${IMPORT_COLUMN} flex flex-col pt-2 pb-8`}>
-            {words.map((word, n) => (
-              <li key={n} className="flex flex-col">
-                {gap(n)}
-                <div className="flex items-start gap-1 rounded-sm bg-surface py-1 pr-1 pl-3">
-                  <p className="line-clamp-3 min-w-0 flex-1 py-1 whitespace-pre-line type-ui-small text-ink-muted">
-                    {word.kind === "text" ? word.text : null}
-                  </p>
-                  {/* Trim a line here (a chapter break, an old caption):
-                      photos stay with their words. */}
-                  <button
-                    type="button"
-                    onClick={() => onRemoveBeat(n)}
-                    aria-label={`Remove "${word.kind === "text" ? word.text.slice(0, 40) : ""}"`}
-                    title="Remove this line"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-sm text-ink-faint hover:bg-control hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-                  >
-                    <CloseIcon />
-                  </button>
-                </div>
-              </li>
-            ))}
-            <li>{gap(words.length)}</li>
-          </ol>
+    <div className="contents" {...fileDrop.props}>
+      {fileDrop.dragging && (
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-3 z-[60] flex items-center justify-center rounded-md border-2 border-dashed border-accent bg-bg-sunken/85"
+        >
+          <p className="type-display-page text-ink">Drop your photos</p>
         </div>
+      )}
+      <ImportScreen
+        step={2}
+        steps={SCRATCH_STEPS}
+        onStep={onStep}
+        title={title}
+        heading="Place Photos"
+        lead="Drag each photo to where its scene starts, or tap a photo, then Place here. One goes above your first line."
+        back={{
+          label: "Back to Text",
+          icon: <ChevronLeftIcon />,
+          onClick: onBack,
+        }}
+        actions={
+          <Button size="compact" onClick={onNext} disabled={!started}>
+            Next
+          </Button>
+        }
+        controls={
+          <p className="type-label text-ink-muted">
+            {placed.length} OF {photos.length} PLACED
+            {tray.length > 0 && placed.length > 0
+              ? " · THE REST WAIT IN THE EDITOR"
+              : ""}
+            {notice ? ` · ${notice}` : ""}
+          </p>
+        }
+      >
+        <DndContext
+          sensors={sensors}
+          onDragStart={({ active }) => {
+            setSelected(null);
+            setDragging(byUrl.get(String(active.id)) ?? null);
+          }}
+          onDragCancel={() => setDragging(null)}
+          onDragEnd={onDragEnd}
+        >
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <ol className={`${IMPORT_COLUMN} flex flex-col pt-2 pb-8`}>
+              {words.map((word, n) => (
+                <li key={n} className="flex flex-col">
+                  {gap(n)}
+                  <div className="flex items-start gap-1 rounded-sm bg-surface py-1 pr-1 pl-3">
+                    <p className="line-clamp-3 min-w-0 flex-1 py-1 whitespace-pre-line type-ui-small text-ink-muted">
+                      {word.kind === "text" ? word.text : null}
+                    </p>
+                    {/* Trim a line here (a chapter break, an old caption):
+                      photos stay with their words. */}
+                    <button
+                      type="button"
+                      onClick={() => onRemoveBeat(n)}
+                      aria-label={`Remove "${word.kind === "text" ? word.text.slice(0, 40) : ""}"`}
+                      title="Remove this line"
+                      className="flex size-8 shrink-0 items-center justify-center rounded-sm text-ink-faint hover:bg-control hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                      <CloseIcon />
+                    </button>
+                  </div>
+                </li>
+              ))}
+              <li>{gap(words.length)}</li>
+            </ol>
+          </div>
 
-        <Tray choosing={!!dragging}>
-          {tray.length ? (
-            tray.map((photo) => (
-              <PhotoChip
-                key={photo.url}
-                photo={photo}
-                selected={selected === photo}
-                onSelect={() => setSelected(selected === photo ? null : photo)}
+          <Tray choosing={!!dragging}>
+            {tray.length ? (
+              tray.map((photo) => (
+                <PhotoChip
+                  key={photo.url}
+                  photo={photo}
+                  selected={selected === photo}
+                  onSelect={() =>
+                    setSelected(selected === photo ? null : photo)
+                  }
+                />
+              ))
+            ) : (
+              <p className="type-label text-ink-faint">EVERY PHOTO IS PLACED</p>
+            )}
+            {/* More photos, from here (phones too): they join the tray. */}
+            <label
+              className={`flex aspect-[4/3] w-28 shrink-0 flex-col items-center justify-center gap-1 rounded-sm border border-dashed border-border-strong text-ink-muted transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${busy ? "cursor-progress opacity-50" : "cursor-pointer hover:border-ink-faint hover:text-ink"}`}
+            >
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="sr-only"
+                aria-label="Add photos"
+                disabled={busy}
+                onChange={(event) => {
+                  const files = Array.from(event.target.files ?? []);
+                  event.target.value = "";
+                  if (files.length) onAdd(files);
+                }}
               />
-            ))
-          ) : (
-            <p className="type-label text-ink-faint">EVERY PHOTO IS PLACED</p>
-          )}
-        </Tray>
+              <PlusIcon />
+              <span aria-live="polite" className="type-label-small">
+                {busy ? "ADDING…" : "ADD"}
+              </span>
+            </label>
+          </Tray>
 
-        <DragOverlay>
-          {dragging && (
-            <span className="relative block aspect-[4/3] w-28 overflow-hidden rounded-sm shadow-float">
-              <Image
-                src={dragging.url}
-                alt=""
-                fill
-                sizes="112px"
-                unoptimized
-                className="object-cover"
-              />
-            </span>
-          )}
-        </DragOverlay>
-      </DndContext>
-    </ImportScreen>
+          <DragOverlay>
+            {dragging && (
+              <span className="relative block aspect-[4/3] w-28 overflow-hidden rounded-sm shadow-float">
+                <Image
+                  src={dragging.url}
+                  alt=""
+                  fill
+                  sizes="112px"
+                  unoptimized
+                  className="object-cover"
+                />
+              </span>
+            )}
+          </DragOverlay>
+        </DndContext>
+      </ImportScreen>
+    </div>
   );
 }
 
