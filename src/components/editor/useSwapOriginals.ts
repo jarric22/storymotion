@@ -41,8 +41,12 @@ async function longSideOf(file: File): Promise<number> {
  *   takes its place everywhere it's used, keeping its crop and details.
  *   The copy it replaced stays among the story's photos, under Not in a
  *   scene yet. A match no sharper is left (ALREADY SHARP).
+ * - A match among the story's photos that no scene shows (under Not in a
+ *   scene yet): already there, left (ALREADY IN YOUR PHOTOS).
  * - No match: a new photo, uploaded as a new scene at the end, in the order
- *   dropped (the first is the cover of a story with none yet).
+ *   dropped (the first is the cover of a story with none yet). A Live
+ *   story's readers would see a new scene at once, so there it only joins
+ *   the story's photos, under Not in a scene yet, to be placed by hand.
  */
 export function useSwapOriginals({
   media,
@@ -50,8 +54,11 @@ export function useSwapOriginals({
   focalOf,
   addPhotos,
   setDraft,
+  live,
 }: {
   media: Media[];
+  /** The story is Live: new photos wait under Not in a scene yet. */
+  live: boolean;
   usedMediaIds: ReadonlySet<string>;
   focalOf: (m: Media) => FocalPoint;
   addPhotos: (
@@ -73,16 +80,28 @@ export function useSwapOriginals({
     setNote(null);
     setStatus("MATCHING…");
     try {
-      const shown = media.filter(
-        (m) => m.kind === "image" && usedMediaIds.has(m.id)
-      );
-      const [photoPrints, filePrints] = await Promise.all([
+      const images = media.filter((m) => m.kind === "image");
+      const shown = images.filter((m) => usedMediaIds.has(m.id));
+      const unused = images.filter((m) => !usedMediaIds.has(m.id));
+      const [photoPrints, unusedPrints, filePrints] = await Promise.all([
         Promise.all(shown.map(storedPrint)),
+        Promise.all(unused.map(storedPrint)),
         // A file that can't be read (a HEIC outside Safari, a broken one)
         // just matches nothing: the rest still swap in.
         Promise.all(files.map((f) => fingerprint(f).catch(() => null))),
       ]);
+      // The photos scenes show first (a swap), then the ones none does
+      // (already there: a copy swapped out earlier, or one waiting).
       const matches = matchPhotos(photoPrints, filePrints);
+      const leftover = files.map((_, i) => i).filter((i) => !matches.has(i));
+      const inLibraryMatches = matchPhotos(
+        unusedPrints,
+        leftover.map((i) => filePrints[i])
+      );
+      const inLibrary = inLibraryMatches.size;
+      const unmatchedAt = new Set(
+        leftover.filter((_, k) => !inLibraryMatches.has(k))
+      );
 
       // Only a file sharper than the stored copy (after its own shrink on
       // the way up) is worth swapping in.
@@ -138,7 +157,7 @@ export function useSwapOriginals({
       // The rest match nothing in the story: new photos, each a new scene
       // at the end, in the order dropped (a story with no photos yet takes
       // the first as its cover).
-      const fresh = files.filter((_, i) => !matches.has(i));
+      const fresh = files.filter((_, i) => unmatchedAt.has(i));
       let added = 0;
       for (const [i, file] of fresh.entries()) {
         if (signedOut) break;
@@ -153,6 +172,9 @@ export function useSwapOriginals({
           failed++;
           continue;
         }
+        added++;
+        // A Live story: it waits among the story's photos.
+        if (live) continue;
         setDraft((d) => {
           const next = insertPageAfter(d, d.scenes.at(-1)?.id ?? null, {
             mediaId: photo.id,
@@ -164,18 +186,23 @@ export function useSwapOriginals({
             ? next.draft
             : { ...next.draft, coverMediaId: photo.id };
         });
-        added++;
       }
       setNote(
         [
           // Nothing swapped is only worth saying when nothing else is.
-          ...(swapped || !(sharpAlready || added || failed || signedOut)
+          ...(swapped ||
+          !(sharpAlready || added || inLibrary || failed || signedOut)
             ? [`${swapped} SWAPPED IN`]
             : []),
           ...(added
-            ? [`${added} NEW ${added === 1 ? "SCENE" : "SCENES"} AT THE END`]
+            ? [
+                live
+                  ? `${added} ADDED TO NOT IN A SCENE YET`
+                  : `${added} NEW ${added === 1 ? "SCENE" : "SCENES"} AT THE END`,
+              ]
             : []),
           ...(sharpAlready ? [`${sharpAlready} ALREADY SHARP`] : []),
+          ...(inLibrary ? [`${inLibrary} ALREADY IN YOUR PHOTOS`] : []),
           ...(failed ? [`${failed} COULDN'T BE ADDED`] : []),
           ...(dropNote ? [dropNote] : []),
           ...(signedOut ? ["SIGNED OUT · SIGN IN AGAIN FOR THE REST"] : []),

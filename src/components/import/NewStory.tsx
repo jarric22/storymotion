@@ -567,8 +567,11 @@ export function NewStory({
             setStep({ kind: placing ? "scratch-place" : "scratch-text" });
           }}
           onReview={() => setStep({ kind: flow[0] })}
+          reviewLabel={scratch ? "Back to Text" : "Review import"}
           onReviewPhotos={() => {
             story.setProgress(null);
+            // Bring it all in: the text (or photos) to cut is on Text.
+            if (scratch) return setStep({ kind: "scratch-text" });
             if (!flow.includes("photos")) setFlow(["photos", ...flow]);
             setStep({ kind: "photos" });
           }}

@@ -587,6 +587,8 @@ export function useImport(byline: string) {
         ...(source.kind === "scratch"
           ? {
               message: `This story would have ${sceneCount} scenes; a story can have up to ${MAX_SCENES}. Shorten the text or use fewer photos, then try again.`,
+              // The fix is back on Text (the intro's button takes it there).
+              review: true,
             }
           : {
               message: `This story would have ${sceneCount} scenes; a story can have up to ${MAX_SCENES}. Remove some photos in Photo Check, then import again.`,

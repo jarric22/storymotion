@@ -42,6 +42,7 @@ export function ImportIntro({
   onBack,
   onReview,
   onReviewPhotos,
+  reviewLabel = "Review import",
   onQuickImport,
   onRetrySave,
   onRetry,
@@ -62,6 +63,8 @@ export function ImportIntro({
   /** Photo Check, whether or not it's among the steps (the fix for too
    * many scenes is removing photos there). */
   onReviewPhotos: () => void;
+  /** Its button's name: Review import, or Back to Text (Bring it all in). */
+  reviewLabel?: string;
   onQuickImport: () => void;
   /** Send the built story's words again (after a failed save). */
   onRetrySave: () => void;
@@ -163,7 +166,7 @@ export function ImportIntro({
                 </Button>
               ) : progress.review ? (
                 <Button size="page" onClick={onReviewPhotos}>
-                  Review import
+                  {reviewLabel}
                 </Button>
               ) : (
                 <Button size="page" onClick={onRetry}>

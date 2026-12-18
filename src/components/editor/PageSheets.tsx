@@ -52,14 +52,21 @@ function PagePhoto({
 /** "Remove section" / "Remove song" (trash-can confirmation). */
 function RemovePage({
   what,
+  canRemove = true,
   onRemove,
 }: {
   what: string;
+  /** False for a Live story's last page (readers need one). */
+  canRemove?: boolean;
   onRemove: () => void;
 }) {
   return (
     <div className="border-t border-control pt-5">
-      <RemoveButton label={`Remove ${what}`} onRemove={onRemove} />
+      <RemoveButton
+        label={`Remove ${what}`}
+        disabled={!canRemove}
+        onRemove={onRemove}
+      />
     </div>
   );
 }
@@ -191,6 +198,7 @@ export function SectionSheet({
   photo,
   onChange,
   onSwapPhoto,
+  canRemove,
   onRemove,
 }: {
   open: boolean;
@@ -199,6 +207,8 @@ export function SectionSheet({
   photo: { src: string; alt: string; focal: FocalPoint };
   onChange: (settings: SceneSettings) => void;
   onSwapPhoto: () => void;
+  /** False for a Live story's last page. */
+  canRemove?: boolean;
   onRemove: () => void;
 }) {
   const section = settings.section ?? { title: "" };
@@ -243,7 +253,7 @@ export function SectionSheet({
             onChange({ ...settings, titlePosition: { ...position, ...patch } })
           }
         />
-        <RemovePage what="section" onRemove={onRemove} />
+        <RemovePage what="section" canRemove={canRemove} onRemove={onRemove} />
       </div>
     </Sheet>
   );
@@ -259,10 +269,13 @@ export function SongSheet({
   storyId,
   song,
   onSong,
+  canRemove,
   onRemove,
 }: {
   open: boolean;
   onClose: () => void;
+  /** False for a Live story's last page. */
+  canRemove?: boolean;
   storyId: string;
   song: Song | undefined;
   /** Applied to the latest draft (a lookup can take seconds). */
@@ -274,7 +287,9 @@ export function SongSheet({
     <Sheet open={open} onClose={onClose} title="Song">
       <div className="flex flex-col gap-5">
         <SongSetting storyId={storyId} song={song} onChange={onSong} />
-        {onRemove && <RemovePage what="song" onRemove={onRemove} />}
+        {onRemove && (
+          <RemovePage what="song" canRemove={canRemove} onRemove={onRemove} />
+        )}
       </div>
     </Sheet>
   );
