@@ -20,8 +20,7 @@ const overlayButton =
  * needs to choose: what came in, the title, one line on what's worth a look
  * (or that it looks ready), then **Review import** (the steps) or
  * **Straight to editor** (the guesses as they are). All ready (sharp
- * photos, a sure pairing and mode): just **Start editing**. Bottom left on
- * phones, centred on desktop.
+ * photos, a sure pairing and mode): just **Start editing**. Centred.
  */
 export function ImportIntro({
   story,
@@ -91,11 +90,11 @@ export function ImportIntro({
               }
         }
       />
-      {/* Darker toward the bottom, for the words and buttons; a little at
-          the top, for back. */}
+      {/* The words sit in the middle, over an even darkening; a little
+          more at the top, for back. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-linear-to-t from-bg-sunken/90 via-bg-sunken/45 via-45% to-transparent"
+        className="pointer-events-none absolute inset-0 bg-bg-sunken/35"
       />
       <div
         aria-hidden
@@ -112,15 +111,9 @@ export function ImportIntro({
         {backLabel === "Cancel import" ? <CloseIcon /> : <ChevronLeftIcon />}
       </button>
 
-      {/* Desktop: the words sit in the middle, over an even darkening. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 hidden bg-bg-sunken/35 lg:block"
-      />
-
-      {/* Phones: bottom left. Desktop: centred. */}
-      <div className="absolute inset-x-0 bottom-0 pb-[calc(env(safe-area-inset-bottom)+32px)] lg:inset-y-0 lg:flex lg:items-center lg:pb-0">
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 lg:items-center lg:text-center">
+      {/* Centred, on phones and desktops. */}
+      <div className="absolute inset-0 flex items-center">
+        <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 px-6 text-center">
           <div className="flex flex-col gap-2 text-shadow-beat">
             <p className="type-label text-ink-soft">{counts}</p>
             <h1 className="line-clamp-3 type-display-cover text-ink">
@@ -132,7 +125,7 @@ export function ImportIntro({
           </div>
 
           {progress?.kind === "failed" ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap justify-center gap-2">
               {progress.retry ? (
                 <Button size="page" onClick={onRetrySave}>
                   Try again
@@ -150,7 +143,7 @@ export function ImportIntro({
           ) : importing ? null : review ? (
             // Something's worth a look: Review is the primary, first;
             // straight on is the secondary, on the overlay's backing.
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex w-full max-w-xs flex-col gap-2 sm:w-auto sm:max-w-none sm:flex-row">
               <Button size="page" onClick={onReview}>
                 Review import
               </Button>
@@ -165,11 +158,7 @@ export function ImportIntro({
           ) : (
             // All ready (sharp photos, a sure pairing and mode): one choice,
             // and it imports and opens the editor.
-            <Button
-              size="page"
-              onClick={onQuickImport}
-              className="self-start lg:self-center"
-            >
+            <Button size="page" onClick={onQuickImport}>
               Start editing
             </Button>
           )}
