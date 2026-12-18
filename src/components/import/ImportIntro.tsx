@@ -28,7 +28,6 @@ export function ImportIntro({
   counts,
   softPhotos,
   textMatch,
-  modeUnsure,
   progress,
   backLabel,
   onBack,
@@ -45,8 +44,6 @@ export function ImportIntro({
   softPhotos: number;
   /** Text Match is a step (the pairing isn't sure). */
   textMatch: boolean;
-  /** The import isn't sure of the mode (Slide or Scroll): worth a look. */
-  modeUnsure: boolean;
   progress: ImportProgress | null;
   /** Cancel import, or Back (to the receive page, for a Riff piece). */
   backLabel: string;
@@ -67,7 +64,6 @@ export function ImportIntro({
       ? [`${softPhotos} ${softPhotos === 1 ? "photo" : "photos"} may look soft`]
       : []),
     ...(textMatch ? ["text to match"] : []),
-    ...(modeUnsure ? ["mode to pick"] : []),
   ];
   const review = worth.length > 0;
   const status = importing
@@ -144,7 +140,7 @@ export function ImportIntro({
                 </Button>
               )}
             </div>
-          ) : review ? (
+          ) : importing ? null : review ? (
             // Something's worth a look: Review is the primary, first;
             // straight on is the secondary, on the overlay's backing.
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -161,7 +157,7 @@ export function ImportIntro({
                 disabled={importing || drafted}
                 className={`${buttonClasses("secondary", "page")} cursor-pointer bg-bg/50 backdrop-blur-sm`}
               >
-                {importing ? "Importing…" : "Straight to editor"}
+                Straight to editor
               </button>
             </div>
           ) : (
@@ -173,7 +169,7 @@ export function ImportIntro({
               disabled={importing || drafted}
               className="self-start lg:self-center"
             >
-              {importing ? "Importing…" : "Start editing"}
+              Start editing
             </Button>
           )}
         </div>

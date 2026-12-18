@@ -84,6 +84,7 @@ export function ImportPhotos({
   onStep,
   onBack,
   backLabel = "Back",
+  last = false,
   onNext,
 }: {
   /** Photos the writer looked at and kept as they are (they sit in
@@ -118,6 +119,9 @@ export function ImportPhotos({
   /** The back button's name: the step before, or on the first step
    * Cancel import (Back to the receive page, for a Riff piece). */
   backLabel?: string;
+  /** The import's last step: its button imports, and looking through
+   * every photo doesn't (Import does, when the writer's ready). */
+  last?: boolean;
   onNext: () => void;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -175,7 +179,7 @@ export function ImportPhotos({
       return;
     }
     setOpenKey(null);
-    onNext();
+    if (!last) onNext();
   };
   /** Keep what's showing: New (as it is, or the swapped-in file) or Old
    * (the source's copy back). It moves to KEEPERS, then on. A keeper
@@ -254,7 +258,7 @@ export function ImportPhotos({
         }}
         actions={
           <Button size="compact" onClick={onNext} disabled={busy}>
-            Next
+            {last ? "Import" : "Next"}
           </Button>
         }
         controls={

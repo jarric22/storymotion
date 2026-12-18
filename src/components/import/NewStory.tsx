@@ -9,7 +9,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
 import { isSmall } from "@/lib/import/plan";
-import { guessMode, guessPairing } from "@/lib/import/scenes";
+import { guessPairing } from "@/lib/import/scenes";
 // integration: riff (the receive page opens the import from a piece)
 import { readRiff } from "@/integrations/riff/import";
 import type { ImportSource } from "@/lib/import/source";
@@ -58,18 +58,17 @@ type Step =
   | { kind: "scratch-text" }
   | { kind: "scratch-place" };
 
-/** The steps, in order, for the progress: tap one to go there. */
 /** The import's steps, each shown only when it has a question to ask
  * (`flow`): Photo Check when photos may look soft, Text Match when the
- * pairing isn't sure; Choose Mode always, last. */
-type FlowStep = "photos" | "words" | "mode";
+ * pairing isn't sure. The mode is guessed (the editor's story settings
+ * change it); none at all: the intro's Start editing imports at once. */
+type FlowStep = "photos" | "words";
 const FLOW_NAMES: Record<FlowStep, string> = {
   photos: "PHOTO CHECK",
   words: "TEXT MATCH",
-  mode: "CHOOSE MODE",
 };
-/** Back's name, to the step before (Choose Mode is always last). */
-const BACK_TO: Record<Exclude<FlowStep, "mode">, string> = {
+/** Back's name, to the step before. */
+const BACK_TO: Record<FlowStep, string> = {
   photos: "Back to Photo Check",
   words: "Back to Text Match",
 };
@@ -87,11 +86,13 @@ const SCRATCH_KINDS = [
  * the link, or a Substack post). Empty, it sits beside two buttons, New
  * (start from scratch) and Word (a Word file); once it holds a link,
  * they give way to Import story. Larger as the first visit's whole page
- * (`first`). An import then has up to three full-screen steps, one
- * decision each, shown only when they have a question to ask (`flow`):
- * Photo Check (photos that may look soft), Text Match (words before or
- * after each photo, when that isn't clear) and Choose Mode (always; Slide
- * or Scroll), where Import builds the draft and opens it. The title is
+ * (`first`). Once read, an import opens on its intro (the cover, full
+ * screen): Start editing when all's ready, else Review import or Straight
+ * to editor. Review is up to two full-screen steps, shown only when they
+ * have a question to ask (`flow`): Photo Check (photos that may look
+ * soft) and Text Match (words before or after each photo, when that isn't
+ * clear); the last one's Import builds the draft and opens it. The mode
+ * is guessed (`guessMode`), never asked. The title is
  * the source's; it's edited later, in the editor. New has its own:
  * Title, Photos, Text (may be left empty: then each photo a scene, Slide),
  * Place (photos between the beats) and Mode. The engine (`useImport`) is
@@ -122,11 +123,18 @@ export function NewStory({
   const router = useRouter();
   const [step, setStep] = useState<Step>({ kind: "choose" });
   /** The steps this import shows, in order (see FlowStep). */
-  const [flow, setFlow] = useState<FlowStep[]>(["mode"]);
+  const [flow, setFlow] = useState<FlowStep[]>([]);
   const flowNames = flow.map((kind) => FLOW_NAMES[kind]);
-  /** On to the step after this one in the flow. */
-  const nextAfter = (kind: FlowStep) =>
-    setStep({ kind: flow[flow.indexOf(kind) + 1] ?? "mode" });
+  /** On to the step after this one in the flow; after the last, import
+   * (its progress plays over the cover, on the intro). */
+  const nextAfter = (kind: FlowStep) => {
+    const next = flow[flow.indexOf(kind) + 1];
+    if (next) return setStep({ kind: next });
+    setStep({ kind: "intro" });
+    void create();
+  };
+  /** The last step's button imports. */
+  const lastStep = (kind: FlowStep) => flow[flow.length - 1] === kind;
   /** Back to the step before; from the first, back to the intro. */
   const backFrom = (kind: FlowStep) => {
     const at = flow.indexOf(kind);
@@ -135,7 +143,7 @@ export function NewStory({
   const backLabelFor = (kind: FlowStep) => {
     const at = flow.indexOf(kind);
     if (at <= 0) return "Back";
-    return BACK_TO[flow[at - 1] as Exclude<FlowStep, "mode">];
+    return BACK_TO[flow[at - 1]];
   };
   const [link, setLink] = useState("");
   /** Start from scratch's words, as typed (kept going back and forth). */
@@ -222,7 +230,6 @@ export function NewStory({
       const steps: FlowStep[] = [
         ...(source.photos.some(isSmall) ? (["photos"] as const) : []),
         ...(guessPairing(source.blocks).sure ? [] : (["words"] as const)),
-        "mode",
       ];
       setFlow(steps);
       if (!story.start(source)) setStep({ kind: "needs-photo" });
@@ -292,7 +299,6 @@ export function NewStory({
       // soft (the words had nothing to pair with, so no Text Match).
       const steps: FlowStep[] = [
         ...(picked.some(isSmall) ? (["photos"] as const) : []),
-        "mode",
       ];
       setFlow(steps);
       setStep({ kind: "intro" });
@@ -450,9 +456,6 @@ export function NewStory({
               : 0
           }
           textMatch={flow.includes("words")}
-          modeUnsure={
-            !!source && !guessMode(source.blocks, planned.length).sure
-          }
           progress={story.progress}
           backLabel={riff ? "Back" : "Cancel import"}
           onBack={close}
@@ -495,6 +498,7 @@ export function NewStory({
           onStep={goTo}
           onBack={() => backFrom("photos")}
           backLabel={backLabelFor("photos")}
+          last={lastStep("photos")}
           onNext={() => nextAfter("photos")}
         />
       )}
@@ -510,37 +514,27 @@ export function NewStory({
           onStep={goTo}
           onBack={() => backFrom("words")}
           backLabel={backLabelFor("words")}
+          last={lastStep("words")}
           onNext={() => nextAfter("words")}
         />
       )}
 
+      {/* Start from scratch's last step (imports guess their mode). */}
       {step.kind === "mode" && preview && (
         <ImportPreview
           story={preview}
-          {...(scratch && {
-            step: 4,
-            steps: SCRATCH_STEPS,
-            backLabel: "Back to Text",
-            actionLabel: "Create story",
-            busyLabel: "Creating…",
-          })}
+          step={4}
+          steps={SCRATCH_STEPS}
+          backLabel="Back to Text"
+          actionLabel="Create story"
+          busyLabel="Creating…"
           onMode={story.setMode}
           progress={story.progress}
           onStep={goTo}
           onBack={() => {
             story.setProgress(null);
-            if (scratch) {
-              setStep({ kind: placing ? "scratch-place" : "scratch-text" });
-              return;
-            }
-            backFrom("mode");
+            setStep({ kind: placing ? "scratch-place" : "scratch-text" });
           }}
-          {...(!scratch && {
-            steps: flowNames,
-            step: flow.indexOf("mode"),
-            backLabel: backLabelFor("mode"),
-            counts,
-          })}
           onImport={() => void create()}
           onRetrySave={() => void retrySave()}
           onRetry={() => story.setProgress(null)}

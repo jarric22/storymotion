@@ -136,10 +136,11 @@ export function useScreenSwitch(): [Screen, ReactNode] {
 }
 
 /**
- * The import's last step, Mode (DESIGN-SYSTEM.md → New story → Mode): the
- * finished story (originals in, words paired) on the real stage, opening
- * on the first real paragraph. Slide · Scroll starts on the suggested
- * mode; taps move through it as in the reader. Import is here.
+ * Start from scratch's last step, Mode (DESIGN-SYSTEM.md → New story →
+ * Start from scratch): the finished story on the real stage, opening on
+ * the first real paragraph. Slide · Scroll starts on the suggested mode;
+ * taps move through it as in the reader. Create story is here. (An
+ * import guesses its mode instead: no Mode step.)
  */
 export function ImportPreview({
   story,
@@ -155,7 +156,6 @@ export function ImportPreview({
   onImport,
   onRetrySave,
   onRetry,
-  counts,
 }: {
   story: Story;
   /** Which step this is: the last. */
@@ -175,8 +175,6 @@ export function ImportPreview({
   /** Send the built story's words again (after a failed save). */
   onRetrySave: () => void;
   onRetry: () => void;
-  /** What came in, e.g. "7 PHOTOS · 7 BEATS · FREE PART ONLY". */
-  counts?: string;
 }) {
   const [screen, screenSwitch] = useScreenSwitch();
   // A change of mode starts again at the first real paragraph.
@@ -249,8 +247,6 @@ export function ImportPreview({
           </p>
         ) : (
           <div className="flex flex-col gap-2 sm:max-w-sm">
-            {/* What came in. */}
-            {counts && <p className="type-label text-ink-muted">{counts}</p>}
             {/* Slide · Scroll, the same switch as Text Match's. */}
             <Segmented<StoryMode>
               label="Mode"

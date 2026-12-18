@@ -41,6 +41,7 @@ export function ImportWords({
   onStep,
   onBack,
   backLabel = "Back",
+  last = false,
   onNext,
 }: {
   title: string;
@@ -57,6 +58,8 @@ export function ImportWords({
   /** The back button's name: the step before, or on the first step
    * Cancel import (Back to the receive page, for a Riff piece). */
   backLabel?: string;
+  /** The import's last step: its button imports. */
+  last?: boolean;
   onNext: () => void;
 }) {
   const beatCount = planned.reduce((n, s) => n + s.beats.length, 0);
@@ -77,7 +80,7 @@ export function ImportWords({
       }}
       actions={
         <Button size="compact" onClick={onNext}>
-          Next
+          {last ? "Import" : "Next"}
         </Button>
       }
       controls={

@@ -349,8 +349,7 @@ export function useImport(byline: string) {
       words,
       remapPlacements(placed, scratchWords, words)
     );
-    // The same guess as an import's (Choose Mode is shared), counting the
-    // photos picked for it.
+    // The same guess as an import's, counting the photos picked for it.
     setMode(guessMode(words, scratchPhotos.length).mode);
   };
 
