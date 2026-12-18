@@ -120,6 +120,7 @@ import { StorySettingsSheet } from "./StorySettingsSheet";
 import { type StoryPlace, StoryView } from "./StoryView";
 import { DeviceFrame } from "./DeviceFrame";
 import { useSwapOriginals } from "./useSwapOriginals";
+import { isSmall } from "@/lib/import/plan";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { PublishSheet } from "./PublishSheet";
 import { Segmented } from "@/components/ui/Segmented";
@@ -1348,6 +1349,7 @@ export function StoryEditor({
                 photoSrc={mediaUrl(coverMedia.storagePath)}
                 photoAlt=""
                 focal={focalOf(coverMedia)}
+                soft={coverMedia.kind === "image" && isSmall(coverMedia)}
                 onOpen={() => openPage({ kind: "title" })}
               />
             )}

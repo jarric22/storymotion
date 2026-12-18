@@ -213,12 +213,19 @@ export interface PairingGuess {
 /**
  * How lopsided a pairing leaves the scenes: a photo with no words, or one
  * whose words come from two stretches of text (a photo sits between them
- * in the document). 0 is balanced: every photo has its own stretch.
+ * in the document). 0 is balanced: every photo has its own stretch. A
+ * photo with no words beside another photo doesn't count: a run of photos
+ * (a gallery) leaves one without words either way, so it says nothing
+ * about the pairing.
  */
 function lopsided(blocks: ImportBlock[], pairing: Pairing): number {
   const photoAt = blocks.flatMap((b, at) => (b.kind === "photo" ? [at] : []));
+  const inRun = (at: number) =>
+    blocks[at - 1]?.kind === "photo" || blocks[at + 1]?.kind === "photo";
   return pairScenes(blocks, pairing).reduce((score, scene) => {
-    if (!scene.beats.length) return score + 1;
+    if (!scene.beats.length) {
+      return score + (inRun(photoAt[scene.photo]) ? 0 : 1);
+    }
     const first = scene.beats[0].at;
     const last = scene.beats[scene.beats.length - 1].at;
     const split = photoAt.some((at) => at > first && at < last);
@@ -227,13 +234,31 @@ function lopsided(blocks: ImportBlock[], pairing: Pairing): number {
 }
 
 /**
+ * The document's own shape, as votes (positive: words after their photos;
+ * negative: before). How it opens (a photo first, before any writing, puts
+ * its photos first) counts most; a heading right before a photo (the photo
+ * starts that part, its words follow) counts once each.
+ */
+function shapeVotes(blocks: ImportBlock[]): number {
+  let votes = suggestPairing(blocks) === "after" ? 2 : -2;
+  blocks.forEach((b, at) => {
+    if (b.kind === "text" && b.heading && !b.title) {
+      if (blocks[at + 1]?.kind === "photo") votes += 1;
+    }
+  });
+  return votes;
+}
+
+/**
  * Whether words go before or after their photos, and how sure that is
- * (DESIGN-SYSTEM.md → New story → Text Match). Sure, so Text Match can be
- * skipped, when the two pairings make the same scenes (no words sit
- * between two photos) or exactly one of them is balanced (every photo its
- * own stretch of words: the writer's layout). Otherwise the less lopsided
- * one, or on a tie the document's shape (`suggestPairing`), and the step
- * shows.
+ * (DESIGN-SYSTEM.md → New story → Text Match). The evidence, weighed:
+ * - The two pairings make the same scenes (no words sit between two
+ *   photos): sure, nothing to choose.
+ * - How lopsided each leaves the scenes (`lopsided`): two or more apart is
+ *   sure; one apart is sure when the document's shape agrees.
+ * - Level: the document's shape (`shapeVotes`) decides, and is sure.
+ * Otherwise (one apart, the shape disagreeing) the less lopsided one, and
+ * Text Match shows. Captions are left out on purpose.
  */
 export function guessPairing(blocks: ImportBlock[]): PairingGuess {
   const shape = suggestPairing(blocks);
@@ -243,14 +268,16 @@ export function guessPairing(blocks: ImportBlock[]): PairingGuess {
   if (same) return { pairing: shape, sure: true };
   const before = lopsided(blocks, "before");
   const after = lopsided(blocks, "after");
-  if (before === 0 && after > 0) return { pairing: "before", sure: true };
-  if (after === 0 && before > 0) return { pairing: "after", sure: true };
-  if (before === after) return { pairing: shape, sure: false };
-  return { pairing: before < after ? "before" : "after", sure: false };
+  const votes = shapeVotes(blocks);
+  const byShape: Pairing = votes > 0 ? "after" : "before";
+  if (before === after) return { pairing: byShape, sure: votes !== 0 };
+  const better: Pairing = before < after ? "before" : "after";
+  const margin = Math.abs(before - after);
+  return { pairing: better, sure: margin >= 2 || better === byShape };
 }
 
-/** The import's guess at the mode, and how sure it is (sure: Choose Mode
- * opens on the story, expanded). */
+/** The import's guess at the mode, and how sure it is (sure, with
+ * everything else ready: the import's intro offers just Start editing). */
 export interface ModeGuess {
   mode: "slide" | "scroll";
   sure: boolean;
@@ -268,13 +295,16 @@ const SLIDE_LEANS = 50;
 /**
  * Slide or Scroll from the writing and its photos (DESIGN-SYSTEM.md → New
  * story → Choose Mode). Slide shows one paragraph at a time over a photo,
- * so a paragraph must fit a screen, and every paragraph is a tap. Sure
- * Scroll: a quarter of the paragraphs or more won't fit (over 100 words),
- * over 100 taps, or a photo per 400 words or more. Sure Slide: a typical
- * paragraph of 60 words or fewer, none over 100, 60 taps or fewer, and a
- * photo every 150 words or so (a photo with its own words on each screen).
- * Otherwise not sure: a typical paragraph of 50 words or fewer leans
- * Slide.
+ * so a paragraph must fit a screen, and every paragraph is a tap.
+ * - Sure Scroll, whatever else: a quarter of the paragraphs or more won't
+ *   fit (over 100 words), over 100 taps, or a photo per 400 words or more.
+ * - Otherwise each measure leans one way, and a clear lean (2 or more) is
+ *   sure: the typical paragraph (50 words or fewer +2, up to 60 +1, over 80
+ *   -2, else -1), paragraphs that won't fit (over a tenth -1), taps (60 or
+ *   fewer +1, over 80 -1) and words per photo (150 or fewer +1, over 250
+ *   -1). A long paragraph in Slide is flagged in the editor for the writer
+ *   to split, never split for them.
+ * - Level: the typical paragraph decides (50 words or fewer leans Slide).
  */
 export function guessMode(
   blocks: ImportBlock[],
@@ -292,25 +322,31 @@ export function guessMode(
     .sort((a, b) => a - b);
   if (!counts.length) return { mode: "slide", sure: false };
   const median = counts[Math.floor(counts.length / 2)];
-  const fallback = median <= SLIDE_LEANS ? "slide" : "scroll";
   const taps = text.length;
   const words = counts.reduce((sum, n) => sum + n, 0);
   const photos = photoCount ?? blocks.filter((b) => b.kind === "photo").length;
   const perPhoto = words / Math.max(1, photos);
   const overflowing =
     counts.filter((n) => n > SLIDE_OVERFLOWS).length / counts.length;
-  const longest = counts[counts.length - 1];
 
   // Sure Scroll: too long a paragraph for a screen, too many taps, or too
   // few photos.
   if (overflowing >= 0.25 || taps > 100 || perPhoto >= 400) {
     return { mode: "scroll", sure: true };
   }
-  const slide =
-    median <= SLIDE_TYPICAL &&
-    longest <= SLIDE_OVERFLOWS &&
-    taps <= 60 &&
-    perPhoto <= 150;
-  if (slide) return { mode: "slide", sure: true };
-  return { mode: fallback, sure: false };
+  const lean =
+    (median <= SLIDE_LEANS
+      ? 2
+      : median <= SLIDE_TYPICAL
+        ? 1
+        : median > 80
+          ? -2
+          : -1) +
+    (overflowing > 0.1 ? -1 : 0) +
+    (taps <= 60 ? 1 : taps > 80 ? -1 : 0) +
+    (perPhoto <= 150 ? 1 : perPhoto > 250 ? -1 : 0);
+  if (lean === 0) {
+    return { mode: median <= SLIDE_LEANS ? "slide" : "scroll", sure: false };
+  }
+  return { mode: lean > 0 ? "slide" : "scroll", sure: Math.abs(lean) >= 2 };
 }

@@ -17,6 +17,7 @@ import {
 import { type Fingerprint, fingerprint, matchPhotos } from "@/lib/import/match";
 import {
   addedEntries,
+  coverAt,
   docEntries,
   isSmall,
   longSide,
@@ -188,8 +189,11 @@ export function useImport(byline: string) {
       slug: "",
       status: "draft",
       mode,
-      // The source's own cover (a Riff piece's), else the first photo.
-      coverMediaId: sourceCover ? COVER_ID : mediaId(planned[0].entry),
+      // The source's own cover (a Riff piece's), else the first sharp
+      // landscape photo (`coverAt`).
+      coverMediaId: sourceCover
+        ? COVER_ID
+        : mediaId(planned[coverAt(planned)].entry),
       publishedAt: null,
       settings: NEW_STORY_SETTINGS,
       scenes: planned.map(({ entry, beats }) => ({
@@ -671,7 +675,9 @@ export function useImport(byline: string) {
       title: storyTitle,
       byline: created.byline,
       mode,
-      coverMediaId: coverId ?? built[0].mediaId,
+      // The source's cover, else the first sharp landscape photo, else the
+      // first scene's.
+      coverMediaId: coverId ?? mediaIds[coverAt(planned)] ?? built[0].mediaId,
       settings: created.settings,
       focal: [],
       scenes: built.flatMap(({ mediaId, beats }) => {

@@ -20,6 +20,7 @@ export function SceneRow({
   note,
   attention,
   attentionDescription,
+  soft = false,
   selected,
   onOpen,
   handle,
@@ -39,6 +40,9 @@ export function SceneRow({
   attention?: string;
   /** What the warning means, for screen readers (e.g. "short for desktop"). */
   attentionDescription?: string;
+  /** The photo may look soft full screen: a small yellow dot on it (drop
+   * the original on the desktop Script to swap it in). */
+  soft?: boolean;
   selected?: boolean;
   onOpen: () => void;
   handle?: ReactNode;
@@ -51,7 +55,7 @@ export function SceneRow({
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`${[...new Set([label, note, attention, attentionDescription])].filter(Boolean).join(", ")}. ${opens}`}
+        aria-label={`${[...new Set([label, note, attention, attentionDescription, soft ? "photo may look soft" : undefined])].filter(Boolean).join(", ")}. ${opens}`}
         className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-accent"
       >
         <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-sm bg-bg-sunken">
@@ -64,6 +68,12 @@ export function SceneRow({
             className="object-cover"
             style={{ objectPosition: focalPosition(focal) }}
           />
+          {soft && (
+            <span
+              aria-hidden
+              className="absolute top-1 right-1 size-2 rounded-full bg-attention ring-1 ring-surface"
+            />
+          )}
         </span>
         <span className="min-w-0 flex-1 truncate type-label text-ink">
           {label}{" "}

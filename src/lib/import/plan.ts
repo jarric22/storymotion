@@ -46,6 +46,21 @@ export function isSmall(photo: { width: number; height: number }): boolean {
   return !phone && !desktop;
 }
 
+/**
+ * Which scene's photo makes the cover, when the source has none of its own:
+ * the first sharp landscape one (the title page shows on desktops too, and
+ * a landscape photo crops well both ways), else the first sharp one, else
+ * the first.
+ */
+export function coverAt(planned: { photo: ImportPhoto }[]): number {
+  const landscape = planned.findIndex(
+    ({ photo }) => !isSmall(photo) && photo.width > photo.height
+  );
+  if (landscape >= 0) return landscape;
+  const sharp = planned.findIndex(({ photo }) => !isSmall(photo));
+  return Math.max(0, sharp);
+}
+
 export const longSide = (photo: ImportPhoto) =>
   Math.max(photo.width, photo.height);
 
