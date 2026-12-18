@@ -1903,9 +1903,13 @@ export function StoryEditor({
                 aria-hidden
                 className="pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-md border-2 border-dashed border-accent bg-bg-sunken/85 px-6 text-center"
               >
-                <p className="type-ui-heading text-ink">
-                  Drop your originals to swap them in
-                </p>
+                <div className="flex flex-col gap-2">
+                  <p className="type-ui-heading text-ink">Drop photos</p>
+                  <p className="type-ui-small text-ink-muted">
+                    Sharper copies of your photos swap in. New ones become
+                    scenes at the end.
+                  </p>
+                </div>
               </div>
             )}
             <main

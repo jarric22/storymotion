@@ -4,7 +4,7 @@ import { useState } from "react";
 import { fingerprint, matchPhotos } from "@/lib/import/match";
 import { mediaUrl } from "@/lib/story/media";
 import { MAX_PX } from "@/lib/story/resize-photo";
-import { setFocal } from "@/lib/story/edit";
+import { insertPageAfter, setFocal } from "@/lib/story/edit";
 import type { StoryDraft } from "@/lib/story/draft";
 import type { FocalPoint, Media } from "@/lib/story/types";
 import type { AddPhotosResult } from "./PhotoSheet";
@@ -33,13 +33,16 @@ async function longSideOf(file: File): Promise<number> {
 }
 
 /**
- * Originals dropped on the desktop editor's Script (DESIGN-SYSTEM.md →
- * Desktop editor → Drop originals): Photo Check's swap, after the import.
- * Each file is matched to a photo the story shows (the title page's or a
- * scene's) by its fingerprint; a match sharper than the stored copy is
- * uploaded (shrunk on the device, as any photo) and takes its place
- * everywhere it's used, keeping its crop. The copy it replaced stays among
- * the story's photos, under Not in a scene yet.
+ * Photos dropped on the desktop editor's Script (DESIGN-SYSTEM.md →
+ * Desktop editor → Drop photos). Each file is matched to a photo the story
+ * shows (the title page's or a scene's) by its fingerprint:
+ * - A match sharper than the stored copy (an original: Photo Check's swap,
+ *   after the import) is uploaded (shrunk on the device, as any photo) and
+ *   takes its place everywhere it's used, keeping its crop and details.
+ *   The copy it replaced stays among the story's photos, under Not in a
+ *   scene yet. A match no sharper is left (ALREADY SHARP).
+ * - No match: a new photo, uploaded as a new scene at the end, in the order
+ *   dropped (the first is the cover of a story with none yet).
  */
 export function useSwapOriginals({
   media,
@@ -132,15 +135,47 @@ export function useSwapOriginals({
         swapped++;
       }
 
-      const noMatch = files.length - matches.size;
+      // The rest match nothing in the story: new photos, each a new scene
+      // at the end, in the order dropped (a story with no photos yet takes
+      // the first as its cover).
+      const fresh = files.filter((_, i) => !matches.has(i));
+      let added = 0;
+      for (const [i, file] of fresh.entries()) {
+        if (signedOut) break;
+        setStatus(`ADDING ${i + 1} OF ${fresh.length}…`);
+        const result = await addPhotos([file], () => {});
+        if (result.signedOut) {
+          signedOut = true;
+          break;
+        }
+        const photo = result.added[0];
+        if (!photo) {
+          failed++;
+          continue;
+        }
+        setDraft((d) => {
+          const next = insertPageAfter(d, d.scenes.at(-1)?.id ?? null, {
+            mediaId: photo.id,
+            settings: {},
+            beats: [],
+          });
+          if (!next) return d;
+          return next.draft.coverMediaId
+            ? next.draft
+            : { ...next.draft, coverMediaId: photo.id };
+        });
+        added++;
+      }
       setNote(
         [
           // Nothing swapped is only worth saying when nothing else is.
-          ...(swapped || !(sharpAlready || noMatch || failed || signedOut)
+          ...(swapped || !(sharpAlready || added || failed || signedOut)
             ? [`${swapped} SWAPPED IN`]
             : []),
+          ...(added
+            ? [`${added} NEW ${added === 1 ? "SCENE" : "SCENES"} AT THE END`]
+            : []),
           ...(sharpAlready ? [`${sharpAlready} ALREADY SHARP`] : []),
-          ...(noMatch ? [`${noMatch} NO MATCH`] : []),
           ...(failed ? [`${failed} COULDN'T BE ADDED`] : []),
           ...(dropNote ? [dropNote] : []),
           ...(signedOut ? ["SIGNED OUT · SIGN IN AGAIN FOR THE REST"] : []),

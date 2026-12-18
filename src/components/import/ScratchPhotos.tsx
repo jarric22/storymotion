@@ -57,7 +57,7 @@ export function ScratchPhotos({
       {drop.dragging && (
         <div
           aria-hidden
-          className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-md border-2 border-dashed border-accent bg-bg-sunken/85"
+          className="pointer-events-none fixed inset-3 z-[60] flex items-center justify-center rounded-md border-2 border-dashed border-accent bg-bg-sunken/85"
         >
           <p className="type-display-page text-ink">Drop your photos</p>
         </div>

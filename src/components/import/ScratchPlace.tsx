@@ -91,7 +91,15 @@ export function ScratchPlace({
   // Story order (by gap, ties in the order placed), for scene numbers.
   const ordered = [...placed].sort((a, b) => a.gap - b.gap);
   const sceneOf = new Map(ordered.map((p, i) => [p.photo, i + 1]));
-  const tray = photos.filter((p) => !sceneOf.has(p));
+  // Photos added here (placing showed one missing) lead the tray, newest
+  // first: they're about to be placed. The batch from Photos keeps its
+  // order after them.
+  const [firstBatch] = useState(() => new Set(photos));
+  const unplaced = photos.filter((p) => !sceneOf.has(p));
+  const tray = [
+    ...unplaced.filter((p) => !firstBatch.has(p)).reverse(),
+    ...unplaced.filter((p) => firstBatch.has(p)),
+  ];
   const at = (gap: number) => ordered.filter((p) => p.gap === gap);
   const started = at(0).length > 0;
   const choosing = !!dragging || !!selected;
