@@ -20,7 +20,7 @@ const overlayButton =
  * needs to choose: what came in, the title, one line on what's worth a look
  * (or that it looks ready), then **Review import** (the steps) or
  * **Straight to editor** (the guesses as they are). The one worth doing is
- * the primary. A last line says importing publishes nothing.
+ * the primary.
  */
 export function ImportIntro({
   story,
