@@ -412,3 +412,40 @@ body {
     animation: none;
   }
 }
+
+/* No signal (NoSignal): the not-found and error pages' scanlines (a faint
+   ink line every 3px) and a lighter band rolling down every 7s, as the
+   cover player's, quieter; the band stops with reduced motion. */
+.no-signal-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 2px,
+    color-mix(in srgb, var(--color-ink) 3%, transparent) 2px,
+    color-mix(in srgb, var(--color-ink) 3%, transparent) 3px
+  );
+}
+.no-signal-roll {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--color-ink) 5%, transparent),
+    transparent
+  );
+  transform: translateY(-100%);
+  animation: no-signal-roll 7s linear infinite;
+}
+@keyframes no-signal-roll {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(400%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .no-signal-roll {
+    animation: none;
+    opacity: 0;
+  }
+}

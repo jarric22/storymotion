@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Wordmark } from "@/components/landing/Wordmark";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
+import { NoSignal } from "@/components/ui/NoSignal";
 
 /**
  * Something broke while showing a page (DESIGN-SYSTEM.md → Not found and
@@ -17,14 +18,16 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="relative flex min-h-dvh flex-col">
+      <NoSignal />
       <ColorBars />
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-start justify-center gap-6 px-6 pb-[10vh]">
+      <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col items-start justify-center gap-6 px-6 pb-[10vh]">
         <Link
           href="/"
           className="rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
         >
-          <Wordmark />
+          {/* Tuning, never finding it: nothing on this channel. */}
+          <Wordmark tuning />
         </Link>
         <div className="flex flex-col gap-2">
           <h1 className="type-display-page">Lost the signal</h1>

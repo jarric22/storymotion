@@ -40,6 +40,7 @@ export function ImportScreen({
   actions,
   stage = false,
   bare = false,
+  progress,
   children,
 }: {
   /** Which of `steps` this is (0: the first). */
@@ -68,12 +69,15 @@ export function ImportScreen({
   /** Just the header and the body (the stage as big as it gets): no steps,
    * no band. The heading stays for screen readers. */
   bare?: boolean;
+  /** Something taking seconds (photos uploading): the header's colour bars
+   * show how far along it is (`ColorBars` `progress`, 0 to 1). */
+  progress?: number;
   children: ReactNode;
 }) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-bg">
       <header className="shrink-0 border-b border-border bg-bg pt-[env(safe-area-inset-top)]">
-        <ColorBars />
+        <ColorBars progress={progress} />
         <div className="flex items-center gap-1 px-3 py-2">
           <button
             type="button"

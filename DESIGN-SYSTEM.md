@@ -484,6 +484,7 @@ Built: `src/app/terms/page.tsx` (`/privacy` redirects to its `#privacy` half). O
 Built: `src/app/not-found.tsx`, `src/app/error.tsx`, `src/app/global-error.tsx`. The colour bars, then a narrow column (448px) lifted a little above centre: the wordmark (home), a `display-page` heading and one `ui-body` `ink-muted` line, then the way out.
 - **Not found** (a wrong link, a story that isn't Live; status 404): **Nothing on this channel** / "This page doesn't exist, or the story isn't Live." · **Go home** (primary, page size).
 - **Error** (a page broke while showing): **Lost the signal** / "Something went wrong showing this page. Try again, or head home." · **Try again** (primary: re-renders the page) and **Go home** (secondary).
+- **No signal** (Not found and Error, `NoSignal`): behind the page, faint scanlines (an `ink` line at 3% every 3px) and a lighter band (`ink` 5%, a quarter of the screen tall) rolling down every 7 s, the cover player's look, quieter; the wordmark's ears tune and never settle (`Wordmark` `tuning`). The band stops with reduced motion; the content sits above it all.
 - **Global error** (the site's own frame failed): the same words in plain HTML in the site's colours, since its styles and fonts may not have loaded.
 
 ### Sign in
@@ -610,6 +611,7 @@ Built: `src/components/ui/ColorBars.tsx`.
 The signature strip of seven TV colour bars, in equal widths, across the top edge of a screen.
 
 - Order: `bar-white`, `bar-yellow`, `bar-cyan`, `bar-green`, `bar-magenta`, `bar-red`, `bar-blue`.
+- **As progress** (`progress`, 0 to 1): while photos upload for an import, the bars light one by one, left to right, each filling across its own width (300 ms, ease-out) over a dim copy of itself (25%). On the intro, where there are no bars otherwise, they appear along the top while it imports; on Bring it all in's Text step, the header's bars show it (`ImportScreen` `progress`). Nowhere else.
 - 3px tall on phone screens, 3–4px on desktop and the landing page (top and bottom).
 - Full-bleed, edge to edge, above everything including the status area.
 - Decorative: `aria-hidden`. It is the one place green, magenta and blue appear.

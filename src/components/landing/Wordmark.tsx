@@ -101,10 +101,13 @@ export function AntennaMark({
 export function Wordmark({
   className = "type-display-title",
   color = false,
+  tuning = false,
 }: {
   className?: string;
   /** The colour mark (see `AntennaMark`): only with no colour bar beside it. */
   color?: boolean;
+  /** The ears tuning (see `AntennaMark`): the No signal pages. */
+  tuning?: boolean;
 }) {
   return (
     <span className={`inline-flex items-baseline gap-[0.4em] ${className}`}>
@@ -113,7 +116,8 @@ export function Wordmark({
           antennas. */}
       <AntennaMark
         color={color}
-        className="relative top-[0.28em] -mt-[0.84em]"
+        tuning={tuning}
+        className="relative top-[0.28em] -mt-[0.84em] overflow-visible"
       />
       antenna
     </span>

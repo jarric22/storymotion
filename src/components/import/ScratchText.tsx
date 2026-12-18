@@ -51,6 +51,9 @@ export function ScratchText({
     <ImportScreen
       step={1}
       steps={SCRATCH_STEPS}
+      progress={
+        importing && progress.total ? progress.done / progress.total : undefined
+      }
       onStep={importing ? undefined : onStep}
       title={title}
       heading="Text"

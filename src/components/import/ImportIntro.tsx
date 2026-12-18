@@ -2,6 +2,7 @@
 
 import { TuningMark } from "@/components/ui/TuningMark";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
+import { ColorBars } from "@/components/ui/ColorBars";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ChevronLeftIcon, CloseIcon } from "@/components/ui/icons";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
@@ -108,6 +109,14 @@ export function ImportIntro({
         className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-linear-to-b from-bg-sunken/50 to-transparent"
       />
 
+      {/* While it imports, the colour bars appear along the top as its
+          progress, lighting one by one. */}
+      {importing && (
+        <ColorBars
+          progress={progress.total ? progress.done / progress.total : 0}
+          className="absolute inset-x-0 top-0 z-10"
+        />
+      )}
       <button
         type="button"
         onClick={onBack}
