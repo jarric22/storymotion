@@ -125,6 +125,9 @@ export function ImportPhotos({
   onNext: () => void;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
+  /** The group the preview was opened from: its arrows stay in it (still
+   * to decide, or KEEPERS). */
+  const [openGroup, setOpenGroup] = useState<"check" | "keepers">("check");
   /** The photo whose full-size swap just landed: the preview plays its
    * reveal. */
   const [revealKey, setRevealKey] = useState<string | null>(null);
@@ -149,8 +152,14 @@ export function ImportPhotos({
   // the writer keeps it, so the order holds while they look.
   const small = numbered.filter(({ scene }) => pending(scene.entry.key));
   const full = numbered.filter(({ scene }) => !pending(scene.entry.key));
-  // The preview's order: the photos worth a check first, as on screen.
-  const previewPhotos: PreviewPhoto[] = [...small, ...full].map(
+  // The preview runs through the group it was opened from, in its order on
+  // screen; a photo that has just changed group (a keeper swapped for a
+  // soft file) stays with it until it's closed.
+  const inGroup = openGroup === "check" ? small : full;
+  const previewGroup = inGroup.some(({ scene }) => scene.entry.key === openKey)
+    ? inGroup
+    : [...small, ...full].filter(({ scene }) => scene.entry.key === openKey);
+  const previewPhotos: PreviewPhoto[] = previewGroup.map(
     ({ scene, number }) => {
       const index = number - 1;
       const to = wordsGoTo(planned, index);
@@ -311,7 +320,13 @@ export function ImportPhotos({
                             key={scene.entry.key}
                             entry={scene.entry}
                             photo={scene.photo}
-                            onOpen={() => !busy && setOpenKey(scene.entry.key)}
+                            onOpen={() => {
+                              if (busy) return;
+                              setOpenGroup(
+                                group.name === "KEEPERS" ? "keepers" : "check"
+                              );
+                              setOpenKey(scene.entry.key);
+                            }}
                           />
                         ))}
                       </ol>
@@ -419,6 +434,7 @@ export function ImportPhotos({
               setOpenKey(null);
             }}
             onKeep={keep}
+            decided={openGroup === "keepers"}
             onReplace={(key, file) => void swap(key, file)}
             onRemove={
               planned.length > 1
