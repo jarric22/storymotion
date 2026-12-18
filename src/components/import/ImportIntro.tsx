@@ -11,13 +11,13 @@ import { Scrim } from "@/components/scene/Scrim";
 import { DEFAULT_SCRIM } from "@/lib/story/scrim";
 import type { ImportProgress } from "./ImportWords";
 
-/** A button on the photo: the reader's overlay buttons. */
 /** The words sit in the middle on every screen: the scrim follows them. */
 const CENTRED: TextPosition = {
   phone: { v: "center", h: "center" },
   desktop: { v: "center", h: "center" },
 };
 
+/** A button on the photo: the reader's overlay buttons. */
 const overlayButton =
   "flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
 

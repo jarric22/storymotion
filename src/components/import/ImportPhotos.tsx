@@ -184,6 +184,9 @@ export function ImportPhotos({
       ({ scene }) => scene.entry.key !== key && pending(scene.entry.key)
     );
     if (next) {
+      // Still to decide: its group's arrows and Keep, wherever the preview
+      // was opened from (a keeper swapped for a soft file).
+      setOpenGroup("check");
       setOpenKey(next.scene.entry.key);
       return;
     }

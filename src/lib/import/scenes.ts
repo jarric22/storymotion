@@ -84,8 +84,6 @@ export function wordCount(text: string): number {
   return text.split(/\s+/).filter(Boolean).length;
 }
 
-/** At least this many words (and not a heading) reads as the writing itself. */
-export const PROSE_WORDS = 12;
 /** Front matter is a few short lines: up to this many words each… */
 const FRONT_WORDS = 8;
 /** …and only this many lines are looked at before the writing must start. */

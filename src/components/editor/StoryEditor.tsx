@@ -303,7 +303,10 @@ export function StoryEditor({
   const addPhotos = useCallback(
     async (
       files: File[],
-      onProgress: (done: number) => void
+      onProgress: (done: number) => void,
+      /** A sharper copy of this photo (one file): it takes on its
+       * description and caption (`addPhoto`'s `replaces`). */
+      replaces?: string
     ): Promise<AddPhotosResult> => {
       const added: Media[] = [];
       const skipped: string[] = [];
@@ -316,6 +319,7 @@ export function StoryEditor({
         }
         const form = new FormData();
         form.append("photo", blob, "photo.jpg");
+        if (replaces) form.append("replaces", replaces);
         const result = await addPhoto(story.id, form).catch(() => null);
         if (result?.ok) {
           added.push(result.media);
@@ -815,19 +819,15 @@ export function StoryEditor({
     openPage({ kind: "scene", sceneId: next.sceneId }, next.draft.scenes);
   };
 
-  /** A section closed with no words at all isn't kept; one that went
-   * between beats joins its scene's halves again (still side by side). */
-  const closeSection = (sceneId: string) => {
+  /** A section with no words at all isn't kept; one that went between
+   * beats joins its scene's halves again (still side by side). */
+  const dropIfEmpty = (sceneId: string) => {
     const halves = splitBy[sceneId];
-    setSplitBy((m) => {
-      const rest = { ...m };
-      delete rest[sceneId];
-      return rest;
-    });
     setDraft((d) => {
       const page = d.scenes.find((s) => s.id === sceneId);
-      const words = page?.settings.section;
-      if (!page || words?.title?.trim() || words?.label?.trim()) return d;
+      if (!page || sceneKind(page) !== "section") return d;
+      const words = page.settings.section;
+      if (words?.title?.trim() || words?.label?.trim()) return d;
       const removed = removeScene(d, sceneId);
       if (!halves) return removed;
       const at = removed.scenes.findIndex((s) => s.id === halves[0]);
@@ -840,8 +840,40 @@ export function StoryEditor({
       });
       return { ...removed, scenes };
     });
+    if (halves) {
+      setSplitBy((m) => {
+        const rest = { ...m };
+        delete rest[sceneId];
+        return rest;
+      });
+    }
+  };
+  /** Phones: closing a section's sheet. */
+  const closeSection = (sceneId: string) => {
+    dropIfEmpty(sceneId);
     setSheet(null);
   };
+
+  // When the selection moves on: a beat's "+" closes (it would come back
+  // open), and in the desktop editor (no sheet to close) an empty section
+  // left behind is dropped, as closing its sheet does on phones.
+  const [seen, setSeen] = useState({
+    scene: activeSceneId,
+    beat: activeBeatId,
+  });
+  if (seen.scene !== activeSceneId || seen.beat !== activeBeatId) {
+    setSeen({ scene: activeSceneId, beat: activeBeatId });
+    if (
+      seen.beat !== activeBeatId &&
+      typeof adding === "string" &&
+      adding.startsWith("beat:")
+    ) {
+      setAdding(undefined);
+    }
+    if (isWide && seen.scene && seen.scene !== activeSceneId) {
+      dropIfEmpty(seen.scene);
+    }
+  }
 
   const addSection = (mediaId: string) => {
     if (sheet?.kind !== "new-section") return;

@@ -53,7 +53,8 @@ export function useSwapOriginals({
   focalOf: (m: Media) => FocalPoint;
   addPhotos: (
     files: File[],
-    onProgress: (done: number) => void
+    onProgress: (done: number) => void,
+    replaces?: string
   ) => Promise<AddPhotosResult>;
   setDraft: (update: (draft: StoryDraft) => StoryDraft) => void;
 }) {
@@ -96,13 +97,17 @@ export function useSwapOriginals({
 
       let swapped = 0;
       let failed = 0;
+      /** Signed out partway: the rest wait, and the note says so after
+       * what already happened. */
+      let signedOut = false;
       for (const [i, { file, old }] of swaps.entries()) {
         setStatus(`SWAPPING IN ${i + 1} OF ${swaps.length}…`);
-        const result = await addPhotos([file], () => {});
+        // It takes on the old copy's description and caption.
+        const result = await addPhotos([file], () => {}, old.id);
         const added = result.added[0];
         if (result.signedOut) {
-          setNote("SIGNED OUT · SIGN IN AGAIN TO ADD PHOTOS");
-          return;
+          signedOut = true;
+          break;
         }
         if (!added) {
           failed++;
@@ -131,13 +136,14 @@ export function useSwapOriginals({
       setNote(
         [
           // Nothing swapped is only worth saying when nothing else is.
-          ...(swapped || !(sharpAlready || noMatch || failed)
+          ...(swapped || !(sharpAlready || noMatch || failed || signedOut)
             ? [`${swapped} SWAPPED IN`]
             : []),
           ...(sharpAlready ? [`${sharpAlready} ALREADY SHARP`] : []),
           ...(noMatch ? [`${noMatch} NO MATCH`] : []),
           ...(failed ? [`${failed} COULDN'T BE ADDED`] : []),
           ...(dropNote ? [dropNote] : []),
+          ...(signedOut ? ["SIGNED OUT · SIGN IN AGAIN FOR THE REST"] : []),
         ].join(" · ")
       );
     } catch {

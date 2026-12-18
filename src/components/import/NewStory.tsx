@@ -452,7 +452,10 @@ export function NewStory({
           counts={counts}
           softPhotos={
             flow.includes("photos")
-              ? planned.filter((p) => isSmall(p.photo)).length
+              ? // Not those already looked at and kept in Photo Check.
+                planned.filter(
+                  (p) => isSmall(p.photo) && !keptPhotos.has(p.entry.key)
+                ).length
               : 0
           }
           textMatch={flow.includes("words")}

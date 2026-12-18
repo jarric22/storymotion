@@ -22,9 +22,11 @@ export function band(value: number, scale: Bands): number {
 }
 
 export const GUESS = {
-  /** Paragraphs of this many words or more are prose: the typical
-   * paragraph is measured over these, so captions, dates and one-liners
-   * don't drag it down (they count on their own, as one-liners). */
+  /** Paragraphs of this many words or more are prose, the writing itself
+   * (more than a one-liner): the typical paragraph is measured over these,
+   * so captions, dates and one-liners don't drag it down (they count on
+   * their own, as one-liners); Start from scratch's Mode preview opens on
+   * the first one. */
   proseMinWords: 13,
 
   pairing: {

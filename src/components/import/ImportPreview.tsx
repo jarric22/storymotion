@@ -15,7 +15,8 @@ import {
 import { Segmented } from "@/components/ui/Segmented";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useIsWide } from "@/hooks/useIsWide";
-import { PROSE_WORDS, wordCount } from "@/lib/import/scenes";
+import { GUESS } from "@/lib/import/guess";
+import { wordCount } from "@/lib/import/scenes";
 import type { Screen, Story, StoryMode } from "@/lib/story/types";
 import { ImportScreen } from "./ImportScreen";
 import type { ImportProgress } from "./ImportWords";
@@ -33,14 +34,16 @@ const noop = () => {};
 
 /**
  * Where the preview opens: the first beat that's the writing itself (a
- * paragraph of PROSE_WORDS or more, not a heading), so a title, date or
+ * paragraph of `GUESS.proseMinWords` or more, not a heading), so a title, date or
  * "Chapter 1" at the top doesn't stand in for the story. Scroll shows a
  * whole scene, so only the scene counts there.
  */
 function firstWriting(story: Story): StoryPlace {
   for (const [scene, s] of story.scenes.entries()) {
     const beat = s.beats.findIndex(
-      (b) => b.settings.style !== "heading" && wordCount(b.text) >= PROSE_WORDS
+      (b) =>
+        b.settings.style !== "heading" &&
+        wordCount(b.text) >= GUESS.proseMinWords
     );
     if (beat >= 0) {
       return { scene, beat: story.mode === "slide" ? beat : 0 };
