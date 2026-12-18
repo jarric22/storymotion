@@ -90,13 +90,13 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/story/types.ts` | Story, Scene, Beat, Media types and their `settings`. Shared by readers, editor and the database |
 | `src/lib/story/db.ts` | Stories from the database as `Story`: `getStoryByLink(username, slug)`, `getOwnStory()`, `canRead()`, `storyPath()`, `listStoriesByOwner()`. Server only |
 | `src/lib/story/story-rows.ts` | Database rows → `Story` (`storyInclude`, `toStory`); plain-Node safe, so scripts use it too |
-| `src/lib/story/draft.ts` | The editor's save shape: zod `storyDraftSchema`, `draftFromStory()`, `storyWithDraft()` |
+| `src/lib/story/draft.ts` | The editor's save shape: zod `storyDraftSchema` (a draft may have no cover and no scenes yet), `draftFromStory()`, `storyWithDraft()` |
 | `src/lib/story/words.ts` | Word counts for Scroll: `countWords()`, `sceneWords()`, `wordsLabel()` |
-| `src/lib/story/edit.ts` | Pure storyboard edits: split/merge beats, new scene at a beat, breather, replace photo, remove scene (keeps its beats), settings, focal |
+| `src/lib/story/edit.ts` | Pure storyboard edits: split/merge beats, new scene at a beat, split a scene at a beat (`splitSceneAt`), remove a page and rejoin what it split (`removePage`), breather, replace photo, remove scene (keeps its beats), settings, focal |
 | `src/lib/username.ts` | Username rules (format, reserved words that are or may become app pages; mirrored by `is_reserved_username()` in the database) |
 | `src/lib/fonts.ts` | Core fonts (Gloock, Space Grotesk, IBM Plex Sans/Mono) loaded in the root layout |
 | `src/lib/story/beat-fonts.ts` | The author's beat font: ten in three groups, Newsreader first (the default, preloaded), and `BEAT_FONTS` (classes per `BeatFont`); retired fonts map through `beatFontOf` in `types.ts` |
-| `src/lib/story/media.ts` | `mediaUrl()` for files in the `media` bucket, `getMedia()` |
+| `src/lib/story/media.ts` | `mediaUrl()` for files in the `media` bucket, `getMedia()`, `getCover()` (throws on a story with no cover: only a draft has none) |
 | `src/lib/story/resize-photo.ts` | Shrinks a camera-roll photo on the device before upload |
 | `src/lib/story/motion.ts` | `MOTION` tokens, `transitionTiming()`, auto-play holds (`beatHoldMs()`, `breatherMs()`), scene-length estimates for drift |
 | `src/lib/story/focal.ts` | Focal point → `object-position` / `transform-origin` |
@@ -121,7 +121,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/ui/Button.tsx` | Primary / secondary button; `buttonClasses()` for button-styled links |
 | `src/components/editor/StoryEditor.tsx` | The script editor: scenes and beats, drag to reorder (`@dnd-kit`), toolbar, sheets, autosave; at 1024px and up the desktop editor (Script, framed Story view, inline page settings) |
 | `src/components/editor/ScriptScene.tsx` | One scene in the script: SceneRow header and its beats (auto-growing text boxes, drag handles), the "+" under the selected beat |
-| `src/components/editor/useSwapOriginals.ts` | Originals dropped on the desktop Script: matched by fingerprint to the story's photos, sharper ones uploaded and swapped in |
+| `src/components/editor/useSwapOriginals.ts` | Photos dropped on the desktop Script: matched by fingerprint to the story's photos; sharper ones swap in (keeping crop and details), new ones become scenes at the end |
 | `src/components/editor/StoryView.tsx` | The editor's Story view: the real stage page by page, beats editable in place, Preview from here |
 | `src/components/editor/DeviceFrame.tsx` | The desktop editor's preview frame: a phone or desktop screen at real size, scaled to fit; `data-screen` picks the story's layout |
 | `src/components/import/NewStory.tsx` | Bringing a story in, right on Your stories: the link field, Word, and **New** (a sheet: Write it here, a blank draft straight to the editor; or Bring it all in); then the import's intro and full-screen steps |
@@ -135,7 +135,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/stories/StoryCard.tsx` | A story on Your stories: its title page in miniature (cover at its focal point, title, byline), opening the editor; Live or Draft and when edited |
 | `src/components/stories/StoryActions.tsx` | A story's ⋯ sheet: Edit, Preview, Copy link (once live), Delete story |
 | `src/components/stories/AccountButton.tsx` | The writer's initial chip and account sheet (Sign out) |
-| `src/lib/import/guess.ts` | `GUESS`: every number the import guesses with (pairing, mode, pace, photo sharpness, the cover), each with its reason; `band()` scores a value on a scale. Read by `guessPairing` / `guessMode` / `guessPace` (`scenes.ts`) and `isSmall` / `coverAt` (`plan.ts`), for import and Start from scratch alike |
+| `src/lib/import/guess.ts` | `GUESS`: every number the import guesses with (pairing, mode, pace, photo sharpness, the cover), each with its reason; `band()` scores a value on a scale. Read by `guessPairing` / `guessMode` / `guessPace` (`scenes.ts`) and `isSmall` / `coverAt` (`plan.ts`), for import and Bring it all in alike |
 | `src/components/import/ImportIntro.tsx` | The import's intro, once the source is read: the cover full screen, what's worth a look, Review import or Straight to editor |
 | `src/components/import/ImportPhotos.tsx` | Import step Photo Check: WORTH A CHECK (a drop zone: full-size originals swap in, by drop, folder or upload), KEEPERS, NOT IN A SCENE YET (extras, imported as spares) |
 | `src/components/import/PhotoPreview.tsx` | Photo Check's full-screen preview: phone (and desktop on computers) at real size, Keep · Swap · Remove, a full-size swap's reveal and Old · New |
@@ -152,9 +152,9 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/import/photo.ts` | `loadPhoto()`: one linked photo from Google's or Substack's photo servers, as it is or shrunk to 2048px |
 | `src/app/api/import/photo/route.ts` | `GET /api/import/photo?url=` (`requireAuth`): linked photos for the import, a route so several load at once |
 | `src/components/import/useImport.ts` | The import engine, the same for every source: title, photos, matching, pairing, mode, building the draft |
-| `src/lib/import/scratch.ts` | `scratchLayout()`: Start from scratch's photos placed among its words, as the parser's blocks (and the photos left unplaced); `remapPlacements()`/`alignParagraphs()`: placed photos follow their paragraphs when the text changes |
+| `src/lib/import/scratch.ts` | `scratchLayout()`: Bring it all in's photos placed among its words, as the parser's blocks (and the photos left unplaced); `remapPlacements()`/`alignParagraphs()`: placed photos follow their paragraphs when the text changes |
 | `src/lib/account.ts` | `deleteAccountData()`: deletes a writer's sign-in account (the database follows: profile, stories, scenes, beats, media by cascade) and each story's photo folder. Called by `deleteAccount()` (`src/app/stories/actions.ts`, username-confirmed) |
-| `src/lib/import/text.ts` | `textToBlocks()`: typed or pasted text (Start from scratch) into the parser's blocks, one paragraph per beat |
+| `src/lib/import/text.ts` | `textToBlocks()`: typed or pasted text (Bring it all in) into the parser's blocks; per block, lines read as paragraphs, verse or hard-wrapped prose (`paragraphsOf`) |
 | `src/lib/import/scenes.ts` | The import pipeline's one parser: `pairScenes()` (words before or after a photo), `importTitle()`, `guessPairing()` and `guessMode()` (and whether each is sure, so the step can be skipped) |
 | `src/app/stories/actions.ts` | `createDraftStory()`: an empty draft with a unique slug, byline and default settings (a Riff piece's link as `sourceUrl`, from the signed place cookie). `fetchPage()`: a linked page for the import; a Riff link (this environment's `RIFF_URL`, `/read/`, `/p/` or `/write/`) asks Riff's export with the writer's own email, so only the piece's author gets it, and holds the place cookie |
 | `src/components/editor/PageSheets.tsx` · `AddAfter.tsx` · `SongSetting.tsx` · `TitlePositionPicker.tsx` | Title page, Section and Song sheets; the "+" that adds a Scene, Section or Song; the song picker (Find song); the title position picker |
