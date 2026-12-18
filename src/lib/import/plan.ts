@@ -46,13 +46,21 @@ export function isSmall(photo: { width: number; height: number }): boolean {
   return !phone && !desktop;
 }
 
+/** A first photo smaller than this on its long side is too small even for
+ * a cover the writer chose: another one stands in. */
+const COVER_MIN_PX = 800;
+
 /**
  * Which scene's photo makes the cover, when the source has none of its own:
- * the first sharp landscape one (the title page shows on desktops too, and
- * a landscape photo crops well both ways), else the first sharp one, else
- * the first.
+ * the first, as the writer opened with it, even if it may look soft (the
+ * script marks it, and dropping its original fixes it). Only when it's far
+ * too small (under 800px on its long side) does another stand in: the first
+ * sharp landscape one (the title page shows on desktops too), else the
+ * first sharp one, else the first after all.
  */
 export function coverAt(planned: { photo: ImportPhoto }[]): number {
+  const first = planned[0]?.photo;
+  if (!first || Math.max(first.width, first.height) >= COVER_MIN_PX) return 0;
   const landscape = planned.findIndex(
     ({ photo }) => !isSmall(photo) && photo.width > photo.height
   );

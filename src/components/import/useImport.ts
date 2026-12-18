@@ -193,8 +193,8 @@ export function useImport(byline: string) {
       slug: "",
       status: "draft",
       mode,
-      // The source's own cover (a Riff piece's), else the first sharp
-      // landscape photo (`coverAt`).
+      // The source's own cover (a Riff piece's), else the first photo
+      // unless it's far too small (`coverAt`).
       coverMediaId: sourceCover
         ? COVER_ID
         : mediaId(planned[coverAt(planned)].entry),
@@ -681,8 +681,8 @@ export function useImport(byline: string) {
       title: storyTitle,
       byline: created.byline,
       mode,
-      // The source's cover, else the first sharp landscape photo, else the
-      // first scene's.
+      // The source's cover, else the first photo unless it's far too small
+      // (`coverAt`), else the first scene's.
       coverMediaId: coverId ?? mediaIds[coverAt(planned)] ?? built[0].mediaId,
       settings: { ...created.settings, pace },
       focal: [],
