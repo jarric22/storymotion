@@ -6,10 +6,18 @@ import { ChevronLeftIcon, CloseIcon } from "@/components/ui/icons";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { getMedia } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
-import type { Story } from "@/lib/story/types";
+import type { Story, TextPosition } from "@/lib/story/types";
+import { Scrim } from "@/components/scene/Scrim";
+import { DEFAULT_SCRIM } from "@/lib/story/scrim";
 import type { ImportProgress } from "./ImportWords";
 
 /** A button on the photo: the reader's overlay buttons. */
+/** The words sit in the middle on every screen: the scrim follows them. */
+const CENTRED: TextPosition = {
+  phone: { v: "center", h: "center" },
+  desktop: { v: "center", h: "center" },
+};
+
 const overlayButton =
   "flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
 
@@ -90,12 +98,10 @@ export function ImportIntro({
               }
         }
       />
-      {/* The words sit in the middle, over an even darkening; a little
-          more at the top, for back. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-bg-sunken/35"
-      />
+      {/* The reader's title-page darkening, at its default strength,
+          shaped for words in the middle; a little more at the top, for
+          back. */}
+      <Scrim strength={DEFAULT_SCRIM} position={CENTRED} />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-linear-to-b from-bg-sunken/50 to-transparent"
@@ -120,6 +126,15 @@ export function ImportIntro({
               {story.title || "Untitled"}
             </h1>
             <p aria-live="polite" className="type-ui-body text-ink-soft">
+              {/* Green: ready as it is. Yellow: worth a look first. None
+                  while it imports, or when it failed. In the line, so it
+                  stays by the first word when the line wraps. */}
+              {!progress && (
+                <span
+                  aria-hidden
+                  className={`mr-2 inline-block size-2 rounded-full align-middle ${review ? "bg-attention" : "bg-bar-green"}`}
+                />
+              )}
               {progress?.kind === "failed" ? progress.message : status}
             </p>
           </div>
