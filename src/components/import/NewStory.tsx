@@ -666,6 +666,8 @@ export function NewStory({
           photos={story.scratchPhotos}
           placed={story.placed}
           onPlace={story.placeScratchPhoto}
+          adding={story.adding}
+          onAdd={(files) => void story.addScratchPhotos(files)}
           onRemoveBeat={(index) => {
             // The words without that line, a blank line between each (the
             // same beats); the Text step shows the trimmed text.

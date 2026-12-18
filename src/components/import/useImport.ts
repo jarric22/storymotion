@@ -284,6 +284,12 @@ export function useImport(byline: string) {
   const [scratchPhotos, setScratchAll] = useState<ImportPhoto[]>([]);
   const [scratchWords, setScratchWords] = useState<ImportBlock[]>([]);
   const [placed, setPlaced] = useState<Placement[]>([]);
+  /** The scratch state as it is now, for work that finishes after an await
+   * (photos read while the writer goes on placing). */
+  const scratchNow = useRef({ scratchPhotos, scratchWords, placed });
+  useEffect(() => {
+    scratchNow.current = { scratchPhotos, scratchWords, placed };
+  }, [scratchPhotos, scratchWords, placed]);
 
   const applyScratch = (
     all: ImportPhoto[],
@@ -331,7 +337,13 @@ export function useImport(byline: string) {
       const picked = keep(await Promise.all(files.map(measured))).filter(
         (p): p is ImportPhoto => !!p
       );
-      applyScratch([...scratchPhotos, ...picked], scratchWords, placed);
+      // Built on the state now: placing goes on while they're read.
+      const now = scratchNow.current;
+      applyScratch(
+        [...now.scratchPhotos, ...picked],
+        now.scratchWords,
+        now.placed
+      );
       return files.length - picked.length;
     } finally {
       setAdding(false);
