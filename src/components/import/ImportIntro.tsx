@@ -158,11 +158,6 @@ export function ImportIntro({
               </button>
             </div>
           )}
-
-          <p className="type-ui-small text-ink-muted text-shadow-beat">
-            Importing publishes nothing. Edit, then publish when you&apos;re
-            ready.
-          </p>
         </div>
       </div>
     </div>

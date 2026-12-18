@@ -510,7 +510,6 @@ Then up to three full-screen steps, one decision each, in the order the decision
 - **The story's cover**, full screen and drifting as on the reader's title page (`ScenePhoto`, `slideDriftMinMs` to `slideDriftScale`; still with reduced motion), darker toward the bottom (`bg-sunken` 90% → 45% → none) and a little at the top. No header, steps or colour bars: back sits top left as the reader's overlay button (44px, `bg`/50, blur, `radius-sm`): **Cancel import** (✕), or **Back** to the receive page for a Riff piece.
 - **Over it, bottom left in the 672px column**, with the reader's text shadow: what came in (`label`, `ink-soft`, e.g. `9 PHOTOS · 41 BEATS`), the title (`display-cover`, three lines at most), and one line (`ui-body`, `ink-soft`): "Worth a look: 2 photos may look soft · words to match with photos." (only the steps this import has), or "Looks ready. Fine-tune it in the editor."
 - **Two `page` buttons:** **Review import** (the steps) and **Straight to editor** (imports with the guesses, pairing and mode, and opens the editor). The one worth doing is the primary, and comes first: Review when something's worth a look, else Straight to editor. The secondary gets the overlay's backing (`bg`/50, blur). While importing, the line is the progress ("Adding photo 3 of 12…") and the buttons wait; a failure shows its message, with Try again or Back.
-- Last, `ui-small` `ink-muted`: "Importing publishes nothing. Edit, then publish when you're ready."
 - Back from the first step returns here.
 
 Every step has the same parts (`ImportScreen`), top to bottom:
