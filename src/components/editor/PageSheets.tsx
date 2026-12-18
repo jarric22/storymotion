@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoSize } from "@/components/ui/PhotoSize";
 import Image from "next/image";
 import { Button } from "@/components/ui/Button";
 import { RemoveButton } from "@/components/ui/RemoveButton";
@@ -87,6 +88,7 @@ export function TitlePageSheet({
   onFocal: () => void;
 }) {
   const cover = coverPosition(draft);
+  const coverMedia = media.find((m) => m.id === draft.coverMediaId);
   const setCover = (patch: Partial<CoverPosition>) =>
     onChange({
       settings: {
@@ -101,8 +103,17 @@ export function TitlePageSheet({
           <legend className="sr-only">Cover photo</legend>
           {/* The label, with the cover's focal point beside it. */}
           <div className="-mr-2 mb-1 flex items-center justify-between">
-            <span aria-hidden className="type-label text-ink-muted">
-              Cover photo
+            <span className="flex items-center gap-3">
+              <span aria-hidden className="type-label text-ink-muted">
+                Cover photo
+              </span>
+              {/* The cover's size, and whether it holds up full screen. */}
+              {coverMedia && (
+                <PhotoSize
+                  width={coverMedia.width}
+                  height={coverMedia.height}
+                />
+              )}
             </span>
             <button
               type="button"

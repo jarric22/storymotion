@@ -44,7 +44,6 @@ import {
   MenuIcon,
   MergeIcon,
   PublishIcon,
-  PhotoIcon,
   DesktopIcon,
   MusicIcon,
   PanelIcon,
@@ -77,6 +76,7 @@ import {
 import {
   beatText,
   insertPageAfter,
+  splitSceneAt,
   firstBeat,
   newSceneAt,
   findBeat,
@@ -119,6 +119,8 @@ import { ScriptScene } from "./ScriptScene";
 import { StorySettingsSheet } from "./StorySettingsSheet";
 import { type StoryPlace, StoryView } from "./StoryView";
 import { DeviceFrame } from "./DeviceFrame";
+import { useSwapOriginals } from "./useSwapOriginals";
+import { useFileDrop } from "@/hooks/useFileDrop";
 import { PublishSheet } from "./PublishSheet";
 import { Segmented } from "@/components/ui/Segmented";
 import { SheetPanel } from "@/components/ui/Sheet";
@@ -142,15 +144,18 @@ type OpenSheet =
   | { kind: "publish" }
   | { kind: "scene"; sceneId: string }
   | { kind: "title" }
-  // A scene from a beat (New scene), or an empty scene after an item (the
-  // "+"; null: right after the title page).
+  // A scene from a beat (the "+" under a selected beat: that beat's next
+  // and the ones below move in), or an empty scene after an item (the "+";
+  // null: right after the title page).
   | {
       kind: "new-scene";
       where: { beatId: string } | { afterSceneId: string | null };
     }
-  | { kind: "new-section"; afterSceneId: string | null }
+  // `splitAt`: from the "+" under a beat, the beat its scene splits at
+  // (only once the page is added: a cancelled sheet changes nothing).
+  | { kind: "new-section"; afterSceneId: string | null; splitAt?: string }
   // A song being found: the page is only added once it has its song.
-  | { kind: "new-song"; afterSceneId: string | null }
+  | { kind: "new-song"; afterSceneId: string | null; splitAt?: string }
   // Opened from a scene's settings; closing returns there.
   | { kind: "swap"; sceneId: string }
   // The title page's cover photo, from Story view's toolbar.
@@ -298,7 +303,10 @@ export function StoryEditor({
   const addPhotos = useCallback(
     async (
       files: File[],
-      onProgress: (done: number) => void
+      onProgress: (done: number) => void,
+      /** A sharper copy of this photo (one file): it takes on its
+       * description and caption (`addPhoto`'s `replaces`). */
+      replaces?: string
     ): Promise<AddPhotosResult> => {
       const added: Media[] = [];
       const skipped: string[] = [];
@@ -311,6 +319,7 @@ export function StoryEditor({
         }
         const form = new FormData();
         form.append("photo", blob, "photo.jpg");
+        if (replaces) form.append("replaces", replaces);
         const result = await addPhoto(story.id, form).catch(() => null);
         if (result?.ok) {
           added.push(result.media);
@@ -496,6 +505,23 @@ export function StoryEditor({
     [story.media]
   );
   const focalOf = (m: Media): FocalPoint => focalById.get(m.id) ?? m.focal;
+
+  /** Originals dropped on the desktop editor's Script swap in, as in
+   * Photo Check. */
+  const originals = useSwapOriginals({
+    media: story.media,
+    usedMediaIds,
+    focalOf,
+    addPhotos,
+    setDraft,
+  });
+  const originalsDrop = useFileDrop({
+    accepting: isWide && !originals.status,
+    onFiles: (files, note) => {
+      if (note && !files.length) return originals.showNote(note);
+      void originals.swap(files, note);
+    },
+  });
   /** A scene's photo for the top of its settings sheet. */
   const photoProps = (mediaId: string) => {
     const media = mediaById.get(mediaId);
@@ -504,8 +530,10 @@ export function StoryEditor({
           src: mediaUrl(media.storagePath),
           alt: media.alt,
           focal: focalOf(media),
+          width: media.width,
+          height: media.height,
         }
-      : { src: "", alt: "", focal: { x: 0.5, y: 0.5 } };
+      : { src: "", alt: "", focal: { x: 0.5, y: 0.5 }, width: 0, height: 0 };
   };
   /** A scene's darkening and text position, for the live photo preview. */
   const previewFor = (scene: StoryDraft["scenes"][number]) => {
@@ -667,12 +695,18 @@ export function StoryEditor({
    * select the page (the preview and settings panel follow).
    */
   const openPage = (
-    page: { kind: "title" } | { kind: "scene"; sceneId: string }
+    page: { kind: "title" } | { kind: "scene"; sceneId: string },
+    /** The pages to find it in: a page just added isn't in this render's
+     * draft yet. */
+    scenes = draft.scenes
   ) => {
     if (!isWide) return setSheet(page);
+    // Whatever sheet opened it (New section, a song's) is done: the
+    // settings panel takes over.
+    setSheet(null);
     const picked =
       page.kind === "scene"
-        ? draft.scenes.find((s) => s.id === page.sceneId)
+        ? scenes.find((s) => s.id === page.sceneId)
         : undefined;
     setActiveSceneId(picked?.id ?? null);
     setActiveBeatId((id) =>
@@ -716,75 +750,171 @@ export function StoryEditor({
     draft.scenes.find((s) => s.id === afterSceneId)?.mediaId ??
     draft.coverMediaId;
 
-  /** The "+" choice: a scene or section picks a photo; a song starts now. */
-  const addPage = (kind: SceneKind, afterSceneId: string | null) => {
+  /** The "+" choice: a scene or section picks a photo; a song starts now.
+   * `splitAt`: the "+" under a beat, so the page goes before this beat (a
+   * new scene takes it and the ones below; a section or song splits the
+   * scene around it). */
+  const addPage = (
+    kind: SceneKind,
+    afterSceneId: string | null,
+    splitAt?: string
+  ) => {
     setAdding(undefined);
     if (kind === "scene") {
-      setSheet({ kind: "new-scene", where: { afterSceneId } });
+      setSheet({
+        kind: "new-scene",
+        where: splitAt ? { beatId: splitAt } : { afterSceneId },
+      });
     } else if (kind === "section") {
-      setSheet({ kind: "new-section", afterSceneId });
+      setSheet({ kind: "new-section", afterSceneId, splitAt });
     } else {
-      setSheet({ kind: "new-song", afterSceneId });
+      setSheet({ kind: "new-song", afterSceneId, splitAt });
     }
   };
+
+  /**
+   * The story to add a page to: split first when it goes between beats,
+   * at the beat as it is now. The beat may have moved since the "+" (to
+   * another scene, or to its scene's start): then no split, and the page
+   * goes after the item as asked. `halves`: the split's two scenes.
+   */
+  const splitFor = (
+    afterSceneId: string | null,
+    splitAt?: string
+  ): { draft: StoryDraft; halves?: [string, string] } => {
+    const current = latestDraft.current;
+    if (!splitAt) return { draft: current };
+    const where = findBeat(current.scenes, splitAt);
+    const scene = where ? current.scenes[where.sceneIndex] : undefined;
+    if (!where || !scene || scene.id !== afterSceneId || where.beatIndex === 0)
+      return { draft: current };
+    const split = splitSceneAt(current, splitAt);
+    return {
+      draft: split,
+      halves: [scene.id, split.scenes[where.sceneIndex + 1].id],
+    };
+  };
+  /** Sections that went between beats: the halves of the scene they split,
+   * joined again if the section is closed empty. */
+  const [splitBy, setSplitBy] = useState<
+    Readonly<Record<string, [string, string]>>
+  >({});
 
   /** The song was found: now the page joins the story. */
   const addSong = (song: Song) => {
     if (sheet?.kind !== "new-song") return;
-    const next = insertPageAfter(latestDraft.current, sheet.afterSceneId, {
-      mediaId: photoBefore(sheet.afterSceneId),
-      settings: { kind: "song", song },
-      beats: [],
-    });
+    const next = insertPageAfter(
+      splitFor(sheet.afterSceneId, sheet.splitAt).draft,
+      sheet.afterSceneId,
+      {
+        mediaId: photoBefore(sheet.afterSceneId),
+        settings: { kind: "song", song },
+        beats: [],
+      }
+    );
     if (!next) return setSheet(null);
     setDraft(next.draft);
     setActiveSceneId(next.sceneId);
     setActiveBeatId(null);
-    openPage({ kind: "scene", sceneId: next.sceneId });
+    openPage({ kind: "scene", sceneId: next.sceneId }, next.draft.scenes);
   };
 
-  /** A section closed with no words at all isn't kept. */
-  const closeSection = (sceneId: string) => {
+  /** A section with no words at all isn't kept; one that went between
+   * beats joins its scene's halves again (still side by side). */
+  const dropIfEmpty = (sceneId: string) => {
+    const halves = splitBy[sceneId];
     setDraft((d) => {
       const page = d.scenes.find((s) => s.id === sceneId);
-      const words = page?.settings.section;
-      return page && !words?.title?.trim() && !words?.label?.trim()
-        ? removeScene(d, sceneId)
-        : d;
+      if (!page || sceneKind(page) !== "section") return d;
+      const words = page.settings.section;
+      if (words?.title?.trim() || words?.label?.trim()) return d;
+      const removed = removeScene(d, sceneId);
+      if (!halves) return removed;
+      const at = removed.scenes.findIndex((s) => s.id === halves[0]);
+      const second = removed.scenes[at + 1];
+      if (at < 0 || second?.id !== halves[1]) return removed;
+      const scenes = [...removed.scenes];
+      scenes.splice(at, 2, {
+        ...scenes[at],
+        beats: [...scenes[at].beats, ...second.beats],
+      });
+      return { ...removed, scenes };
     });
+    if (halves) {
+      setSplitBy((m) => {
+        const rest = { ...m };
+        delete rest[sceneId];
+        return rest;
+      });
+    }
+  };
+  /** Phones: closing a section's sheet. */
+  const closeSection = (sceneId: string) => {
+    dropIfEmpty(sceneId);
     setSheet(null);
   };
 
+  // When the selection moves on: a beat's "+" closes (it would come back
+  // open), and in the desktop editor (no sheet to close) an empty section
+  // left behind is dropped, as closing its sheet does on phones.
+  const [seen, setSeen] = useState({
+    scene: activeSceneId,
+    beat: activeBeatId,
+  });
+  if (seen.scene !== activeSceneId || seen.beat !== activeBeatId) {
+    setSeen({ scene: activeSceneId, beat: activeBeatId });
+    if (
+      seen.beat !== activeBeatId &&
+      typeof adding === "string" &&
+      adding.startsWith("beat:")
+    ) {
+      setAdding(undefined);
+    }
+    if (isWide && seen.scene && seen.scene !== activeSceneId) {
+      dropIfEmpty(seen.scene);
+    }
+  }
+
   const addSection = (mediaId: string) => {
     if (sheet?.kind !== "new-section") return;
-    const next = insertPageAfter(latestDraft.current, sheet.afterSceneId, {
+    const { draft: base, halves } = splitFor(sheet.afterSceneId, sheet.splitAt);
+    const next = insertPageAfter(base, sheet.afterSceneId, {
       mediaId,
       settings: { kind: "section", section: { title: "" } },
       beats: [],
     });
     if (!next) return setSheet(null);
+    if (halves) setSplitBy((m) => ({ ...m, [next.sceneId]: halves }));
     setDraft(next.draft);
     setActiveSceneId(next.sceneId);
     setActiveBeatId(null);
-    openPage({ kind: "scene", sceneId: next.sceneId });
+    openPage({ kind: "scene", sceneId: next.sceneId }, next.draft.scenes);
   };
 
-  /** "+" under an item: AddAfter, wired to this editor. */
-  const addAfter = (afterSceneId: string | null, label: string) => {
-    // No two songs in a row: Song isn't offered next to one.
+  /** "+" under an item: AddAfter, wired to this editor. `splitAt`: the
+   * "+" under a selected beat, which adds before this beat (its next). */
+  const addAfter = (
+    afterSceneId: string | null,
+    label: string,
+    splitAt?: string
+  ) => {
+    // No two songs in a row: Song isn't offered next to one. Between two
+    // beats, both sides are the scene.
     const at = draft.scenes.findIndex((s) => s.id === afterSceneId);
     const before = at >= 0 ? draft.scenes[at] : undefined;
     const after = draft.scenes[at + 1];
     const nextToSong =
-      (!!before && sceneKind(before) === "song") ||
-      (!!after && sceneKind(after) === "song");
+      !splitAt &&
+      ((!!before && sceneKind(before) === "song") ||
+        (!!after && sceneKind(after) === "song"));
+    const key = splitAt ? `beat:${splitAt}` : afterSceneId;
     return (
       <AddAfter
         label={label}
-        open={adding === afterSceneId}
-        onOpen={() => setAdding(afterSceneId)}
+        open={adding === key}
+        onOpen={() => setAdding(key)}
         onClose={() => setAdding(undefined)}
-        onPick={(kind) => addPage(kind, afterSceneId)}
+        onPick={(kind) => addPage(kind, afterSceneId, splitAt)}
         noSong={nextToSong}
       />
     );
@@ -1381,6 +1511,23 @@ export function StoryEditor({
                     cursor.current = { beatId, at };
                   }}
                   onRemoveBeat={(beatId) => merge(beatId)}
+                  addBelowBeat={(() => {
+                    // The "+" under the selected beat: not the last one
+                    // (the scene's own "+" is right below it).
+                    const at = scene.beats.findIndex(
+                      (b) => b.id === activeBeatId
+                    );
+                    const next = at >= 0 ? scene.beats[at + 1] : undefined;
+                    if (!next || !activeBeatId) return undefined;
+                    return {
+                      beatId: activeBeatId,
+                      node: addAfter(
+                        scene.id,
+                        `Add after scene ${sceneNumbers.get(scene.id)}, beat ${at + 1}`,
+                        next.id
+                      ),
+                    };
+                  })()}
                   addAfter={addAfter(
                     scene.id,
                     sceneKind(scene) === "scene"
@@ -1416,18 +1563,6 @@ export function StoryEditor({
             onClick: () =>
               activeBeatId && setDraft(toggleHeading(draft, activeBeatId)),
             pressed: isHeading,
-          },
-          {
-            label: "New scene",
-            icon: <PhotoIcon />,
-            onClick: () =>
-              activeBeatId &&
-              setSheet({
-                kind: "new-scene",
-                where: { beatId: activeBeatId },
-              }),
-            // The beat and the ones below start it: not the first beat.
-            disabled: activeBeatIndex === 0,
           },
         ]}
       />
@@ -1675,12 +1810,47 @@ export function StoryEditor({
         {header}
         {alerts}
         <div className="flex min-h-0 flex-1">
-          <main
-            aria-label="Script"
-            className="w-[360px] shrink-0 overflow-y-auto border-r border-border px-4 pt-3 pb-36"
+          {/* Originals dropped anywhere on the Script swap in (Photo
+              Check's drop). */}
+          <div
+            className="relative flex w-[360px] shrink-0 border-r border-border"
+            {...originalsDrop.props}
           >
-            {scriptContent}
-          </main>
+            {originalsDrop.dragging && (
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-md border-2 border-dashed border-accent bg-bg-sunken/85 px-6 text-center"
+              >
+                <p className="type-ui-heading text-ink">
+                  Drop your originals to swap them in
+                </p>
+              </div>
+            )}
+            <main
+              aria-label="Script"
+              className="min-w-0 flex-1 overflow-y-auto px-4 pt-3 pb-36"
+            >
+              {(originals.status || originals.note) && (
+                <p
+                  aria-live="polite"
+                  className="mb-3 flex items-center justify-between gap-2 type-label-small text-ink-muted"
+                >
+                  <span>{originals.status ?? originals.note}</span>
+                  {!originals.status && (
+                    <button
+                      type="button"
+                      onClick={originals.clearNote}
+                      aria-label="Dismiss"
+                      className="flex size-7 cursor-pointer items-center justify-center rounded-sm text-ink-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-accent [&_svg]:size-4"
+                    >
+                      <CloseIcon />
+                    </button>
+                  )}
+                </p>
+              )}
+              {scriptContent}
+            </main>
+          </div>
           <section
             aria-label="Preview"
             className="relative min-w-0 flex-1 bg-bg-sunken p-6"

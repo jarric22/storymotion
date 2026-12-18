@@ -84,6 +84,7 @@ export function ImportPhotos({
   onStep,
   onBack,
   backLabel = "Back",
+  last = false,
   onNext,
 }: {
   /** Photos the writer looked at and kept as they are (they sit in
@@ -118,9 +119,15 @@ export function ImportPhotos({
   /** The back button's name: the step before, or on the first step
    * Cancel import (Back to the receive page, for a Riff piece). */
   backLabel?: string;
+  /** The import's last step: its button imports, and looking through
+   * every photo doesn't (Import does, when the writer's ready). */
+  last?: boolean;
   onNext: () => void;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
+  /** The group the preview was opened from: its arrows stay in it (still
+   * to decide, or KEEPERS). */
+  const [openGroup, setOpenGroup] = useState<"check" | "keepers">("check");
   /** The photo whose full-size swap just landed: the preview plays its
    * reveal. */
   const [revealKey, setRevealKey] = useState<string | null>(null);
@@ -145,8 +152,14 @@ export function ImportPhotos({
   // the writer keeps it, so the order holds while they look.
   const small = numbered.filter(({ scene }) => pending(scene.entry.key));
   const full = numbered.filter(({ scene }) => !pending(scene.entry.key));
-  // The preview's order: the photos worth a check first, as on screen.
-  const previewPhotos: PreviewPhoto[] = [...small, ...full].map(
+  // The preview runs through the group it was opened from, in its order on
+  // screen; a photo that has just changed group (a keeper swapped for a
+  // soft file) stays with it until it's closed.
+  const inGroup = openGroup === "check" ? small : full;
+  const previewGroup = inGroup.some(({ scene }) => scene.entry.key === openKey)
+    ? inGroup
+    : [...small, ...full].filter(({ scene }) => scene.entry.key === openKey);
+  const previewPhotos: PreviewPhoto[] = previewGroup.map(
     ({ scene, number }) => {
       const index = number - 1;
       const to = wordsGoTo(planned, index);
@@ -171,11 +184,14 @@ export function ImportPhotos({
       ({ scene }) => scene.entry.key !== key && pending(scene.entry.key)
     );
     if (next) {
+      // Still to decide: its group's arrows and Keep, wherever the preview
+      // was opened from (a keeper swapped for a soft file).
+      setOpenGroup("check");
       setOpenKey(next.scene.entry.key);
       return;
     }
     setOpenKey(null);
-    onNext();
+    if (!last) onNext();
   };
   /** Keep what's showing: New (as it is, or the swapped-in file) or Old
    * (the source's copy back). It moves to KEEPERS, then on. A keeper
@@ -254,7 +270,7 @@ export function ImportPhotos({
         }}
         actions={
           <Button size="compact" onClick={onNext} disabled={busy}>
-            Next
+            {last ? "Import" : "Next"}
           </Button>
         }
         controls={
@@ -307,7 +323,13 @@ export function ImportPhotos({
                             key={scene.entry.key}
                             entry={scene.entry}
                             photo={scene.photo}
-                            onOpen={() => !busy && setOpenKey(scene.entry.key)}
+                            onOpen={() => {
+                              if (busy) return;
+                              setOpenGroup(
+                                group.name === "KEEPERS" ? "keepers" : "check"
+                              );
+                              setOpenKey(scene.entry.key);
+                            }}
                           />
                         ))}
                       </ol>
@@ -415,6 +437,7 @@ export function ImportPhotos({
               setOpenKey(null);
             }}
             onKeep={keep}
+            decided={openGroup === "keepers"}
             onReplace={(key, file) => void swap(key, file)}
             onRemove={
               planned.length > 1

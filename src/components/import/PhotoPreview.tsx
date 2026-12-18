@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoSize } from "@/components/ui/PhotoSize";
 import Image from "next/image";
 import {
   useEffect,
@@ -52,8 +53,9 @@ const iconButtonClasses =
  * the bottom: Keep (it's decided: on to the next), Swap (any file in its
  * place) and Remove (a second tap confirms). After a swap, Old · New, and
  * Keep keeps whichever is showing; a full-size swap first plays the reveal
- * (old wiping away to new) and leaves only Old · New and Keep. Arrows,
- * arrow keys and a swipe move between photos. A native modal dialog:
+ * (old wiping away to new) and leaves only Old · New and Keep. A keeper
+ * (`decided`) has no Keep until a swap. Arrows, arrow keys and a swipe
+ * move between the photos given: one group's, worth a check or KEEPERS. A native modal dialog:
  * Escape closes, focus stays inside.
  */
 export function PhotoPreview({
@@ -64,6 +66,7 @@ export function PhotoPreview({
   reveal,
   busy = false,
   onKeep,
+  decided = false,
   onReplace,
   onRemove,
 }: {
@@ -78,6 +81,9 @@ export function PhotoPreview({
   busy?: boolean;
   /** Keep what's showing: New, or Old (the source's copy back). */
   onKeep: (key: string, choice: "old" | "new") => void;
+  /** KEEPERS: already decided, so no Keep (closing is done), only Swap and
+   * Remove; after a swap, Keep comes back to choose Old or New. */
+  decided?: boolean;
   onReplace: (key: string, file: File) => void;
   /** Left out when there's only one photo. */
   onRemove?: (key: string) => void;
@@ -133,7 +139,6 @@ export function PhotoPreview({
   const swapped = !!current.before;
   /** A full-size file swapped in: only Old · New and Keep are left. */
   const fullSwap = swapped && !isSmall(current.photo);
-  const soft = isSmall(shown);
   const removeNote =
     current.wordsTo === null
       ? null
@@ -213,17 +218,14 @@ export function PhotoPreview({
         >
           <CloseIcon />
         </button>
-        <p className="flex min-w-0 flex-1 items-center gap-2 type-label-small text-ink-soft text-shadow-beat">
+        <div className="min-w-0 flex-1">
           {/* Green: full size. Yellow: may look soft. */}
-          <span
-            aria-hidden
-            className={`size-2 shrink-0 rounded-full ${soft ? "bg-attention" : "bg-bar-green"}`}
+          <PhotoSize
+            width={shown.width}
+            height={shown.height}
+            className="text-ink-soft text-shadow-beat"
           />
-          {shown.width} × {shown.height}
-          <span className="sr-only">
-            {soft ? ", may look soft" : ", full size"}
-          </span>
-        </p>
+        </div>
         {desktopWindow && (
           <Segmented
             label="Show on"
@@ -285,25 +287,27 @@ export function PhotoPreview({
           </p>
         )}
         <div className="flex items-start gap-6">
-          <Action label="Keep">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                const choice = swapped && showBefore ? "old" : "new";
-                setShowBefore(false);
-                onKeep(current.key, choice);
-              }}
-              aria-label={
-                swapped
-                  ? `Keep the ${showBefore ? "old" : "new"} photo`
-                  : "Keep this photo"
-              }
-              className={`${iconButtonClasses} bg-bg/80 text-ink hover:bg-bg`}
-            >
-              <CheckIcon />
-            </button>
-          </Action>
+          {(!decided || swapped) && (
+            <Action label="Keep">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  const choice = swapped && showBefore ? "old" : "new";
+                  setShowBefore(false);
+                  onKeep(current.key, choice);
+                }}
+                aria-label={
+                  swapped
+                    ? `Keep the ${showBefore ? "old" : "new"} photo`
+                    : "Keep this photo"
+                }
+                className={`${iconButtonClasses} bg-bg/80 text-ink hover:bg-bg`}
+              >
+                <CheckIcon />
+              </button>
+            </Action>
+          )}
           {!fullSwap && (
             <Action label="Swap">
               <label

@@ -1,3 +1,4 @@
+import { GUESS } from "./guess";
 import type { ImportPhoto } from "./source";
 import type { ImportBeat, ImportScene } from "./scenes";
 
@@ -41,9 +42,30 @@ export interface PlannedScene {
  * - Fine on a desktop: about 1280px wide and 800px tall.
  */
 export function isSmall(photo: { width: number; height: number }): boolean {
-  const phone = photo.height >= 1350 && photo.width >= 625;
-  const desktop = photo.width >= 1280 && photo.height >= 800;
+  const { phone: p, desktop: d } = GUESS.photo;
+  const phone = photo.height >= p.minHeight && photo.width >= p.minWidth;
+  const desktop = photo.width >= d.minWidth && photo.height >= d.minHeight;
   return !phone && !desktop;
+}
+
+/**
+ * Which scene's photo makes the cover, when the source has none of its own:
+ * the first, as the writer opened with it, even if it may look soft (the
+ * script marks it, and dropping its original fixes it). Only when it's far
+ * too small (under 800px on its long side) does another stand in: the first
+ * sharp landscape one (the title page shows on desktops too), else the
+ * first sharp one, else the first after all.
+ */
+export function coverAt(planned: { photo: ImportPhoto }[]): number {
+  const first = planned[0]?.photo;
+  if (!first || Math.max(first.width, first.height) >= GUESS.photo.coverMinPx)
+    return 0;
+  const landscape = planned.findIndex(
+    ({ photo }) => !isSmall(photo) && photo.width > photo.height
+  );
+  if (landscape >= 0) return landscape;
+  const sharp = planned.findIndex(({ photo }) => !isSmall(photo));
+  return Math.max(0, sharp);
 }
 
 export const longSide = (photo: ImportPhoto) =>

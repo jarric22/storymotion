@@ -15,7 +15,8 @@ import {
 import { Segmented } from "@/components/ui/Segmented";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useIsWide } from "@/hooks/useIsWide";
-import { type ModeGuess, PROSE_WORDS, wordCount } from "@/lib/import/scenes";
+import { GUESS } from "@/lib/import/guess";
+import { wordCount } from "@/lib/import/scenes";
 import type { Screen, Story, StoryMode } from "@/lib/story/types";
 import { ImportScreen } from "./ImportScreen";
 import type { ImportProgress } from "./ImportWords";
@@ -33,14 +34,16 @@ const noop = () => {};
 
 /**
  * Where the preview opens: the first beat that's the writing itself (a
- * paragraph of PROSE_WORDS or more, not a heading), so a title, date or
+ * paragraph of `GUESS.proseMinWords` or more, not a heading), so a title, date or
  * "Chapter 1" at the top doesn't stand in for the story. Scroll shows a
  * whole scene, so only the scene counts there.
  */
 function firstWriting(story: Story): StoryPlace {
   for (const [scene, s] of story.scenes.entries()) {
     const beat = s.beats.findIndex(
-      (b) => b.settings.style !== "heading" && wordCount(b.text) >= PROSE_WORDS
+      (b) =>
+        b.settings.style !== "heading" &&
+        wordCount(b.text) >= GUESS.proseMinWords
     );
     if (beat >= 0) {
       return { scene, beat: story.mode === "slide" ? beat : 0 };
@@ -136,10 +139,11 @@ export function useScreenSwitch(): [Screen, ReactNode] {
 }
 
 /**
- * The import's last step, Mode (DESIGN-SYSTEM.md → New story → Mode): the
- * finished story (originals in, words paired) on the real stage, opening
- * on the first real paragraph. Slide · Scroll starts on the suggested
- * mode; taps move through it as in the reader. Import is here.
+ * Start from scratch's last step, Mode (DESIGN-SYSTEM.md → New story →
+ * Start from scratch): the finished story on the real stage, opening on
+ * the first real paragraph. Slide · Scroll starts on the suggested mode;
+ * taps move through it as in the reader. Create story is here. (An
+ * import guesses its mode instead: no Mode step.)
  */
 export function ImportPreview({
   story,
@@ -155,8 +159,6 @@ export function ImportPreview({
   onImport,
   onRetrySave,
   onRetry,
-  guess,
-  counts,
 }: {
   story: Story;
   /** Which step this is: the last. */
@@ -176,11 +178,6 @@ export function ImportPreview({
   /** Send the built story's words again (after a failed save). */
   onRetrySave: () => void;
   onRetry: () => void;
-  /** The import's guess at the mode (`guessMode`): sure, the step is just
-   * the story, big; not sure, it starts on the guess. */
-  guess?: ModeGuess;
-  /** What came in, e.g. "7 PHOTOS · 7 BEATS · FREE PART ONLY". */
-  counts?: string;
 }) {
   const [screen, screenSwitch] = useScreenSwitch();
   // A change of mode starts again at the first real paragraph.
@@ -192,12 +189,11 @@ export function ImportPreview({
   // A draft already exists (the import failed partway): importing again
   // would make a second story, so only Try again is offered.
   const drafted = progress?.kind === "failed" && !!progress.retry;
-  // Sure of the mode: no choosing needed, so just the story, as big as it
-  // gets (Import in the header). The band comes back while it imports or
-  // if that fails.
-  /** The preview expanded: just the story, as big as it gets. A sure
-   * mode opens this way (nothing to choose); ✕ brings back the step. */
-  const [expanded, setExpanded] = useState(() => !!guess?.sure);
+  /** The preview expanded: just the story, as big as it gets. It always
+   * opens on the step (Import there read as "finish" before any editing);
+   * expand is a choice, and ✕ brings back the step. The band comes back
+   * while it imports or if that fails. */
+  const [expanded, setExpanded] = useState(false);
   const bare = expanded && !progress;
 
   return (
@@ -254,8 +250,6 @@ export function ImportPreview({
           </p>
         ) : (
           <div className="flex flex-col gap-2 sm:max-w-sm">
-            {/* What came in. */}
-            {counts && <p className="type-label text-ink-muted">{counts}</p>}
             {/* Slide · Scroll, the same switch as Text Match's. */}
             <Segmented<StoryMode>
               label="Mode"
