@@ -120,7 +120,8 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/story/SoundtrackCard.tsx` | Soundtrack page between cover and story (Put it on, Skip soundtrack, Begin) and the end-card credit |
 | `src/components/ui/Button.tsx` | Primary / secondary button; `buttonClasses()` for button-styled links |
 | `src/components/editor/StoryEditor.tsx` | The script editor: scenes and beats, drag to reorder (`@dnd-kit`), toolbar, sheets, autosave; at 1024px and up the desktop editor (Script, framed Story view, inline page settings) |
-| `src/components/editor/ScriptScene.tsx` | One scene in the script: SceneRow header and its beats (auto-growing text boxes, drag handles) |
+| `src/components/editor/ScriptScene.tsx` | One scene in the script: SceneRow header and its beats (auto-growing text boxes, drag handles), the "+" under the selected beat |
+| `src/components/editor/useSwapOriginals.ts` | Originals dropped on the desktop Script: matched by fingerprint to the story's photos, sharper ones uploaded and swapped in |
 | `src/components/editor/StoryView.tsx` | The editor's Story view: the real stage page by page, beats editable in place, Preview from here |
 | `src/components/editor/DeviceFrame.tsx` | The desktop editor's preview frame: a phone or desktop screen at real size, scaled to fit; `data-screen` picks the story's layout |
 | `src/components/import/NewStory.tsx` | Bringing a story in, right on Your stories: the link field and New story, a document button in the bar for a Word file; then the import's full-screen steps |
@@ -134,7 +135,8 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/stories/StoryCard.tsx` | A story on Your stories: its title page in miniature (cover at its focal point, title, byline), opening the editor; Live or Draft and when edited |
 | `src/components/stories/StoryActions.tsx` | A story's ⋯ sheet: Edit, Preview, Copy link (once live), Delete story |
 | `src/components/stories/AccountButton.tsx` | The writer's initial chip and account sheet (Sign out) |
-| `src/components/import/ImportPreview.tsx` | Import step Choose Mode: the finished story in a `DeviceFrame` (`StagePreview`: Slide as a read-only `StoryView`, Scroll as the real `ScrollReader` in a box), Slide · Scroll, an expanded preview when the mode is sure, Import |
+| `src/components/import/ImportPreview.tsx` | Import step Choose Mode: the finished story in a `DeviceFrame` (`StagePreview`: Slide as a read-only `StoryView`, Scroll as the real `ScrollReader` in a box), Slide · Scroll, an expanded preview on request, Import |
+| `src/components/import/ImportIntro.tsx` | The import's intro, once the source is read: Import · Edit · Publish · Share, what's worth a look now, Review now or Quick import |
 | `src/components/import/ImportPhotos.tsx` | Import step Photo Check: WORTH A CHECK (a drop zone: full-size originals swap in, by drop, folder or upload), KEEPERS, NOT IN A SCENE YET (extras, imported as spares) |
 | `src/components/import/PhotoPreview.tsx` | Photo Check's full-screen preview: phone (and desktop on computers) at real size, Keep · Swap · Remove, a full-size swap's reveal and Old · New |
 | `src/components/import/ScratchPhotos.tsx` | Start from scratch's Photos step: Add photos, or photos and folders dropped anywhere (a dashed zone on computers) |
