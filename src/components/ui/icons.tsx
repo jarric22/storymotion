@@ -231,6 +231,13 @@ export const PencilIcon = () => (
   </Icon>
 );
 
+/** Folder: a batch of photos (and words) brought in at once. */
+export const FolderIcon = () => (
+  <Icon>
+    <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
+  </Icon>
+);
+
 /** Menu: three lines, for a header's tucked-away actions. */
 export const MenuIcon = () => (
   <Icon>

@@ -30,7 +30,8 @@ export function useFileDrop({
   onFiles,
 }: {
   accepting: boolean;
-  onFiles: (files: File[], note: DropNote | null) => void;
+  /** `folder`: the folder's name, when the drop was one folder. */
+  onFiles: (files: File[], note: DropNote | null, folder?: string) => void;
 }) {
   const [over, setOver] = useState(false);
   const [reading, setReading] = useState(false);
@@ -64,14 +65,15 @@ export function useFileDrop({
       // its folders are walked after.
       setReading(true);
       void droppedImages(event.dataTransfer)
-        .then(({ files, more }) =>
+        .then(({ files, more, folder }) =>
           onFiles(
             files,
             !files.length
               ? "NO PHOTOS IN THAT DROP"
               : more
                 ? `THE FIRST ${MAX_DROPPED_PHOTOS} CAME IN`
-                : null
+                : null,
+            folder
           )
         )
         .finally(() => setReading(false));

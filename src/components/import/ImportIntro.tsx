@@ -123,7 +123,7 @@ export function ImportIntro({
           <div className="flex flex-col gap-2 text-shadow-beat">
             <p className="type-label text-ink-soft">{counts}</p>
             <h1 className="line-clamp-3 type-display-cover text-ink">
-              {story.title || "Untitled"}
+              {story.title || "New Story"}
             </h1>
             {/* A little apart from the title: it's about the import, not
                 the story. */}

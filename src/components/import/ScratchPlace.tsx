@@ -117,7 +117,7 @@ export function ScratchPlace({
 
   return (
     <ImportScreen
-      step={3}
+      step={2}
       steps={SCRATCH_STEPS}
       onStep={onStep}
       title={title}

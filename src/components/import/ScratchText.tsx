@@ -1,18 +1,21 @@
 "use client";
 
+import { inputClasses } from "@/components/editor/field";
 import { Button } from "@/components/ui/Button";
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import { IMPORT_COLUMN, ImportScreen, SCRATCH_STEPS } from "./ImportScreen";
 import type { ImportProgress } from "./ImportWords";
 
 /**
- * Start from scratch's Text step (DESIGN-SYSTEM.md → New story → Start from
- * scratch): the story's words, typed or pasted, one paragraph per beat
- * (`textToBlocks`). With words, Next goes to Mode. Left empty, the step is
- * skipped: Create story builds it here as Slide, with no Mode step.
+ * Bring it all in's Text step (DESIGN-SYSTEM.md → New story → Bring it all
+ * in): the story's title (a dropped folder's name, until it's changed) and
+ * its words, typed or pasted, one paragraph per beat (`textToBlocks`). With
+ * words, Next goes to Place (or the intro, with one photo). Left empty,
+ * Create story builds it here: each photo a scene, in Slide.
  */
 export function ScratchText({
   title,
+  onTitle,
   text,
   beats,
   progress,
@@ -25,6 +28,7 @@ export function ScratchText({
   onRetry,
 }: {
   title: string;
+  onTitle: (title: string) => void;
   text: string;
   /** How many beats the words make. */
   beats: number;
@@ -49,7 +53,7 @@ export function ScratchText({
       onStep={importing ? undefined : onStep}
       title={title}
       heading="Text"
-      lead="Write or paste your story. Each paragraph becomes a beat. No words yet? Create the story and write in the editor."
+      lead="Name it, then write or paste your story. Each paragraph becomes a beat. No words yet? Create the story and write in the editor."
       back={{
         label: "Back to Photos",
         icon: <ChevronLeftIcon />,
@@ -101,7 +105,18 @@ export function ScratchText({
       }
     >
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className={`${IMPORT_COLUMN} pt-2 pb-8`}>
+        <div className={`${IMPORT_COLUMN} flex flex-col gap-3 pt-2 pb-8`}>
+          {/* Left empty, it's "New Story" (renamed any time in the
+              editor). */}
+          <input
+            aria-label="Title"
+            placeholder="New Story"
+            maxLength={200}
+            className={inputClasses}
+            value={title}
+            disabled={importing}
+            onChange={(event) => onTitle(event.target.value)}
+          />
           <textarea
             aria-label="Your story"
             placeholder="Write or paste your story here."

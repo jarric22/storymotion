@@ -575,15 +575,19 @@ export function useImport(byline: string) {
       });
       return null;
     }
-    const storyTitle = title.trim().slice(0, MAX_TITLE) || "Untitled";
+    // Bring it all in's title may be left empty: "New Story", as Write it
+    // here starts.
+    const storyTitle = title.trim().slice(0, MAX_TITLE) || "New Story";
     const cover = source?.cover;
     const total = planned.length + spares.length + (cover ? 1 : 0);
-    // An import's mode is never asked: guessed again now, counting the
-    // photos it ends with (Photo Check may have removed some). Start from
-    // scratch's is the writer's, from its Mode step.
+    // The mode is never asked: guessed again now, from the words and the
+    // photos it ends with (Photo Check may have removed some; Bring it all
+    // in may have added more since its words). No words: Slide.
     const storyMode =
       source.kind === "scratch"
-        ? mode
+        ? scratchWords.length
+          ? guessMode(scratchWords, scratchPhotos.length).mode
+          : "slide"
         : guessMode(source.blocks, planned.length).mode;
     setProgress({ kind: "importing", done: 0, total });
     const created = await createDraftStory({
