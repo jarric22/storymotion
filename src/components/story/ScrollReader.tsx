@@ -51,8 +51,8 @@ const AHEAD = 2;
 
 /**
  * The Scroll reader: an essay that unfolds as you scroll, its paragraphs
- * passing over full-screen photos that dissolve into each other (PRD →
- * Scroll). Opens on the same title page as Slide, then a song page if the
+ * passing over full-screen photos that dissolve into each other
+ * (DESIGN-SYSTEM.md → Story reader (Scroll)). Opens on the same title page as Slide, then a song page if the
  * story starts with one. Later sections open with their title over their
  * photo; later songs sit inline in the essay.
  */
@@ -321,7 +321,7 @@ export function ScrollReader({
         })}
         {/* The scrim, fixed to the screen above every photo, so the darkening
             behind the text holds steady while photos slide and dissolve
-            underneath (PRD → Text over images). When the next scene's
+            underneath (DESIGN-SYSTEM.md → Text over photos). When the next scene's
             darkening differs in shape or strength, it fades in with its
             photo over the old one, which holds at full until it's covered:
             never lighter mid-change, never a jump. */}

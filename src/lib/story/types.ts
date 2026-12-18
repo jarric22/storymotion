@@ -1,7 +1,7 @@
 /**
  * The shape of an Antenna story, shared by the readers, the editor and
- * the database. See PRD.md → "Editor: scenes and beats"
- * and "Build plan for Claude Code → Data model".
+ * the database. See DESIGN-SYSTEM.md → "Two StoryModes" and
+ * ARCHITECTURE.md → the schema.
  *
  * A story is an ordered list of scenes; a scene is one photo (or short video)
  * with an ordered list of beats; a beat is a chunk of text shown over its

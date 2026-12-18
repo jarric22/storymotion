@@ -8,7 +8,7 @@ Add items as they come up with `/todo`.
 
 ## Immediate
 
-Build order from `PRD.md`: build the product first (readers → database → editor → bringing a story in), then publish and pilot once at the end. Each step works on its own with Baseball Love Letter, and every reader step gets a real-phone check.
+Build order: build the product first (readers → database → editor → bringing a story in), then publish and pilot once at the end. Each step works on its own with Baseball Love Letter, and every reader step gets a real-phone check.
 
 - [x] Define the design system — see `DESIGN-SYSTEM.md`
 - [x] 1. Story types in TypeScript + Baseball Love Letter hand-written as a seed file (no database yet)

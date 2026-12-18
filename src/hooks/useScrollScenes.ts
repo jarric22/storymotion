@@ -79,8 +79,8 @@ interface Options {
 }
 
 /**
- * The scroll-linked scene engine for Scroll (PRD → Scroll: scroll-linked
- * scenes). Native scrolling only. Once per animation frame it measures
+ * The scroll-linked scene engine for Scroll (DESIGN-SYSTEM.md → Story
+ * reader (Scroll), Motion). Native scrolling only. Once per animation frame it measures
  * everything first, then sets, straight on the elements (no React renders):
  *
  * - each photo's opacity: a scene dissolves in as its first line rises

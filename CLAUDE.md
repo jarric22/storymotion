@@ -110,7 +110,8 @@ Always sync with develop at these points (don't ask, just do it):
 
 ## Project Context
 
-- **Product spec**: `PRD.md` — what we're building, the two StoryModes (Slide, Scroll), scene motion rules, data model and the **build order** (follow it; `TODO.md` mirrors it)
+- **Product**: `PRD.md` — why Antenna exists, who it's for, the pillars, scope (MVP, later, non-goals), the pilot, risks and open questions. Not a build spec: how things look and behave is DESIGN-SYSTEM.md, how they're built is ARCHITECTURE.md
+- **What's next**: `TODO.md` — the build order and open work
 - **Architecture**: `ARCHITECTURE.md` — file map, schema, tech stack, current state
 - **Design system**: `DESIGN-SYSTEM.md` — colors, typography, spacing, borders, shadows, shared component catalog. Tokens in `design-system/tokens.json`
 
