@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ColorBars } from "@/components/ui/ColorBars";
 import Link from "next/link";
 import { PhotoIcon } from "@/components/ui/icons";
 import { StatusDot } from "@/components/ui/StatusDot";
@@ -95,6 +96,9 @@ export function StoryCard({
               "radial-gradient(130% 100% at 0% 100%, color-mix(in srgb, var(--color-scrim) 70%, transparent) 0%, color-mix(in srgb, var(--color-scrim) 35%, transparent) 40%, transparent 75%)",
           }}
         />
+        {/* Hover (desktop): the colour bars shoot across the bottom edge,
+            left to right, and slide back out on leave. */}
+        <ColorBars className="pointer-events-none absolute inset-x-0 bottom-0 z-10 [clip-path:inset(0_100%_0_0)] transition-[clip-path] duration-500 ease-out group-hover:[clip-path:inset(0)] motion-reduce:transition-none" />
         <span className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-4 text-shadow-beat">
           <span className="line-clamp-3 descender-room type-display-title text-ink">
             {story.title}
