@@ -9,8 +9,8 @@ import { type DropNote, useFileDrop } from "@/hooks/useFileDrop";
 import { IMPORT_COLUMN, ImportScreen, SCRATCH_STEPS } from "./ImportScreen";
 
 /**
- * Start from scratch's Photos step (DESIGN-SYSTEM.md → New story → Start
- * from scratch): a batch upload from the camera roll, or photos and whole
+ * Bring it all in's Photos step (DESIGN-SYSTEM.md → New story → Bring
+ * it all in): a batch upload from the camera roll, or photos and whole
  * folders dropped anywhere on the step (a dashed drop zone on computers),
  * then the photos in the order they came, each with a ✕. Where they go
  * comes later (Place). At least one is needed to go on.

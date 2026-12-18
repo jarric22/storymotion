@@ -48,7 +48,7 @@ export function ScratchText({
 
   return (
     <ImportScreen
-      step={2}
+      step={1}
       steps={SCRATCH_STEPS}
       onStep={importing ? undefined : onStep}
       title={title}

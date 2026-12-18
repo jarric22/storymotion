@@ -29,8 +29,8 @@ const TRAY = "tray";
 const gapId = (gap: number) => `gap-${gap}`;
 
 /**
- * Start from scratch's Place step (DESIGN-SYSTEM.md → New story → Start
- * from scratch): the words as beats, the photos in a tray below. Drag a
+ * Bring it all in's Place step (DESIGN-SYSTEM.md → New story → Bring
+ * it all in): the words as beats, the photos in a tray below. Drag a
  * photo into the space before a beat and a scene starts there with that
  * photo; drag it back to the tray to take it out. Or tap a photo, then
  * Place here. The space above the first beat needs one (the first scene,

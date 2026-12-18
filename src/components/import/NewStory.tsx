@@ -54,7 +54,6 @@ type Step =
   | { kind: "intro" }
   | { kind: "photos" }
   | { kind: "words" }
-  /** Start from scratch's Mode step: gone (the mode is guessed). */
   /** Bring it all in: its own three steps, then the intro. */
   | { kind: "scratch-photos" }
   | { kind: "scratch-text" }
@@ -93,9 +92,11 @@ const SCRATCH_KINDS = [
  * soft) and Text Match (words before or after each photo, when that isn't
  * clear); the last one's Import builds the draft and opens it. The mode
  * is guessed (`guessMode`), never asked. The title is
- * the source's; it's edited later, in the editor. New has its own:
- * Title, Photos, Text (may be left empty: then each photo a scene, Slide),
- * Place (photos between the beats) and Mode. The engine (`useImport`) is
+ * the source's; it's edited later, in the editor. **New** opens a sheet:
+ * Write it here (a blank draft, no photos yet, straight to the editor) or
+ * Bring it all in, with its own steps: Photos, Text (with its title; may be
+ * left empty: then each photo a scene, Slide) and Place (photos between the
+ * beats), then the intro; its mode is guessed too. The engine (`useImport`) is
  * the same for every source.
  */
 export function NewStory({
@@ -156,7 +157,7 @@ export function NewStory({
   /** Start from scratch: more than one photo, so there's placing to do
    * (one photo simply holds every word). */
   const placing = story.scratchPhotos.length > 1;
-  /** The first scene has its photo (Mode can show the story). */
+  /** The first scene has its photo (the intro can show the story). */
   const firstScene = !placing || story.placed.some((p) => p.gap === 0);
 
   const goTo = (i: number) => {
