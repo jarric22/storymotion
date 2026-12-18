@@ -8,24 +8,58 @@ const VERSE_LINE_WORDS = 12;
 /** A line that ends a sentence (prose; verse mostly doesn't). */
 const SENTENCE_END = /[.!?…]["'”’)\]]*$/;
 
+/** Hard-wrapped lines (email, Markdown, a .txt wrapped at about 75
+ * columns) run this long, all but a paragraph's last line. */
+const WRAP_MIN_CHARS = 40;
+const WRAP_MAX_CHARS = 100;
+/** ...and within this share of each other: a wrap's even ragged edge. */
+const WRAP_SPREAD = 0.25;
+
 /**
- * A block of lines (between blank lines), read three ways:
- * - Most lines end a sentence: each line is a paragraph of its own (pasted
- *   writing with single breaks between paragraphs: Google Docs, Notes).
- * - All short, most not ending a sentence: verse, one beat with its lines
- *   kept (a poem's stanza).
- * - Otherwise: hard-wrapped prose (email, Markdown, a .txt wrapped at
- *   about 75 characters), joined back into one paragraph.
- * One line is a paragraph.
+ * Whether a block's lines are one paragraph hard-wrapped: every line but
+ * the last a similar length (40 to 100 characters, within a quarter of
+ * each other), and most breaks falling mid-sentence (the line doesn't end
+ * one, the next starts in lower case).
+ */
+function looksWrapped(lines: string[]): boolean {
+  if (lines.length < 2) return false;
+  const lengths = lines.slice(0, -1).map((line) => line.length);
+  if (lengths.some((n) => n < WRAP_MIN_CHARS || n > WRAP_MAX_CHARS)) {
+    return false;
+  }
+  const middle = [...lengths].sort((a, b) => a - b)[
+    Math.floor(lengths.length / 2)
+  ];
+  if (lengths.some((n) => Math.abs(n - middle) > middle * WRAP_SPREAD)) {
+    return false;
+  }
+  const midSentence = lines
+    .slice(0, -1)
+    .filter(
+      (line, i) => !SENTENCE_END.test(line) && /^[a-z]/.test(lines[i + 1])
+    ).length;
+  return midSentence > (lines.length - 1) / 2;
+}
+
+/**
+ * A block of lines (between blank lines), read three ways, splitting when
+ * unsure (a wrong split is one Merge in the editor; a wrong join buries
+ * every paragraph in one beat):
+ * - Hard-wrapped prose (`looksWrapped`): joined back into one paragraph.
+ * - Verse (all lines short, most not ending a sentence): one beat with
+ *   its lines kept (a poem's stanza).
+ * - Otherwise: each line a paragraph of its own (pasted writing with
+ *   single breaks between paragraphs; dates, headings and dialogue).
  */
 function paragraphsOf(lines: string[]): string[] {
   if (lines.length < 2) return lines;
-  const ended = lines.filter((line) => SENTENCE_END.test(line)).length;
-  if (ended > lines.length / 2) return lines;
+  if (looksWrapped(lines)) return [lines.join(" ")];
   const short = lines.every(
     (line) => line.split(/\s+/).length <= VERSE_LINE_WORDS
   );
-  return [short ? lines.join("\n") : lines.join(" ")];
+  const ended = lines.filter((line) => SENTENCE_END.test(line)).length;
+  if (short && ended < lines.length / 2) return [lines.join("\n")];
+  return lines;
 }
 
 /**
