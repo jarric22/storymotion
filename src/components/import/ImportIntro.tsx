@@ -4,7 +4,7 @@ import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ChevronLeftIcon, CloseIcon } from "@/components/ui/icons";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { getMedia } from "@/lib/story/media";
+import { getCover } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
 import type { Story, TextPosition } from "@/lib/story/types";
 import { Scrim } from "@/components/scene/Scrim";
@@ -66,7 +66,7 @@ export function ImportIntro({
   onRetry: () => void;
 }) {
   const reduced = usePrefersReducedMotion();
-  const cover = getMedia(story, story.coverMediaId);
+  const cover = getCover(story);
   const importing = progress?.kind === "importing";
 
   const worth = [

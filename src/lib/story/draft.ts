@@ -82,7 +82,8 @@ export const storyDraftSchema = z.object({
   title: z.string().trim().max(200),
   byline: z.string().trim().max(200),
   mode: z.enum(["slide", "scroll"]),
-  coverMediaId: z.uuid(),
+  // None while a draft has no photos yet (its first scene's sets it).
+  coverMediaId: z.uuid().nullable(),
   settings: storySettings,
   scenes: z
     .array(
@@ -101,7 +102,8 @@ export const storyDraftSchema = z.object({
           .max(200),
       })
     )
-    .min(1)
+    // A draft may have none yet (Write it here, or every scene removed);
+    // Publish needs one.
     .max(500),
   focal: z
     .array(

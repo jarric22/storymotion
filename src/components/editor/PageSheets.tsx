@@ -115,17 +115,25 @@ export function TitlePageSheet({
                 />
               )}
             </span>
-            <button
-              type="button"
-              onClick={onFocal}
-              aria-label="Cover photo's focal point"
-              title="Focal point"
-              className="flex size-11 cursor-pointer items-center justify-center rounded-md text-ink hover:bg-control focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <FocalIcon />
-            </button>
+            {coverMedia && (
+              <button
+                type="button"
+                onClick={onFocal}
+                aria-label="Cover photo's focal point"
+                title="Focal point"
+                className="flex size-11 cursor-pointer items-center justify-center rounded-md text-ink hover:bg-control focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <FocalIcon />
+              </button>
+            )}
           </div>
-          <div className="grid grid-cols-5 gap-2">
+          {/* No photos yet (Write it here): nothing to pick from. */}
+          {!media.length && (
+            <p className="type-ui-body text-ink-muted">
+              Your first scene&apos;s photo becomes the cover.
+            </p>
+          )}
+          <div className="grid grid-cols-5 gap-2 empty:hidden">
             {media.map((m) => {
               const checked = draft.coverMediaId === m.id;
               return (

@@ -118,7 +118,8 @@ export async function saveStory(
   // Scenes may only show this story's photos.
   const mediaIds = new Set(story.media.map((m) => m.id));
   if (
-    !mediaIds.has(draft.coverMediaId) ||
+    // No cover only while a draft has no photos yet; one it has is its own.
+    (draft.coverMediaId !== null && !mediaIds.has(draft.coverMediaId)) ||
     draft.scenes.some((s) => !mediaIds.has(s.mediaId))
   ) {
     return { ok: false, reason: "invalid" };

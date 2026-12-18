@@ -17,7 +17,7 @@ import {
 import { DarknessSlider } from "./DarknessSlider";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
-import { getMedia, mediaUrl } from "@/lib/story/media";
+import { getCover, getMedia, mediaUrl } from "@/lib/story/media";
 import { ColorBars } from "@/components/ui/ColorBars";
 import {
   scrollBlockClasses,
@@ -405,11 +405,7 @@ export function StoryView({
           <StoryCover
             story={story}
             visible={onTitle}
-            coverMedia={
-              coverIsFirstPhoto
-                ? undefined
-                : getMedia(story, story.coverMediaId)
-            }
+            coverMedia={coverIsFirstPhoto ? undefined : getCover(story)}
             reducedMotion={false}
             prompt={false}
             position={coverPosition}
@@ -913,10 +909,7 @@ function SceneRail({
         const scene = i < 0 ? null : story.scenes[i];
         const kind = scene ? sceneKind(scene) : null;
         const art = scene?.settings.song?.artworkPath;
-        const media = getMedia(
-          story,
-          scene ? scene.mediaId : story.coverMediaId
-        );
+        const media = scene ? getMedia(story, scene.mediaId) : getCover(story);
         const on = i === at;
         const name =
           i < 0

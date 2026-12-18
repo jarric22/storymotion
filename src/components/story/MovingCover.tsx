@@ -8,7 +8,7 @@ import { ColorBars } from "@/components/ui/ColorBars";
 import { PlayIcon } from "@/components/ui/icons";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { focalPosition } from "@/lib/story/focal";
-import { getMedia, mediaUrl } from "@/lib/story/media";
+import { getCover, mediaUrl } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
 import { storySongs, type Story } from "@/lib/story/types";
 
@@ -29,7 +29,7 @@ const COVER = MOTION.cover;
  */
 export function MovingCover({ story }: { story: Story }) {
   const reduced = usePrefersReducedMotion();
-  const media = getMedia(story, story.coverMediaId);
+  const media = getCover(story);
   const artwork = storySongs(story).find(
     (song) => song.artworkPath
   )?.artworkPath;
