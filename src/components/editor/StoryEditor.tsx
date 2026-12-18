@@ -119,6 +119,8 @@ import { ScriptScene } from "./ScriptScene";
 import { StorySettingsSheet } from "./StorySettingsSheet";
 import { type StoryPlace, StoryView } from "./StoryView";
 import { DeviceFrame } from "./DeviceFrame";
+import { useSwapOriginals } from "./useSwapOriginals";
+import { useFileDrop } from "@/hooks/useFileDrop";
 import { PublishSheet } from "./PublishSheet";
 import { Segmented } from "@/components/ui/Segmented";
 import { SheetPanel } from "@/components/ui/Sheet";
@@ -499,6 +501,23 @@ export function StoryEditor({
     [story.media]
   );
   const focalOf = (m: Media): FocalPoint => focalById.get(m.id) ?? m.focal;
+
+  /** Originals dropped on the desktop editor's Script swap in, as in
+   * Photo Check. */
+  const originals = useSwapOriginals({
+    media: story.media,
+    usedMediaIds,
+    focalOf,
+    addPhotos,
+    setDraft,
+  });
+  const originalsDrop = useFileDrop({
+    accepting: isWide && !originals.status,
+    onFiles: (files, note) => {
+      if (note && !files.length) return originals.showNote(note);
+      void originals.swap(files);
+    },
+  });
   /** A scene's photo for the top of its settings sheet. */
   const photoProps = (mediaId: string) => {
     const media = mediaById.get(mediaId);
@@ -1705,12 +1724,47 @@ export function StoryEditor({
         {header}
         {alerts}
         <div className="flex min-h-0 flex-1">
-          <main
-            aria-label="Script"
-            className="w-[360px] shrink-0 overflow-y-auto border-r border-border px-4 pt-3 pb-36"
+          {/* Originals dropped anywhere on the Script swap in (Photo
+              Check's drop). */}
+          <div
+            className="relative flex w-[360px] shrink-0 border-r border-border"
+            {...originalsDrop.props}
           >
-            {scriptContent}
-          </main>
+            {originalsDrop.dragging && (
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-md border-2 border-dashed border-accent bg-bg-sunken/85 px-6 text-center"
+              >
+                <p className="type-ui-heading text-ink">
+                  Drop your originals to swap them in
+                </p>
+              </div>
+            )}
+            <main
+              aria-label="Script"
+              className="min-w-0 flex-1 overflow-y-auto px-4 pt-3 pb-36"
+            >
+              {(originals.status || originals.note) && (
+                <p
+                  aria-live="polite"
+                  className="mb-3 flex items-center justify-between gap-2 type-label-small text-ink-muted"
+                >
+                  <span>{originals.status ?? originals.note}</span>
+                  {!originals.status && (
+                    <button
+                      type="button"
+                      onClick={originals.clearNote}
+                      aria-label="Dismiss"
+                      className="flex size-7 cursor-pointer items-center justify-center rounded-sm text-ink-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-accent [&_svg]:size-4"
+                    >
+                      <CloseIcon />
+                    </button>
+                  )}
+                </p>
+              )}
+              {scriptContent}
+            </main>
+          </div>
           <section
             aria-label="Preview"
             className="relative min-w-0 flex-1 bg-bg-sunken p-6"

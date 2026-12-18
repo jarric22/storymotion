@@ -1,5 +1,5 @@
 /** The longest side a photo is shrunk to on the device before upload. */
-const MAX_PX = 2048;
+export const MAX_PX = 2048;
 const QUALITY = 0.9;
 
 /**
