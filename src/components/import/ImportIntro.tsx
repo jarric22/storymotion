@@ -112,7 +112,7 @@ export function ImportIntro({
         onClick={onBack}
         disabled={importing}
         aria-label={backLabel}
-        className={`absolute top-[calc(env(safe-area-inset-top)+12px)] left-3 ${overlayButton}`}
+        className={`absolute top-[calc(env(safe-area-inset-top)+12px)] left-3 z-10 ${overlayButton}`}
       >
         {backLabel === "Cancel import" ? <CloseIcon /> : <ChevronLeftIcon />}
       </button>
