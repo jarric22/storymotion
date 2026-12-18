@@ -1,5 +1,6 @@
 "use client";
 
+import { TuningMark } from "@/components/ui/TuningMark";
 import {
   closestCenter,
   type CollisionDetection,
@@ -532,6 +533,7 @@ export function StoryEditor({
     focalOf,
     addPhotos,
     setDraft,
+    live: published.live,
   });
   const originalsDrop = useFileDrop({
     accepting: isWide && !originals.status,
@@ -860,18 +862,22 @@ export function StoryEditor({
   const dropIfEmpty = (sceneId: string) => {
     const added = fresh[sceneId];
     if (!added) return;
+    // Kept (it has words): it stays new to this session, so removing it
+    // later still joins what it split.
+    const page = draft.scenes.find((s) => s.id === sceneId);
+    if (!page || sceneKind(page) !== "section") return;
+    const words = page.settings.section;
+    if (words?.title?.trim() || words?.label?.trim()) return;
     forget(sceneId);
-    setDraft((d) => {
-      const page = d.scenes.find((s) => s.id === sceneId);
-      if (!page || sceneKind(page) !== "section") return d;
-      const words = page.settings.section;
-      if (words?.title?.trim() || words?.label?.trim()) return d;
-      return removePage(d, sceneId, added.halves);
-    });
+    setDraft((d) => removePage(d, sceneId, added.halves));
   };
+  /** A Live story's only page can't go: readers need something to read
+   * (the save refuses a Live story with none). */
+  const lastLivePage = published.live && draft.scenes.length <= 1;
   /** Remove a page from its settings: one that went between beats in this
    * session joins its scene's halves again. */
   const removeFromSettings = (sceneId: string) => {
+    if (published.live && latestDraft.current.scenes.length <= 1) return;
     const halves = fresh[sceneId]?.halves;
     forget(sceneId);
     setDraft((d) => removePage(d, sceneId, halves));
@@ -1691,6 +1697,7 @@ export function StoryEditor({
           index >= 0 &&
           sceneKind(draft.scenes[index]) === "section" && (
             <SectionSheet
+              canRemove={!lastLivePage}
               open
               onClose={() => closeSection(sceneId)}
               settings={draft.scenes[index].settings}
@@ -1710,6 +1717,7 @@ export function StoryEditor({
           index >= 0 &&
           sceneKind(draft.scenes[index]) === "song" && (
             <SongSheet
+              canRemove={!lastLivePage}
               open
               onClose={() => setSheet(null)}
               storyId={story.id}
@@ -1925,8 +1933,10 @@ export function StoryEditor({
                 <div className="flex flex-col gap-2">
                   <p className="type-ui-heading text-ink">Drop photos</p>
                   <p className="type-ui-small text-ink-muted">
-                    Sharper copies of your photos swap in. New ones become
-                    scenes at the end.
+                    Sharper copies of your photos swap in.{" "}
+                    {published.live
+                      ? "New ones wait under Not in a scene yet."
+                      : "New ones become scenes at the end."}
                   </p>
                 </div>
               </div>
@@ -1940,7 +1950,10 @@ export function StoryEditor({
                   aria-live="polite"
                   className="mb-3 flex items-center justify-between gap-2 type-label-small text-ink-muted"
                 >
-                  <span>{originals.status ?? originals.note}</span>
+                  <span className="flex items-center gap-2">
+                    {originals.status && <TuningMark />}
+                    {originals.status ?? originals.note}
+                  </span>
                   {!originals.status && (
                     <button
                       type="button"

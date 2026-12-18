@@ -1,5 +1,6 @@
 "use client";
 
+import { TuningMark } from "@/components/ui/TuningMark";
 import Image from "next/image";
 import { useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -106,7 +107,7 @@ export function ScratchPhotos({
                   if (files.length) onAdd(files);
                 }}
               />
-              <PlusIcon />
+              {busy ? <TuningMark /> : <PlusIcon />}
               <span aria-live="polite">{busy ? "Adding…" : "Add photos"}</span>
             </label>
             {/* Only when an upload or drop had a problem (no count on

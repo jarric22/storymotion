@@ -1,5 +1,6 @@
 "use client";
 
+import { TuningMark } from "@/components/ui/TuningMark";
 import { inputClasses } from "@/components/editor/field";
 import { Button } from "@/components/ui/Button";
 import { ChevronLeftIcon } from "@/components/ui/icons";
@@ -50,6 +51,9 @@ export function ScratchText({
     <ImportScreen
       step={1}
       steps={SCRATCH_STEPS}
+      progress={
+        importing && progress.total ? progress.done / progress.total : undefined
+      }
       onStep={importing ? undefined : onStep}
       title={title}
       heading="Text"
@@ -90,7 +94,11 @@ export function ScratchText({
             )}
           </div>
         ) : importing ? (
-          <p aria-live="polite" className="type-ui-body text-ink">
+          <p
+            aria-live="polite"
+            className="flex items-center gap-2 type-ui-body text-ink"
+          >
+            <TuningMark />
             {progress.done < progress.total
               ? `Adding photo ${progress.done + 1} of ${progress.total}…`
               : "Saving…"}

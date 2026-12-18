@@ -1,6 +1,8 @@
 "use client";
 
+import { TuningMark } from "@/components/ui/TuningMark";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
+import { ColorBars } from "@/components/ui/ColorBars";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ChevronLeftIcon, CloseIcon } from "@/components/ui/icons";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
@@ -40,6 +42,7 @@ export function ImportIntro({
   onBack,
   onReview,
   onReviewPhotos,
+  reviewLabel = "Review import",
   onQuickImport,
   onRetrySave,
   onRetry,
@@ -60,6 +63,8 @@ export function ImportIntro({
   /** Photo Check, whether or not it's among the steps (the fix for too
    * many scenes is removing photos there). */
   onReviewPhotos: () => void;
+  /** Its button's name: Review import, or Back to Text (Bring it all in). */
+  reviewLabel?: string;
   onQuickImport: () => void;
   /** Send the built story's words again (after a failed save). */
   onRetrySave: () => void;
@@ -107,6 +112,14 @@ export function ImportIntro({
         className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-linear-to-b from-bg-sunken/50 to-transparent"
       />
 
+      {/* While it imports, the colour bars appear along the top as its
+          progress, lighting one by one. */}
+      {importing && (
+        <ColorBars
+          progress={progress.total ? progress.done / progress.total : 0}
+          className="absolute inset-x-0 top-0 z-10"
+        />
+      )}
       <button
         type="button"
         onClick={onBack}
@@ -121,6 +134,10 @@ export function ImportIntro({
       <div className="absolute inset-0 flex items-center">
         <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 px-6 text-center">
           <div className="flex flex-col gap-2 text-shadow-beat">
+            {/* While it imports: the mark tuning, above the words. */}
+            {importing && (
+              <TuningMark size="md" className="mx-auto mb-3 text-ink" />
+            )}
             <p className="type-label text-ink-soft">{counts}</p>
             <h1 className="line-clamp-3 type-display-cover text-ink">
               {story.title || "New Story"}
@@ -149,7 +166,7 @@ export function ImportIntro({
                 </Button>
               ) : progress.review ? (
                 <Button size="page" onClick={onReviewPhotos}>
-                  Review import
+                  {reviewLabel}
                 </Button>
               ) : (
                 <Button size="page" onClick={onRetry}>

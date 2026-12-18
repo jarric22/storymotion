@@ -30,9 +30,13 @@ const TV_PATH =
 export function AntennaMark({
   className = "",
   color = false,
+  tuning = false,
 }: {
   className?: string;
   color?: boolean;
+  /** The ears turn, out of step, as if tuning for a signal: the loading
+   * mark (`TuningMark`). Still with reduced motion. */
+  tuning?: boolean;
 }) {
   return (
     <svg
@@ -42,7 +46,7 @@ export function AntennaMark({
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
-      className={`h-[1.87em] w-[1.49em] shrink-0 ${className}`}
+      className={`h-[1.87em] w-[1.49em] shrink-0 ${tuning ? "antenna-tuning" : ""} ${className}`}
     >
       <path d="M58 42 a12 12 0 0 1 24 0 Z" fill="currentColor" stroke="none" />
       {color ? (
@@ -71,14 +75,20 @@ export function AntennaMark({
         stroke="none"
         className={color ? "fill-accent" : "fill-current"}
       />
-      <line x1="70" y1="38" x2="50.7" y2="24.6" strokeWidth="6" />
-      <line x1="50.7" y1="24.6" x2="35.5" y2="14" strokeWidth="4.5" />
-      <line x1="35.5" y1="14" x2="24" y2="6" strokeWidth="3" />
-      <circle cx="24" cy="6" r="4.5" fill="currentColor" stroke="none" />
-      <line x1="70" y1="38" x2="84.3" y2="14.5" strokeWidth="6" />
-      <line x1="84.3" y1="14.5" x2="95.5" y2="-4" strokeWidth="4.5" />
-      <line x1="95.5" y1="-4" x2="104" y2="-18" strokeWidth="3" />
-      <circle cx="104" cy="-18" r="4.5" fill="currentColor" stroke="none" />
+      {/* The ears, each its own group so it can turn on the joint at the
+          top of the TV (the loading mark's tuning). */}
+      <g className="antenna-ear antenna-ear-left">
+        <line x1="70" y1="38" x2="50.7" y2="24.6" strokeWidth="6" />
+        <line x1="50.7" y1="24.6" x2="35.5" y2="14" strokeWidth="4.5" />
+        <line x1="35.5" y1="14" x2="24" y2="6" strokeWidth="3" />
+        <circle cx="24" cy="6" r="4.5" fill="currentColor" stroke="none" />
+      </g>
+      <g className="antenna-ear antenna-ear-right">
+        <line x1="70" y1="38" x2="84.3" y2="14.5" strokeWidth="6" />
+        <line x1="84.3" y1="14.5" x2="95.5" y2="-4" strokeWidth="4.5" />
+        <line x1="95.5" y1="-4" x2="104" y2="-18" strokeWidth="3" />
+        <circle cx="104" cy="-18" r="4.5" fill="currentColor" stroke="none" />
+      </g>
     </svg>
   );
 }
@@ -91,10 +101,13 @@ export function AntennaMark({
 export function Wordmark({
   className = "type-display-title",
   color = false,
+  tuning = false,
 }: {
   className?: string;
   /** The colour mark (see `AntennaMark`): only with no colour bar beside it. */
   color?: boolean;
+  /** The ears tuning (see `AntennaMark`): the No signal pages. */
+  tuning?: boolean;
 }) {
   return (
     <span className={`inline-flex items-baseline gap-[0.4em] ${className}`}>
@@ -103,7 +116,8 @@ export function Wordmark({
           antennas. */}
       <AntennaMark
         color={color}
-        className="relative top-[0.28em] -mt-[0.84em]"
+        tuning={tuning}
+        className="relative top-[0.28em] -mt-[0.84em] overflow-visible"
       />
       antenna
     </span>

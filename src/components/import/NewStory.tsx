@@ -1,5 +1,7 @@
 "use client";
 
+import { ColorBars } from "@/components/ui/ColorBars";
+import { TuningMark } from "@/components/ui/TuningMark";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { leadInputClasses } from "@/components/editor/field";
@@ -47,7 +49,12 @@ function isLink(text: string): boolean {
 type Step =
   | { kind: "choose"; error?: string }
   /** Reading a source: what's happening, e.g. "Getting photos 3 of 12…". */
-  | { kind: "reading"; status: string }
+  | {
+      kind: "reading";
+      status: string;
+      /** A link's photos coming in, 0 to 1: the page's colour bars fill. */
+      progress?: number;
+    }
   /** The source has no photos: one is needed before the steps. */
   | { kind: "needs-photo"; error?: string }
   /** Read: the way from here to readers, then Review now or Quick import. */
@@ -283,6 +290,7 @@ export function NewStory({
             status: total
               ? `Getting photos ${Math.min(done + 1, total)} of ${total}…`
               : "Reading the page…",
+            progress: total ? done / total : undefined,
           })
         ),
       (error) =>
@@ -430,8 +438,9 @@ export function NewStory({
           </form>
           <p
             aria-live="polite"
-            className="type-ui-small text-ink-muted empty:hidden"
+            className="flex items-center gap-2 type-ui-small text-ink-muted empty:hidden"
           >
+            {step.kind === "reading" && <TuningMark />}
             {step.kind === "reading" ? step.status : null}
           </p>
           {step.kind === "choose" && step.error && (
@@ -440,6 +449,15 @@ export function NewStory({
             </p>
           )}
         </div>
+      )}
+
+      {/* Reading a link: Your stories' colour bars fill as its photos come
+          in (laid over them, at the top of the screen). */}
+      {step.kind === "reading" && step.progress !== undefined && (
+        <ColorBars
+          progress={step.progress}
+          className="fixed inset-x-0 top-0 z-40 bg-bg"
+        />
       )}
 
       {/* New: the two ways to start without a link. */}
@@ -472,7 +490,8 @@ export function NewStory({
                   >
                     <span className="mt-0.5 shrink-0 text-ink">{icon}</span>
                     <span className="flex flex-col gap-0.5">
-                      <span className="type-ui-heading text-ink">
+                      <span className="flex items-center gap-2 type-ui-heading text-ink">
+                        {busy && <TuningMark />}
                         {busy ? "Starting…" : name}
                       </span>
                       <span className="type-ui-body text-ink-muted">
@@ -548,8 +567,11 @@ export function NewStory({
             setStep({ kind: placing ? "scratch-place" : "scratch-text" });
           }}
           onReview={() => setStep({ kind: flow[0] })}
+          reviewLabel={scratch ? "Back to Text" : "Review import"}
           onReviewPhotos={() => {
             story.setProgress(null);
+            // Bring it all in: the text (or photos) to cut is on Text.
+            if (scratch) return setStep({ kind: "scratch-text" });
             if (!flow.includes("photos")) setFlow(["photos", ...flow]);
             setStep({ kind: "photos" });
           }}
