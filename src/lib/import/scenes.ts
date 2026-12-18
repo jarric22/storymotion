@@ -4,6 +4,8 @@
  * importer (Word now; paste, Google Docs and Substack later) feeds it.
  */
 
+import { band, GUESS } from "./guess";
+
 /** A piece of the document, in reading order. */
 export type ImportBlock =
   | { kind: "text"; text: string; heading: boolean; title?: boolean }
@@ -240,10 +242,11 @@ function lopsided(blocks: ImportBlock[], pairing: Pairing): number {
  * starts that part, its words follow) counts once each.
  */
 function shapeVotes(blocks: ImportBlock[]): number {
-  let votes = suggestPairing(blocks) === "after" ? 2 : -2;
+  const { openingVotes, headingVotes } = GUESS.pairing;
+  let votes = suggestPairing(blocks) === "after" ? openingVotes : -openingVotes;
   blocks.forEach((b, at) => {
     if (b.kind === "text" && b.heading && !b.title) {
-      if (blocks[at + 1]?.kind === "photo") votes += 1;
+      if (blocks[at + 1]?.kind === "photo") votes += headingVotes;
     }
   });
   return votes;
@@ -273,7 +276,10 @@ export function guessPairing(blocks: ImportBlock[]): PairingGuess {
   if (before === after) return { pairing: byShape, sure: votes !== 0 };
   const better: Pairing = before < after ? "before" : "after";
   const margin = Math.abs(before - after);
-  return { pairing: better, sure: margin >= 2 || better === byShape };
+  return {
+    pairing: better,
+    sure: margin >= GUESS.pairing.sureMargin || better === byShape,
+  };
 }
 
 /** The import's guess at the mode, and how sure it is (sure, with
@@ -283,26 +289,10 @@ export interface ModeGuess {
   sure: boolean;
 }
 
-/** A typical Slide paragraph at most: about 12 lines on a phone (a line
- * holds about 5 words at the beat size), under half the screen. */
-const SLIDE_TYPICAL = 60;
-/** Past this a paragraph doesn't fit a phone's screen in Slide: about 20
- * lines, the 70% of the room the editor flags as a long beat. */
-const SLIDE_OVERFLOWS = 100;
-/** A typical paragraph this short leans Slide firmly. */
-const SLIDE_LEANS = 50;
-/** Prose, for the typical paragraph: 13 words or more. Shorter lines
- * (captions, dates, labels, one-liners) would drag it down; they count
- * on their own, as one-liners (`guessPace`). */
-const PROSE_MIN = 13;
-/** Past this many taps, Slide starts to feel like work: a level guess
- * goes to Scroll. */
-const TAPS_TIRE = 50;
-
 /** The typical paragraph's length, counting prose only (all of them when
  * there's no prose: a piece of short lines). */
 function typicalWords(counts: number[]): number {
-  const prose = counts.filter((n) => n >= PROSE_MIN);
+  const prose = counts.filter((n) => n >= GUESS.proseMinWords);
   const from = prose.length ? prose : counts;
   return from[Math.floor(from.length / 2)];
 }
@@ -345,37 +335,33 @@ export function guessMode(
   const words = counts.reduce((sum, n) => sum + n, 0);
   const photos = photoCount ?? blocks.filter((b) => b.kind === "photo").length;
   const perPhoto = words / Math.max(1, photos);
+  const { sureScroll, lean: leans, sureLean, tieTaps } = GUESS.mode;
   const overflowing =
-    counts.filter((n) => n > SLIDE_OVERFLOWS).length / counts.length;
+    counts.filter((n) => n > sureScroll.overflowWords).length / counts.length;
 
   // Sure Scroll: too long a paragraph for a screen, too many taps, or too
   // few photos.
-  if (overflowing >= 0.25 || taps > 100 || perPhoto >= 400) {
+  if (
+    overflowing >= sureScroll.overflowShare ||
+    taps > sureScroll.taps ||
+    perPhoto >= sureScroll.wordsPerPhoto
+  ) {
     return { mode: "scroll", sure: true };
   }
   const lean =
-    (typical <= SLIDE_LEANS
-      ? 2
-      : typical <= SLIDE_TYPICAL
-        ? 1
-        : typical <= 80
-          ? -1
-          : -2) +
-    (overflowing > 0.1 ? -1 : 0) +
-    (taps <= 30 ? 1 : taps <= TAPS_TIRE ? 0 : taps <= 80 ? -1 : -2) +
-    (words <= 800 ? 1 : words <= 1500 ? 0 : -1) +
-    (perPhoto <= 100 ? 1 : perPhoto <= 200 ? 0 : -1);
+    band(typical, leans.typicalWords) +
+    (overflowing > leans.overflowShare ? leans.overflowPoints : 0) +
+    band(taps, leans.taps) +
+    band(words, leans.words) +
+    band(perPhoto, leans.wordsPerPhoto);
   if (lean === 0) {
-    return { mode: taps > TAPS_TIRE ? "scroll" : "slide", sure: false };
+    return { mode: taps > tieTaps ? "scroll" : "slide", sure: false };
   }
-  return { mode: lean > 0 ? "slide" : "scroll", sure: Math.abs(lean) >= 2 };
+  return {
+    mode: lean > 0 ? "slide" : "scroll",
+    sure: Math.abs(lean) >= sureLean,
+  };
 }
-
-/** A one-liner: about two lines on a phone (a line holds about 5 words at
- * the beat size). */
-const ONE_LINER = 12;
-/** A long beat for typing: about 12 lines, 4 to 5 seconds of typing. */
-const LONG_TO_TYPE = 60;
 
 /**
  * Slide's pace from the writing (DESIGN-SYSTEM.md → New story → Intro):
@@ -402,17 +388,12 @@ export function guessPace(blocks: ImportBlock[]): "typer" | "fade" {
   const median = typicalWords(measures);
   const share = (test: (n: number) => boolean) =>
     measures.filter(test).length / measures.length;
+  const pace = GUESS.pace;
   const lean =
-    (median <= 20
-      ? 2
-      : median <= 35
-        ? 1
-        : median <= 50
-          ? 0
-          : median <= 70
-            ? -1
-            : -2) +
-    (share((n) => n <= ONE_LINER) >= 0.5 ? 1 : 0) +
-    (share((n) => n > LONG_TO_TYPE) >= 0.25 ? -1 : 0);
-  return lean >= 0 ? "typer" : "fade";
+    band(median, pace.typicalWords) +
+    (share((n) => n <= pace.oneLinerWords) >= pace.oneLinerShare
+      ? pace.oneLinerPoints
+      : 0) +
+    (share((n) => n > pace.longWords) >= pace.longShare ? pace.longPoints : 0);
+  return lean >= pace.typerFrom ? "typer" : "fade";
 }
