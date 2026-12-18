@@ -30,7 +30,7 @@ export default function ErrorPage({
           <Wordmark tuning />
         </Link>
         <div className="flex flex-col gap-2">
-          <h1 className="type-display-page">Lost the signal</h1>
+          <h1 className="type-display-page">No signal</h1>
           <p className="type-ui-body text-ink-muted">
             Something went wrong showing this page. Try again, or head home.
           </p>

@@ -483,7 +483,7 @@ Built: `src/app/terms/page.tsx` (`/privacy` redirects to its `#privacy` half). O
 
 Built: `src/app/not-found.tsx`, `src/app/error.tsx`, `src/app/global-error.tsx`. The colour bars, then a narrow column (448px) lifted a little above centre: the wordmark (home), a `display-page` heading and one `ui-body` `ink-muted` line, then the way out.
 - **Not found** (a wrong link, a story that isn't Live; status 404): **Nothing on this channel** / "This page doesn't exist, or the story isn't Live." · **Go home** (primary, page size).
-- **Error** (a page broke while showing): **Lost the signal** / "Something went wrong showing this page. Try again, or head home." · **Try again** (primary: re-renders the page) and **Go home** (secondary).
+- **Error** (a page broke while showing): **No signal** / "Something went wrong showing this page. Try again, or head home." · **Try again** (primary: re-renders the page) and **Go home** (secondary).
 - **No signal** (Not found and Error, `NoSignal`): behind the page, faint scanlines (an `ink` line at 3% every 3px) and a lighter band (`ink` 5%, a quarter of the screen tall) rolling down every 7 s, the cover player's look, quieter; the wordmark's ears tune and never settle (`Wordmark` `tuning`). The band stops with reduced motion; the content sits above it all.
 - **Global error** (the site's own frame failed): the same words in plain HTML in the site's colours, since its styles and fonts may not have loaded.
 
