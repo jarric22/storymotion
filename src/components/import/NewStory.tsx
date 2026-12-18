@@ -451,7 +451,7 @@ export function NewStory({
                 {
                   icon: <PencilIcon />,
                   name: "Write it here",
-                  line: "A blank story, straight to the editor. Add photos and write scene by scene.",
+                  line: "A blank story. Add photos and write scene by scene.",
                   onPick: () => void writeHere(),
                   busy: blankState === "making",
                 },

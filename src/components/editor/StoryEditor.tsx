@@ -18,6 +18,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import Image from "next/image";
 import Link from "next/link";
 import {
   useCallback,
@@ -67,6 +68,8 @@ import {
 import { ScrollReader } from "@/components/story/ScrollReader";
 import { SlideReader } from "@/components/story/SlideReader";
 import { mediaUrl } from "@/lib/story/media";
+import { focalPosition } from "@/lib/story/focal";
+import { Scrim } from "@/components/scene/Scrim";
 import { resizePhoto } from "@/lib/story/resize-photo";
 import {
   autoScrim,
@@ -104,6 +107,7 @@ import {
   storyTextPosition,
   withSongPhotos,
   type Screen,
+  type TextPosition,
 } from "@/lib/story/types";
 import { sceneWords, shortForDesktop, wordsLabel } from "@/lib/story/words";
 import { FocalSheet } from "./FocalSheet";
@@ -133,6 +137,12 @@ const headerButton =
 /** An item in the phone header's drop-down: its icon over a caption. */
 const menuItem =
   "flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 rounded-md px-2 type-label-small text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent disabled:text-ink-faint disabled:hover:bg-transparent";
+
+/** The empty preview's title sits in the middle: its darkening follows. */
+const CENTRED_TEXT: TextPosition = {
+  phone: { v: "center", h: "center" },
+  desktop: { v: "center", h: "center" },
+};
 
 /** The desktop editor's preview: the screen its frame shows. */
 const SCREEN_OPTIONS = [
@@ -1340,15 +1350,28 @@ export function StoryEditor({
   /** Story view: full screen, or in the desktop editor's frame. */
   const renderStoryView = (embedded: boolean) =>
     blank ? (
-      // No photo to stage yet: the title on an empty screen, and the one
-      // thing to do.
+      // No scene to stage yet: the title (over its cover, once there's
+      // one, darkened as the title page is) and the one thing to do.
       <div
-        className={`flex flex-col items-center justify-center gap-6 bg-bg-sunken px-6 text-center ${embedded ? "absolute inset-0" : "min-h-svh"}`}
+        className={`flex flex-col items-center justify-center gap-6 overflow-hidden bg-bg-sunken px-6 text-center ${embedded ? "absolute inset-0" : "relative min-h-svh"}`}
       >
-        <p className="line-clamp-3 type-display-cover text-ink">
+        {coverMedia && (
+          <>
+            <Image
+              src={mediaUrl(coverMedia.storagePath)}
+              alt=""
+              fill
+              sizes="100vw"
+              className="object-cover"
+              style={{ objectPosition: focalPosition(focalOf(coverMedia)) }}
+            />
+            <Scrim strength={DEFAULT_SCRIM} position={CENTRED_TEXT} />
+          </>
+        )}
+        <p className="relative line-clamp-3 type-display-cover text-ink text-shadow-beat">
           {draft.title.trim() || "Untitled"}
         </p>
-        <Button size="tool" onClick={addFirstScene} className="gap-2">
+        <Button size="tool" onClick={addFirstScene} className="relative gap-2">
           <PlusIcon />
           Add your first scene
         </Button>
@@ -1646,6 +1669,7 @@ export function StoryEditor({
             focalOf={focalOf}
             onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
             onFocal={() => setSheet({ kind: "cover-focal", from: "title" })}
+            onAddCover={() => setSheet({ kind: "cover-swap" })}
           />
         )}
         {page.kind === "scene" &&

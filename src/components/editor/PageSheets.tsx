@@ -4,7 +4,7 @@ import { PhotoSize } from "@/components/ui/PhotoSize";
 import Image from "next/image";
 import { Button } from "@/components/ui/Button";
 import { RemoveButton } from "@/components/ui/RemoveButton";
-import { FocalIcon } from "@/components/ui/icons";
+import { FocalIcon, PlusIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
 import type { StoryDraft } from "@/lib/story/draft";
 import { focalPosition } from "@/lib/story/focal";
@@ -77,6 +77,7 @@ export function TitlePageSheet({
   focalOf,
   onChange,
   onFocal,
+  onAddCover,
 }: {
   open: boolean;
   onClose: () => void;
@@ -86,6 +87,8 @@ export function TitlePageSheet({
   onChange: (patch: Partial<StoryDraft>) => void;
   /** Set the cover photo's focal point. */
   onFocal: () => void;
+  /** No photos yet: pick or upload the cover (the photo sheet). */
+  onAddCover: () => void;
 }) {
   const cover = coverPosition(draft);
   const coverMedia = media.find((m) => m.id === draft.coverMediaId);
@@ -127,11 +130,23 @@ export function TitlePageSheet({
               </button>
             )}
           </div>
-          {/* No photos yet (Write it here): nothing to pick from. */}
+          {/* No photos yet (Write it here): add the cover here, or let the
+              first scene's photo be it. */}
           {!media.length && (
-            <p className="type-ui-body text-ink-muted">
-              Your first scene&apos;s photo becomes the cover.
-            </p>
+            <div className="flex flex-col gap-2">
+              <Button
+                variant="secondary"
+                size="tool"
+                onClick={onAddCover}
+                className="w-full gap-2"
+              >
+                <PlusIcon />
+                Add a cover photo
+              </Button>
+              <p className="type-ui-small text-ink-muted">
+                Or your first scene&apos;s photo becomes the cover.
+              </p>
+            </div>
           )}
           <div className="grid grid-cols-5 gap-2 empty:hidden">
             {media.map((m) => {
