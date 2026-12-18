@@ -184,6 +184,30 @@ export function newSceneAt(
 }
 
 /**
+ * Split a scene at a beat, to make room between its beats (a section or
+ * song goes in the gap): that beat and the ones after it move to a new
+ * scene right after, on the same photo with the same settings. The first
+ * half keeps the scene's id.
+ */
+export function splitSceneAt(draft: StoryDraft, beatId: string): StoryDraft {
+  const where = findBeat(draft.scenes, beatId);
+  if (!where || where.beatIndex === 0) return draft;
+  const scene = draft.scenes[where.sceneIndex];
+  const scenes = [...draft.scenes];
+  scenes.splice(
+    where.sceneIndex,
+    1,
+    { ...scene, beats: scene.beats.slice(0, where.beatIndex) },
+    {
+      ...scene,
+      id: newId(),
+      beats: scene.beats.slice(where.beatIndex),
+    }
+  );
+  return { ...draft, scenes };
+}
+
+/**
  * Remove a scene, keeping its words: its beats join the end of the scene
  * above (or the start of the scene below, for the first scene).
  */

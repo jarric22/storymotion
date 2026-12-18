@@ -1,0 +1,164 @@
+"use client";
+
+import { useState } from "react";
+import { fingerprint, matchPhotos } from "@/lib/import/match";
+import { mediaUrl } from "@/lib/story/media";
+import { MAX_PX } from "@/lib/story/resize-photo";
+import { setFocal } from "@/lib/story/edit";
+import type { StoryDraft } from "@/lib/story/draft";
+import type { FocalPoint, Media } from "@/lib/story/types";
+import type { AddPhotosResult } from "./PhotoSheet";
+
+/** A stored photo's fingerprint, from its file in storage. */
+async function storedPrint(media: Media) {
+  try {
+    const response = await fetch(mediaUrl(media.storagePath));
+    if (!response.ok) return null;
+    return await fingerprint(await response.blob());
+  } catch {
+    return null;
+  }
+}
+
+/** A file's long side, or 0 when it can't be read. */
+async function longSideOf(file: File): Promise<number> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const side = Math.max(bitmap.width, bitmap.height);
+    bitmap.close();
+    return side;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Originals dropped on the desktop editor's Script (DESIGN-SYSTEM.md →
+ * Desktop editor → Drop originals): Photo Check's swap, after the import.
+ * Each file is matched to a photo the story shows (the title page's or a
+ * scene's) by its fingerprint; a match sharper than the stored copy is
+ * uploaded (shrunk on the device, as any photo) and takes its place
+ * everywhere it's used, keeping its crop. The copy it replaced stays among
+ * the story's photos, under Not in a scene yet.
+ */
+export function useSwapOriginals({
+  media,
+  usedMediaIds,
+  focalOf,
+  addPhotos,
+  setDraft,
+}: {
+  media: Media[];
+  usedMediaIds: ReadonlySet<string>;
+  focalOf: (m: Media) => FocalPoint;
+  addPhotos: (
+    files: File[],
+    onProgress: (done: number) => void,
+    replaces?: string
+  ) => Promise<AddPhotosResult>;
+  setDraft: (update: (draft: StoryDraft) => StoryDraft) => void;
+}) {
+  /** While swapping: what's happening, e.g. "SWAPPING IN 2 OF 5…". */
+  const [status, setStatus] = useState<string | null>(null);
+  /** What the last drop did, e.g. "3 SWAPPED IN · 2 NO MATCH". */
+  const [note, setNote] = useState<string | null>(null);
+
+  /** `dropNote`: what the drop itself said (e.g. only the first 300 came
+   * in), kept in the summary. */
+  const swap = async (files: File[], dropNote?: string | null) => {
+    if (status || !files.length) return;
+    setNote(null);
+    setStatus("MATCHING…");
+    try {
+      const shown = media.filter(
+        (m) => m.kind === "image" && usedMediaIds.has(m.id)
+      );
+      const [photoPrints, filePrints] = await Promise.all([
+        Promise.all(shown.map(storedPrint)),
+        // A file that can't be read (a HEIC outside Safari, a broken one)
+        // just matches nothing: the rest still swap in.
+        Promise.all(files.map((f) => fingerprint(f).catch(() => null))),
+      ]);
+      const matches = matchPhotos(photoPrints, filePrints);
+
+      // Only a file sharper than the stored copy (after its own shrink on
+      // the way up) is worth swapping in.
+      const swaps: { file: File; old: Media }[] = [];
+      let sharpAlready = 0;
+      for (const [fileAt, photoAt] of matches) {
+        const old = shown[photoAt];
+        const side = Math.min(MAX_PX, await longSideOf(files[fileAt]));
+        if (side > Math.max(old.width, old.height)) {
+          swaps.push({ file: files[fileAt], old });
+        } else {
+          sharpAlready++;
+        }
+      }
+
+      let swapped = 0;
+      let failed = 0;
+      /** Signed out partway: the rest wait, and the note says so after
+       * what already happened. */
+      let signedOut = false;
+      for (const [i, { file, old }] of swaps.entries()) {
+        setStatus(`SWAPPING IN ${i + 1} OF ${swaps.length}…`);
+        // It takes on the old copy's description and caption.
+        const result = await addPhotos([file], () => {}, old.id);
+        const added = result.added[0];
+        if (result.signedOut) {
+          signedOut = true;
+          break;
+        }
+        if (!added) {
+          failed++;
+          continue;
+        }
+        const focal = focalOf(old);
+        setDraft((d) =>
+          setFocal(
+            {
+              ...d,
+              coverMediaId:
+                d.coverMediaId === old.id ? added.id : d.coverMediaId,
+              scenes: d.scenes.map((s) =>
+                s.mediaId === old.id ? { ...s, mediaId: added.id } : s
+              ),
+            },
+            added.id,
+            focal.x,
+            focal.y
+          )
+        );
+        swapped++;
+      }
+
+      const noMatch = files.length - matches.size;
+      setNote(
+        [
+          // Nothing swapped is only worth saying when nothing else is.
+          ...(swapped || !(sharpAlready || noMatch || failed || signedOut)
+            ? [`${swapped} SWAPPED IN`]
+            : []),
+          ...(sharpAlready ? [`${sharpAlready} ALREADY SHARP`] : []),
+          ...(noMatch ? [`${noMatch} NO MATCH`] : []),
+          ...(failed ? [`${failed} COULDN'T BE ADDED`] : []),
+          ...(dropNote ? [dropNote] : []),
+          ...(signedOut ? ["SIGNED OUT · SIGN IN AGAIN FOR THE REST"] : []),
+        ].join(" · ")
+      );
+    } catch {
+      setNote("COULDN'T BE READ");
+    } finally {
+      setStatus(null);
+    }
+  };
+
+  return {
+    swap,
+    status,
+    note,
+    /** Say what a drop brought when it brought nothing to match. */
+    showNote: (text: string) => setNote(text),
+    clearNote: () => setNote(null),
+  };
+}

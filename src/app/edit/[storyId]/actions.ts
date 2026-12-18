@@ -320,7 +320,10 @@ export type AddPhotoResult =
 /**
  * Add a photo to one of your stories: made upright, resized, re-encoded
  * without metadata (no GPS location), stored in the `media` bucket and
- * listed with the story's photos. `formData` holds it as `photo`.
+ * listed with the story's photos. `formData` holds it as `photo`, and
+ * optionally `replaces`: the id of this story's photo it's a sharper copy
+ * of (an original dropped on the desktop Script), whose description,
+ * caption, source and measured brightness it takes on.
  */
 export async function addPhoto(
   storyId: string,
@@ -346,6 +349,28 @@ export async function addPhoto(
     return { ok: false, reason: "unreadable" };
   }
 
+  // The same picture, sharper: it keeps what was known about the old copy.
+  // Only a photo of this story (read here, never sent from the browser).
+  const replaces = formData.get("replaces");
+  const old =
+    typeof replaces === "string" && UUID.test(replaces)
+      ? await prisma.media.findFirst({
+          where: { id: replaces, storyId },
+          select: {
+            alt: true,
+            caption: true,
+            luminance: true,
+            sourceUrl: true,
+          },
+        })
+      : null;
+  const known = {
+    alt: old?.alt ?? "Photo",
+    caption: old?.caption ?? undefined,
+    luminance: old?.luminance ?? undefined,
+    sourceUrl: old?.sourceUrl ?? undefined,
+  };
+
   const id = randomUUID();
   const storagePath = `${storyFolder(storyId)}/${id}.jpg`;
   if (!(await storeJpeg(storagePath, photo.data))) {
@@ -360,8 +385,9 @@ export async function addPhoto(
         storagePath,
         width: photo.width,
         height: photo.height,
-        // Descriptions come with the import step (build step 9).
-        alt: "Photo",
+        // Descriptions come with the import step (build step 9), or from
+        // the copy this one replaces.
+        ...known,
       },
     });
   } catch {
@@ -376,7 +402,7 @@ export async function addPhoto(
       storagePath,
       width: photo.width,
       height: photo.height,
-      alt: "Photo",
+      ...known,
       focal: { x: 0.5, y: 0.5 },
     },
   };

@@ -17,12 +17,14 @@ const PAIRING_OPTIONS = [
 /** A scene with more beats than this shows its first two, then its last. */
 const SHOWN_BEATS = 4;
 
-/** The import's progress, shown on the Mode step while it runs. */
+/** The import's progress, shown on the intro (Start from scratch: its
+ * Mode step) while it runs. */
 export type ImportProgress =
   | { kind: "importing"; done: number; total: number }
   /** `retry`: the story is built and only its words' save failed; Try
-   * again sends them (nothing uploads again). */
-  | { kind: "failed"; message: string; retry?: boolean };
+   * again sends them (nothing uploads again). `review`: the fix is in
+   * Photo Check (too many scenes: remove some photos). */
+  | { kind: "failed"; message: string; retry?: boolean; review?: boolean };
 
 /**
  * The import's Text Match step (DESIGN-SYSTEM.md → New story → Text
@@ -41,6 +43,7 @@ export function ImportWords({
   onStep,
   onBack,
   backLabel = "Back",
+  last = false,
   onNext,
 }: {
   title: string;
@@ -57,6 +60,8 @@ export function ImportWords({
   /** The back button's name: the step before, or on the first step
    * Cancel import (Back to the receive page, for a Riff piece). */
   backLabel?: string;
+  /** The import's last step: its button imports. */
+  last?: boolean;
   onNext: () => void;
 }) {
   const beatCount = planned.reduce((n, s) => n + s.beats.length, 0);
@@ -77,7 +82,7 @@ export function ImportWords({
       }}
       actions={
         <Button size="compact" onClick={onNext}>
-          Next
+          {last ? "Import" : "Next"}
         </Button>
       }
       controls={

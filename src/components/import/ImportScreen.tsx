@@ -5,11 +5,7 @@ import { ColorBars } from "@/components/ui/ColorBars";
 
 /** The import's steps, all of them (a given import shows only those with
  * a question to ask: NewStory's `flow`). */
-export const IMPORT_STEPS = [
-  "PHOTO CHECK",
-  "TEXT MATCH",
-  "CHOOSE MODE",
-] as const;
+export const IMPORT_STEPS = ["PHOTO CHECK", "TEXT MATCH"] as const;
 
 /** Start from scratch's steps: what's brought, then where the photos go. */
 export const SCRATCH_STEPS = [
@@ -34,7 +30,7 @@ const iconButton =
  * 2. the steps as progress, centred; tap one to go there
  * 3. the band: the step's heading and one line, then its controls, in the
  *    shared column
- * 4. the body: the stage (Choose Mode) or a scrolling list (Photo Check,
+ * 4. the body: the stage (Start from scratch's Mode) or a scrolling list (Photo Check,
  *    Text Match), in the same column
  */
 export function ImportScreen({

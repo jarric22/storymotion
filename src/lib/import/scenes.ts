@@ -4,6 +4,8 @@
  * importer (Word now; paste, Google Docs and Substack later) feeds it.
  */
 
+import { band, GUESS } from "./guess";
+
 /** A piece of the document, in reading order. */
 export type ImportBlock =
   | { kind: "text"; text: string; heading: boolean; title?: boolean }
@@ -82,8 +84,6 @@ export function wordCount(text: string): number {
   return text.split(/\s+/).filter(Boolean).length;
 }
 
-/** At least this many words (and not a heading) reads as the writing itself. */
-export const PROSE_WORDS = 12;
 /** Front matter is a few short lines: up to this many words each… */
 const FRONT_WORDS = 8;
 /** …and only this many lines are looked at before the writing must start. */
@@ -213,12 +213,19 @@ export interface PairingGuess {
 /**
  * How lopsided a pairing leaves the scenes: a photo with no words, or one
  * whose words come from two stretches of text (a photo sits between them
- * in the document). 0 is balanced: every photo has its own stretch.
+ * in the document). 0 is balanced: every photo has its own stretch. A
+ * photo with no words beside another photo doesn't count: a run of photos
+ * (a gallery) leaves one without words either way, so it says nothing
+ * about the pairing.
  */
 function lopsided(blocks: ImportBlock[], pairing: Pairing): number {
   const photoAt = blocks.flatMap((b, at) => (b.kind === "photo" ? [at] : []));
+  const inRun = (at: number) =>
+    blocks[at - 1]?.kind === "photo" || blocks[at + 1]?.kind === "photo";
   return pairScenes(blocks, pairing).reduce((score, scene) => {
-    if (!scene.beats.length) return score + 1;
+    if (!scene.beats.length) {
+      return score + (inRun(photoAt[scene.photo]) ? 0 : 1);
+    }
     const first = scene.beats[0].at;
     const last = scene.beats[scene.beats.length - 1].at;
     const split = photoAt.some((at) => at > first && at < last);
@@ -227,13 +234,32 @@ function lopsided(blocks: ImportBlock[], pairing: Pairing): number {
 }
 
 /**
+ * The document's own shape, as votes (positive: words after their photos;
+ * negative: before). How it opens (a photo first, before any writing, puts
+ * its photos first) counts most; a heading right before a photo (the photo
+ * starts that part, its words follow) counts once each.
+ */
+function shapeVotes(blocks: ImportBlock[]): number {
+  const { openingVotes, headingVotes } = GUESS.pairing;
+  let votes = suggestPairing(blocks) === "after" ? openingVotes : -openingVotes;
+  blocks.forEach((b, at) => {
+    if (b.kind === "text" && b.heading && !b.title) {
+      if (blocks[at + 1]?.kind === "photo") votes += headingVotes;
+    }
+  });
+  return votes;
+}
+
+/**
  * Whether words go before or after their photos, and how sure that is
- * (DESIGN-SYSTEM.md → New story → Text Match). Sure, so Text Match can be
- * skipped, when the two pairings make the same scenes (no words sit
- * between two photos) or exactly one of them is balanced (every photo its
- * own stretch of words: the writer's layout). Otherwise the less lopsided
- * one, or on a tie the document's shape (`suggestPairing`), and the step
- * shows.
+ * (DESIGN-SYSTEM.md → New story → Text Match). The evidence, weighed:
+ * - The two pairings make the same scenes (no words sit between two
+ *   photos): sure, nothing to choose.
+ * - How lopsided each leaves the scenes (`lopsided`): two or more apart is
+ *   sure; one apart is sure when the document's shape agrees.
+ * - Level: the document's shape (`shapeVotes`) decides, and is sure.
+ * Otherwise (one apart, the shape disagreeing) the less lopsided one, and
+ * Text Match shows. Captions are left out on purpose.
  */
 export function guessPairing(blocks: ImportBlock[]): PairingGuess {
   const shape = suggestPairing(blocks);
@@ -243,43 +269,54 @@ export function guessPairing(blocks: ImportBlock[]): PairingGuess {
   if (same) return { pairing: shape, sure: true };
   const before = lopsided(blocks, "before");
   const after = lopsided(blocks, "after");
-  if (before === 0 && after > 0) return { pairing: "before", sure: true };
-  if (after === 0 && before > 0) return { pairing: "after", sure: true };
-  if (before === after) return { pairing: shape, sure: false };
-  return { pairing: before < after ? "before" : "after", sure: false };
+  const votes = shapeVotes(blocks);
+  const byShape: Pairing = votes > 0 ? "after" : "before";
+  if (before === after) return { pairing: byShape, sure: votes !== 0 };
+  const better: Pairing = before < after ? "before" : "after";
+  const margin = Math.abs(before - after);
+  return {
+    pairing: better,
+    sure: margin >= GUESS.pairing.sureMargin || better === byShape,
+  };
 }
 
-/** The import's guess at the mode, and how sure it is (sure: Choose Mode
- * opens on the story, expanded). */
+/** The import's guess at the mode, and how sure it is (sure, with
+ * everything else ready: the import's intro offers just Start editing). */
 export interface ModeGuess {
   mode: "slide" | "scroll";
   sure: boolean;
 }
 
-/** A typical Slide paragraph at most: about 12 lines on a phone (a line
- * holds about 5 words at the beat size), under half the screen. */
-const SLIDE_TYPICAL = 60;
-/** Past this a paragraph doesn't fit a phone's screen in Slide: about 20
- * lines, the 70% of the room the editor flags as a long beat. */
-const SLIDE_OVERFLOWS = 100;
-/** Not sure: a typical paragraph this short leans Slide. */
-const SLIDE_LEANS = 50;
+/** The typical paragraph's length, counting prose only (all of them when
+ * there's no prose: a piece of short lines). */
+function typicalWords(counts: number[]): number {
+  const prose = counts.filter((n) => n >= GUESS.proseMinWords);
+  const from = prose.length ? prose : counts;
+  return from[Math.floor(from.length / 2)];
+}
 
 /**
  * Slide or Scroll from the writing and its photos (DESIGN-SYSTEM.md → New
- * story → Choose Mode). Slide shows one paragraph at a time over a photo,
- * so a paragraph must fit a screen, and every paragraph is a tap. Sure
- * Scroll: a quarter of the paragraphs or more won't fit (over 100 words),
- * over 100 taps, or a photo per 400 words or more. Sure Slide: a typical
- * paragraph of 60 words or fewer, none over 100, 60 taps or fewer, and a
- * photo every 150 words or so (a photo with its own words on each screen).
- * Otherwise not sure: a typical paragraph of 50 words or fewer leans
- * Slide.
+ * story → Intro). Slide shows one paragraph at a time over a photo, so a
+ * paragraph must fit a screen and every paragraph is a tap; Scroll is built
+ * for a long read, but wants words around each photo for it to land.
+ * - Sure Scroll, whatever else: a quarter of the paragraphs or more won't
+ *   fit (over 100 words), over 100 taps, or a photo per 400 words or more.
+ * - Otherwise each measure leans (+ Slide, - Scroll): the typical prose
+ *   paragraph (`typicalWords`: 50 words or fewer +2, up to 60 +1, up to 80
+ *   -1, over 80 -2), paragraphs that won't fit (over a tenth -1), taps (30
+ *   or fewer +1, up to 50 0, up to 80 -1, more -2), length (800 words or
+ *   fewer +1, up to 1,500 0, more -1) and words per photo (100 or fewer
+ *   +1: dense photos want their moment; up to 200 0, more -1).
+ * - A lean of 2 or more is sure. Level: past 50 taps Scroll, else Slide.
+ * A long paragraph in Slide is never split for the writer: the editor
+ * flags it as a long beat, and they choose.
  */
 export function guessMode(
   blocks: ImportBlock[],
   /** How many photos, when they aren't among the blocks yet (Start from
-   * scratch picks its photos before placing them). */
+   * scratch picks its photos before placing them; an import counts the
+   * photos it ends with). */
   photoCount?: number
 ): ModeGuess {
   const text = blocks.filter(
@@ -291,26 +328,70 @@ export function guessMode(
     .map((b) => wordCount(b.text))
     .sort((a, b) => a - b);
   if (!counts.length) return { mode: "slide", sure: false };
-  const median = counts[Math.floor(counts.length / 2)];
-  const fallback = median <= SLIDE_LEANS ? "slide" : "scroll";
+  const typical = typicalWords(counts);
   const taps = text.length;
   const words = counts.reduce((sum, n) => sum + n, 0);
   const photos = photoCount ?? blocks.filter((b) => b.kind === "photo").length;
   const perPhoto = words / Math.max(1, photos);
+  const { sureScroll, lean: leans, sureLean, tieTaps } = GUESS.mode;
   const overflowing =
-    counts.filter((n) => n > SLIDE_OVERFLOWS).length / counts.length;
-  const longest = counts[counts.length - 1];
+    counts.filter((n) => n > sureScroll.overflowWords).length / counts.length;
 
   // Sure Scroll: too long a paragraph for a screen, too many taps, or too
   // few photos.
-  if (overflowing >= 0.25 || taps > 100 || perPhoto >= 400) {
+  if (
+    overflowing >= sureScroll.overflowShare ||
+    taps > sureScroll.taps ||
+    perPhoto >= sureScroll.wordsPerPhoto
+  ) {
     return { mode: "scroll", sure: true };
   }
-  const slide =
-    median <= SLIDE_TYPICAL &&
-    longest <= SLIDE_OVERFLOWS &&
-    taps <= 60 &&
-    perPhoto <= 150;
-  if (slide) return { mode: "slide", sure: true };
-  return { mode: fallback, sure: false };
+  const lean =
+    band(typical, leans.typicalWords) +
+    (overflowing > leans.overflowShare ? leans.overflowPoints : 0) +
+    band(taps, leans.taps) +
+    band(words, leans.words) +
+    band(perPhoto, leans.wordsPerPhoto);
+  if (lean === 0) {
+    return { mode: taps > tieTaps ? "scroll" : "slide", sure: false };
+  }
+  return {
+    mode: lean > 0 ? "slide" : "scroll",
+    sure: Math.abs(lean) >= sureLean,
+  };
+}
+
+/**
+ * Slide's pace from the writing (DESIGN-SYSTEM.md → New story → Intro):
+ * Typer when beats are short (one-liners type in a second and read as
+ * they're written), Beat (fade) when they run long (the reader would wait
+ * on the cursor). Each beat is measured by its longest line, so verse (a
+ * beat of short lines) counts as short lines. Leans: the typical prose
+ * beat (`typicalWords`: 20
+ * words or fewer +2, up to 35 +1, 51 to 70 -1, over 70 -2), one-liners
+ * (half the beats or more +1) and long beats (a quarter or more over 60
+ * words -1). Typer at 0 or above (the default, and a tie). Never asked:
+ * the editor's story settings change it.
+ */
+export function guessPace(blocks: ImportBlock[]): "typer" | "fade" {
+  const measures = blocks
+    .filter(
+      (b): b is Extract<ImportBlock, { kind: "text" }> =>
+        b.kind === "text" && !b.title && !b.heading
+    )
+    .map((b) => Math.max(...b.text.split(/\n+/).map(wordCount)))
+    .sort((a, b) => a - b);
+  if (!measures.length) return "typer";
+  // The typical beat is the prose's (short lines count as one-liners).
+  const median = typicalWords(measures);
+  const share = (test: (n: number) => boolean) =>
+    measures.filter(test).length / measures.length;
+  const pace = GUESS.pace;
+  const lean =
+    band(median, pace.typicalWords) +
+    (share((n) => n <= pace.oneLinerWords) >= pace.oneLinerShare
+      ? pace.oneLinerPoints
+      : 0) +
+    (share((n) => n > pace.longWords) >= pace.longShare ? pace.longPoints : 0);
+  return lean >= pace.typerFrom ? "typer" : "fade";
 }
