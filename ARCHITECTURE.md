@@ -4,7 +4,7 @@ Keep this file current. `/letsstory` reads it at the start of every session, and
 
 ## What is Antenna?
 
-An app that turns finished personal writing — from a few lines that read like a poem to a full essay — into a scored, cinematic story readers move through on their phone. Product spec, StoryModes (Slide and Scroll) and the build order: [`PRD.md`](PRD.md).
+An app that turns finished personal writing — from a few lines that read like a poem to a full essay — into a scored, cinematic story readers move through on their phone. Why it exists, scope and open questions: [`PRD.md`](PRD.md). How it looks and behaves (StoryModes, motion, every screen): [`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md). What's next: [`TODO.md`](TODO.md).
 
 ## Current State (December 17, 2026)
 

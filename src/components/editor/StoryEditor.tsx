@@ -214,7 +214,7 @@ const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
 };
 
 /**
- * The phone script view (PRD → Storyboard requirements; Broadcast → Script
+ * The phone script view (DESIGN-SYSTEM.md → SceneRow; Broadcast → Script
  * view): scenes with their beats, a floating beat toolbar, settings sheets,
  * and autosave.
  */

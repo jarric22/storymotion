@@ -1,6 +1,6 @@
 # Antenna — Design System
 
-The single source of truth for Antenna UI. `/new-feature` and `/review` check UI work against this file. Scope, StoryModes and the build order live in [`PRD.md`](PRD.md).
+The single source of truth for Antenna UI. `/new-feature` and `/review` check UI work against this file. How Antenna looks and behaves lives here, StoryModes and motion included; why it exists and what's in scope live in [`PRD.md`](PRD.md), the build order in [`TODO.md`](TODO.md).
 
 - **Visual reference (Broadcast dark):** [Antenna Design System](https://claude.ai/artifact/GACgHrEy4dffQE3YP55MM6) — tokens, type specimens and component previews
 - **Screen designs:** [Storyboard editor designs](https://claude.ai/artifact/ELpU6Rr3DJ23ZsEo3LXB8x) — use the **Broadcast** boards (reader, script view, new scene, desktop) plus Landing, Library, New story and Start blank
@@ -78,7 +78,18 @@ Text never sits on a raw photo.
 
 ## Motion
 
-Images and text run on separate clocks. Nothing hard-cuts; images always drift slowly; only opacity and transform animate.
+A piece should feel like a film unfolding, not slides changing. One scene engine serves both StoryModes, on four rules:
+
+1. **Something is always on screen.** No hard cuts, no flash to black.
+2. **Images and text run on separate clocks.** Text changes many times while its photo holds; photo changes are slower and overlap.
+3. **Images are always alive.** Every photo drifts slowly toward its focal point, so a still never reads as a frozen slide.
+4. **Text never sits on a raw photo** (Text over photos), and the scrim holds steady through transitions: between two scenes' strengths it blends, never dropping to zero mid-dissolve.
+
+**One transition:** every scene change is a dissolve (the old photo keeps drifting through it; the next scene's first beat starts at 60%). Chapters are headings, not transitions: a chapter card in Slide, a chapter title in Scroll. (A slow dissolve was tried and cut as not different enough; a dip to black was built and removed: it broke rule 1.)
+
+**Input (Slide):** a tap or swipe moves one beat; a tap during a transition completes it instead of queueing another; at Typer pace the first tap finishes the typing and the next moves on. The next two scenes' photos load and decode ahead, so a dissolve never starts on a photo that isn't ready. **Scroll** never hijacks native scroll speed or momentum; its dissolves follow the scroll position and reverse on the way back up.
+
+**Quality bar:** only opacity and transform animate, at 60 fps on a mid-range phone; photos are served at the size of the screen they're shown on.
 
 | Motion | Value |
 | --- | --- |
@@ -106,7 +117,7 @@ In code these live in `MOTION` (`src/lib/story/motion.ts`); never hardcode a dur
 ## Iconography
 
 - Line icons on a 24px grid, 1.8px stroke, round caps, `currentColor`. Filled only for the play triangle (Play in the editor header and Story view), the overflow dots and the drag handle (a grip of six dots).
-- Toolbar icons always carry a `label-small` caption (SPLIT, MERGE, HEADING, NEW SCENE).
+- Toolbar icons always carry a `label-small` caption (SPLIT, MERGE, HEADING).
 - No emoji, no illustrated icons.
 
 ## Photos
@@ -114,6 +125,8 @@ In code these live in `MOTION` (`src/lib/story/motion.ts`); never hardcode a dur
 The author's photos are the only imagery. Marketing uses real Antenna pieces, never stock.
 
 ## Two StoryModes, two voices
+
+One storyboard, two ways to read it: a story is a title page and an ordered run of pages (**scenes**, each one photo with its **beats**; **sections**, a part's own title page; **songs**), and the StoryMode only changes how they're rendered, so switching never loses work. A new StoryMode must fit this model with a renderer and a few settings; one that needs its own editor doesn't fit.
 
 - **Slide reads like a poem.** Short, punchy, emotional lines arrive one at a time, often typed out slowly. Suits lines of a few words to a couple of sentences.
 - **Scroll reads like an essay.** Longer paragraphs unfold continuously as the reader scrolls, with photos dissolving underneath. Each photo has a focal point that sets its crop on phone and desktop and the direction of its drift.
