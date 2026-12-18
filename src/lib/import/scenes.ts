@@ -350,3 +350,47 @@ export function guessMode(
   }
   return { mode: lean > 0 ? "slide" : "scroll", sure: Math.abs(lean) >= 2 };
 }
+
+/** A one-liner: about two lines on a phone (a line holds about 5 words at
+ * the beat size). */
+const ONE_LINER = 12;
+/** A long beat for typing: about 12 lines, 4 to 5 seconds of typing. */
+const LONG_TO_TYPE = 60;
+
+/**
+ * Slide's pace from the writing (DESIGN-SYSTEM.md → New story → Intro):
+ * Typer when beats are short (one-liners type in a second and read as
+ * they're written), Beat (fade) when they run long (the reader would wait
+ * on the cursor). Each beat is measured by its longest line, so verse (a
+ * beat of short lines) counts as short lines. Leans: the typical beat (20
+ * words or fewer +2, up to 35 +1, 51 to 70 -1, over 70 -2), one-liners
+ * (half the beats or more +1) and long beats (a quarter or more over 60
+ * words -1). Typer at 0 or above (the default, and a tie). Never asked:
+ * the editor's story settings change it.
+ */
+export function guessPace(blocks: ImportBlock[]): "typer" | "fade" {
+  const measures = blocks
+    .filter(
+      (b): b is Extract<ImportBlock, { kind: "text" }> =>
+        b.kind === "text" && !b.title && !b.heading
+    )
+    .map((b) => Math.max(...b.text.split(/\n+/).map(wordCount)))
+    .sort((a, b) => a - b);
+  if (!measures.length) return "typer";
+  const median = measures[Math.floor(measures.length / 2)];
+  const share = (test: (n: number) => boolean) =>
+    measures.filter(test).length / measures.length;
+  const lean =
+    (median <= 20
+      ? 2
+      : median <= 35
+        ? 1
+        : median <= 50
+          ? 0
+          : median <= 70
+            ? -1
+            : -2) +
+    (share((n) => n <= ONE_LINER) >= 0.5 ? 1 : 0) +
+    (share((n) => n > LONG_TO_TYPE) >= 0.25 ? -1 : 0);
+  return lean >= 0 ? "typer" : "fade";
+}

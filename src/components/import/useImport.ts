@@ -32,6 +32,7 @@ import {
   type Pairing,
   pairScenes,
   guessMode,
+  guessPace,
   guessPairing,
 } from "@/lib/import/scenes";
 import type { ImportPhoto, ImportSource } from "@/lib/import/source";
@@ -47,6 +48,7 @@ import {
   DEFAULT_FOCAL,
   NEW_STORY_SETTINGS,
   type Story,
+  type Pace,
   type StoryMode,
 } from "@/lib/story/types";
 import type { ImportProgress } from "./ImportWords";
@@ -130,6 +132,8 @@ export function useImport(byline: string) {
   const spares = [...extras, ...unmatched];
   const [title, setTitle] = useState("");
   const [mode, setMode] = useState<StoryMode>("slide");
+  /** Slide's pace, guessed from the words (`guessPace`); never asked. */
+  const [pace, setPace] = useState<Pace>("typer");
   const [pairing, setPairing] = useState<Pairing>("before");
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -195,7 +199,7 @@ export function useImport(byline: string) {
         ? COVER_ID
         : mediaId(planned[coverAt(planned)].entry),
       publishedAt: null,
-      settings: NEW_STORY_SETTINGS,
+      settings: { ...NEW_STORY_SETTINGS, pace },
       scenes: planned.map(({ entry, beats }) => ({
         id: `scene-${entry.key}`,
         mediaId: mediaId(entry),
@@ -231,7 +235,7 @@ export function useImport(byline: string) {
           : []),
       ],
     };
-  }, [planned, title, byline, mode, sourceCover]);
+  }, [planned, title, byline, mode, pace, sourceCover]);
 
   /** Forget everything (the import closed). */
   const reset = () => {
@@ -263,6 +267,7 @@ export function useImport(byline: string) {
     // A title is at most MAX_TITLE characters (the save checks it).
     setTitle(importTitle(next.blocks, next.name).slice(0, MAX_TITLE));
     setMode(guessMode(next.blocks).mode);
+    setPace(guessPace(next.blocks));
     setPairing(guessPairing(next.blocks).pairing);
     setDocPhotos(next.photos);
     setEntries(docEntries(next.photos.length));
@@ -310,6 +315,7 @@ export function useImport(byline: string) {
     });
     setTitle("");
     setMode("slide");
+    setPace("typer");
     // Each placed photo's scene holds the words after it.
     setPairing("after");
     setRemoved([]);
@@ -351,6 +357,7 @@ export function useImport(byline: string) {
     );
     // The same guess as an import's, counting the photos picked for it.
     setMode(guessMode(words, scratchPhotos.length).mode);
+    setPace(guessPace(words));
   };
 
   /** Place a photo just before beat `gap` (after any already there), or
@@ -677,7 +684,7 @@ export function useImport(byline: string) {
       // The source's cover, else the first sharp landscape photo, else the
       // first scene's.
       coverMediaId: coverId ?? mediaIds[coverAt(planned)] ?? built[0].mediaId,
-      settings: created.settings,
+      settings: { ...created.settings, pace },
       focal: [],
       scenes: built.flatMap(({ mediaId, beats }) => {
         const all = beats.flatMap((beat) =>
