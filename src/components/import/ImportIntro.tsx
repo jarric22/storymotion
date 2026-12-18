@@ -71,9 +71,9 @@ export function ImportIntro({
 
   const worth = [
     ...(softPhotos
-      ? [`${softPhotos} ${softPhotos === 1 ? "photo" : "photos"} may look soft`]
+      ? [`${softPhotos} ${softPhotos === 1 ? "photo" : "photos"}`]
       : []),
-    ...(textMatch ? ["text to match"] : []),
+    ...(textMatch ? ["text match"] : []),
   ];
   const review = worth.length > 0;
   const status = importing
@@ -125,7 +125,9 @@ export function ImportIntro({
             <h1 className="line-clamp-3 type-display-cover text-ink">
               {story.title || "Untitled"}
             </h1>
-            <p aria-live="polite" className="type-ui-body text-ink-soft">
+            {/* A little apart from the title: it's about the import, not
+                the story. */}
+            <p aria-live="polite" className="mt-2 type-ui-body text-ink-soft">
               {/* Green: ready as it is. Yellow: worth a look first. None
                   while it imports, or when it failed. In the line, so it
                   stays by the first word when the line wraps. */}
