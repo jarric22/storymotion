@@ -126,7 +126,10 @@ export function useSwapOriginals({
       const noMatch = files.length - matches.size;
       setNote(
         [
-          `${swapped} SWAPPED IN`,
+          // Nothing swapped is only worth saying when nothing else is.
+          ...(swapped || !(sharpAlready || noMatch || failed)
+            ? [`${swapped} SWAPPED IN`]
+            : []),
           ...(sharpAlready ? [`${sharpAlready} ALREADY SHARP`] : []),
           ...(noMatch ? [`${noMatch} NO MATCH`] : []),
           ...(failed ? [`${failed} COULDN'T BE ADDED`] : []),
