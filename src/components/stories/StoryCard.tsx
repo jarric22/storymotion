@@ -2,7 +2,6 @@ import Image from "next/image";
 import { ColorBars } from "@/components/ui/ColorBars";
 import Link from "next/link";
 import { PhotoIcon } from "@/components/ui/icons";
-import { StatusDot } from "@/components/ui/StatusDot";
 import { focalPosition } from "@/lib/story/focal";
 import { mediaUrl } from "@/lib/story/media";
 import type { StorySummary } from "@/lib/story/db";
@@ -106,14 +105,30 @@ export function StoryCard({
           <span className="type-ui-small text-ink-soft">by {story.byline}</span>
         </span>
       </Link>
-      {/* On the photo, outside the link: the status, top left, and the
-          story's ⋯, top right (each a translucent chip). */}
-      <span className="pointer-events-none absolute top-3 left-3 rounded-sm bg-bg/70 px-2 py-1 backdrop-blur-sm">
-        <StatusDot
-          status={live ? "live" : "draft"}
-          label={live ? "Live" : "Draft"}
-        />
-      </span>
+      {/* On the photo, outside the link: a Live story's red dot, top left
+          (a draft, the usual state, carries no mark), and the story's ⋯,
+          top right. The dot alone, without its label, is this grid's one
+          exception (DESIGN-SYSTEM.md → Your stories): on a small dark
+          circle so it reads on any photo, its glow pulsing slowly, "Live"
+          for screen readers and as a tooltip. */}
+      {live && (
+        <span
+          title="Live"
+          className="absolute top-3 left-3 flex size-7 items-center justify-center rounded-full bg-bg/70 backdrop-blur-sm"
+        >
+          <span className="relative flex size-2">
+            <span
+              aria-hidden
+              className="absolute inset-0 rounded-full bg-live live-pulse"
+            />
+            <span
+              aria-hidden
+              className="relative size-2 rounded-full bg-live"
+            />
+          </span>
+          <span className="sr-only">Live</span>
+        </span>
+      )}
       <span className="absolute top-2 right-2">
         <StoryActions
           id={story.id}

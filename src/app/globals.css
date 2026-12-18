@@ -449,3 +449,28 @@ body {
     opacity: 0;
   }
 }
+
+/* A Live story's dot on Your stories' cards: its glow grows and fades,
+   slowly, so it stands apart from the plain status dots. Still with
+   reduced motion (the dot's ring stays). */
+.live-pulse {
+  animation: live-pulse 2.2s ease-out infinite;
+}
+@keyframes live-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-pulse {
+    animation: none;
+    transform: scale(2);
+    opacity: 0.2;
+  }
+}
