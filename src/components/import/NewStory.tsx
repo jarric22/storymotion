@@ -9,11 +9,12 @@ import { Sheet } from "@/components/ui/Sheet";
 import { readDocx } from "@/lib/import/docx";
 import { LinkError, readLink } from "@/lib/import/link";
 import { isSmall } from "@/lib/import/plan";
-import { guessMode, guessPairing } from "@/lib/import/scenes";
+import { guessPairing } from "@/lib/import/scenes";
 // integration: riff (the receive page opens the import from a piece)
 import { readRiff } from "@/integrations/riff/import";
 import type { ImportSource } from "@/lib/import/source";
 import { LinkSources } from "./LinkSources";
+import { ImportIntro } from "./ImportIntro";
 import { ImportPhotos } from "./ImportPhotos";
 import { ImportPreview } from "./ImportPreview";
 import { SCRATCH_STEPS } from "./ImportScreen";
@@ -46,6 +47,8 @@ type Step =
   | { kind: "reading"; status: string }
   /** The source has no photos: one is needed before the steps. */
   | { kind: "needs-photo"; error?: string }
+  /** Read: the way from here to readers, then Review now or Quick import. */
+  | { kind: "intro" }
   | { kind: "photos" }
   | { kind: "words" }
   | { kind: "mode" }
@@ -124,16 +127,14 @@ export function NewStory({
   /** On to the step after this one in the flow. */
   const nextAfter = (kind: FlowStep) =>
     setStep({ kind: flow[flow.indexOf(kind) + 1] ?? "mode" });
-  /** Back to the step before; from the first, out of the import (for a
-   * Riff piece, back to the receive page). */
+  /** Back to the step before; from the first, back to the intro. */
   const backFrom = (kind: FlowStep) => {
     const at = flow.indexOf(kind);
-    if (at <= 0) return close();
-    setStep({ kind: flow[at - 1] });
+    setStep(at <= 0 ? { kind: "intro" } : { kind: flow[at - 1] });
   };
   const backLabelFor = (kind: FlowStep) => {
     const at = flow.indexOf(kind);
-    if (at <= 0) return riff ? "Back" : "Cancel import";
+    if (at <= 0) return "Back";
     return BACK_TO[flow[at - 1] as Exclude<FlowStep, "mode">];
   };
   const [link, setLink] = useState("");
@@ -225,7 +226,7 @@ export function NewStory({
       ];
       setFlow(steps);
       if (!story.start(source)) setStep({ kind: "needs-photo" });
-      else setStep({ kind: steps[0] });
+      else setStep({ kind: "intro" });
     } catch (error) {
       setStep({ kind: "choose", error: failed(error) });
       riff?.onStatus(null, failed(error));
@@ -294,7 +295,7 @@ export function NewStory({
         "mode",
       ];
       setFlow(steps);
-      setStep({ kind: steps[0] });
+      setStep({ kind: "intro" });
     } else
       setStep({
         kind: "needs-photo",
@@ -439,6 +440,27 @@ export function NewStory({
         </Sheet>
       )}
 
+      {step.kind === "intro" && (
+        <ImportIntro
+          title={story.title}
+          counts={counts}
+          softPhotos={
+            flow.includes("photos")
+              ? planned.filter((p) => isSmall(p.photo)).length
+              : 0
+          }
+          textMatch={flow.includes("words")}
+          mode={story.mode}
+          progress={story.progress}
+          backLabel={riff ? "Back" : "Cancel import"}
+          onBack={close}
+          onReview={() => setStep({ kind: flow[0] })}
+          onQuickImport={() => void create()}
+          onRetrySave={() => void retrySave()}
+          onRetry={() => story.setProgress(null)}
+        />
+      )}
+
       {step.kind === "photos" && (
         <ImportPhotos
           kept={keptPhotos}
@@ -501,13 +523,6 @@ export function NewStory({
             busyLabel: "Creating…",
           })}
           onMode={story.setMode}
-          guess={
-            !scratch && source
-              ? // Counting the photos in scenes (a source with none had them
-                // picked).
-                guessMode(source.blocks, planned.length)
-              : undefined
-          }
           progress={story.progress}
           onStep={goTo}
           onBack={() => {
