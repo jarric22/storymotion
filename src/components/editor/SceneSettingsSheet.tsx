@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoSize } from "@/components/ui/PhotoSize";
 import Image from "next/image";
 import { useState } from "react";
 import { Scrim } from "@/components/scene/Scrim";
@@ -105,7 +106,14 @@ export function SceneSettingsSheet({
   /** Words in the scene, shown for Scroll. */
   words: number;
   /** The scene's photo, as shown at the top of the sheet. */
-  photo: { src: string; alt: string; focal: FocalPoint };
+  photo: {
+    src: string;
+    alt: string;
+    focal: FocalPoint;
+    /** Its stored size: shown with a dot saying whether it may look soft. */
+    width: number;
+    height: number;
+  };
   /** The darkening as the reader will draw it, for a live preview. */
   scrim: ScrimStrength;
   /** Where the scene's text sits, which shapes the darkening. */
@@ -260,6 +268,8 @@ export function SceneSettingsSheet({
               </span>
             </>
           )}
+          {/* Its size, and whether it holds up full screen. */}
+          <PhotoSize width={photo.width} height={photo.height} />
         </div>
 
         <DarknessSlider

@@ -368,6 +368,10 @@ A beat of the story set over its photo, with the scrim that keeps it readable, i
 - Layout classes come from `textFrameClasses()` / `textBlockClasses()` in `src/lib/story/text-layout.ts`.
 - The consumer provides the photo and its focal point; the darkening level comes from the photo's measured brightness.
 
+### PhotoSize
+
+Built: `src/components/ui/PhotoSize.tsx` — `width`, `height`, `className`. A photo's size and whether it holds up full screen: an 8px dot (`bar-green`: full size; `attention`: may look soft, `isSmall`, the same test as Photo Check) then its pixels (`768 × 1024`, `label-small`, `ink-muted`; over a photo `ink-soft` with the reader's text shadow), and "full size" or "may look soft" for screen readers. The pixels are the dot's context, so the two always show together. Used in Photo Check's preview (top, over the photo), scene settings (under the photo and its tools) and the title page's settings (beside COVER PHOTO, for the cover). Never in the script: the rows stay quiet. The fix for a yellow one is dropping the original on the desktop Script.
+
 ### SceneRow
 
 Built: `src/components/ui/SceneRow.tsx` — `number`, `photoSrc`/`photoAlt`/`focal`, `note` (optional: the beat count in Slide, the word count in Scroll via `wordsLabel()` in `src/lib/story/words.ts`, `breather` for a scene with no beats). In Scroll the count (or `breather`) turns `attention` yellow with its dot when the scene is short for desktop: under 100 words (`SHORT_SCENE_WORDS`), unless it's the last scene or the next scene opens with a heading (`shortForDesktop()`); its settings sheet explains why, `attention`, `selected`, `onOpen` (scene settings), `handle` (the drag handle, owned by the sorting list). Used by the script view (`src/components/editor/ScriptScene.tsx`).
@@ -375,7 +379,6 @@ Built: `src/components/ui/SceneRow.tsx` — `number`, `photoSrc`/`photoAlt`/`foc
 One scene in the script view: a header with its photo thumbnail and mono label, and its beats indented beneath on a hairline.
 
 - **Header**: `surface` bar, `radius-sm`, 56×40 thumbnail, `label` text like `SC 02 · little league`. The selected scene gets an inset 1px `accent` ring.
-- **Soft photo** (`soft`): a photo that may look soft full screen (`isSmall`, the same test as Photo Check) gets a small `attention` dot (8px, a 1px `surface` ring) in its thumbnail's top-right corner, and "photo may look soft" for screen readers. On scenes and the title page; not on a song's cover art. The fix is dropping the original on the desktop Script.
 - **Beats**: `script-beat` in `ink-soft`, indented with a 1px `border` rule on the left. The active beat gets a 2px `accent` rule and `ink` text.
 - **Cut line**: where a new scene will start, a 2px `accent` line with a square end and the label `CUT · NEW SCENE`.
 - A scene with no beats is a breather; its label says so (`breather 3s`).

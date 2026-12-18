@@ -1,6 +1,5 @@
 "use client";
 
-import { isSmall } from "@/lib/import/plan";
 import { useDroppable } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -114,7 +113,6 @@ export function ScriptScene({
         }
         photoAlt={media.alt}
         focal={song?.artworkPath ? { x: 0.5, y: 0.5 } : focal}
-        soft={!song?.artworkPath && media.kind === "image" && isSmall(media)}
         note={
           kind === "song"
             ? song

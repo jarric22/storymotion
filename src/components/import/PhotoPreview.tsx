@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoSize } from "@/components/ui/PhotoSize";
 import Image from "next/image";
 import {
   useEffect,
@@ -133,7 +134,6 @@ export function PhotoPreview({
   const swapped = !!current.before;
   /** A full-size file swapped in: only Old · New and Keep are left. */
   const fullSwap = swapped && !isSmall(current.photo);
-  const soft = isSmall(shown);
   const removeNote =
     current.wordsTo === null
       ? null
@@ -213,17 +213,14 @@ export function PhotoPreview({
         >
           <CloseIcon />
         </button>
-        <p className="flex min-w-0 flex-1 items-center gap-2 type-label-small text-ink-soft text-shadow-beat">
+        <div className="min-w-0 flex-1">
           {/* Green: full size. Yellow: may look soft. */}
-          <span
-            aria-hidden
-            className={`size-2 shrink-0 rounded-full ${soft ? "bg-attention" : "bg-bar-green"}`}
+          <PhotoSize
+            width={shown.width}
+            height={shown.height}
+            className="text-ink-soft text-shadow-beat"
           />
-          {shown.width} × {shown.height}
-          <span className="sr-only">
-            {soft ? ", may look soft" : ", full size"}
-          </span>
-        </p>
+        </div>
         {desktopWindow && (
           <Segmented
             label="Show on"
