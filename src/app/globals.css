@@ -372,3 +372,43 @@ body {
     transform: scaleX(var(--run-to));
   }
 }
+
+/* The loading mark (TuningMark): the Antenna mark's ears turn on the joint
+   at the top of the TV, each out of step with the other, like rabbit ears
+   being tuned. Still with reduced motion. */
+.antenna-ear {
+  transform-box: fill-box;
+}
+.antenna-ear-left {
+  transform-origin: 100% 100%;
+}
+.antenna-ear-right {
+  transform-origin: 0% 100%;
+}
+.antenna-tuning .antenna-ear-left {
+  animation: antenna-tune-left 1.1s ease-in-out infinite alternate;
+}
+.antenna-tuning .antenna-ear-right {
+  animation: antenna-tune-right 1.1s ease-in-out -0.45s infinite alternate;
+}
+@keyframes antenna-tune-left {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes antenna-tune-right {
+  from {
+    transform: rotate(9deg);
+  }
+  to {
+    transform: rotate(-5deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .antenna-tuning .antenna-ear {
+    animation: none;
+  }
+}

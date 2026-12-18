@@ -1,5 +1,6 @@
 "use client";
 
+import { TuningMark } from "@/components/ui/TuningMark";
 import {
   closestCenter,
   type CollisionDetection,
@@ -1940,7 +1941,10 @@ export function StoryEditor({
                   aria-live="polite"
                   className="mb-3 flex items-center justify-between gap-2 type-label-small text-ink-muted"
                 >
-                  <span>{originals.status ?? originals.note}</span>
+                  <span className="flex items-center gap-2">
+                    {originals.status && <TuningMark />}
+                    {originals.status ?? originals.note}
+                  </span>
                   {!originals.status && (
                     <button
                       type="button"

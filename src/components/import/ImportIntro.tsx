@@ -1,5 +1,6 @@
 "use client";
 
+import { TuningMark } from "@/components/ui/TuningMark";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ChevronLeftIcon, CloseIcon } from "@/components/ui/icons";
@@ -121,6 +122,10 @@ export function ImportIntro({
       <div className="absolute inset-0 flex items-center">
         <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 px-6 text-center">
           <div className="flex flex-col gap-2 text-shadow-beat">
+            {/* While it imports: the mark tuning, above the words. */}
+            {importing && (
+              <TuningMark size="md" className="mx-auto mb-3 text-ink" />
+            )}
             <p className="type-label text-ink-soft">{counts}</p>
             <h1 className="line-clamp-3 type-display-cover text-ink">
               {story.title || "New Story"}

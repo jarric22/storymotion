@@ -1,5 +1,6 @@
 "use client";
 
+import { TuningMark } from "@/components/ui/TuningMark";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { leadInputClasses } from "@/components/editor/field";
@@ -430,8 +431,9 @@ export function NewStory({
           </form>
           <p
             aria-live="polite"
-            className="type-ui-small text-ink-muted empty:hidden"
+            className="flex items-center gap-2 type-ui-small text-ink-muted empty:hidden"
           >
+            {step.kind === "reading" && <TuningMark />}
             {step.kind === "reading" ? step.status : null}
           </p>
           {step.kind === "choose" && step.error && (
@@ -472,7 +474,8 @@ export function NewStory({
                   >
                     <span className="mt-0.5 shrink-0 text-ink">{icon}</span>
                     <span className="flex flex-col gap-0.5">
-                      <span className="type-ui-heading text-ink">
+                      <span className="flex items-center gap-2 type-ui-heading text-ink">
+                        {busy && <TuningMark />}
                         {busy ? "Starting…" : name}
                       </span>
                       <span className="type-ui-body text-ink-muted">

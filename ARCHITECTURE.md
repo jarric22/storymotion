@@ -164,6 +164,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/ui/PositionGrid.tsx` | Screen-shaped 3 × 3 picker for where text sits (story default, scene overrides, title position) |
 | `src/components/ui/Segmented.tsx` · `Sheet.tsx` · `Toolbar.tsx` · `SceneRow.tsx` · `ColorBars.tsx` · `icons.tsx` | Shared UI from the design-system catalog |
 | `src/components/ui/StatusDot.tsx` | Live / Draft / Attention dot with its label |
+| `src/components/ui/TuningMark.tsx` | The loading mark: the Antenna mark with its ears tuning, beside a status line (TV centred on the text), above words or alone; `src/app/edit/[storyId]/loading.tsx` uses it while the editor opens |
 | `src/components/ui/PhotoSize.tsx` | A photo's pixels with a green (full size) or yellow (may look soft) dot: Photo Check, scene settings, the title page's cover |
 | `src/hooks/useStoredValue.ts` | A value remembered in local or session storage (music service, ready to begin) |
 | `src/hooks/useTyper.ts` | Types a beat out at typer pace; can finish instantly |

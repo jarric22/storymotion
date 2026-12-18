@@ -1,5 +1,6 @@
 "use client";
 
+import { TuningMark } from "@/components/ui/TuningMark";
 import {
   DndContext,
   type DragEndEvent,
@@ -247,7 +248,7 @@ export function ScratchPlace({
                   if (files.length) onAdd(files);
                 }}
               />
-              <PlusIcon />
+              {busy ? <TuningMark /> : <PlusIcon />}
               <span aria-live="polite" className="type-label-small">
                 {busy ? "ADDING…" : "ADD"}
               </span>

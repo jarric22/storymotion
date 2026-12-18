@@ -2,6 +2,7 @@
 
 // integration: riff
 
+import { TuningMark } from "@/components/ui/TuningMark";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -174,8 +175,9 @@ export function ReceiveRiff({
               </Button>
               <p
                 aria-live="polite"
-                className="type-ui-small text-ink-muted empty:hidden"
+                className="flex items-center gap-2 type-ui-small text-ink-muted empty:hidden"
               >
+                {status && <TuningMark />}
                 {status}
               </p>
             </div>

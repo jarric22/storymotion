@@ -1,5 +1,6 @@
 "use client";
 
+import { TuningMark } from "@/components/ui/TuningMark";
 import Image from "next/image";
 import { Fragment, type ReactNode, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -528,7 +529,7 @@ function AddPhotos({
             if (files.length) onFiles(files);
           }}
         />
-        <UploadIcon />
+        {adding ? <TuningMark /> : <UploadIcon />}
         <span aria-live="polite">{adding ? "Matching…" : label}</span>
       </label>
       {hint && (
