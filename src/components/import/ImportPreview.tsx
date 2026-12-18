@@ -15,7 +15,7 @@ import {
 import { Segmented } from "@/components/ui/Segmented";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useIsWide } from "@/hooks/useIsWide";
-import { type ModeGuess, PROSE_WORDS, wordCount } from "@/lib/import/scenes";
+import { PROSE_WORDS, wordCount } from "@/lib/import/scenes";
 import type { Screen, Story, StoryMode } from "@/lib/story/types";
 import { ImportScreen } from "./ImportScreen";
 import type { ImportProgress } from "./ImportWords";
@@ -155,7 +155,6 @@ export function ImportPreview({
   onImport,
   onRetrySave,
   onRetry,
-  guess,
   counts,
 }: {
   story: Story;
@@ -176,9 +175,6 @@ export function ImportPreview({
   /** Send the built story's words again (after a failed save). */
   onRetrySave: () => void;
   onRetry: () => void;
-  /** The import's guess at the mode (`guessMode`): sure, the step is just
-   * the story, big; not sure, it starts on the guess. */
-  guess?: ModeGuess;
   /** What came in, e.g. "7 PHOTOS · 7 BEATS · FREE PART ONLY". */
   counts?: string;
 }) {
@@ -192,12 +188,11 @@ export function ImportPreview({
   // A draft already exists (the import failed partway): importing again
   // would make a second story, so only Try again is offered.
   const drafted = progress?.kind === "failed" && !!progress.retry;
-  // Sure of the mode: no choosing needed, so just the story, as big as it
-  // gets (Import in the header). The band comes back while it imports or
-  // if that fails.
-  /** The preview expanded: just the story, as big as it gets. A sure
-   * mode opens this way (nothing to choose); ✕ brings back the step. */
-  const [expanded, setExpanded] = useState(() => !!guess?.sure);
+  /** The preview expanded: just the story, as big as it gets. It always
+   * opens on the step (Import there read as "finish" before any editing);
+   * expand is a choice, and ✕ brings back the step. The band comes back
+   * while it imports or if that fails. */
+  const [expanded, setExpanded] = useState(false);
   const bare = expanded && !progress;
 
   return (
