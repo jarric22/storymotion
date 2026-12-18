@@ -690,12 +690,18 @@ export function StoryEditor({
    * select the page (the preview and settings panel follow).
    */
   const openPage = (
-    page: { kind: "title" } | { kind: "scene"; sceneId: string }
+    page: { kind: "title" } | { kind: "scene"; sceneId: string },
+    /** The pages to find it in: a page just added isn't in this render's
+     * draft yet. */
+    scenes = draft.scenes
   ) => {
     if (!isWide) return setSheet(page);
+    // Whatever sheet opened it (New section, a song's) is done: the
+    // settings panel takes over.
+    setSheet(null);
     const picked =
       page.kind === "scene"
-        ? draft.scenes.find((s) => s.id === page.sceneId)
+        ? scenes.find((s) => s.id === page.sceneId)
         : undefined;
     setActiveSceneId(picked?.id ?? null);
     setActiveBeatId((id) =>
@@ -777,7 +783,7 @@ export function StoryEditor({
     setDraft(next.draft);
     setActiveSceneId(next.sceneId);
     setActiveBeatId(null);
-    openPage({ kind: "scene", sceneId: next.sceneId });
+    openPage({ kind: "scene", sceneId: next.sceneId }, next.draft.scenes);
   };
 
   /** A section closed with no words at all isn't kept. */
@@ -803,7 +809,7 @@ export function StoryEditor({
     setDraft(next.draft);
     setActiveSceneId(next.sceneId);
     setActiveBeatId(null);
-    openPage({ kind: "scene", sceneId: next.sceneId });
+    openPage({ kind: "scene", sceneId: next.sceneId }, next.draft.scenes);
   };
 
   /** "+" under an item: AddAfter, wired to this editor. `splitAt`: the
