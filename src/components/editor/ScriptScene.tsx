@@ -47,6 +47,7 @@ export function ScriptScene({
   onCursor,
   onWrite,
   onRemoveBeat,
+  addBelowBeat,
   addAfter,
 }: {
   scene: Scene;
@@ -67,6 +68,8 @@ export function ScriptScene({
   onWrite: () => void;
   /** A blank beat backspaced: remove it. */
   onRemoveBeat: (beatId: string) => void;
+  /** The "+" under the selected beat (not the last): adds between beats. */
+  addBelowBeat?: { beatId: string; node: ReactNode };
   /** The "+" under the item (AddAfter). */
   addAfter: ReactNode;
 }) {
@@ -153,6 +156,11 @@ export function ScriptScene({
               {scene.beats.map((beat, index) => (
                 <ScriptBeat
                   key={beat.id}
+                  addBelow={
+                    addBelowBeat?.beatId === beat.id
+                      ? addBelowBeat.node
+                      : undefined
+                  }
                   beat={beat}
                   label={`Scene ${number}, beat ${index + 1}`}
                   active={beat.id === activeBeatId}
@@ -203,6 +211,7 @@ function EmptyScene({
 
 function ScriptBeat({
   beat,
+  addBelow,
   label,
   active,
   registerField,
@@ -212,6 +221,8 @@ function ScriptBeat({
   onRemove,
 }: {
   beat: Beat;
+  /** The "+" under it, while it's selected (AddAfter). */
+  addBelow?: ReactNode;
   label: string;
   active: boolean;
   registerField: (beatId: string, el: HTMLTextAreaElement | null) => void;
@@ -248,49 +259,55 @@ function ScriptBeat({
         transform: CSS.Translate.toString(transform),
         transition,
       }}
-      className={`ml-[22px] flex items-stretch ${isDragging ? "relative z-10 bg-surface opacity-90" : ""}`}
+      className={`ml-[22px] flex flex-col ${isDragging ? "relative z-10 bg-surface opacity-90" : ""}`}
     >
-      <div
-        className={`min-w-0 flex-1 py-1 pl-3.5 ${active ? "border-l-2 border-accent" : "border-l border-control"}`}
-      >
-        {heading && (
-          <span className="block pt-1 type-label text-ink-muted">Heading</span>
-        )}
-        <textarea
-          ref={(el) => {
-            field.current = el;
-            registerField(beat.id, el);
-          }}
-          aria-label={label}
-          value={beat.text}
-          rows={1}
-          placeholder="Write a beat"
-          onFocus={onFocus}
-          onChange={(event) => {
-            onChange(event.target.value);
-            onCursor(event.target.selectionStart);
-          }}
-          onSelect={(event) => onCursor(event.currentTarget.selectionStart)}
-          onKeyDown={(event) => {
-            // Backspace in a blank beat removes it, as in any editor.
-            if (event.key === "Backspace" && beat.text === "") {
-              event.preventDefault();
-              onRemove();
-            }
-          }}
-          className={`block w-full resize-none overflow-hidden bg-transparent py-1 type-script-beat outline-none placeholder:text-ink-faint ${active ? "text-ink" : "text-ink-soft"} ${heading ? "font-semibold" : ""}`}
-        />
+      <div className="flex items-stretch">
+        <div
+          className={`min-w-0 flex-1 py-1 pl-3.5 ${active ? "border-l-2 border-accent" : "border-l border-control"}`}
+        >
+          {heading && (
+            <span className="block pt-1 type-label text-ink-muted">
+              Heading
+            </span>
+          )}
+          <textarea
+            ref={(el) => {
+              field.current = el;
+              registerField(beat.id, el);
+            }}
+            aria-label={label}
+            value={beat.text}
+            rows={1}
+            placeholder="Write a beat"
+            onFocus={onFocus}
+            onChange={(event) => {
+              onChange(event.target.value);
+              onCursor(event.target.selectionStart);
+            }}
+            onSelect={(event) => onCursor(event.currentTarget.selectionStart)}
+            onKeyDown={(event) => {
+              // Backspace in a blank beat removes it, as in any editor.
+              if (event.key === "Backspace" && beat.text === "") {
+                event.preventDefault();
+                onRemove();
+              }
+            }}
+            className={`block w-full resize-none overflow-hidden bg-transparent py-1 type-script-beat outline-none placeholder:text-ink-faint ${active ? "text-ink" : "text-ink-soft"} ${heading ? "font-semibold" : ""}`}
+          />
+        </div>
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          {...attributes}
+          {...listeners}
+          aria-label={`Move ${label.toLowerCase()}`}
+          className={`${handleClasses} self-start`}
+        >
+          <HandleIcon />
+        </button>
       </div>
-      <button
-        type="button"
-        ref={setActivatorNodeRef}
-        {...attributes}
-        {...listeners}
-        aria-label={`Move ${label.toLowerCase()}`}
-        className={`${handleClasses} self-start`}
-      >
-        <HandleIcon />
-      </button>
+      {/* Between this beat and the next: the scene's line runs on past it. */}
+      {addBelow && <div className="border-l border-control">{addBelow}</div>}
     </li>
   );
 }

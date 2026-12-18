@@ -44,7 +44,6 @@ import {
   MenuIcon,
   MergeIcon,
   PublishIcon,
-  PhotoIcon,
   DesktopIcon,
   MusicIcon,
   PanelIcon,
@@ -77,6 +76,7 @@ import {
 import {
   beatText,
   insertPageAfter,
+  splitSceneAt,
   firstBeat,
   newSceneAt,
   findBeat,
@@ -142,15 +142,18 @@ type OpenSheet =
   | { kind: "publish" }
   | { kind: "scene"; sceneId: string }
   | { kind: "title" }
-  // A scene from a beat (New scene), or an empty scene after an item (the
-  // "+"; null: right after the title page).
+  // A scene from a beat (the "+" under a selected beat: that beat's next
+  // and the ones below move in), or an empty scene after an item (the "+";
+  // null: right after the title page).
   | {
       kind: "new-scene";
       where: { beatId: string } | { afterSceneId: string | null };
     }
-  | { kind: "new-section"; afterSceneId: string | null }
+  // `splitAt`: from the "+" under a beat, the beat its scene splits at
+  // (only once the page is added: a cancelled sheet changes nothing).
+  | { kind: "new-section"; afterSceneId: string | null; splitAt?: string }
   // A song being found: the page is only added once it has its song.
-  | { kind: "new-song"; afterSceneId: string | null }
+  | { kind: "new-song"; afterSceneId: string | null; splitAt?: string }
   // Opened from a scene's settings; closing returns there.
   | { kind: "swap"; sceneId: string }
   // The title page's cover photo, from Story view's toolbar.
@@ -716,22 +719,36 @@ export function StoryEditor({
     draft.scenes.find((s) => s.id === afterSceneId)?.mediaId ??
     draft.coverMediaId;
 
-  /** The "+" choice: a scene or section picks a photo; a song starts now. */
-  const addPage = (kind: SceneKind, afterSceneId: string | null) => {
+  /** The "+" choice: a scene or section picks a photo; a song starts now.
+   * `splitAt`: the "+" under a beat, so the page goes before this beat (a
+   * new scene takes it and the ones below; a section or song splits the
+   * scene around it). */
+  const addPage = (
+    kind: SceneKind,
+    afterSceneId: string | null,
+    splitAt?: string
+  ) => {
     setAdding(undefined);
     if (kind === "scene") {
-      setSheet({ kind: "new-scene", where: { afterSceneId } });
+      setSheet({
+        kind: "new-scene",
+        where: splitAt ? { beatId: splitAt } : { afterSceneId },
+      });
     } else if (kind === "section") {
-      setSheet({ kind: "new-section", afterSceneId });
+      setSheet({ kind: "new-section", afterSceneId, splitAt });
     } else {
-      setSheet({ kind: "new-song", afterSceneId });
+      setSheet({ kind: "new-song", afterSceneId, splitAt });
     }
   };
+
+  /** The story to add a page to: split first, when it goes between beats. */
+  const splitFor = (splitAt?: string) =>
+    splitAt ? splitSceneAt(latestDraft.current, splitAt) : latestDraft.current;
 
   /** The song was found: now the page joins the story. */
   const addSong = (song: Song) => {
     if (sheet?.kind !== "new-song") return;
-    const next = insertPageAfter(latestDraft.current, sheet.afterSceneId, {
+    const next = insertPageAfter(splitFor(sheet.splitAt), sheet.afterSceneId, {
       mediaId: photoBefore(sheet.afterSceneId),
       settings: { kind: "song", song },
       beats: [],
@@ -757,7 +774,7 @@ export function StoryEditor({
 
   const addSection = (mediaId: string) => {
     if (sheet?.kind !== "new-section") return;
-    const next = insertPageAfter(latestDraft.current, sheet.afterSceneId, {
+    const next = insertPageAfter(splitFor(sheet.splitAt), sheet.afterSceneId, {
       mediaId,
       settings: { kind: "section", section: { title: "" } },
       beats: [],
@@ -769,22 +786,30 @@ export function StoryEditor({
     openPage({ kind: "scene", sceneId: next.sceneId });
   };
 
-  /** "+" under an item: AddAfter, wired to this editor. */
-  const addAfter = (afterSceneId: string | null, label: string) => {
-    // No two songs in a row: Song isn't offered next to one.
+  /** "+" under an item: AddAfter, wired to this editor. `splitAt`: the
+   * "+" under a selected beat, which adds before this beat (its next). */
+  const addAfter = (
+    afterSceneId: string | null,
+    label: string,
+    splitAt?: string
+  ) => {
+    // No two songs in a row: Song isn't offered next to one. Between two
+    // beats, both sides are the scene.
     const at = draft.scenes.findIndex((s) => s.id === afterSceneId);
     const before = at >= 0 ? draft.scenes[at] : undefined;
     const after = draft.scenes[at + 1];
     const nextToSong =
-      (!!before && sceneKind(before) === "song") ||
-      (!!after && sceneKind(after) === "song");
+      !splitAt &&
+      ((!!before && sceneKind(before) === "song") ||
+        (!!after && sceneKind(after) === "song"));
+    const key = splitAt ? `beat:${splitAt}` : afterSceneId;
     return (
       <AddAfter
         label={label}
-        open={adding === afterSceneId}
-        onOpen={() => setAdding(afterSceneId)}
+        open={adding === key}
+        onOpen={() => setAdding(key)}
         onClose={() => setAdding(undefined)}
-        onPick={(kind) => addPage(kind, afterSceneId)}
+        onPick={(kind) => addPage(kind, afterSceneId, splitAt)}
         noSong={nextToSong}
       />
     );
@@ -1381,6 +1406,23 @@ export function StoryEditor({
                     cursor.current = { beatId, at };
                   }}
                   onRemoveBeat={(beatId) => merge(beatId)}
+                  addBelowBeat={(() => {
+                    // The "+" under the selected beat: not the last one
+                    // (the scene's own "+" is right below it).
+                    const at = scene.beats.findIndex(
+                      (b) => b.id === activeBeatId
+                    );
+                    const next = at >= 0 ? scene.beats[at + 1] : undefined;
+                    if (!next || !activeBeatId) return undefined;
+                    return {
+                      beatId: activeBeatId,
+                      node: addAfter(
+                        scene.id,
+                        `Add after scene ${sceneNumbers.get(scene.id)}, beat ${at + 1}`,
+                        next.id
+                      ),
+                    };
+                  })()}
                   addAfter={addAfter(
                     scene.id,
                     sceneKind(scene) === "scene"
@@ -1416,18 +1458,6 @@ export function StoryEditor({
             onClick: () =>
               activeBeatId && setDraft(toggleHeading(draft, activeBeatId)),
             pressed: isHeading,
-          },
-          {
-            label: "New scene",
-            icon: <PhotoIcon />,
-            onClick: () =>
-              activeBeatId &&
-              setSheet({
-                kind: "new-scene",
-                where: { beatId: activeBeatId },
-              }),
-            // The beat and the ones below start it: not the first beat.
-            disabled: activeBeatIndex === 0,
           },
         ]}
       />
