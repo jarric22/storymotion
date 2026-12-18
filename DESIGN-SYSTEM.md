@@ -611,7 +611,7 @@ Built: `src/components/ui/ColorBars.tsx`.
 The signature strip of seven TV colour bars, in equal widths, across the top edge of a screen.
 
 - Order: `bar-white`, `bar-yellow`, `bar-cyan`, `bar-green`, `bar-magenta`, `bar-red`, `bar-blue`.
-- **As progress** (`progress`, 0 to 1): while photos upload for an import, the bars light one by one, left to right, each filling across its own width (300 ms, ease-out) over a dim copy of itself (25%). On the intro, where there are no bars otherwise, they appear along the top while it imports; on Bring it all in's Text step, the header's bars show it (`ImportScreen` `progress`). Nowhere else.
+- **As progress** (`progress`, 0 to 1): while a link's photos come in ("Getting photos 3 of 12…", the longest wait: Your stories' own bars, covered at the top of the screen by a filling copy on `bg`) and while photos upload for an import, the bars light one by one, left to right, each filling across its own width (300 ms, ease-out) over a dim copy of itself (25%). On the intro, where there are no bars otherwise, they appear along the top while it imports; on Bring it all in's Text step, the header's bars show it (`ImportScreen` `progress`). Nowhere else.
 - 3px tall on phone screens, 3–4px on desktop and the landing page (top and bottom).
 - Full-bleed, edge to edge, above everything including the status area.
 - Decorative: `aria-hidden`. It is the one place green, magenta and blue appear.
