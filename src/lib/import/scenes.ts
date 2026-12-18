@@ -289,27 +289,46 @@ const SLIDE_TYPICAL = 60;
 /** Past this a paragraph doesn't fit a phone's screen in Slide: about 20
  * lines, the 70% of the room the editor flags as a long beat. */
 const SLIDE_OVERFLOWS = 100;
-/** Not sure: a typical paragraph this short leans Slide. */
+/** A typical paragraph this short leans Slide firmly. */
 const SLIDE_LEANS = 50;
+/** Prose, for the typical paragraph: 13 words or more. Shorter lines
+ * (captions, dates, labels, one-liners) would drag it down; they count
+ * on their own, as one-liners (`guessPace`). */
+const PROSE_MIN = 13;
+/** Past this many taps, Slide starts to feel like work: a level guess
+ * goes to Scroll. */
+const TAPS_TIRE = 50;
+
+/** The typical paragraph's length, counting prose only (all of them when
+ * there's no prose: a piece of short lines). */
+function typicalWords(counts: number[]): number {
+  const prose = counts.filter((n) => n >= PROSE_MIN);
+  const from = prose.length ? prose : counts;
+  return from[Math.floor(from.length / 2)];
+}
 
 /**
  * Slide or Scroll from the writing and its photos (DESIGN-SYSTEM.md → New
- * story → Choose Mode). Slide shows one paragraph at a time over a photo,
- * so a paragraph must fit a screen, and every paragraph is a tap.
+ * story → Intro). Slide shows one paragraph at a time over a photo, so a
+ * paragraph must fit a screen and every paragraph is a tap; Scroll is built
+ * for a long read, but wants words around each photo for it to land.
  * - Sure Scroll, whatever else: a quarter of the paragraphs or more won't
  *   fit (over 100 words), over 100 taps, or a photo per 400 words or more.
- * - Otherwise each measure leans one way, and a clear lean (2 or more) is
- *   sure: the typical paragraph (50 words or fewer +2, up to 60 +1, over 80
- *   -2, else -1), paragraphs that won't fit (over a tenth -1), taps (60 or
- *   fewer +1, over 80 -1) and words per photo (150 or fewer +1, over 250
- *   -1). A long paragraph in Slide is flagged in the editor for the writer
- *   to split, never split for them.
- * - Level: the typical paragraph decides (50 words or fewer leans Slide).
+ * - Otherwise each measure leans (+ Slide, - Scroll): the typical prose
+ *   paragraph (`typicalWords`: 50 words or fewer +2, up to 60 +1, up to 80
+ *   -1, over 80 -2), paragraphs that won't fit (over a tenth -1), taps (30
+ *   or fewer +1, up to 50 0, up to 80 -1, more -2), length (800 words or
+ *   fewer +1, up to 1,500 0, more -1) and words per photo (100 or fewer
+ *   +1: dense photos want their moment; up to 200 0, more -1).
+ * - A lean of 2 or more is sure. Level: past 50 taps Scroll, else Slide.
+ * A long paragraph in Slide is never split for the writer: the editor
+ * flags it as a long beat, and they choose.
  */
 export function guessMode(
   blocks: ImportBlock[],
   /** How many photos, when they aren't among the blocks yet (Start from
-   * scratch picks its photos before placing them). */
+   * scratch picks its photos before placing them; an import counts the
+   * photos it ends with). */
   photoCount?: number
 ): ModeGuess {
   const text = blocks.filter(
@@ -321,7 +340,7 @@ export function guessMode(
     .map((b) => wordCount(b.text))
     .sort((a, b) => a - b);
   if (!counts.length) return { mode: "slide", sure: false };
-  const median = counts[Math.floor(counts.length / 2)];
+  const typical = typicalWords(counts);
   const taps = text.length;
   const words = counts.reduce((sum, n) => sum + n, 0);
   const photos = photoCount ?? blocks.filter((b) => b.kind === "photo").length;
@@ -335,18 +354,19 @@ export function guessMode(
     return { mode: "scroll", sure: true };
   }
   const lean =
-    (median <= SLIDE_LEANS
+    (typical <= SLIDE_LEANS
       ? 2
-      : median <= SLIDE_TYPICAL
+      : typical <= SLIDE_TYPICAL
         ? 1
-        : median > 80
-          ? -2
-          : -1) +
+        : typical <= 80
+          ? -1
+          : -2) +
     (overflowing > 0.1 ? -1 : 0) +
-    (taps <= 60 ? 1 : taps > 80 ? -1 : 0) +
-    (perPhoto <= 150 ? 1 : perPhoto > 250 ? -1 : 0);
+    (taps <= 30 ? 1 : taps <= TAPS_TIRE ? 0 : taps <= 80 ? -1 : -2) +
+    (words <= 800 ? 1 : words <= 1500 ? 0 : -1) +
+    (perPhoto <= 100 ? 1 : perPhoto <= 200 ? 0 : -1);
   if (lean === 0) {
-    return { mode: median <= SLIDE_LEANS ? "slide" : "scroll", sure: false };
+    return { mode: taps > TAPS_TIRE ? "scroll" : "slide", sure: false };
   }
   return { mode: lean > 0 ? "slide" : "scroll", sure: Math.abs(lean) >= 2 };
 }
@@ -362,7 +382,8 @@ const LONG_TO_TYPE = 60;
  * Typer when beats are short (one-liners type in a second and read as
  * they're written), Beat (fade) when they run long (the reader would wait
  * on the cursor). Each beat is measured by its longest line, so verse (a
- * beat of short lines) counts as short lines. Leans: the typical beat (20
+ * beat of short lines) counts as short lines. Leans: the typical prose
+ * beat (`typicalWords`: 20
  * words or fewer +2, up to 35 +1, 51 to 70 -1, over 70 -2), one-liners
  * (half the beats or more +1) and long beats (a quarter or more over 60
  * words -1). Typer at 0 or above (the default, and a tie). Never asked:
@@ -377,7 +398,8 @@ export function guessPace(blocks: ImportBlock[]): "typer" | "fade" {
     .map((b) => Math.max(...b.text.split(/\n+/).map(wordCount)))
     .sort((a, b) => a - b);
   if (!measures.length) return "typer";
-  const median = measures[Math.floor(measures.length / 2)];
+  // The typical beat is the prose's (short lines count as one-liners).
+  const median = typicalWords(measures);
   const share = (test: (n: number) => boolean) =>
     measures.filter(test).length / measures.length;
   const lean =
