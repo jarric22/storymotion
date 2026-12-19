@@ -63,9 +63,9 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `/manifest.webmanifest` | `src/app/manifest.ts` | The web app manifest (home-screen name and icons); with `icon.svg`, `favicon.ico`, `apple-icon.png` and `opengraph-image.png` in `src/app/` (the site icons and share image) |
 | `/terms` (and `/privacy`) | `src/app/terms/page.tsx`, `src/app/privacy/page.tsx` | Terms & Privacy, one plain-language page (adapted from Riff's); `/privacy` redirects to its privacy half |
 | `/robots.txt`, `/sitemap.xml` | `src/app/robots.ts`, `src/app/sitemap.ts` | Search engines may see the landing page and sign in, not `/stories`, `/edit`, `/api`, `/auth` or `/dev`; the sitemap lists the landing page (stories stay `noindex` in the pilot) |
-| (any missing page) | `src/app/not-found.tsx`, `error.tsx`, `global-error.tsx` | Not found (404), a page that broke (Try again), and the last-resort error |
+| (any missing page) | `src/app/not-found.tsx`, `error.tsx`, `global-error.tsx` | Not found (404), a page that broke (Try again), and the last-resort error: the not-found and error pages show `NoSignal` (`src/components/ui/NoSignal.tsx`, rolling scanlines) under a tuning wordmark |
 | `/stories` | `src/app/stories/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link and Delete; the account chip (Sign out) |
-| `/edit/[storyId]` | `src/app/edit/[storyId]/page.tsx` | Protected. The phone script editor for one of your own stories (404 otherwise) |
+| `/edit/[storyId]` | `src/app/edit/[storyId]/page.tsx` | Protected. The phone script editor for one of your own stories (404 otherwise). `loading.tsx`: the colour bars and a large `TuningMark` while it opens |
 
 ### Route Handlers / Actions
 | Path | File | Notes |
@@ -87,7 +87,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/media/store.ts` | Server-only: prepare photos (upright, ≤2048px, JPEG, all metadata stripped) and cover art, store and remove files in the `media` bucket |
 | `src/lib/supabase/proxy.ts` | Session refresh + protected-route redirects |
 | `src/proxy.ts` | Next.js proxy (middleware) entry point |
-| `src/lib/story/types.ts` | Story, Scene, Beat, Media types and their `settings`. Shared by readers, editor and the database |
+| `src/lib/story/types.ts` | Story, Scene, Beat, Media types and their `settings`; `hasSomethingToRead()` (a cover and a real scene: what Publish needs and a Live story keeps). Shared by readers, editor and the database |
 | `src/lib/story/db.ts` | Stories from the database as `Story`: `getStoryByLink(username, slug)`, `getOwnStory()`, `canRead()`, `storyPath()`, `listStoriesByOwner()`. Server only |
 | `src/lib/story/story-rows.ts` | Database rows → `Story` (`storyInclude`, `toStory`); plain-Node safe, so scripts use it too |
 | `src/lib/story/draft.ts` | The editor's save shape: zod `storyDraftSchema` (a draft may have no cover and no scenes yet), `draftFromStory()`, `storyWithDraft()` |
@@ -140,6 +140,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/import/ImportPhotos.tsx` | Import step Photo Check: WORTH A CHECK (a drop zone: full-size originals swap in, by drop, folder or upload), KEEPERS, NOT IN A SCENE YET (extras, imported as spares) |
 | `src/components/import/PhotoPreview.tsx` | Photo Check's full-screen preview: phone (and desktop on computers) at real size, Keep · Swap · Remove, a full-size swap's reveal and Old · New |
 | `src/components/import/ScratchPhotos.tsx` | Bring it all in's Photos step (a single dropped folder's name becomes the title): Add photos, or photos and folders dropped anywhere (a dashed zone on computers) |
+| `src/components/import/ScratchText.tsx` · `ScratchPlace.tsx` | Bring it all in's Text step (the title, then pasted text read by `textToBlocks`, `src/lib/import/text.ts`) and Place step (the photos placed among the beats, from a tray; more can be added there, newest first) |
 | `src/lib/import/drop.ts` · `src/hooks/useFileDrop.ts` | Dropped files and folders (images only, up to 300, `more` when cut) and the drop handling both photo steps share (overlay, no flicker, waits while a folder is read, notes) |
 | `src/components/import/ImportWords.tsx` | Import step Text Match: Before photo · After photo, every scene as a card (photo beside its words) |
 | `src/components/import/ImportScreen.tsx` | The import's full-screen frame: the editor's header (colour bars, back, eyebrow and title, actions) |
