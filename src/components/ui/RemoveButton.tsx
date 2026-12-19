@@ -58,9 +58,19 @@ export function RemoveButton({
         </p>
       )}
       <Button
-        className="w-full gap-2"
+        className="w-full gap-2 aria-disabled:cursor-default aria-disabled:opacity-50"
         autoFocus
-        onClick={onRemove}
+        // Not `disabled`: a disabled button drops its focus, and Escape and
+        // tabbing away need it. A press while disabled (e.g. "Deleting…")
+        // does nothing, so the action never runs twice.
+        aria-disabled={disabled || undefined}
+        onClick={(event) => {
+          if (disabled) return;
+          // Safari doesn't focus a pressed button; keep focus here, so
+          // Escape still cancels if the action fails and stays armed.
+          event.currentTarget.focus();
+          onRemove();
+        }}
         // Tabbing away cancels. A press elsewhere cancels through the
         // pointerdown listener. Safari doesn't focus a pressed button: the
         // press on this one moves focus to nothing, or to the sheet around
