@@ -4,55 +4,54 @@ import { inlineRuns } from "@/lib/story/inline";
 /**
  * A beat's words with their bold and italic (DESIGN-SYSTEM.md → Bold and
  * italic), markers gone. Put it inside the element that sets the type (and
- * `whitespace-pre-line`). `revealed` (in the words' own characters, not
- * the markers) shows the typer's progress: the rest stays laid out but
- * unseen, so lines don't reflow as it types. A font without an italic or a
- * bold (`italic`/`bold` false, or a heading in Gloock) shows those words
- * plain, never a faked slant.
+ * `whitespace-pre-line`). A font without an italic or a bold
+ * (`italic`/`bold` false, or a heading in Gloock) shows those words plain,
+ * never a faked slant.
+ *
+ * Typed (`revealed` given, in the words' own characters, as the typer
+ * counts): every letter is its own piece, all there from the start, and
+ * typing only makes the next one visible. The line is laid out once and
+ * nothing about it changes as it types, so no browser re-measures it (two
+ * pieces, typed and untyped, made Safari measure the half-typed word
+ * differently, and words hopped lines). A typed line keeps this form for
+ * as long as it's on screen, so its spacing never changes at the end.
  */
 export function InlineText({
   text,
   revealed,
   italic = true,
   bold = true,
-  hiddenClassName = "opacity-0",
 }: {
   text: string;
   revealed?: number;
   italic?: boolean;
   bold?: boolean;
-  /** How the untyped rest is hidden (still taking its room). */
-  hiddenClassName?: string;
 }) {
-  const runs = inlineRuns(text);
-  let left = revealed ?? Infinity;
-  const shown: React.ReactNode[] = [];
-  const hidden: React.ReactNode[] = [];
-  runs.forEach((run, i) => {
-    const look = `${run.italic && italic ? "italic" : ""} ${run.bold && bold ? "font-bold" : ""}`;
-    const styled = look.trim() !== "";
-    const piece = (words: string, key: string) =>
-      styled ? (
-        <span key={key} className={look}>
-          {words}
-        </span>
-      ) : (
-        <Fragment key={key}>{words}</Fragment>
-      );
-    const now = run.text.slice(0, Math.max(0, left));
-    const later = run.text.slice(now.length);
-    left -= run.text.length;
-    if (now) shown.push(piece(now, `s${i}`));
-    if (later) hidden.push(piece(later, `h${i}`));
-  });
+  let at = 0;
   return (
     <>
-      {shown}
-      {hidden.length > 0 && (
-        <span aria-hidden className={hiddenClassName}>
-          {hidden}
-        </span>
-      )}
+      {inlineRuns(text).map((run, i) => {
+        const look =
+          `${run.italic && italic ? "italic" : ""} ${run.bold && bold ? "font-bold" : ""}`.trim();
+        let words: React.ReactNode = run.text;
+        if (revealed !== undefined) {
+          words = Array.from(run.text, (letter) => {
+            const k = at++;
+            return (
+              <span key={k} className={k < revealed ? undefined : "invisible"}>
+                {letter}
+              </span>
+            );
+          });
+        }
+        return look ? (
+          <span key={i} className={look}>
+            {words}
+          </span>
+        ) : (
+          <Fragment key={i}>{words}</Fragment>
+        );
+      })}
     </>
   );
 }
