@@ -168,6 +168,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/ui/PositionGrid.tsx` | Screen-shaped 3 × 3 picker for where text sits (story default, scene overrides, title position) |
 | `src/components/ui/Segmented.tsx` · `Sheet.tsx` · `Toolbar.tsx` · `SceneRow.tsx` · `ColorBars.tsx` · `icons.tsx` | Shared UI from the design-system catalog |
 | `src/components/ui/StatusDot.tsx` | Live / Draft / Attention dot with its label |
+| `src/hooks/useKeyboardInset.ts` | How much of the page the on-screen keyboard covers (visual viewport), so the beat tools ride above it |
 | `src/components/ui/Bone.tsx` | A loading skeleton's grey stand-in (the editor's and Your stories' `loading.tsx`) |
 | `src/components/ui/TuningMark.tsx` | The loading mark: the Antenna mark with its ears tuning, beside a status line (TV centred on the text), or above words |
 | `src/components/ui/PhotoSize.tsx` | A photo's pixels with a green (full size) or yellow (may look soft) dot: Photo Check, scene settings, the title page's cover |
