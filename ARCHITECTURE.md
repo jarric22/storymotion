@@ -11,8 +11,8 @@ An app that turns finished personal writing — from a few lines that read like 
 ### What's Working
 - Live at antenna.page: landing page, sign up / sign in / sign out (Supabase Auth), password reset (Sign in and the Riff page)
 - Your stories (`/stories`): bring a story in from a link (Google Docs, Substack, the writer's own Riff piece) or a Word file; or **New**: Write it here (a blank draft, no photos yet, straight to the editor) or Bring it all in (photos and folders, pasted text with a title, Place, then the intro)
-- The import: an intro on the story's cover (Start editing when all's ready, else Review import or Straight to editor), then Photo Check, and Text Match only when the pairing is unsure. Mode, pace, pairing and cover are scored guesses (`GUESS`, `src/lib/import/guess.ts`), never asked
-- The editor (phone and desktop): script, Story view, page settings, photos, songs, sections, ten beat fonts (Newsreader first), Preview (Slide and Scroll in a phone frame on desktop)
+- The import: an intro on the story's cover (Start editing when all's ready, else Review import or Straight to editor), then Photo Check, and Text Match only when the pairing is unsure. Mode, pace, pairing and cover are scored guesses (`GUESS`, `src/lib/import/guess.ts`), never asked; italics and bold in the source are kept
+- The editor (phone and desktop): script, Story view, page settings, photos, songs, sections, ten beat fonts (Newsreader first), bold and italic (the beat tools and Cmd/Ctrl+B, I; markers faint in the script), Preview (Slide and Scroll in a phone frame on desktop)
 - Slide and Scroll readers; Slide auto-play at either pace with a timed progress bar
 - Publishing: Live links, share previews as a still of the cover player, Copy for your newsletter
 - Riff × Antenna: the receive page, Riff links in the link bar, the embed and cover player inside Riff pieces, the signed link back to Riff
