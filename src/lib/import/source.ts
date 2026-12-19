@@ -1,4 +1,5 @@
 import type { ImportBlock } from "./scenes";
+import { escapeMarkers } from "@/lib/story/inline";
 
 /** A photo found in a source, in order, ready to check and upload. */
 export interface ImportPhoto {
@@ -72,28 +73,134 @@ function tidy(parts: string[]): string {
     .trim();
 }
 
+/** How a stretch of imported words looks. */
+interface Look {
+  bold: boolean;
+  italic: boolean;
+}
+
+/**
+ * Which class names make words italic or bold in a document's own style
+ * rules: Google Docs' export styles by class (`.c3{font-style:italic}`),
+ * not with tags. Read once per document.
+ */
+const classLooks = new WeakMap<Document, Map<string, Partial<Look>>>();
+function classLooksOf(doc: Document): Map<string, Partial<Look>> {
+  const known = classLooks.get(doc);
+  if (known) return known;
+  const looks = new Map<string, Partial<Look>>();
+  doc.querySelectorAll("style").forEach((style) => {
+    for (const [, name, rules] of (style.textContent ?? "").matchAll(
+      /\.([\w-]+)\s*\{([^}]*)\}/g
+    )) {
+      const look = styleLook(rules);
+      if (look.bold !== undefined || look.italic !== undefined) {
+        looks.set(name, { ...looks.get(name), ...look });
+      }
+    }
+  });
+  classLooks.set(doc, looks);
+  return looks;
+}
+
+/** What CSS declarations say about italic and bold (nothing: undefined). */
+function styleLook(css: string): Partial<Look> {
+  const look: Partial<Look> = {};
+  const style = css.match(/font-style\s*:\s*(\w+)/i)?.[1]?.toLowerCase();
+  if (style) look.italic = style === "italic" || style === "oblique";
+  const weight = css.match(/font-weight\s*:\s*(\w+)/i)?.[1]?.toLowerCase();
+  if (weight) {
+    look.bold =
+      weight === "bold" ||
+      weight === "bolder" ||
+      (/^\d+$/.test(weight) && Number(weight) >= 600);
+  }
+  return look;
+}
+
+/** An element's look, from the one around it: its tag, its classes'
+ * rules, then its own `style` (which wins). */
+function lookOf(el: Element, around: Look): Look {
+  let look = { ...around };
+  const tag = el.tagName;
+  if (tag === "EM" || tag === "I") look.italic = true;
+  if (tag === "STRONG" || tag === "B") look.bold = true;
+  const byClass = classLooksOf(el.ownerDocument);
+  el.classList.forEach((name) => {
+    look = { ...look, ...byClass.get(name) };
+  });
+  const own = el.getAttribute("style");
+  if (own) look = { ...look, ...styleLook(own) };
+  return look;
+}
+
+/**
+ * Imported words with their bold and italic as markers (`*`, `**`,
+ * `***`; DESIGN-SYSTEM.md → Bold and italic): the source's own asterisks
+ * escaped first, so they stay asterisks; a styled stretch's edge spaces
+ * left outside its markers. Then tidied as plain words are.
+ */
+function marked(parts: { text: string; look: Look }[]): string {
+  const runs: { text: string; look: Look }[] = [];
+  for (const part of parts) {
+    const text = escapeMarkers(part.text);
+    const last = runs.at(-1);
+    if (
+      last &&
+      last.look.bold === part.look.bold &&
+      last.look.italic === part.look.italic
+    ) {
+      last.text += text;
+    } else runs.push({ text, look: { ...part.look } });
+  }
+  return tidy(
+    runs.map(({ text, look }) => {
+      const marker =
+        look.bold && look.italic
+          ? "***"
+          : look.bold
+            ? "**"
+            : look.italic
+              ? "*"
+              : "";
+      const words = text.trim();
+      if (!marker || !words) return text;
+      const before = text.slice(0, text.length - text.trimStart().length);
+      const after = text.slice(text.trimEnd().length);
+      return `${before}${marker}${words}${marker}${after}`;
+    })
+  );
+}
+
 /**
  * A paragraph's words and photos in the order they're in: words before a
  * photo, the photo (its `src`), words after it. Most paragraphs are one
- * piece of words, or a photo on its own.
+ * piece of words, or a photo on its own. Italic and bold come along as
+ * markers (`marked`).
  */
 function piecesOf(el: Element): ({ text: string } | { src: string })[] {
   const pieces: ({ text: string } | { src: string })[] = [];
-  let parts: string[] = [];
+  let parts: { text: string; look: Look }[] = [];
   const flush = () => {
-    const text = tidy(parts);
+    const text = marked(parts);
     if (text) pieces.push({ text });
     parts = [];
   };
-  const walk = (node: Node) => {
-    if (node.nodeType === Node.TEXT_NODE) parts.push(node.textContent ?? "");
-    else if ((node as Element).tagName === "BR") parts.push("\n");
-    else if ((node as Element).tagName === "IMG") {
+  const walk = (node: Node, look: Look) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      parts.push({ text: node.textContent ?? "", look });
+    } else if ((node as Element).tagName === "BR") {
+      // A line break ends any styling: markers don't span lines.
+      parts.push({ text: "\n", look: { bold: false, italic: false } });
+    } else if ((node as Element).tagName === "IMG") {
       flush();
       pieces.push({ src: (node as Element).getAttribute("src") ?? "" });
-    } else node.childNodes.forEach(walk);
+    } else {
+      const inner = lookOf(node as Element, look);
+      node.childNodes.forEach((child) => walk(child, inner));
+    }
   };
-  walk(el);
+  walk(el, { bold: false, italic: false });
   flush();
   return pieces;
 }
@@ -153,7 +260,7 @@ export function htmlToBlocks(
       el.childNodes.forEach((node) => {
         if (node.nodeType === Node.ELEMENT_NODE) visit(node as Element);
         else if (node.textContent?.trim()) {
-          const text = tidy([node.textContent]);
+          const text = tidy([escapeMarkers(node.textContent)]);
           blocks.push({ kind: "text", text, heading: false });
           sawText = true;
         }
