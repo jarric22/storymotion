@@ -8,6 +8,7 @@ import type { PlannedScene } from "@/lib/import/plan";
 import type { ImportBeat, Pairing } from "@/lib/import/scenes";
 import { pad } from "./ImportPhotos";
 import { IMPORT_COLUMN, ImportScreen } from "./ImportScreen";
+import { InlineText } from "@/components/story/InlineText";
 
 /** Where a photo's words sit in the document: before it, or after. */
 const PAIRING_OPTIONS = [
@@ -124,7 +125,12 @@ function Beat({ beat }: { beat: ImportBeat }) {
     <p
       className={`line-clamp-3 type-ui-small ${beat.heading ? "font-semibold text-ink" : "text-ink-muted"}`}
     >
-      {beat.text}
+      {/* Its bold and italic as readers will see them (a heading: plain). */}
+      <InlineText
+        text={beat.text}
+        bold={!beat.heading}
+        italic={!beat.heading}
+      />
     </p>
   );
 }

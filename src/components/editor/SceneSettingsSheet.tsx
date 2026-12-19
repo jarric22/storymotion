@@ -1,6 +1,7 @@
 "use client";
 
 import { PhotoSize } from "@/components/ui/PhotoSize";
+import { InlineText } from "@/components/story/InlineText";
 import Image from "next/image";
 import { useState } from "react";
 import { Scrim } from "@/components/scene/Scrim";
@@ -262,7 +263,11 @@ export function SceneSettingsSheet({
                           : `${BEAT_FONTS[font].variable} ${BEAT_FONTS[font].family} type-beat-preview`
                       }`}
                     >
-                      {sample.text}
+                      <InlineText
+                        text={sample.text}
+                        italic={!sample.heading && BEAT_FONTS[font].italic}
+                        bold={!sample.heading && BEAT_FONTS[font].bold}
+                      />
                     </span>
                   </span>
                 )}

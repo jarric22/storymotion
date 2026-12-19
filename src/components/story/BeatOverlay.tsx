@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef } from "react";
+import { plainText } from "@/lib/story/inline";
+import { InlineText } from "./InlineText";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { MOTION } from "@/lib/story/motion";
 import { textBlockClasses, textFrameClasses } from "@/lib/story/text-layout";
@@ -41,7 +43,6 @@ export function BeatOverlay({
   position,
 }: BeatOverlayProps) {
   const risen = useRef<HTMLParagraphElement | null>(null);
-  const shown = revealed ?? text.length;
   const { className, wideClassName } = heading
     ? {
         className: "type-display-section",
@@ -76,14 +77,17 @@ export function BeatOverlay({
               }
         }
       >
-        {text.slice(0, shown)}
-        {shown < text.length && (
-          <span className="opacity-0">{text.slice(shown)}</span>
-        )}
+        {/* A heading is Gloock: no italic or bold. */}
+        <InlineText
+          text={text}
+          revealed={revealed}
+          italic={!heading && BEAT_FONTS[font].italic}
+          bold={!heading && BEAT_FONTS[font].bold}
+        />
       </p>
       {/* Screen readers hear each beat once, whole, as it arrives. */}
       <p className="sr-only" aria-live="polite">
-        {visible ? text : ""}
+        {visible ? plainText(text) : ""}
       </p>
     </div>
   );

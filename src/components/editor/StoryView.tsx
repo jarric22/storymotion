@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { InlineText } from "@/components/story/InlineText";
+import { MarkedField } from "./MarkedField";
+import { plainText } from "@/lib/story/inline";
 import { SceneStage } from "@/components/scene/SceneStage";
 import { SectionPage } from "@/components/story/SectionPage";
 import { SoundtrackCard } from "@/components/story/SoundtrackCard";
@@ -450,13 +453,24 @@ export function StoryView({
                         key={b.id}
                         className={`mb-6 whitespace-pre-line text-ink text-shadow-beat ${paragraphClasses(b, BEAT_FONTS[font].family)}`}
                       >
-                        {b.text}
+                        <InlineText
+                          text={b.text}
+                          italic={
+                            b.settings.style !== "heading" &&
+                            BEAT_FONTS[font].italic
+                          }
+                          bold={
+                            b.settings.style !== "heading" &&
+                            BEAT_FONTS[font].bold
+                          }
+                        />
                       </p>
                     ) : (
                       <EditableParagraph
                         key={b.id}
                         beat={b}
                         familyClass={BEAT_FONTS[font].family}
+                        fontMarks={BEAT_FONTS[font]}
                         onFocus={() => setEditing(true)}
                         onBlur={() => setEditing(false)}
                         onText={(text) => onBeatText(b.id, text)}
@@ -777,6 +791,11 @@ function EditableBeat({
       }
     : BEAT_FONTS[font];
   const textClasses = `${textBlockClasses(position)} ${className} ${wideClassName} text-ink text-shadow-beat`;
+  // A heading is Gloock: no italic or bold.
+  const looks = {
+    italic: !heading && BEAT_FONTS[font].italic,
+    bold: !heading && BEAT_FONTS[font].bold,
+  };
 
   return (
     <div
@@ -785,10 +804,11 @@ function EditableBeat({
     >
       {readOnly ? (
         <p ref={words} className={`${textClasses} whitespace-pre-line`}>
-          {beat.text || " "}
+          {beat.text ? <InlineText text={beat.text} {...looks} /> : " "}
         </p>
       ) : editing ? (
-        <textarea
+        // Bold and italic markers show faintly while it's edited.
+        <MarkedField
           ref={field}
           aria-label="Beat text"
           value={beat.text}
@@ -798,14 +818,19 @@ function EditableBeat({
           onKeyDown={(e) => {
             if (e.key === "Escape") field.current?.blur();
           }}
-          className={`${textClasses} pointer-events-auto resize-none overflow-hidden rounded-sm bg-transparent outline-1 outline-offset-4 outline-accent select-text`}
+          marks={looks}
+          onFormatted={(text) => onText(text)}
+          className={`${textBlockClasses(position)} pointer-events-auto`}
+          fieldClassName={`${className} ${wideClassName} [text-align:inherit]`}
+          colorClassName="text-ink text-shadow-beat"
+          textareaClassName="resize-none overflow-hidden rounded-sm bg-transparent outline-1 outline-offset-4 outline-accent select-text"
         />
       ) : (
         <p
           ref={words}
           role="button"
           tabIndex={0}
-          aria-label={`Edit beat: ${beat.text}`}
+          aria-label={`Edit beat: ${plainText(beat.text)}`}
           {...drag}
           onClick={onEdit}
           onKeyDown={(e) => {
@@ -816,7 +841,7 @@ function EditableBeat({
           }}
           className={`${textClasses} pointer-events-auto cursor-grab touch-none whitespace-pre-line active:cursor-grabbing focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-accent`}
         >
-          {beat.text || " "}
+          {beat.text ? <InlineText text={beat.text} {...looks} /> : " "}
         </p>
       )}
     </div>
@@ -834,12 +859,15 @@ function paragraphClasses(beat: Beat, familyClass: string): string {
 function EditableParagraph({
   beat,
   familyClass,
+  fontMarks,
   onFocus,
   onBlur,
   onText,
 }: {
   beat: Beat;
   familyClass: string;
+  /** Which marks the story's font can show. */
+  fontMarks: { bold: boolean; italic: boolean };
   onFocus: () => void;
   onBlur: () => void;
   onText: (text: string) => void;
@@ -847,8 +875,9 @@ function EditableParagraph({
   const field = useRef<HTMLTextAreaElement>(null);
   useAutoHeight(field, beat.text, true, beat.settings.style);
   const heading = beat.settings.style === "heading";
+  // Bold and italic markers show faintly; a heading (Gloock) takes neither.
   return (
-    <textarea
+    <MarkedField
       ref={field}
       aria-label={heading ? "Heading" : "Paragraph"}
       value={beat.text}
@@ -856,7 +885,12 @@ function EditableParagraph({
       onChange={(e) => onText(e.target.value)}
       onFocus={onFocus}
       onBlur={onBlur}
-      className={`mb-6 block w-full resize-none overflow-hidden rounded-sm bg-transparent text-ink text-shadow-beat outline-offset-4 select-text focus:outline-1 focus:outline-accent ${paragraphClasses(beat, familyClass)}`}
+      marks={heading ? { bold: false, italic: false } : fontMarks}
+      onFormatted={(text) => onText(text)}
+      className="mb-6"
+      fieldClassName={paragraphClasses(beat, familyClass)}
+      colorClassName="text-ink text-shadow-beat"
+      textareaClassName="resize-none overflow-hidden rounded-sm bg-transparent outline-offset-4 select-text focus:outline-1 focus:outline-accent"
     />
   );
 }
