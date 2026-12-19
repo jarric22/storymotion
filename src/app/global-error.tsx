@@ -23,7 +23,7 @@ export default function GlobalError({ reset }: { reset: () => void }) {
         }}
       >
         <main style={{ maxWidth: 420, padding: 24 }}>
-          <p style={{ fontSize: 28, margin: "0 0 8px" }}>Lost the signal</p>
+          <p style={{ fontSize: 28, margin: "0 0 8px" }}>No signal</p>
           <p
             style={{
               color: "#ada9b3",

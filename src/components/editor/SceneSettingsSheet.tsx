@@ -69,7 +69,7 @@ const COLUMN_WIDTH: Record<Horizontal, string> = {
 
 /**
  * A scene's settings, showing only the current StoryMode's controls
- * (PRD → Editor: scenes and beats). Overrides start unselected, so the
+ * (DESIGN-SYSTEM.md → Two StoryModes). Overrides start unselected, so the
  * story's setting applies until the writer picks one for this scene.
  */
 export function SceneSettingsSheet({

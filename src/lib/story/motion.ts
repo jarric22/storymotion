@@ -1,7 +1,7 @@
 import type { BreatherLength, Pace, Scene } from "./types";
 
 /**
- * Motion tokens (PRD → Motion tokens, DESIGN-SYSTEM.md → Motion).
+ * Motion tokens (DESIGN-SYSTEM.md → Motion).
  * Starting values, tuned by eye on real photos. Only opacity and transform
  * ever animate.
  */

@@ -4,7 +4,7 @@ import { PhotoSize } from "@/components/ui/PhotoSize";
 import Image from "next/image";
 import { Button } from "@/components/ui/Button";
 import { RemoveButton } from "@/components/ui/RemoveButton";
-import { FocalIcon } from "@/components/ui/icons";
+import { FocalIcon, PlusIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
 import type { StoryDraft } from "@/lib/story/draft";
 import { focalPosition } from "@/lib/story/focal";
@@ -52,14 +52,21 @@ function PagePhoto({
 /** "Remove section" / "Remove song" (trash-can confirmation). */
 function RemovePage({
   what,
+  canRemove = true,
   onRemove,
 }: {
   what: string;
+  /** False for a Live story's last page (readers need one). */
+  canRemove?: boolean;
   onRemove: () => void;
 }) {
   return (
     <div className="border-t border-control pt-5">
-      <RemoveButton label={`Remove ${what}`} onRemove={onRemove} />
+      <RemoveButton
+        label={`Remove ${what}`}
+        disabled={!canRemove}
+        onRemove={onRemove}
+      />
     </div>
   );
 }
@@ -77,6 +84,7 @@ export function TitlePageSheet({
   focalOf,
   onChange,
   onFocal,
+  onAddCover,
 }: {
   open: boolean;
   onClose: () => void;
@@ -86,6 +94,8 @@ export function TitlePageSheet({
   onChange: (patch: Partial<StoryDraft>) => void;
   /** Set the cover photo's focal point. */
   onFocal: () => void;
+  /** No photos yet: pick or upload the cover (the photo sheet). */
+  onAddCover: () => void;
 }) {
   const cover = coverPosition(draft);
   const coverMedia = media.find((m) => m.id === draft.coverMediaId);
@@ -115,17 +125,37 @@ export function TitlePageSheet({
                 />
               )}
             </span>
-            <button
-              type="button"
-              onClick={onFocal}
-              aria-label="Cover photo's focal point"
-              title="Focal point"
-              className="flex size-11 cursor-pointer items-center justify-center rounded-md text-ink hover:bg-control focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <FocalIcon />
-            </button>
+            {coverMedia && (
+              <button
+                type="button"
+                onClick={onFocal}
+                aria-label="Cover photo's focal point"
+                title="Focal point"
+                className="flex size-11 cursor-pointer items-center justify-center rounded-md text-ink hover:bg-control focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <FocalIcon />
+              </button>
+            )}
           </div>
-          <div className="grid grid-cols-5 gap-2">
+          {/* No photos yet (Write it here): add the cover here, or let the
+              first scene's photo be it. */}
+          {!media.length && (
+            <div className="flex flex-col gap-2">
+              <Button
+                variant="secondary"
+                size="tool"
+                onClick={onAddCover}
+                className="w-full gap-2"
+              >
+                <PlusIcon />
+                Add a cover photo
+              </Button>
+              <p className="type-ui-small text-ink-muted">
+                Or your first scene&apos;s photo becomes the cover.
+              </p>
+            </div>
+          )}
+          <div className="grid grid-cols-5 gap-2 empty:hidden">
             {media.map((m) => {
               const checked = draft.coverMediaId === m.id;
               return (
@@ -168,6 +198,7 @@ export function SectionSheet({
   photo,
   onChange,
   onSwapPhoto,
+  canRemove,
   onRemove,
 }: {
   open: boolean;
@@ -176,6 +207,8 @@ export function SectionSheet({
   photo: { src: string; alt: string; focal: FocalPoint };
   onChange: (settings: SceneSettings) => void;
   onSwapPhoto: () => void;
+  /** False for a Live story's last page. */
+  canRemove?: boolean;
   onRemove: () => void;
 }) {
   const section = settings.section ?? { title: "" };
@@ -220,7 +253,7 @@ export function SectionSheet({
             onChange({ ...settings, titlePosition: { ...position, ...patch } })
           }
         />
-        <RemovePage what="section" onRemove={onRemove} />
+        <RemovePage what="section" canRemove={canRemove} onRemove={onRemove} />
       </div>
     </Sheet>
   );
@@ -236,10 +269,13 @@ export function SongSheet({
   storyId,
   song,
   onSong,
+  canRemove,
   onRemove,
 }: {
   open: boolean;
   onClose: () => void;
+  /** False for a Live story's last page. */
+  canRemove?: boolean;
   storyId: string;
   song: Song | undefined;
   /** Applied to the latest draft (a lookup can take seconds). */
@@ -251,7 +287,9 @@ export function SongSheet({
     <Sheet open={open} onClose={onClose} title="Song">
       <div className="flex flex-col gap-5">
         <SongSetting storyId={storyId} song={song} onChange={onSong} />
-        {onRemove && <RemovePage what="song" onRemove={onRemove} />}
+        {onRemove && (
+          <RemovePage what="song" canRemove={canRemove} onRemove={onRemove} />
+        )}
       </div>
     </Sheet>
   );

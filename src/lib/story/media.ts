@@ -17,6 +17,19 @@ export function isLocalPhoto(path: string): boolean {
   return path.startsWith("blob:");
 }
 
+/**
+ * A story's cover photo. Readers, the share images and the editor's Story
+ * view only see a story with one (a Live story always has a cover; a draft
+ * with no photos yet shows the editor's empty state instead), so a missing
+ * cover is a bug, and throws like a missing scene photo.
+ */
+export function getCover(story: Story): Media {
+  if (!story.coverMediaId) {
+    throw new Error(`Story "${story.slug}" has no cover yet`);
+  }
+  return getMedia(story, story.coverMediaId);
+}
+
 /** Look up a story's media by id. Throws if a scene points at missing media. */
 export function getMedia(story: Story, mediaId: string): Media {
   const media = story.media.find((m) => m.id === mediaId);

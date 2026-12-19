@@ -13,5 +13,6 @@ export const liveStory = cache(async (username: string, slug: string) => {
   const story = await getStoryByLink(username.toLowerCase(), slug);
   if (story?.status !== "published") return null;
   const hasCover = story.media.some((m) => m.id === story.coverMediaId);
-  return hasCover ? story : null;
+  // And a scene to read (a Live story keeps one; this is a safeguard).
+  return hasCover && story.scenes.length ? story : null;
 });

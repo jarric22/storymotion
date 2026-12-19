@@ -1,5 +1,6 @@
 "use client";
 
+import { TuningMark } from "@/components/ui/TuningMark";
 import Image from "next/image";
 import { Fragment, type ReactNode, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -241,16 +242,22 @@ export function ImportPhotos({
 
   return (
     <div className="contents" {...drop.props}>
-      {drop.dragging && !small.length && (
-        // Where to drop, with no photos to swap: the whole step.
+      {drop.dragging && (
+        // Where to drop: the whole step, saying what a drop does here
+        // (full-size originals swap in; with none to swap, new photos wait
+        // in the editor).
         <div
           aria-hidden
-          className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-md border-2 border-dashed border-accent bg-bg-sunken/85"
+          className="pointer-events-none fixed inset-3 z-[60] flex items-center justify-center rounded-md border-2 border-dashed border-accent bg-bg-sunken/85"
         >
-          <div className="flex flex-col items-center gap-2 text-center">
-            <p className="type-display-page text-ink">Drop your photos</p>
+          <div className="flex flex-col items-center gap-2 px-6 text-center">
+            <p className="type-display-page text-ink">
+              {small.length ? "Drop to swap them in" : "Drop your photos"}
+            </p>
             <p className="type-ui-body text-ink-muted">
-              They&rsquo;ll wait in the editor for new scenes.
+              {small.length
+                ? "Full-size originals replace the photos worth a check."
+                : "They\u2019ll wait in the editor for new scenes."}
             </p>
           </div>
         </div>
@@ -304,16 +311,6 @@ export function ImportPhotos({
                           : "flex flex-col gap-2"
                       }
                     >
-                      {group.name === "WORTH A CHECK" && drop.dragging && (
-                        <div
-                          aria-hidden
-                          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-md bg-bg-sunken/80"
-                        >
-                          <p className="type-display-page text-ink">
-                            Drop to swap them in
-                          </p>
-                        </div>
-                      )}
                       <h3 className="type-label text-ink-muted">
                         {group.name} · {group.scenes.length}
                       </h3>
@@ -532,7 +529,7 @@ function AddPhotos({
             if (files.length) onFiles(files);
           }}
         />
-        <UploadIcon />
+        {adding ? <TuningMark /> : <UploadIcon />}
         <span aria-live="polite">{adding ? "Matching…" : label}</span>
       </label>
       {hint && (

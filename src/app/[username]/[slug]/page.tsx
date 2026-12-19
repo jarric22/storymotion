@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { ScrollReader } from "@/components/story/ScrollReader";
 import { SlideReader } from "@/components/story/SlideReader";
@@ -60,6 +60,13 @@ export default async function ReadPage({
   const { username, slug } = await params;
   const story = await readableStory(username, slug);
   if (!story) notFound();
+  // Nothing to show yet (a draft with no photos, or every scene removed):
+  // its owner goes to the editor; anyone else finds nothing.
+  if (!story.scenes.length || !story.coverMediaId) {
+    const user = await getUser();
+    if (user?.id === story.authorId) redirect(`/edit/${story.id}`);
+    notFound();
+  }
   return story.mode === "scroll" ? (
     <ScrollReader story={story} />
   ) : (

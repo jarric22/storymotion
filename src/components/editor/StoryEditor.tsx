@@ -1,5 +1,6 @@
 "use client";
 
+import { TuningMark } from "@/components/ui/TuningMark";
 import {
   closestCenter,
   type CollisionDetection,
@@ -18,6 +19,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import Image from "next/image";
 import Link from "next/link";
 import {
   useCallback,
@@ -49,6 +51,7 @@ import {
   PanelIcon,
   PhoneIcon,
   PlayIcon,
+  PlusIcon,
   SettingsIcon,
   StoryViewIcon,
   SplitIcon,
@@ -66,6 +69,8 @@ import {
 import { ScrollReader } from "@/components/story/ScrollReader";
 import { SlideReader } from "@/components/story/SlideReader";
 import { mediaUrl } from "@/lib/story/media";
+import { focalPosition } from "@/lib/story/focal";
+import { Scrim } from "@/components/scene/Scrim";
 import { resizePhoto } from "@/lib/story/resize-photo";
 import {
   autoScrim,
@@ -76,12 +81,12 @@ import {
 import {
   beatText,
   insertPageAfter,
+  removePage,
   splitSceneAt,
   firstBeat,
   newSceneAt,
   findBeat,
   mergeBeat,
-  removeScene,
   replacePhoto,
   setBeatText,
   setFocal,
@@ -97,12 +102,14 @@ import {
   autoPlays,
   coverPosition,
   DEFAULT_COVER_POSITION,
+  hasSomethingToRead,
   type SceneKind,
   sceneKind,
   type Song,
   storyTextPosition,
   withSongPhotos,
   type Screen,
+  type TextPosition,
 } from "@/lib/story/types";
 import { sceneWords, shortForDesktop, wordsLabel } from "@/lib/story/words";
 import { FocalSheet } from "./FocalSheet";
@@ -128,10 +135,16 @@ import { useIsWide } from "@/hooks/useIsWide";
 
 /** A 44px icon button in the header. */
 const headerButton =
-  "flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent";
+  "flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent disabled:text-ink-faint disabled:hover:bg-transparent";
 /** An item in the phone header's drop-down: its icon over a caption. */
 const menuItem =
-  "flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 rounded-md px-2 type-label-small text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent";
+  "flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 rounded-md px-2 type-label-small text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent disabled:text-ink-faint disabled:hover:bg-transparent";
+
+/** The empty preview's title sits in the middle: its darkening follows. */
+const CENTRED_TEXT: TextPosition = {
+  phone: { v: "center", h: "center" },
+  desktop: { v: "center", h: "center" },
+};
 
 /** The desktop editor's preview: the screen its frame shows. */
 const SCREEN_OPTIONS = [
@@ -203,7 +216,7 @@ const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
 };
 
 /**
- * The phone script view (PRD → Storyboard requirements; Broadcast → Script
+ * The phone script view (DESIGN-SYSTEM.md → SceneRow; Broadcast → Script
  * view): scenes with their beats, a floating beat toolbar, settings sheets,
  * and autosave.
  */
@@ -241,6 +254,8 @@ export function StoryEditor({
   // The Script's scroll before Preview took the window, to come back to.
   const scrollBeforePreview = useRef<number | null>(null);
   const openPreview = (from: { scene: number; beat: number } | "start") => {
+    // Nothing to play before the first scene.
+    if (!latestDraft.current.scenes.length) return;
     scrollBeforePreview.current = window.scrollY;
     setPreview(from);
   };
@@ -342,7 +357,7 @@ export function StoryEditor({
         ...withSongPhotos(draft.scenes, draft.coverMediaId).map(
           (scene) => scene.mediaId
         ),
-        draft.coverMediaId,
+        ...(draft.coverMediaId ? [draft.coverMediaId] : []),
       ]),
     [draft.scenes, draft.coverMediaId]
   );
@@ -390,7 +405,12 @@ export function StoryEditor({
   const isDesktop = useIsDesktop();
   // Wide screens get the desktop editor (three panels) instead.
   const isWide = useIsWide();
-  const storyViewOffered = !isWide && (draft.mode === "slide" || isDesktop);
+  // Not before the first scene: there's nothing to step through yet.
+  const storyViewOffered =
+    !isWide &&
+    (draft.mode === "slide" || isDesktop) &&
+    draft.scenes.length > 0 &&
+    !!draft.coverMediaId;
   /**
    * The desktop editor: the preview's screen (desktop first, the screen in
    * use) and the settings panel. The panel starts hidden beside the wide
@@ -514,6 +534,7 @@ export function StoryEditor({
     focalOf,
     addPhotos,
     setDraft,
+    live: published.live,
   });
   const originalsDrop = useFileDrop({
     accepting: isWide && !originals.status,
@@ -625,6 +646,11 @@ export function StoryEditor({
     latestDraft.current = draft;
   }, [draft]);
 
+  /** A story with no photos yet (Write it here) takes its first page's
+   * photo as its cover. */
+  const withCover = (d: StoryDraft, mediaId: string): StoryDraft =>
+    d.coverMediaId ? d : { ...d, coverMediaId: mediaId };
+
   const addScene = (mediaId: string) => {
     if (sheet?.kind !== "new-scene") return;
     const where = sheet.where;
@@ -632,7 +658,10 @@ export function StoryEditor({
     if ("beatId" in where) {
       const from = findBeat(current.scenes, where.beatId);
       if (!from || from.beatIndex === 0) return;
-      const next = newSceneAt(current, where.beatId, mediaId);
+      const next = withCover(
+        newSceneAt(current, where.beatId, mediaId),
+        mediaId
+      );
       setDraft(next);
       setActiveSceneId(next.scenes[from.sceneIndex + 1].id);
       // Story view: on to the new scene (it dissolves to the new photo).
@@ -646,7 +675,7 @@ export function StoryEditor({
         beats: [],
       });
       if (next) {
-        setDraft(next.draft);
+        setDraft(withCover(next.draft, mediaId));
         setActiveSceneId(next.sceneId);
         setActiveBeatId(null);
       }
@@ -794,59 +823,70 @@ export function StoryEditor({
       halves: [scene.id, split.scenes[where.sceneIndex + 1].id],
     };
   };
-  /** Sections that went between beats: the halves of the scene they split,
-   * joined again if the section is closed empty. */
-  const [splitBy, setSplitBy] = useState<
-    Readonly<Record<string, [string, string]>>
+  /** Sections and songs added in this session, with the halves of the
+   * scene they split when they went between beats: an empty section left
+   * behind is dropped (only these: an older one is the writer's), and
+   * removing one of these pages joins its halves again. */
+  const [fresh, setFresh] = useState<
+    Readonly<Record<string, { halves?: [string, string] }>>
   >({});
+  const forget = (sceneId: string) =>
+    setFresh((m) => {
+      const rest = { ...m };
+      delete rest[sceneId];
+      return rest;
+    });
 
   /** The song was found: now the page joins the story. */
   const addSong = (song: Song) => {
     if (sheet?.kind !== "new-song") return;
-    const next = insertPageAfter(
-      splitFor(sheet.afterSceneId, sheet.splitAt).draft,
-      sheet.afterSceneId,
-      {
-        mediaId: photoBefore(sheet.afterSceneId),
-        settings: { kind: "song", song },
-        beats: [],
-      }
-    );
+    // The photo it sits on: always one (no Song is offered before the
+    // first photo); none would mean nothing to show behind it.
+    const photo = photoBefore(sheet.afterSceneId);
+    if (!photo) return setSheet(null);
+    const { draft: base, halves } = splitFor(sheet.afterSceneId, sheet.splitAt);
+    const next = insertPageAfter(base, sheet.afterSceneId, {
+      mediaId: photo,
+      settings: { kind: "song", song },
+      beats: [],
+    });
     if (!next) return setSheet(null);
+    setFresh((m) => ({ ...m, [next.sceneId]: { halves } }));
     setDraft(next.draft);
     setActiveSceneId(next.sceneId);
     setActiveBeatId(null);
     openPage({ kind: "scene", sceneId: next.sceneId }, next.draft.scenes);
   };
 
-  /** A section with no words at all isn't kept; one that went between
-   * beats joins its scene's halves again (still side by side). */
+  /** A section with no words at all, added in this session, isn't kept
+   * (one from before is the writer's, words or not). */
   const dropIfEmpty = (sceneId: string) => {
-    const halves = splitBy[sceneId];
-    setDraft((d) => {
-      const page = d.scenes.find((s) => s.id === sceneId);
-      if (!page || sceneKind(page) !== "section") return d;
-      const words = page.settings.section;
-      if (words?.title?.trim() || words?.label?.trim()) return d;
-      const removed = removeScene(d, sceneId);
-      if (!halves) return removed;
-      const at = removed.scenes.findIndex((s) => s.id === halves[0]);
-      const second = removed.scenes[at + 1];
-      if (at < 0 || second?.id !== halves[1]) return removed;
-      const scenes = [...removed.scenes];
-      scenes.splice(at, 2, {
-        ...scenes[at],
-        beats: [...scenes[at].beats, ...second.beats],
-      });
-      return { ...removed, scenes };
-    });
-    if (halves) {
-      setSplitBy((m) => {
-        const rest = { ...m };
-        delete rest[sceneId];
-        return rest;
-      });
+    const added = fresh[sceneId];
+    if (!added) return;
+    // Kept (it has words): it stays new to this session, so removing it
+    // later still joins what it split.
+    const page = draft.scenes.find((s) => s.id === sceneId);
+    if (!page || sceneKind(page) !== "section") return;
+    const words = page.settings.section;
+    if (words?.title?.trim() || words?.label?.trim()) return;
+    forget(sceneId);
+    setDraft((d) => removePage(d, sceneId, added.halves));
+  };
+  /** A Live story's only page can't go: readers need something to read
+   * (the save refuses a Live story with none). */
+  const lastLivePage = published.live && draft.scenes.length <= 1;
+  /** Remove a page from its settings: one that went between beats in this
+   * session joins its scene's halves again. A Live story keeps a page, and
+   * a scene (a section or song alone isn't a story). */
+  const removeFromSettings = (sceneId: string) => {
+    if (published.live) {
+      const d = latestDraft.current;
+      const rest = d.scenes.filter((s) => s.id !== sceneId);
+      if (!rest.length || !hasSomethingToRead(d.coverMediaId, rest)) return;
     }
+    const halves = fresh[sceneId]?.halves;
+    forget(sceneId);
+    setDraft((d) => removePage(d, sceneId, halves));
   };
   /** Phones: closing a section's sheet. */
   const closeSection = (sceneId: string) => {
@@ -884,8 +924,8 @@ export function StoryEditor({
       beats: [],
     });
     if (!next) return setSheet(null);
-    if (halves) setSplitBy((m) => ({ ...m, [next.sceneId]: halves }));
-    setDraft(next.draft);
+    setFresh((m) => ({ ...m, [next.sceneId]: { halves } }));
+    setDraft(withCover(next.draft, mediaId));
     setActiveSceneId(next.sceneId);
     setActiveBeatId(null);
     openPage({ kind: "scene", sceneId: next.sceneId }, next.draft.scenes);
@@ -903,10 +943,13 @@ export function StoryEditor({
     const at = draft.scenes.findIndex((s) => s.id === afterSceneId);
     const before = at >= 0 ? draft.scenes[at] : undefined;
     const after = draft.scenes[at + 1];
+    // Nor before the first photo: a song sits on the photo before it, and
+    // a story with no photos yet has none.
     const nextToSong =
-      !splitAt &&
-      ((!!before && sceneKind(before) === "song") ||
-        (!!after && sceneKind(after) === "song"));
+      (!splitAt &&
+        ((!!before && sceneKind(before) === "song") ||
+          (!!after && sceneKind(after) === "song"))) ||
+      (afterSceneId === null && !draft.coverMediaId);
     const key = splitAt ? `beat:${splitAt}` : afterSceneId;
     return (
       <AddAfter
@@ -928,7 +971,9 @@ export function StoryEditor({
     }
   }
   const sceneCount = sceneNumbers.size;
-  const coverMedia = mediaById.get(draft.coverMediaId);
+  const coverMedia = draft.coverMediaId
+    ? mediaById.get(draft.coverMediaId)
+    : undefined;
 
   // Drag and drop: beats move between scenes while dragging; scenes and
   // beats within a scene settle on drop.
@@ -1040,6 +1085,12 @@ export function StoryEditor({
   // Preview: the reader, as readers will see this draft, from a chosen page.
   // The editor steps aside (its state stays) and comes back on close.
   const draftStory = storyWithDraft(story, draft);
+  /** No photos to show yet (Write it here, or every scene removed): the
+   * script leads with Add your first scene, the preview is an empty stage,
+   * and there's nothing to play. */
+  const blank = !draft.scenes.length || !draft.coverMediaId;
+  /** The first scene: its photo sheet, after the title page. */
+  const addFirstScene = () => addPage("scene", null);
   if (preview) {
     const close = () => setPreview(undefined);
     const start = preview === "start" ? undefined : preview;
@@ -1174,6 +1225,7 @@ export function StoryEditor({
               type="button"
               onClick={playFromSelected}
               aria-label={playLabel}
+              disabled={blank}
               className={headerButton}
             >
               <PlayIcon />
@@ -1217,6 +1269,7 @@ export function StoryEditor({
               type="button"
               onClick={() => menuAction(playFromSelected)}
               aria-label={playLabel}
+              disabled={blank}
               className={menuItem}
             >
               <PlayIcon />
@@ -1310,102 +1363,142 @@ export function StoryEditor({
   );
 
   /** Story view: full screen, or in the desktop editor's frame. */
-  const renderStoryView = (embedded: boolean) => (
-    <StoryView
-      story={draftStory}
-      at={embedded ? wideAt : storyAt}
-      onMove={embedded ? moveWide : setStoryAt}
-      embedded={embedded}
-      screen={embedded ? previewScreen : undefined}
-      onBeatText={(beatId, text) =>
-        setDraft((d) => setBeatText(d, beatId, text))
-      }
-      onOpenPage={(sceneId) => openPage({ kind: "scene", sceneId })}
-      onPlay={(from) => openPreview(from ?? "start")}
-      onBack={() => switchView("script")}
-      onStorySettings={() => setSheet({ kind: "story" })}
-      look={{
-        darkness: (sceneId) => {
-          const page = draft.scenes.find((x) => x.id === sceneId);
-          const { autoDarkness, minDarkness } = darknessFor(
-            page?.mediaId ?? ""
-          );
-          const scrim = page?.settings.scrim;
-          return {
-            value: scrim === undefined ? undefined : Math.round(scrim * 100),
-            auto: autoDarkness,
-            min: minDarkness,
-          };
-        },
-        onDarkness: (sceneId, value) =>
+  const renderStoryView = (embedded: boolean) =>
+    blank ? (
+      // No scene to stage yet: the title (over its cover, once there's
+      // one, darkened as the title page is) and the one thing to do.
+      <div
+        className={`flex flex-col items-center justify-center gap-6 overflow-hidden bg-bg-sunken px-6 text-center ${embedded ? "absolute inset-0" : "relative min-h-svh"}`}
+      >
+        {coverMedia && (
+          <>
+            <Image
+              src={mediaUrl(coverMedia.storagePath)}
+              alt=""
+              fill
+              sizes="100vw"
+              className="object-cover"
+              style={{ objectPosition: focalPosition(focalOf(coverMedia)) }}
+            />
+            <Scrim strength={DEFAULT_SCRIM} position={CENTRED_TEXT} />
+          </>
+        )}
+        <p className="relative line-clamp-3 type-display-cover text-ink text-shadow-beat">
+          {draft.title.trim() || "Untitled"}
+        </p>
+        <Button size="tool" onClick={addFirstScene} className="relative gap-2">
+          <PlusIcon />
+          Add your first scene
+        </Button>
+        {/* Phones: the Story view has no header; back to the Script (its
+            last scene was removed while here). */}
+        {!embedded && (
+          <button
+            type="button"
+            onClick={() => switchView("script")}
+            aria-label="Back to the script"
+            className="absolute top-[calc(env(safe-area-inset-top)+12px)] left-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <ChevronLeftIcon />
+          </button>
+        )}
+      </div>
+    ) : (
+      <StoryView
+        story={draftStory}
+        at={embedded ? wideAt : storyAt}
+        onMove={embedded ? moveWide : setStoryAt}
+        embedded={embedded}
+        screen={embedded ? previewScreen : undefined}
+        onBeatText={(beatId, text) =>
+          setDraft((d) => setBeatText(d, beatId, text))
+        }
+        onOpenPage={(sceneId) => openPage({ kind: "scene", sceneId })}
+        onPlay={(from) => openPreview(from ?? "start")}
+        onBack={() => switchView("script")}
+        onStorySettings={() => setSheet({ kind: "story" })}
+        look={{
+          darkness: (sceneId) => {
+            const page = draft.scenes.find((x) => x.id === sceneId);
+            const { autoDarkness, minDarkness } = darknessFor(
+              page?.mediaId ?? ""
+            );
+            const scrim = page?.settings.scrim;
+            return {
+              value: scrim === undefined ? undefined : Math.round(scrim * 100),
+              auto: autoDarkness,
+              min: minDarkness,
+            };
+          },
+          onDarkness: (sceneId, value) =>
+            setDraft((d) => {
+              const page = d.scenes.find((x) => x.id === sceneId);
+              return page
+                ? setSceneSettings(d, sceneId, {
+                    ...page.settings,
+                    scrim: value === undefined ? undefined : value / 100,
+                  })
+                : d;
+            }),
+          onPhoto: (sceneId) =>
+            setSheet(
+              sceneId === "cover"
+                ? { kind: "cover-swap" }
+                : { kind: "swap", sceneId }
+            ),
+          onFocal: (sceneId) =>
+            setSheet(
+              sceneId === "cover"
+                ? { kind: "cover-focal" }
+                : { kind: "focal", sceneId }
+            ),
+          tooLongForFont: (text) =>
+            !!longBeatWarning && text.length > SHORT_BEAT_MAX_CHARS,
+        }}
+        onScenePosition={(sceneId, screen, cell) =>
           setDraft((d) => {
-            const page = d.scenes.find((x) => x.id === sceneId);
+            const page = d.scenes.find((s) => s.id === sceneId);
+            if (!page) return d;
+            // Back on the story's own place: no override for this screen.
+            const story = storyTextPosition(d)[screen];
+            const override = { ...page.settings.textPosition };
+            if (story.v === cell.v && story.h === cell.h) {
+              delete override[screen];
+            } else {
+              override[screen] = cell;
+            }
+            return setSceneSettings(d, sceneId, {
+              ...page.settings,
+              textPosition: Object.keys(override).length ? override : undefined,
+            });
+          })
+        }
+        onTitlePosition={(patch) =>
+          setDraft((d) => ({
+            ...d,
+            settings: {
+              ...d.settings,
+              cover: { textPosition: { ...coverPosition(d), ...patch } },
+            },
+          }))
+        }
+        onSectionPosition={(sceneId, patch) =>
+          setDraft((d) => {
+            const page = d.scenes.find((s) => s.id === sceneId);
             return page
               ? setSceneSettings(d, sceneId, {
                   ...page.settings,
-                  scrim: value === undefined ? undefined : value / 100,
+                  titlePosition: {
+                    ...DEFAULT_COVER_POSITION,
+                    ...page.settings.titlePosition,
+                    ...patch,
+                  },
                 })
               : d;
-          }),
-        onPhoto: (sceneId) =>
-          setSheet(
-            sceneId === "cover"
-              ? { kind: "cover-swap" }
-              : { kind: "swap", sceneId }
-          ),
-        onFocal: (sceneId) =>
-          setSheet(
-            sceneId === "cover"
-              ? { kind: "cover-focal" }
-              : { kind: "focal", sceneId }
-          ),
-        tooLongForFont: (text) =>
-          !!longBeatWarning && text.length > SHORT_BEAT_MAX_CHARS,
-      }}
-      onScenePosition={(sceneId, screen, cell) =>
-        setDraft((d) => {
-          const page = d.scenes.find((s) => s.id === sceneId);
-          if (!page) return d;
-          // Back on the story's own place: no override for this screen.
-          const story = storyTextPosition(d)[screen];
-          const override = { ...page.settings.textPosition };
-          if (story.v === cell.v && story.h === cell.h) {
-            delete override[screen];
-          } else {
-            override[screen] = cell;
-          }
-          return setSceneSettings(d, sceneId, {
-            ...page.settings,
-            textPosition: Object.keys(override).length ? override : undefined,
-          });
-        })
-      }
-      onTitlePosition={(patch) =>
-        setDraft((d) => ({
-          ...d,
-          settings: {
-            ...d.settings,
-            cover: { textPosition: { ...coverPosition(d), ...patch } },
-          },
-        }))
-      }
-      onSectionPosition={(sceneId, patch) =>
-        setDraft((d) => {
-          const page = d.scenes.find((s) => s.id === sceneId);
-          return page
-            ? setSceneSettings(d, sceneId, {
-                ...page.settings,
-                titlePosition: {
-                  ...DEFAULT_COVER_POSITION,
-                  ...page.settings.titlePosition,
-                  ...patch,
-                },
-              })
-            : d;
-        })
-      }
-    />
-  );
+          })
+        }
+      />
+    );
 
   /** The Script itself: the title page and every page, in order. */
   const scriptContent = (
@@ -1426,32 +1519,47 @@ export function StoryEditor({
         >
           {/* The title page: always first, never moves. */}
           <div className="mb-2 flex flex-col gap-0.5">
-            {coverMedia && (
-              <SceneRow
-                label="TITLE PAGE"
-                opens="Title page"
-                note={draft.title}
-                photoSrc={mediaUrl(coverMedia.storagePath)}
-                photoAlt=""
-                focal={focalOf(coverMedia)}
-                onOpen={() => openPage({ kind: "title" })}
-              />
-            )}
+            {/* With no cover yet, an empty thumbnail: the first scene's
+                photo becomes it. */}
+            <SceneRow
+              label="TITLE PAGE"
+              opens="Title page"
+              note={draft.title}
+              photoSrc={
+                coverMedia ? mediaUrl(coverMedia.storagePath) : undefined
+              }
+              photoAlt=""
+              focal={coverMedia ? focalOf(coverMedia) : { x: 0.5, y: 0.5 }}
+              onOpen={() => openPage({ kind: "title" })}
+            />
             {/* Only when the story doesn't open with a song: a way to put
                   one (or anything) back right after the title page. */}
-            {(!draft.scenes[0] || sceneKind(draft.scenes[0]) !== "song") && (
-              <>
-                {/* Where a soundtrack goes: say so, right after the title. */}
-                <button
-                  type="button"
-                  onClick={() => addPage("song", null)}
-                  className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border-strong px-3 py-2 text-ink-muted transition-colors hover:border-ink-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <MusicIcon />
-                  <span className="type-label">Score it</span>
-                </button>
-                {addAfter(null, "Add after the title page")}
-              </>
+            {blank ? (
+              // Nothing yet: the one thing to do.
+              <Button
+                variant="secondary"
+                size="tool"
+                onClick={addFirstScene}
+                className="mt-2 w-full gap-2"
+              >
+                <PlusIcon />
+                Add your first scene
+              </Button>
+            ) : (
+              (!draft.scenes[0] || sceneKind(draft.scenes[0]) !== "song") && (
+                <>
+                  {/* Where a soundtrack goes: say so, right after the title. */}
+                  <button
+                    type="button"
+                    onClick={() => addPage("song", null)}
+                    className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border-strong px-3 py-2 text-ink-muted transition-colors hover:border-ink-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    <MusicIcon />
+                    <span className="type-label">Score it</span>
+                  </button>
+                  {addAfter(null, "Add after the title page")}
+                </>
+              )
             )}
           </div>
           <ol className="flex flex-col gap-2">
@@ -1588,12 +1696,14 @@ export function StoryEditor({
             focalOf={focalOf}
             onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
             onFocal={() => setSheet({ kind: "cover-focal", from: "title" })}
+            onAddCover={() => setSheet({ kind: "cover-swap" })}
           />
         )}
         {page.kind === "scene" &&
           index >= 0 &&
           sceneKind(draft.scenes[index]) === "section" && (
             <SectionSheet
+              canRemove={!lastLivePage}
               open
               onClose={() => closeSection(sceneId)}
               settings={draft.scenes[index].settings}
@@ -1603,7 +1713,7 @@ export function StoryEditor({
               }
               onSwapPhoto={() => setSheet({ kind: "swap", sceneId: sceneId })}
               onRemove={() => {
-                setDraft((d) => removeScene(d, sceneId));
+                removeFromSettings(sceneId);
                 setSheet(null);
                 setActiveSceneId(null);
               }}
@@ -1613,6 +1723,7 @@ export function StoryEditor({
           index >= 0 &&
           sceneKind(draft.scenes[index]) === "song" && (
             <SongSheet
+              canRemove={!lastLivePage}
               open
               onClose={() => setSheet(null)}
               storyId={story.id}
@@ -1626,7 +1737,7 @@ export function StoryEditor({
                 })
               }
               onRemove={() => {
-                setDraft((d) => removeScene(d, sceneId));
+                removeFromSettings(sceneId);
                 setSheet(null);
                 setActiveSceneId(null);
               }}
@@ -1652,15 +1763,18 @@ export function StoryEditor({
                 draft.mode === "scroll" && shortForDesktop(draft.scenes, index)
               }
               settings={draft.scenes[index].settings}
-              // The last scene can't go (its words would have nowhere to go).
+              // The last scene can't go (its words would have nowhere to go),
+              // nor a Live story's last scene (readers need one, a section
+              // or song alone isn't a story); an empty draft's can.
               canRemove={
-                sceneCount > 1 || draft.scenes[index].beats.length === 0
+                sceneCount > 1 ||
+                (draft.scenes[index].beats.length === 0 && !published.live)
               }
               onChange={(settings) =>
                 setDraft((d) => setSceneSettings(d, sceneId, settings))
               }
               onRemove={() => {
-                setDraft((d) => removeScene(d, sceneId));
+                removeFromSettings(sceneId);
                 setSheet(null);
                 setActiveSceneId(null);
               }}
@@ -1681,7 +1795,7 @@ export function StoryEditor({
           title={draft.title || "Untitled"}
           live={published.live}
           lockedSlug={published.lockedSlug}
-          ready={draft.scenes.length > 0 && !!draft.coverMediaId}
+          ready={hasSomethingToRead(draft.coverMediaId, draft.scenes)}
           saved={status === "saved" && isClean()}
           onClose={() => setSheet(null)}
           onChange={setPublished}
@@ -1761,7 +1875,7 @@ export function StoryEditor({
           mode="swap"
           media={story.media.map((m) => ({ ...m, focal: focalOf(m) }))}
           place="TITLE PAGE"
-          currentMediaId={draft.coverMediaId}
+          currentMediaId={draft.coverMediaId ?? undefined}
           usedMediaIds={usedMediaIds}
           onAddPhotos={addPhotos}
           onRemovePhoto={deletePhoto}
@@ -1821,9 +1935,15 @@ export function StoryEditor({
                 aria-hidden
                 className="pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-md border-2 border-dashed border-accent bg-bg-sunken/85 px-6 text-center"
               >
-                <p className="type-ui-heading text-ink">
-                  Drop your originals to swap them in
-                </p>
+                <div className="flex flex-col gap-2">
+                  <p className="type-ui-heading text-ink">Drop photos</p>
+                  <p className="type-ui-small text-ink-muted">
+                    Sharper copies of your photos swap in.{" "}
+                    {published.live
+                      ? "New ones wait under Not in a scene yet."
+                      : "New ones become scenes at the end."}
+                  </p>
+                </div>
               </div>
             )}
             <main
@@ -1835,7 +1955,10 @@ export function StoryEditor({
                   aria-live="polite"
                   className="mb-3 flex items-center justify-between gap-2 type-label-small text-ink-muted"
                 >
-                  <span>{originals.status ?? originals.note}</span>
+                  <span className="flex items-center gap-2">
+                    {originals.status && <TuningMark />}
+                    {originals.status ?? originals.note}
+                  </span>
                   {!originals.status && (
                     <button
                       type="button"

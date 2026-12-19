@@ -1,7 +1,7 @@
 /**
  * The shape of an Antenna story, shared by the readers, the editor and
- * the database. See PRD.md → "Editor: scenes and beats"
- * and "Build plan for Claude Code → Data model".
+ * the database. See DESIGN-SYSTEM.md → "Two StoryModes" and
+ * ARCHITECTURE.md → the schema.
  *
  * A story is an ordered list of scenes; a scene is one photo (or short video)
  * with an ordered list of beats; a beat is a chunk of text shown over its
@@ -239,7 +239,9 @@ export interface Story {
   slug: string;
   status: StoryStatus;
   mode: StoryMode;
-  coverMediaId: string;
+  /** Null only for a draft with no photos yet (Write it here): its first
+   * scene's photo becomes the cover. A Live story always has one. */
+  coverMediaId: string | null;
   /** The original post, if the story was imported. */
   sourceUrl?: string;
   /** ISO 8601 timestamp. Null while a draft. */
@@ -353,6 +355,17 @@ export function sceneKind(scene: Pick<Scene, "settings">): SceneKind {
   return scene.settings.kind ?? "scene";
 }
 
+/**
+ * Something for readers: a cover and at least one scene (a section or song
+ * page alone isn't a story). Publishing needs it, and a Live story keeps it.
+ */
+export function hasSomethingToRead(
+  coverMediaId: string | null,
+  scenes: Pick<Scene, "settings">[]
+): boolean {
+  return coverMediaId !== null && scenes.some((s) => sceneKind(s) === "scene");
+}
+
 /** Every song in the story, in reading order. */
 export function storySongs(story: Pick<Story, "scenes">): Song[] {
   return story.scenes.flatMap((scene) =>
@@ -380,7 +393,7 @@ export function sectionTextPosition(
  */
 export function withSongPhotos<S extends Pick<Scene, "mediaId" | "settings">>(
   scenes: S[],
-  coverMediaId: string
+  coverMediaId: string | null
 ): S[] {
   let before = coverMediaId;
   return scenes.map((scene) => {
@@ -388,6 +401,9 @@ export function withSongPhotos<S extends Pick<Scene, "mediaId" | "settings">>(
       before = scene.mediaId;
       return scene;
     }
-    return scene.mediaId === before ? scene : { ...scene, mediaId: before };
+    // No photo before it (no cover yet): it keeps its own. The editor
+    // offers no song before the first photo, so this is only a safeguard.
+    if (before === null || scene.mediaId === before) return scene;
+    return { ...scene, mediaId: before };
   });
 }

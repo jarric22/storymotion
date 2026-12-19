@@ -1,5 +1,5 @@
 /**
- * The import pipeline's one parser (PRD.md → Import pipeline): a document as
+ * The import pipeline's one parser (DESIGN-SYSTEM.md → New story): a document as
  * ordered blocks (paragraphs, headings, photos) into scenes and beats. Every
  * importer (Word now; paste, Google Docs and Substack later) feeds it.
  */

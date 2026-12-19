@@ -1,5 +1,6 @@
 "use client";
 
+import { TuningMark } from "@/components/ui/TuningMark";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -268,9 +269,12 @@ export function PhotoSheet({
               }}
             />
             {adding ? (
-              <span aria-live="polite">
-                Adding {adding.done + 1} of {adding.total}…
-              </span>
+              <>
+                <TuningMark />
+                <span aria-live="polite">
+                  Adding {adding.done + 1} of {adding.total}…
+                </span>
+              </>
             ) : (
               <>
                 <PlusIcon />

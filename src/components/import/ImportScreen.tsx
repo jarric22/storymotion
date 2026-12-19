@@ -7,14 +7,9 @@ import { ColorBars } from "@/components/ui/ColorBars";
  * a question to ask: NewStory's `flow`). */
 export const IMPORT_STEPS = ["PHOTO CHECK", "TEXT MATCH"] as const;
 
-/** Start from scratch's steps: what's brought, then where the photos go. */
-export const SCRATCH_STEPS = [
-  "TITLE",
-  "PHOTOS",
-  "TEXT",
-  "PLACE",
-  "MODE",
-] as const;
+/** Bring it all in's steps: what's brought, then where the photos go
+ * (the mode is guessed; the intro follows). */
+export const SCRATCH_STEPS = ["PHOTOS", "TEXT", "PLACE"] as const;
 
 /** The column every step's band and list share. */
 export const IMPORT_COLUMN = "mx-auto w-full max-w-2xl px-4";
@@ -45,6 +40,7 @@ export function ImportScreen({
   actions,
   stage = false,
   bare = false,
+  progress,
   children,
 }: {
   /** Which of `steps` this is (0: the first). */
@@ -73,12 +69,15 @@ export function ImportScreen({
   /** Just the header and the body (the stage as big as it gets): no steps,
    * no band. The heading stays for screen readers. */
   bare?: boolean;
+  /** Something taking seconds (photos uploading): the header's colour bars
+   * show how far along it is (`ColorBars` `progress`, 0 to 1). */
+  progress?: number;
   children: ReactNode;
 }) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-bg">
       <header className="shrink-0 border-b border-border bg-bg pt-[env(safe-area-inset-top)]">
-        <ColorBars />
+        <ColorBars progress={progress} />
         <div className="flex items-center gap-1 px-3 py-2">
           <button
             type="button"
@@ -94,7 +93,7 @@ export function ImportScreen({
               NEW STORY
             </p>
             <p className="truncate descender-room type-display-title">
-              {title || "Untitled"}
+              {title || (steps === SCRATCH_STEPS ? "New Story" : "Untitled")}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-3">{actions}</div>

@@ -22,8 +22,9 @@ const SHOWN_BEATS = 4;
 export type ImportProgress =
   | { kind: "importing"; done: number; total: number }
   /** `retry`: the story is built and only its words' save failed; Try
-   * again sends them (nothing uploads again). `review`: the fix is in
-   * Photo Check (too many scenes: remove some photos). */
+   * again sends them (nothing uploads again). `review`: the fix is
+   * elsewhere (too many scenes: Photo Check for an import, Text for Bring
+   * it all in), and the intro's button goes there. */
   | { kind: "failed"; message: string; retry?: boolean; review?: boolean };
 
 /**

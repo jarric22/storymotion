@@ -8,7 +8,7 @@ Add items as they come up with `/todo`.
 
 ## Immediate
 
-Build order from `PRD.md`: build the product first (readers → database → editor → bringing a story in), then publish and pilot once at the end. Each step works on its own with Baseball Love Letter, and every reader step gets a real-phone check.
+Build order: build the product first (readers → database → editor → bringing a story in), then publish and pilot once at the end. Each step works on its own with Baseball Love Letter, and every reader step gets a real-phone check.
 
 - [x] Define the design system — see `DESIGN-SYSTEM.md`
 - [x] 1. Story types in TypeScript + Baseball Love Letter hand-written as a seed file (no database yet)
@@ -42,7 +42,7 @@ Build order from `PRD.md`: build the product first (readers → database → edi
 - [x] Slide text position grid: one 3 × 3 grid per screen for Slide (story default and scene overrides), with corner darkening; a title position for the title page; Scroll keeps its desktop column
 - [x] Slide auto-play: Typer stories advance on their own (on by default, author can turn off, reader can pause); holds after typed lines, headings and breathers (Short / Medium / Long); 150ms more at line breaks
 - [x] Type size review: every size is a named style; line heights are whole pixels on the 4px grid where close; script-beat 15px, ui-heading 20px, label-small only where 11px won't fit; font picker shows each font at 75% of its reading size; no raw sizes left
-- [x] Start from scratch: a new story with no doc or link, in the import's steps (Title, Photos, Text, Mode). Photos batch-uploaded (at least one), text typed or pasted (one paragraph per beat, may be skipped: then each photo a scene, Slide), Place (drag photos between the beats; leftovers wait under Not in a scene yet)
+- [x] New story without a link: **New** opens Write it here (a blank draft, no photos yet, straight to the editor: empty state, Add your first scene, a cover from the title page) or Bring it all in (Photos, Text with a title (a dropped folder's name), Place (more photos can be added there), then the cover intro; mode and pace guessed). Pasted text reads paragraphs, verse or hard-wrapped prose per block. Photos dropped on the desktop editor swap in or become new scenes
 - [x] Password reset: "Forgot password?" on Sign in (`?mode=reset`, an email for the link) and on the Riff page's Welcome back (the link goes to Riff's email and comes back to the piece); the link lands on Set a new password (`?mode=new`), then on to where they were going
 - [ ] Google sign-in (email + password is enough to start)
 

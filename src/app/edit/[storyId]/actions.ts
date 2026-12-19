@@ -19,6 +19,7 @@ import { firstFree, isValidSlug, slugFrom } from "@/lib/story/slug";
 import { takenSlugs } from "@/lib/story/slug-server";
 import { type SaveResult, storyDraftSchema } from "@/lib/story/draft";
 import {
+  hasSomethingToRead,
   type Media,
   type SceneSettings,
   type Song,
@@ -115,10 +116,19 @@ export async function saveStory(
     return { ok: false, reason: "conflict" };
   }
 
+  // A Live story keeps something to read: a cover and a scene (only a
+  // draft may be empty, while it's written). Checked again as the save is
+  // claimed, in case it went Live meanwhile.
+  const readable = hasSomethingToRead(draft.coverMediaId, draft.scenes);
+  if (story.status === "published" && !readable) {
+    return { ok: false, reason: "invalid" };
+  }
+
   // Scenes may only show this story's photos.
   const mediaIds = new Set(story.media.map((m) => m.id));
   if (
-    !mediaIds.has(draft.coverMediaId) ||
+    // No cover only while a draft has no photos yet; one it has is its own.
+    (draft.coverMediaId !== null && !mediaIds.has(draft.coverMediaId)) ||
     draft.scenes.some((s) => !mediaIds.has(s.mediaId))
   ) {
     return { ok: false, reason: "invalid" };
@@ -179,7 +189,14 @@ export async function saveStory(
       async (tx) => {
         // Claim the save: fails if another save landed since `savedAt`.
         const claimed = await tx.story.updateMany({
-          where: { id: story.id, updatedAt: story.updatedAt },
+          // Publishing keeps `updatedAt`, so a save begun on a draft could
+          // land after it went Live: one with nothing to read only claims a
+          // draft.
+          where: {
+            id: story.id,
+            updatedAt: story.updatedAt,
+            ...(readable ? {} : { status: "draft" as const }),
+          },
           data: {
             title,
             byline: draft.byline,
@@ -603,11 +620,14 @@ export async function publishStory(
       updatedAt: true,
       coverMediaId: true,
       author: { select: { username: true } },
-      _count: { select: { scenes: true } },
+      scenes: { select: { settings: true } },
     },
   });
   if (!story) return { ok: false, reason: "not-found" };
-  if (!story._count.scenes || !story.coverMediaId) {
+  const scenes = story.scenes.map((s) => ({
+    settings: s.settings as SceneSettings,
+  }));
+  if (!hasSomethingToRead(story.coverMediaId, scenes)) {
     return { ok: false, reason: "no-scenes" };
   }
 

@@ -1,8 +1,8 @@
 import type { Media, Placement, Scene } from "./types";
 
 /**
- * Scrims keep story text readable over any photo (PRD → Text over images,
- * DESIGN-SYSTEM.md → Text over photos).
+ * Scrims keep story text readable over any photo (DESIGN-SYSTEM.md →
+ * Text over photos).
  *
  * Two layers of black: a base dim over the whole photo, and a gradient that
  * is darkest behind the text. Strengths are opacities, 0–1, so a scrim can
