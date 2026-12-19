@@ -14,6 +14,7 @@ import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { Scrim } from "@/components/scene/Scrim";
 import { CloseIcon } from "@/components/ui/icons";
 import { SongInline, SoundtrackCard } from "./SoundtrackCard";
+import { InlineText } from "./InlineText";
 import { StoryCover } from "./StoryCover";
 import { StoryEndContent } from "./StoryEnd";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
@@ -459,7 +460,14 @@ export function ScrollReader({
                         }`}
                         style={{ opacity: 0 }}
                       >
-                        {beat.text}
+                        {/* A heading is Gloock: no italic or bold. */}
+                        <InlineText
+                          text={beat.text}
+                          italic={
+                            beat.settings.style !== "heading" && font.italic
+                          }
+                          bold={beat.settings.style !== "heading" && font.bold}
+                        />
                       </p>
                     ))}
                   </div>

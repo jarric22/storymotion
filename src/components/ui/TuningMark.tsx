@@ -3,26 +3,27 @@ import { AntennaMark } from "@/components/landing/Wordmark";
 /**
  * The loading mark (DESIGN-SYSTEM.md → TuningMark): the white Antenna mark
  * with its ears tuning, for waits that take seconds (reading a story in,
- * importing, uploading photos, opening the editor). Decorative: the words
+ * importing, uploading photos). Decorative: the words
  * beside it say what's happening.
  * - `inline` (default): beside a status line, sized from its text. The TV
  *   is centred on the line, about the height of a capital letter, and the
  *   ears stick up above it.
  * - `md` (36px wide): above words, as on the import's intro.
- * - `lg` (56px wide): alone, as the page-change loading screen.
+ * Opening a page whose layout is known (the editor) shows its skeleton
+ * instead (`src/app/edit/[storyId]/loading.tsx`).
  */
 export function TuningMark({
   size = "inline",
   className = "",
 }: {
-  size?: "inline" | "md" | "lg";
+  size?: "inline" | "md";
   className?: string;
 }) {
   if (size !== "inline") {
     return (
       <AntennaMark
         tuning
-        className={`overflow-visible ${size === "md" ? "!h-[45px] !w-9" : "!h-[70px] !w-14"} ${className}`}
+        className={`overflow-visible !h-[45px] !w-9 ${className}`}
       />
     );
   }

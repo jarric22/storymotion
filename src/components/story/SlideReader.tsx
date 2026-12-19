@@ -19,6 +19,7 @@ import { StoryCover } from "./StoryCover";
 import { StoryEnd } from "./StoryEnd";
 import { type AutoPlayFill, StoryProgress } from "./StoryProgress";
 import { SoundtrackCard } from "./SoundtrackCard";
+import { plainText } from "@/lib/story/inline";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useNoOverscroll } from "@/hooks/useNoOverscroll";
 import { useSoundtrack } from "@/hooks/useSoundtrack";
@@ -327,7 +328,7 @@ export function SlideReader({
       onPlace && typing
         ? typer.done
           ? 1
-          : typer.revealed / Math.max(1, beat?.text.length ?? 1)
+          : typer.revealed / Math.max(1, plainText(beat?.text ?? "").length)
         : 0;
     // Paused (or the tab hidden): the line on screen counts as read, as
     // when tapping, so pausing never sends the bar back.
@@ -468,7 +469,8 @@ export function SlideReader({
           type="button"
           onClick={onExit}
           aria-label={exitLabel}
-          className="absolute top-[calc(env(safe-area-inset-top)+1.5rem)] left-3 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent desktop:top-8 desktop:left-6"
+          // Above the song and end pages, which fill the screen after it.
+          className="absolute top-[calc(env(safe-area-inset-top)+1.5rem)] left-3 z-20 flex size-11 cursor-pointer items-center justify-center rounded-sm bg-bg/50 text-ink backdrop-blur-sm transition-colors hover:bg-bg/70 focus-visible:outline-2 focus-visible:outline-accent desktop:top-8 desktop:left-6"
         >
           <CloseIcon />
         </button>

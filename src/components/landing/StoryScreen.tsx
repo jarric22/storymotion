@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { InlineText } from "@/components/story/InlineText";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Scrim } from "@/components/scene/Scrim";
 import { ColorBars } from "@/components/ui/ColorBars";
@@ -362,18 +363,15 @@ export function StoryScreen({
                       };
                     })()}
                   >
-                    {on ? (
-                      <>
-                        {line.slice(0, revealed)}
-                        {/* The rest, invisible, so the line doesn't reflow. */}
-                        <span className="invisible">
-                          {line.slice(revealed)}
-                        </span>
-                      </>
-                    ) : (
-                      // Fading out: the beat it ended on.
-                      s.lines[s.lines.length - 1]
-                    )}
+                    {/* Typing: the rest invisible, so the line doesn't
+                        reflow. Fading out: the beat it ended on. */}
+                    <InlineText
+                      text={on ? line : s.lines[s.lines.length - 1]}
+                      revealed={on ? revealed : undefined}
+                      italic={font.italic}
+                      bold={font.bold}
+                      hiddenClassName="invisible"
+                    />
                   </p>
                 </div>
               ) : (
@@ -393,7 +391,11 @@ export function StoryScreen({
                           key={j}
                           className={`mb-6 whitespace-pre-line ${font.className} ${font.wideClassName} text-ink`}
                         >
-                          {text}
+                          <InlineText
+                            text={text}
+                            italic={font.italic}
+                            bold={font.bold}
+                          />
                         </p>
                       ))}
                     </div>

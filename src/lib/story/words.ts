@@ -1,8 +1,10 @@
+import { plainText } from "./inline";
 import { type Scene, sceneKind } from "./types";
 
-/** Words in a piece of text: runs of non-space characters. */
+/** Words in a piece of text: runs of non-space characters (bold and
+ * italic markers aren't words). */
 export function countWords(text: string): number {
-  return text.match(/\S+/g)?.length ?? 0;
+  return plainText(text).match(/\S+/g)?.length ?? 0;
 }
 
 /** Words across a scene's beats (headings included). */

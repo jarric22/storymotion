@@ -1,3 +1,4 @@
+import { plainText } from "./inline";
 import type { BreatherLength, Pace, Scene } from "./types";
 
 /**
@@ -97,7 +98,7 @@ export function transitionTiming(reducedMotion = false): TransitionTiming {
 }
 
 const wordCount = (text: string) =>
-  text.trim().split(/\s+/).filter(Boolean).length;
+  plainText(text).trim().split(/\s+/).filter(Boolean).length;
 
 /** What is on screen when an auto-play hold starts. */
 export type HoldKind = "typed" | "faded" | "heading" | "revisit";
@@ -132,7 +133,9 @@ export function breatherMs(length: BreatherLength = "medium"): number {
  * span the whole scene: typing plus the auto-play hold, or for fade pace the
  * line arriving plus its reading-time hold (as auto-play holds it).
  */
-export function estimateBeatMs(text: string, pace: Pace): number {
+export function estimateBeatMs(marked: string, pace: Pace): number {
+  // Typed and read as words: markers take no time.
+  const text = plainText(marked);
   if (pace === "typer") {
     const { charsPerSecond, commaPauseMs, sentencePauseMs, lineBreakPauseMs } =
       MOTION.typer;

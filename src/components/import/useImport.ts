@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { createDraftStory, deleteStory } from "@/app/stories/actions";
+import { splitMarked } from "@/lib/story/inline";
 import {
   addPhoto,
   loadStoryIfChanged,
@@ -64,11 +65,15 @@ const MAX_CHARS = 5000;
 function chunks(text: string): string[] {
   const out: string[] = [];
   let rest = text;
+  // Room for the markers a cut through bold adds (`**`), and a spare.
+  const room = MAX_CHARS - 3;
   while (rest.length > MAX_CHARS) {
-    const cut = rest.lastIndexOf(" ", MAX_CHARS);
-    const at = cut > MAX_CHARS / 2 ? cut : MAX_CHARS;
-    out.push(rest.slice(0, at).trim());
-    rest = rest.slice(at).trim();
+    const cut = rest.lastIndexOf(" ", room);
+    const at = cut > room / 2 ? cut : room;
+    // Bold or italic cut through stays on both sides.
+    const [head, tail] = splitMarked(rest, at);
+    out.push(head);
+    rest = tail;
   }
   if (rest) out.push(rest);
   return out;

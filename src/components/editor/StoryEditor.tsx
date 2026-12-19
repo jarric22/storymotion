@@ -40,8 +40,10 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { ColorBars } from "@/components/ui/ColorBars";
 import {
+  BoldIcon,
   ChevronLeftIcon,
   HeadingIcon,
+  ItalicIcon,
   CloseIcon,
   MenuIcon,
   MergeIcon,
@@ -61,6 +63,7 @@ import { Toolbar } from "@/components/ui/Toolbar";
 import { useAutosave } from "@/hooks/useAutosave";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { BEAT_FONTS, SHORT_BEAT_MAX_CHARS } from "@/lib/story/beat-fonts";
+import { type Mark, marksAt, plainText, toggleMark } from "@/lib/story/inline";
 import {
   draftFromStory,
   type StoryDraft,
@@ -121,6 +124,7 @@ import {
 import { SaveStatusLabel } from "./SaveStatusLabel";
 import { AddAfter } from "./AddAfter";
 import { SectionSheet, SongSheet, TitlePageSheet } from "./PageSheets";
+import type { SongFound } from "./SongSetting";
 import { SceneSettingsSheet } from "./SceneSettingsSheet";
 import { ScriptScene } from "./ScriptScene";
 import { StorySettingsSheet } from "./StorySettingsSheet";
@@ -387,6 +391,15 @@ export function StoryEditor({
 
   const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
   const [activeBeatId, setActiveBeatId] = useState<string | null>(null);
+  /** What Find song said about the page it just made, for that page's
+   * sheet (the new-song sheet that asked has closed). */
+  const [songFound, setSongFound] = useState<{
+    sceneId: string;
+    found: SongFound;
+  } | null>(null);
+  // Moved on to another page (the desktop panel has no close): the
+  // lookup's word is for the page it made only.
+  if (songFound && activeSceneId !== songFound.sceneId) setSongFound(null);
   const [sheet, setSheet] = useState<OpenSheet>(
     openPublish ? { kind: "publish" } : null
   );
@@ -451,9 +464,24 @@ export function StoryEditor({
   // Script for good, so it doesn't reappear by itself later.
   if (!storyViewOffered && chosenView === "story") setView("script");
   const view = storyViewOffered ? chosenView : "script";
-  const cursor = useRef<{ beatId: string; at: number } | null>(null);
+  /** The active beat's selection (a caret: `end` is `at`). */
+  const cursor = useRef<{ beatId: string; at: number; end: number } | null>(
+    null
+  );
   const fields = useRef(new Map<string, HTMLTextAreaElement>());
-  const pendingFocus = useRef<{ beatId: string; at: number } | null>(null);
+  /** Where to put the caret (or select `at`–`end`) once a beat renders. */
+  const pendingFocus = useRef<{
+    beatId: string;
+    at: number;
+    end?: number;
+  } | null>(null);
+  /** Bold and Italic pressed: the marks around the selection. Kept apart
+   * from the selection itself, so moving the caret only re-renders when
+   * they change. */
+  const [selectionMarks, setSelectionMarks] = useState({
+    bold: false,
+    italic: false,
+  });
 
   const save = useCallback(
     (value: StoryDraft, at: string) => saveStory(story.id, value, at),
@@ -513,7 +541,7 @@ export function StoryEditor({
     if (!focus || !field) return;
     pendingFocus.current = null;
     field.focus();
-    field.setSelectionRange(focus.at, focus.at);
+    field.setSelectionRange(focus.at, focus.end ?? focus.at);
   }, [draft, view]);
 
   const focalById = useMemo(
@@ -634,6 +662,57 @@ export function StoryEditor({
     !!activeBeat &&
     draft.scenes[activeBeat.sceneIndex].beats[activeBeat.beatIndex].settings
       .style === "heading";
+
+  /** Which marks the story's font can show (DESIGN-SYSTEM.md → Bold and
+   * italic); a heading (Gloock) takes neither. */
+  const fontMarks = {
+    bold: BEAT_FONTS[draft.settings.beatFont].bold,
+    italic: BEAT_FONTS[draft.settings.beatFont].italic,
+  };
+
+  /** The selection moved in a beat: remember it, and press Bold / Italic
+   * as its marks are. `typed`: the beat's text when it just changed (the
+   * draft hasn't caught up yet). */
+  const onSelection = (
+    beatId: string,
+    at: number,
+    end: number,
+    typed?: string
+  ) => {
+    cursor.current = { beatId, at, end };
+    const where = findBeat(latestDraft.current.scenes, beatId);
+    const text =
+      typed ??
+      (where &&
+        latestDraft.current.scenes[where.sceneIndex].beats[where.beatIndex]
+          .text);
+    if (text == null) return;
+    const next = marksAt(text, at, end);
+    setSelectionMarks((m) =>
+      m.bold === next.bold && m.italic === next.italic ? m : next
+    );
+  };
+
+  /** Bold or Italic from the toolbar: on or off for the active beat's
+   * selection (the word at the caret), keeping it selected. */
+  const format = (mark: Mark) => {
+    if (!activeBeatId || !activeBeat || isHeading || !fontMarks[mark]) return;
+    const text =
+      draft.scenes[activeBeat.sceneIndex].beats[activeBeat.beatIndex].text;
+    const field = fields.current.get(activeBeatId);
+    const at = field?.selectionStart ?? text.length;
+    const end = field?.selectionEnd ?? at;
+    const next = toggleMark(text, at, end, mark);
+    if (next.text === text) return;
+    pendingFocus.current = {
+      beatId: activeBeatId,
+      at: next.start,
+      end: next.end,
+    };
+    cursor.current = { beatId: activeBeatId, at: next.start, end: next.end };
+    setSelectionMarks(marksAt(next.text, next.start, next.end));
+    setDraft((d) => setBeatText(d, activeBeatId, next.text));
+  };
 
   /**
    * The new scene from the photo sheet: starting at the beat being edited
@@ -837,8 +916,9 @@ export function StoryEditor({
       return rest;
     });
 
-  /** The song was found: now the page joins the story. */
-  const addSong = (song: Song) => {
+  /** The song was found: now the page joins the story, its sheet keeping
+   * what the lookup said (choices, what couldn't be found). */
+  const addSong = (song: Song, found?: SongFound) => {
     if (sheet?.kind !== "new-song") return;
     // The photo it sits on: always one (no Song is offered before the
     // first photo); none would mean nothing to show behind it.
@@ -855,6 +935,7 @@ export function StoryEditor({
     setDraft(next.draft);
     setActiveSceneId(next.sceneId);
     setActiveBeatId(null);
+    setSongFound(found ? { sceneId: next.sceneId, found } : null);
     openPage({ kind: "scene", sceneId: next.sceneId }, next.draft.scenes);
   };
 
@@ -1453,7 +1534,7 @@ export function StoryEditor({
                 : { kind: "focal", sceneId }
             ),
           tooLongForFont: (text) =>
-            !!longBeatWarning && text.length > SHORT_BEAT_MAX_CHARS,
+            !!longBeatWarning && plainText(text).length > SHORT_BEAT_MAX_CHARS,
         }}
         onScenePosition={(sceneId, screen, cell) =>
           setDraft((d) => {
@@ -1568,7 +1649,9 @@ export function StoryEditor({
               if (!media) return null;
               const tooLong =
                 longBeatWarning &&
-                scene.beats.some((b) => b.text.length > SHORT_BEAT_MAX_CHARS);
+                scene.beats.some(
+                  (b) => plainText(b.text).length > SHORT_BEAT_MAX_CHARS
+                );
               // Scroll: a scene too short for its photo to land on desktop
               // turns its word count (or BREATHER) yellow.
               const short =
@@ -1615,9 +1698,8 @@ export function StoryEditor({
                   onBeatChange={(beatId, text) =>
                     setDraft((d) => setBeatText(d, beatId, text))
                   }
-                  onCursor={(beatId, at) => {
-                    cursor.current = { beatId, at };
-                  }}
+                  onCursor={onSelection}
+                  fontMarks={fontMarks}
                   onRemoveBeat={(beatId) => merge(beatId)}
                   addBelowBeat={(() => {
                     // The "+" under the selected beat: not the last one
@@ -1672,6 +1754,22 @@ export function StoryEditor({
               activeBeatId && setDraft(toggleHeading(draft, activeBeatId)),
             pressed: isHeading,
           },
+          // A heading is Gloock (no bold or italic); a font without one
+          // doesn't offer it.
+          {
+            label: "Bold",
+            icon: <BoldIcon />,
+            onClick: () => format("bold"),
+            pressed: !isHeading && selectionMarks.bold,
+            disabled: isHeading || !fontMarks.bold,
+          },
+          {
+            label: "Italic",
+            icon: <ItalicIcon />,
+            onClick: () => format("italic"),
+            pressed: !isHeading && selectionMarks.italic,
+            disabled: isHeading || !fontMarks.italic,
+          },
         ]}
       />
     ) : null;
@@ -1725,17 +1823,25 @@ export function StoryEditor({
             <SongSheet
               canRemove={!lastLivePage}
               open
-              onClose={() => setSheet(null)}
+              onClose={() => {
+                setSongFound(null);
+                setSheet(null);
+              }}
               storyId={story.id}
               song={draft.scenes[index].settings.song}
-              onSong={(song) =>
+              found={
+                songFound?.sceneId === sceneId ? songFound.found : undefined
+              }
+              onSong={(song) => {
+                // Picked or filled in: what the lookup said is done with.
+                setSongFound(null);
                 setDraft((d) => {
                   const page = d.scenes.find((s) => s.id === sceneId);
                   return page
                     ? setSceneSettings(d, page.id, { ...page.settings, song })
                     : d;
-                })
-              }
+                });
+              }}
               onRemove={() => {
                 removeFromSettings(sceneId);
                 setSheet(null);

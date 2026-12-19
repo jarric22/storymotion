@@ -22,6 +22,8 @@ import type { ImportBlock } from "@/lib/import/scenes";
 import type { ImportPhoto } from "@/lib/import/source";
 import { pad } from "./ImportPhotos";
 import { IMPORT_COLUMN, ImportScreen, SCRATCH_STEPS } from "./ImportScreen";
+import { InlineText } from "@/components/story/InlineText";
+import { plainText } from "@/lib/story/inline";
 
 /** A small chip over a photo: `bg`/80, `label-small`. */
 const chip =
@@ -196,14 +198,16 @@ export function ScratchPlace({
                   {gap(n)}
                   <div className="flex items-start gap-1 rounded-sm bg-surface py-1 pr-1 pl-3">
                     <p className="line-clamp-3 min-w-0 flex-1 py-1 whitespace-pre-line type-ui-small text-ink-muted">
-                      {word.kind === "text" ? word.text : null}
+                      {word.kind === "text" ? (
+                        <InlineText text={word.text} />
+                      ) : null}
                     </p>
                     {/* Trim a line here (a chapter break, an old caption):
                       photos stay with their words. */}
                     <button
                       type="button"
                       onClick={() => onRemoveBeat(n)}
-                      aria-label={`Remove "${word.kind === "text" ? word.text.slice(0, 40) : ""}"`}
+                      aria-label={`Remove "${word.kind === "text" ? plainText(word.text).slice(0, 40) : ""}"`}
                       title="Remove this line"
                       className="flex size-8 shrink-0 items-center justify-center rounded-sm text-ink-faint hover:bg-control hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
                     >

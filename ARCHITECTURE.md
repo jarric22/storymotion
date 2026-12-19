@@ -64,8 +64,8 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `/terms` (and `/privacy`) | `src/app/terms/page.tsx`, `src/app/privacy/page.tsx` | Terms & Privacy, one plain-language page (adapted from Riff's); `/privacy` redirects to its privacy half |
 | `/robots.txt`, `/sitemap.xml` | `src/app/robots.ts`, `src/app/sitemap.ts` | Search engines may see the landing page and sign in, not `/stories`, `/edit`, `/api`, `/auth` or `/dev`; the sitemap lists the landing page (stories stay `noindex` in the pilot) |
 | (any missing page) | `src/app/not-found.tsx`, `error.tsx`, `global-error.tsx` | Not found (404), a page that broke (Try again), and the last-resort error: the not-found and error pages show `NoSignal` (`src/components/ui/NoSignal.tsx`, rolling scanlines) under a tuning wordmark |
-| `/stories` | `src/app/stories/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link and Delete; the account chip (Sign out) |
-| `/edit/[storyId]` | `src/app/edit/[storyId]/page.tsx` | Protected. The phone script editor for one of your own stories (404 otherwise). `loading.tsx`: the colour bars and a large `TuningMark` while it opens |
+| `/stories` | `src/app/stories/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link and Delete; the account chip (Sign out). `loading.tsx`: its skeleton |
+| `/edit/[storyId]` | `src/app/edit/[storyId]/page.tsx` | Protected. The phone script editor for one of your own stories (404 otherwise). `loading.tsx`: its skeleton (the header, the Script's rows and beats, the preview frame) while it opens |
 
 ### Route Handlers / Actions
 | Path | File | Notes |
@@ -91,6 +91,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/story/db.ts` | Stories from the database as `Story`: `getStoryByLink(username, slug)`, `getOwnStory()`, `canRead()`, `storyPath()`, `listStoriesByOwner()`. Server only |
 | `src/lib/story/story-rows.ts` | Database rows → `Story` (`storyInclude`, `toStory`); plain-Node safe, so scripts use it too |
 | `src/lib/story/draft.ts` | The editor's save shape: zod `storyDraftSchema` (a draft may have no cover and no scenes yet), `draftFromStory()`, `storyWithDraft()` |
+| `src/lib/story/inline.ts` | Bold and italic as markers in a beat's text (`**`, `*`; never both on a word): one reader (`inlineRuns`) and one writer (`write`, `writeImported`); `plainText` (for counts and timing), `toggleMark`, `marksAt`, `splitMarked`, `markerPieces` |
 | `src/lib/story/words.ts` | Word counts for Scroll: `countWords()`, `sceneWords()`, `wordsLabel()` |
 | `src/lib/story/edit.ts` | Pure storyboard edits: split/merge beats, new scene at a beat, split a scene at a beat (`splitSceneAt`), remove a page and rejoin what it split (`removePage`), breather, replace photo, remove scene (keeps its beats), settings, focal |
 | `src/lib/username.ts` | Username rules (format, reserved words that are or may become app pages; mirrored by `is_reserved_username()` in the database) |
@@ -101,9 +102,9 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/story/motion.ts` | `MOTION` tokens, `transitionTiming()`, auto-play holds (`beatHoldMs()`, `breatherMs()`), scene-length estimates for drift |
 | `src/lib/story/focal.ts` | Focal point → `object-position` / `transform-origin` |
 | `src/lib/story/scrim.ts` | Scrim strengths (`sceneScrim()`, 4.5:1 math) and gradient shapes |
-| `src/lib/story/text-layout.ts` | Classes that place story text from a grid cell per screen: phone band and line alignment, desktop column (top/center/bottom × left/center/right) aligned to its side; Scroll's column |
+| `src/lib/story/text-layout.ts` | Classes that place story text from a grid cell per screen: phone band and line alignment, desktop column (top/center/bottom × left/center/right), its lines left-aligned or centred in the centre column (`desktopLineAlign`); Scroll's column |
 | `src/lib/music/links.ts` | Parse and clean Spotify / Apple Music links; Spotify search links |
-| `src/lib/music/resolve.ts` | Server-side song lookup from a link (Spotify page metadata + iTunes Search); `npm run song:resolve -- <link>` |
+| `src/lib/music/resolve.ts` | Server-side song lookup from a link (Spotify page metadata + iTunes Search); `findAppleSong()` ranks Apple's songs for a Spotify title (its version dropped to search), sure or a few choices (`appleMusicChoices` for the song sheet's Change); `npm run song:resolve -- <link>` |
 | `src/lib/story/typer.ts` | Typer timing: 30 chars/s with comma and sentence pauses |
 | `src/lib/story/preload.ts` | `preloadPhoto()` and the shared scene-photo image props |
 
@@ -115,11 +116,13 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/hooks/useSoundtrack.ts` | Soundtrack state shared by both readers (ready, preferred service) |
 | `src/components/story/SlideReader.tsx` | The Slide reader: cover, beats, tap zones, keys, auto-play, progress, end card |
 | `src/components/story/AutoPlayButton.tsx` | The reader's pause / play for an auto-playing story |
+| `src/components/story/InlineText.tsx` | A beat's words with their bold and italic, markers gone; typer-aware (`revealed`) |
 | `src/components/story/BeatOverlay.tsx` | A beat over its photo: position, font, typer or fade |
 | `src/components/story/StoryCover.tsx` · `StoryProgress.tsx` · `StoryEnd.tsx` | Cover page, per-scene progress bars (a step per beat; while auto-playing, running with time), closing card |
 | `src/components/story/SoundtrackCard.tsx` | Soundtrack page between cover and story (Put it on, Skip soundtrack, Begin) and the end-card credit |
 | `src/components/ui/Button.tsx` | Primary / secondary button; `buttonClasses()` for button-styled links |
 | `src/components/editor/StoryEditor.tsx` | The script editor: scenes and beats, drag to reorder (`@dnd-kit`), toolbar, sheets, autosave; at 1024px and up the desktop editor (Script, framed Story view, inline page settings) |
+| `src/components/editor/MarkedField.tsx` | A beat field showing its bold and italic markers faintly (a textarea over a copy of its text); Cmd/Ctrl+B and I |
 | `src/components/editor/ScriptScene.tsx` | One scene in the script: SceneRow header and its beats (auto-growing text boxes, drag handles), the "+" under the selected beat |
 | `src/components/editor/useSwapOriginals.ts` | Photos dropped on the desktop Script: matched by fingerprint to the story's photos; sharper ones swap in (keeping crop and details), new ones become scenes at the end |
 | `src/components/editor/StoryView.tsx` | The editor's Story view: the real stage page by page, beats editable in place, Preview from here |
@@ -165,7 +168,8 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/ui/PositionGrid.tsx` | Screen-shaped 3 × 3 picker for where text sits (story default, scene overrides, title position) |
 | `src/components/ui/Segmented.tsx` · `Sheet.tsx` · `Toolbar.tsx` · `SceneRow.tsx` · `ColorBars.tsx` · `icons.tsx` | Shared UI from the design-system catalog |
 | `src/components/ui/StatusDot.tsx` | Live / Draft / Attention dot with its label |
-| `src/components/ui/TuningMark.tsx` | The loading mark: the Antenna mark with its ears tuning, beside a status line (TV centred on the text), above words or alone; `src/app/edit/[storyId]/loading.tsx` uses it while the editor opens |
+| `src/components/ui/Bone.tsx` | A loading skeleton's grey stand-in (the editor's and Your stories' `loading.tsx`) |
+| `src/components/ui/TuningMark.tsx` | The loading mark: the Antenna mark with its ears tuning, beside a status line (TV centred on the text), or above words |
 | `src/components/ui/PhotoSize.tsx` | A photo's pixels with a green (full size) or yellow (may look soft) dot: Photo Check, scene settings, the title page's cover |
 | `src/hooks/useStoredValue.ts` | A value remembered in local or session storage (music service, ready to begin) |
 | `src/hooks/useTyper.ts` | Types a beat out at typer pace; can finish instantly |

@@ -35,6 +35,20 @@ export const HeadingIcon = () => (
   </Icon>
 );
 
+/** A B: bold, in the beat tools. */
+export const BoldIcon = () => (
+  <Icon>
+    <path d="M7 5h5.5a3.5 3.5 0 010 7H7zM7 12h6.5a3.5 3.5 0 010 7H7z" />
+  </Icon>
+);
+
+/** A slanted I: italic, in the beat tools. */
+export const ItalicIcon = () => (
+  <Icon>
+    <path d="M10 5h8M6 19h8M14 5l-4 14" />
+  </Icon>
+);
+
 export const SplitIcon = () => (
   <Icon>
     <path d="M4 6h16M4 18h16M2 12h4M10 12h4M18 12h4" />

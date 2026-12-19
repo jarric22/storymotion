@@ -1,3 +1,4 @@
+import { plainText, splitMarked } from "./inline";
 import type { StoryDraft } from "./draft";
 import {
   type Beat,
@@ -58,7 +59,8 @@ export function setBeatText(
 
 /**
  * Split a beat at a character offset. The text after it becomes a new beat
- * right below (a heading stays with the first half).
+ * right below (a heading stays with the first half); bold or italic it
+ * falls in is closed and opened again (`splitMarked`).
  */
 export function splitBeat(
   draft: StoryDraft,
@@ -69,8 +71,8 @@ export function splitBeat(
   if (!where) return null;
   const scene = draft.scenes[where.sceneIndex];
   const beat = scene.beats[where.beatIndex];
-  const first = beat.text.slice(0, at).trimEnd();
-  const rest = beat.text.slice(at).trimStart();
+  // Bold or italic cut through stays on both sides.
+  const [first, rest] = splitMarked(beat.text, at);
   const created: Beat = { id: newId(), text: rest, settings: {} };
   const beats = [...scene.beats];
   beats.splice(where.beatIndex, 1, { ...beat, text: first }, created);
@@ -332,10 +334,11 @@ export function firstBeat(
   return { draft: { ...draft, scenes }, beatId: beat.id };
 }
 
-/** A beat's text, trimmed; null when it's blank or missing. */
+/** A beat's words, trimmed, without bold and italic markers (for a
+ * quote); null when it's blank or missing. */
 export function beatText(draft: StoryDraft, beatId: string): string | null {
   const where = findBeat(draft.scenes, beatId);
   if (!where) return null;
   const text = draft.scenes[where.sceneIndex].beats[where.beatIndex].text;
-  return text.trim() || null;
+  return plainText(text).trim() || null;
 }

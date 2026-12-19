@@ -4,6 +4,7 @@
  * importer (Word now; paste, Google Docs and Substack later) feeds it.
  */
 
+import { plainText } from "@/lib/story/inline";
 import { band, GUESS } from "./guess";
 
 /** A piece of the document, in reading order. */
@@ -75,13 +76,14 @@ export function pairScenes(
  */
 export function importTitle(blocks: ImportBlock[], known: string): string {
   const title = blocks.find((b) => b.kind === "text" && b.title);
-  if (title?.kind === "text") return title.text.trim();
+  // A title is plain words: no bold or italic markers.
+  if (title?.kind === "text") return plainText(title.text).trim();
   return known.trim() || "Untitled";
 }
 
 /** Words in a paragraph. */
 export function wordCount(text: string): number {
-  return text.split(/\s+/).filter(Boolean).length;
+  return plainText(text).split(/\s+/).filter(Boolean).length;
 }
 
 /** Front matter is a few short lines: up to this many words each… */
@@ -102,13 +104,13 @@ const MARKER =
 
 /** A line that reads as a date or a chapter marker, not writing. */
 function isMarker(text: string): boolean {
-  const t = text.trim();
+  const t = plainText(text).trim();
   return DATE.test(t) || MARKER.test(t);
 }
 
 /** A short line with no sentence ending: a title, date or marker. */
 function isFrontLine(text: string): boolean {
-  const t = text.trim();
+  const t = plainText(text).trim();
   if (t.includes("\n")) return false;
   if (isMarker(t)) return true;
   return wordCount(t) <= FRONT_WORDS && !/[.!?…:;,"”]$/.test(t);
