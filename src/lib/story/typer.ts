@@ -1,3 +1,4 @@
+import { graphemes } from "./graphemes";
 import { MOTION } from "./motion";
 
 const COMMA = /[,;:]/;
@@ -23,9 +24,13 @@ export function typerSchedule(text: string): number[] {
   const step = 1000 / charsPerSecond;
   const times: number[] = [];
   let t = 0;
-  for (let i = 0; i < text.length; i++) {
-    times.push(t);
+  // One step per character a reader sees: an emoji family or a flag
+  // appears in one step, its hidden units at the same moment.
+  for (const { at, char } of graphemes(text)) {
+    for (let unit = 0; unit < char.length; unit++) times.push(t);
     t += step;
+    // Its last unit, for the pauses after it.
+    const i = at + char.length - 1;
     const ch = text[i];
     const next = text[i + 1];
     if (COMMA.test(ch)) {

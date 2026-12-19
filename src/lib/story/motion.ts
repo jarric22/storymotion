@@ -147,16 +147,20 @@ export function breatherMs(length: BreatherLength = "medium"): number {
  * span the whole scene: typing plus the auto-play hold, or for fade pace the
  * line arriving plus its reading-time hold (as auto-play holds it).
  */
-export function estimateBeatMs(marked: string, pace: Pace): number {
+export function estimateBeatMs(
+  marked: string,
+  pace: Pace,
+  heading = false
+): number {
   // Typed and read as words: markers take no time.
   const text = plainText(marked);
+  // A heading arrives whole at either pace and holds like a title card.
+  if (heading) return MOTION.beatInMs + beatHoldMs(text, "heading");
   if (pace === "typer") {
-    // Typing, as the typer times it (its own schedule: the same pauses),
-    // then the hold.
+    // Typing, as the typer times it (its own schedule: the same pauses;
+    // done when the last character shows), then the hold.
     const schedule = typerSchedule(text);
-    const typing = schedule.length
-      ? schedule[schedule.length - 1] + 1000 / MOTION.typer.charsPerSecond
-      : 0;
+    const typing = schedule.length ? schedule[schedule.length - 1] : 0;
     return typing + beatHoldMs(text, "typed");
   }
   // As the reader holds it under auto-play: in, then its reading time.
@@ -172,7 +176,8 @@ export function estimateSceneMs(scene: Scene, pace: Pace): number {
     return Math.max(4000, breatherMs(scene.settings.breather));
   }
   const beats = scene.beats.reduce(
-    (ms, beat) => ms + estimateBeatMs(beat.text, pace),
+    (ms, beat) =>
+      ms + estimateBeatMs(beat.text, pace, beat.settings.style === "heading"),
     0
   );
   return Math.max(4000, beats);
