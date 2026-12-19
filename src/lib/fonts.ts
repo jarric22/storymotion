@@ -26,7 +26,9 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 const plexSans = IBM_Plex_Sans({
-  weight: ["400", "500", "600"],
+  // 700 and italic: beats in Plex Sans can be bold or italic.
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
   subsets: ["latin"],
   display: "swap",
   variable: "--font-plex-sans",

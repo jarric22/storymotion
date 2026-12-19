@@ -16,17 +16,21 @@ import type { BeatFont } from "./types";
  * preloaded on the pages that show stories. IBM
  * Plex Sans is loaded in the root layout (it's also the app's); Helvetica
  * is the device's own (Arial where there's none). The rest are not
- * preloaded, so a page only downloads the one its story uses.
+ * preloaded, so a page only downloads the one its story uses. Each loads
+ * its italic and bold where it has them (`*italic*`, `**bold**` in a
+ * beat); a browser only fetches those files when a story uses them.
  */
 
 // Preloaded: the default, so most stories' first lines are already in it.
 const newsreader = Newsreader({
+  style: ["normal", "italic"],
   subsets: ["latin"],
   display: "swap",
   variable: "--font-newsreader",
 });
 
 const lora = Lora({
+  style: ["normal", "italic"],
   subsets: ["latin"],
   display: "swap",
   preload: false,
@@ -34,6 +38,7 @@ const lora = Lora({
 });
 
 const playfair = Playfair_Display({
+  style: ["normal", "italic"],
   subsets: ["latin"],
   display: "swap",
   preload: false,
@@ -41,7 +46,8 @@ const playfair = Playfair_Display({
 });
 
 const cormorant = Cormorant_Garamond({
-  weight: ["500"],
+  weight: ["500", "700"],
+  style: ["normal", "italic"],
   subsets: ["latin"],
   display: "swap",
   preload: false,
@@ -49,7 +55,8 @@ const cormorant = Cormorant_Garamond({
 });
 
 const courier = Courier_Prime({
-  weight: "400",
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
   subsets: ["latin"],
   display: "swap",
   preload: false,
@@ -57,6 +64,7 @@ const courier = Courier_Prime({
 });
 
 const josefin = Josefin_Sans({
+  style: ["normal", "italic"],
   subsets: ["latin"],
   display: "swap",
   preload: false,
@@ -91,6 +99,11 @@ interface BeatFontStyle {
   wideClassName: string;
   /** Suits short beats only: the editor warns on long ones (none today). */
   shortBeatsOnly: boolean;
+  /** Has a true italic: Italic is offered, and `*words*` show slanted.
+   * Without one, they show plain (no faked slant). */
+  italic: boolean;
+  /** Has a weight well above its own: Bold is offered (700). */
+  bold: boolean;
 }
 
 /** Beats longer than this get a warning with a short-beats-only font. */
@@ -105,6 +118,8 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-option-newsreader",
     wideClassName: "",
     shortBeatsOnly: false,
+    italic: true,
+    bold: true,
   },
   lora: {
     family: "font-beat-lora",
@@ -113,6 +128,8 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-option-lora",
     wideClassName: "",
     shortBeatsOnly: false,
+    italic: true,
+    bold: true,
   },
   playfair: {
     family: "font-beat-playfair",
@@ -121,6 +138,8 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-option-playfair",
     wideClassName: "",
     shortBeatsOnly: false,
+    italic: true,
+    bold: true,
   },
   cormorant: {
     family: "font-beat-cormorant",
@@ -129,6 +148,8 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-option-cormorant",
     wideClassName: "",
     shortBeatsOnly: false,
+    italic: true,
+    bold: true,
   },
   courier: {
     family: "font-beat-courier",
@@ -137,6 +158,8 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-option-courier",
     wideClassName: "",
     shortBeatsOnly: false,
+    italic: true,
+    bold: true,
   },
   // Sans
   "plex-sans": {
@@ -146,6 +169,8 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-beat",
     wideClassName: "desktop:type-beat-wide",
     shortBeatsOnly: false,
+    italic: true,
+    bold: true,
   },
   "josefin-sans": {
     family: "font-beat-josefin",
@@ -154,6 +179,8 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-option-josefin",
     wideClassName: "",
     shortBeatsOnly: false,
+    italic: true,
+    bold: true,
   },
   helvetica: {
     family: "font-beat-helvetica",
@@ -162,6 +189,8 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-option-helvetica",
     wideClassName: "",
     shortBeatsOnly: false,
+    italic: true,
+    bold: true,
   },
   // Handwritten
   "playpen-sans": {
@@ -171,6 +200,9 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-option-playpen",
     wideClassName: "",
     shortBeatsOnly: false,
+    // Handwritten: no italic.
+    italic: false,
+    bold: true,
   },
   "klee-one": {
     family: "font-beat-klee",
@@ -179,5 +211,8 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     className: "type-option-klee",
     wideClassName: "",
     shortBeatsOnly: false,
+    // Handwritten, already 600 (its heaviest): neither.
+    italic: false,
+    bold: false,
   },
 };
