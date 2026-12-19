@@ -12,7 +12,16 @@ import {
   storeJpeg,
   storyFolder,
 } from "@/lib/media/store";
-import { resolveSong } from "@/lib/music/resolve";
+import {
+  appleMusicSearchUrl,
+  isSearchLink,
+  splitSpotifyTitle,
+} from "@/lib/music/links";
+import {
+  type AppleChoice,
+  findAppleSong,
+  resolveSong,
+} from "@/lib/music/resolve";
 import { prisma } from "@/lib/prisma";
 import { getEditableStory } from "@/lib/story/db";
 import { firstFree, isValidSlug, slugFrom } from "@/lib/story/slug";
@@ -496,6 +505,8 @@ export type FindSongResult =
       song: Song;
       /** What couldn't be found, in plain words, for the writer. */
       missing: string[];
+      /** Apple Music songs to choose from, when the match isn't sure. */
+      appleChoices?: AppleChoice[];
     }
   | { ok: false; reason: "signed-out" | "not-found" | "not-a-link" };
 
@@ -523,6 +534,10 @@ export async function findSong(
     ? await copyArtwork(storyId, song.artworkUrl)
     : undefined;
   if (song.artworkUrl && !artworkPath) missing.push("the cover art");
+  // Not on Apple Music, as far as the search goes: its button searches.
+  if (isSearchLink(song.appleMusicUrl) && !song.appleChoices?.length) {
+    missing.push("the song on Apple Music (its button searches for it)");
+  }
 
   return {
     ok: true,
@@ -534,6 +549,37 @@ export async function findSong(
       ...(artworkPath && { artworkPath }),
     },
     missing: [...new Set(missing)],
+    ...(song.appleChoices?.length && { appleChoices: song.appleChoices }),
+  };
+}
+
+export type AppleChoicesResult =
+  | { ok: true; choices: AppleChoice[]; searchUrl: string }
+  | { ok: false; reason: "signed-out" | "not-found" };
+
+/**
+ * Apple Music songs for a song page's title and artist, best first, so the
+ * writer can pick another (the song sheet's Change). `searchUrl` is the
+ * fallback: a search for the song.
+ */
+export async function appleMusicChoices(
+  storyId: string,
+  title: string,
+  artist: string
+): Promise<AppleChoicesResult> {
+  if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
+  const user = await getUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  if (!(await owns(user.id, storyId))) {
+    return { ok: false, reason: "not-found" };
+  }
+  const found = await findAppleSong(title.slice(0, 300), artist.slice(0, 300));
+  return {
+    ok: true,
+    choices: found.choices,
+    searchUrl: isSearchLink(found.url)
+      ? found.url
+      : appleMusicSearchUrl(splitSpotifyTitle(title).base, artist),
   };
 }
 

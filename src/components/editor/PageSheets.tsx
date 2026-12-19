@@ -19,7 +19,7 @@ import {
   type Song,
 } from "@/lib/story/types";
 import { inputClasses } from "./field";
-import { SongSetting } from "./SongSetting";
+import { type SongFound, SongSetting } from "./SongSetting";
 import { TitlePositionPicker } from "./TitlePositionPicker";
 
 /** A page's photo, full width, with Swap photo under it. */
@@ -268,6 +268,7 @@ export function SongSheet({
   onClose,
   storyId,
   song,
+  found,
   onSong,
   canRemove,
   onRemove,
@@ -278,15 +279,22 @@ export function SongSheet({
   canRemove?: boolean;
   storyId: string;
   song: Song | undefined;
+  /** What the lookup that just made this page said. */
+  found?: SongFound;
   /** Applied to the latest draft (a lookup can take seconds). */
-  onSong: (song: Song) => void;
+  onSong: (song: Song, found?: SongFound) => void;
   /** Left out while the song is still being found (nothing to remove). */
   onRemove?: () => void;
 }) {
   return (
     <Sheet open={open} onClose={onClose} title="Song">
       <div className="flex flex-col gap-5">
-        <SongSetting storyId={storyId} song={song} onChange={onSong} />
+        <SongSetting
+          storyId={storyId}
+          song={song}
+          found={found}
+          onChange={onSong}
+        />
         {onRemove && (
           <RemovePage what="song" canRemove={canRemove} onRemove={onRemove} />
         )}

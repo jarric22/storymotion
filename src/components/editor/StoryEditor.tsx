@@ -121,6 +121,7 @@ import {
 import { SaveStatusLabel } from "./SaveStatusLabel";
 import { AddAfter } from "./AddAfter";
 import { SectionSheet, SongSheet, TitlePageSheet } from "./PageSheets";
+import type { SongFound } from "./SongSetting";
 import { SceneSettingsSheet } from "./SceneSettingsSheet";
 import { ScriptScene } from "./ScriptScene";
 import { StorySettingsSheet } from "./StorySettingsSheet";
@@ -387,6 +388,12 @@ export function StoryEditor({
 
   const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
   const [activeBeatId, setActiveBeatId] = useState<string | null>(null);
+  /** What Find song said about the page it just made, for that page's
+   * sheet (the new-song sheet that asked has closed). */
+  const [songFound, setSongFound] = useState<{
+    sceneId: string;
+    found: SongFound;
+  } | null>(null);
   const [sheet, setSheet] = useState<OpenSheet>(
     openPublish ? { kind: "publish" } : null
   );
@@ -837,8 +844,9 @@ export function StoryEditor({
       return rest;
     });
 
-  /** The song was found: now the page joins the story. */
-  const addSong = (song: Song) => {
+  /** The song was found: now the page joins the story, its sheet keeping
+   * what the lookup said (choices, what couldn't be found). */
+  const addSong = (song: Song, found?: SongFound) => {
     if (sheet?.kind !== "new-song") return;
     // The photo it sits on: always one (no Song is offered before the
     // first photo); none would mean nothing to show behind it.
@@ -855,6 +863,7 @@ export function StoryEditor({
     setDraft(next.draft);
     setActiveSceneId(next.sceneId);
     setActiveBeatId(null);
+    setSongFound(found ? { sceneId: next.sceneId, found } : null);
     openPage({ kind: "scene", sceneId: next.sceneId }, next.draft.scenes);
   };
 
@@ -1728,6 +1737,9 @@ export function StoryEditor({
               onClose={() => setSheet(null)}
               storyId={story.id}
               song={draft.scenes[index].settings.song}
+              found={
+                songFound?.sceneId === sceneId ? songFound.found : undefined
+              }
               onSong={(song) =>
                 setDraft((d) => {
                   const page = d.scenes.find((s) => s.id === sceneId);

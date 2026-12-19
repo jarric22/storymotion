@@ -103,7 +103,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/story/scrim.ts` | Scrim strengths (`sceneScrim()`, 4.5:1 math) and gradient shapes |
 | `src/lib/story/text-layout.ts` | Classes that place story text from a grid cell per screen: phone band and line alignment, desktop column (top/center/bottom × left/center/right), its lines left-aligned or centred in the centre column (`desktopLineAlign`); Scroll's column |
 | `src/lib/music/links.ts` | Parse and clean Spotify / Apple Music links; Spotify search links |
-| `src/lib/music/resolve.ts` | Server-side song lookup from a link (Spotify page metadata + iTunes Search); `npm run song:resolve -- <link>` |
+| `src/lib/music/resolve.ts` | Server-side song lookup from a link (Spotify page metadata + iTunes Search); `findAppleSong()` ranks Apple's songs for a Spotify title (its version dropped to search), sure or a few choices (`appleMusicChoices` for the song sheet's Change); `npm run song:resolve -- <link>` |
 | `src/lib/story/typer.ts` | Typer timing: 30 chars/s with comma and sentence pauses |
 | `src/lib/story/preload.ts` | `preloadPhoto()` and the shared scene-photo image props |
 

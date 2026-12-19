@@ -64,6 +64,35 @@ export function spotifySearchUrl(title: string, artist: string): string {
   return `https://open.spotify.com/search/${query(title, artist)}`;
 }
 
+/** Fallback when the Apple Music song can't be pinned down. */
+export function appleMusicSearchUrl(title: string, artist: string): string {
+  return `https://music.apple.com/us/search?term=${query(title, artist)}`;
+}
+
+/** A link to a search, not to the song itself (either service). */
+export function isSearchLink(url: string | undefined): boolean {
+  return (
+    !!url &&
+    (url.startsWith("https://open.spotify.com/search/") ||
+      url.startsWith("https://music.apple.com/us/search?"))
+  );
+}
+
+/**
+ * A Spotify title split from its version: "Your Hand In Mine - Remastered"
+ * is "Your Hand In Mine", version "Remastered". Spotify adds these
+ * (Remastered 2011, Live, Radio Edit, From "…"); Apple writes them in
+ * brackets or not at all, so searching with one finds the wrong songs.
+ */
+export function splitSpotifyTitle(title: string): {
+  base: string;
+  version?: string;
+} {
+  const at = title.lastIndexOf(" - ");
+  if (at <= 0) return { base: title };
+  return { base: title.slice(0, at), version: title.slice(at + 3) };
+}
+
 export const SERVICE_NAME: Record<MusicService, string> = {
   spotify: "Spotify",
   apple: "Apple Music",
