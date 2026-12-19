@@ -19,6 +19,7 @@ import { StoryCover } from "./StoryCover";
 import { StoryEnd } from "./StoryEnd";
 import { type AutoPlayFill, StoryProgress } from "./StoryProgress";
 import { SoundtrackCard } from "./SoundtrackCard";
+import { plainText } from "@/lib/story/inline";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useNoOverscroll } from "@/hooks/useNoOverscroll";
 import { useSoundtrack } from "@/hooks/useSoundtrack";
@@ -327,7 +328,7 @@ export function SlideReader({
       onPlace && typing
         ? typer.done
           ? 1
-          : typer.revealed / Math.max(1, beat?.text.length ?? 1)
+          : typer.revealed / Math.max(1, plainText(beat?.text ?? "").length)
         : 0;
     // Paused (or the tab hidden): the line on screen counts as read, as
     // when tapping, so pausing never sends the bar back.

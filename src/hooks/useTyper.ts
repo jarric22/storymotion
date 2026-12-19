@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { plainText } from "@/lib/story/inline";
 import { revealedAt, typerSchedule } from "@/lib/story/typer";
 
 interface TyperState {
@@ -14,13 +15,16 @@ interface TyperState {
 
 /**
  * Types `text` out at typer pace while `active`. A new `key` (the next beat)
- * starts again from nothing. When not active, the whole text shows.
+ * starts again from nothing. When not active, the whole text shows. Counts
+ * the words' own characters: bold and italic markers are never typed or
+ * paused on (`revealed` is in plain characters, as `InlineText` reads it).
  */
 export function useTyper(
-  text: string,
+  marked: string,
   key: string,
   active: boolean
 ): TyperState {
+  const text = useMemo(() => plainText(marked), [marked]);
   const schedule = useMemo(() => typerSchedule(text), [text]);
   const [progress, setProgress] = useState({ key: "", revealed: 0 });
 
