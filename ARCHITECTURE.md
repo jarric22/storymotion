@@ -64,8 +64,8 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `/terms` (and `/privacy`) | `src/app/terms/page.tsx`, `src/app/privacy/page.tsx` | Terms & Privacy, one plain-language page (adapted from Riff's); `/privacy` redirects to its privacy half |
 | `/robots.txt`, `/sitemap.xml` | `src/app/robots.ts`, `src/app/sitemap.ts` | Search engines may see the landing page and sign in, not `/stories`, `/edit`, `/api`, `/auth` or `/dev`; the sitemap lists the landing page (stories stay `noindex` in the pilot) |
 | (any missing page) | `src/app/not-found.tsx`, `error.tsx`, `global-error.tsx` | Not found (404), a page that broke (Try again), and the last-resort error: the not-found and error pages show `NoSignal` (`src/components/ui/NoSignal.tsx`, rolling scanlines) under a tuning wordmark |
-| `/stories` | `src/app/stories/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link and Delete; the account chip (Sign out) |
-| `/edit/[storyId]` | `src/app/edit/[storyId]/page.tsx` | Protected. The phone script editor for one of your own stories (404 otherwise). `loading.tsx`: the colour bars and a large `TuningMark` while it opens |
+| `/stories` | `src/app/stories/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link and Delete; the account chip (Sign out). `loading.tsx`: its skeleton |
+| `/edit/[storyId]` | `src/app/edit/[storyId]/page.tsx` | Protected. The phone script editor for one of your own stories (404 otherwise). `loading.tsx`: its skeleton (the header, the Script's rows and beats, the preview frame) while it opens |
 
 ### Route Handlers / Actions
 | Path | File | Notes |
@@ -103,7 +103,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/story/scrim.ts` | Scrim strengths (`sceneScrim()`, 4.5:1 math) and gradient shapes |
 | `src/lib/story/text-layout.ts` | Classes that place story text from a grid cell per screen: phone band and line alignment, desktop column (top/center/bottom × left/center/right), its lines left-aligned or centred in the centre column (`desktopLineAlign`); Scroll's column |
 | `src/lib/music/links.ts` | Parse and clean Spotify / Apple Music links; Spotify search links |
-| `src/lib/music/resolve.ts` | Server-side song lookup from a link (Spotify page metadata + iTunes Search); `npm run song:resolve -- <link>` |
+| `src/lib/music/resolve.ts` | Server-side song lookup from a link (Spotify page metadata + iTunes Search); `findAppleSong()` ranks Apple's songs for a Spotify title (its version dropped to search), sure or a few choices (`appleMusicChoices` for the song sheet's Change); `npm run song:resolve -- <link>` |
 | `src/lib/story/typer.ts` | Typer timing: 30 chars/s with comma and sentence pauses |
 | `src/lib/story/preload.ts` | `preloadPhoto()` and the shared scene-photo image props |
 
@@ -165,7 +165,8 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/ui/PositionGrid.tsx` | Screen-shaped 3 × 3 picker for where text sits (story default, scene overrides, title position) |
 | `src/components/ui/Segmented.tsx` · `Sheet.tsx` · `Toolbar.tsx` · `SceneRow.tsx` · `ColorBars.tsx` · `icons.tsx` | Shared UI from the design-system catalog |
 | `src/components/ui/StatusDot.tsx` | Live / Draft / Attention dot with its label |
-| `src/components/ui/TuningMark.tsx` | The loading mark: the Antenna mark with its ears tuning, beside a status line (TV centred on the text), above words or alone; `src/app/edit/[storyId]/loading.tsx` uses it while the editor opens |
+| `src/components/ui/Bone.tsx` | A loading skeleton's grey stand-in (the editor's and Your stories' `loading.tsx`) |
+| `src/components/ui/TuningMark.tsx` | The loading mark: the Antenna mark with its ears tuning, beside a status line (TV centred on the text), or above words |
 | `src/components/ui/PhotoSize.tsx` | A photo's pixels with a green (full size) or yellow (may look soft) dot: Photo Check, scene settings, the title page's cover |
 | `src/hooks/useStoredValue.ts` | A value remembered in local or session storage (music service, ready to begin) |
 | `src/hooks/useTyper.ts` | Types a beat out at typer pace; can finish instantly |

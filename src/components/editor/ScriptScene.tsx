@@ -7,7 +7,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { HandleIcon } from "@/components/ui/icons";
 import { SceneRow } from "@/components/ui/SceneRow";
 import { mediaUrl } from "@/lib/story/media";
@@ -249,6 +249,25 @@ function ScriptBeat({
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [beat.text]);
+  // ...and again when its width changes. Hidden (the phone's Story view
+  // keeps the Script on the page, hidden), a beat edited there measures 0
+  // tall, so it's measured again as the Script comes back (0 wide, then
+  // full width); a turned phone rewraps it too. Width only: its own height
+  // changing isn't a reason.
+  useEffect(() => {
+    const el = field.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      if (!width) return;
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const heading = beat.settings.style === "heading";
 
