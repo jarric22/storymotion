@@ -136,6 +136,7 @@ import { PublishSheet } from "./PublishSheet";
 import { Segmented } from "@/components/ui/Segmented";
 import { SheetPanel } from "@/components/ui/Sheet";
 import { useIsWide } from "@/hooks/useIsWide";
+import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 
 /** A 44px icon button in the header. */
 const headerButton =
@@ -218,6 +219,10 @@ const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
     context: { ...args.context, droppableContainers: only },
   });
 };
+
+/** Room the beat tools take above the keyboard: their 48px bar, its 8px
+ * gap and a little air. */
+const TOOLS_CLEARANCE = 72;
 
 /**
  * The phone script view (DESIGN-SYSTEM.md → SceneRow; Broadcast → Script
@@ -533,6 +538,26 @@ export function StoryEditor({
       document.removeEventListener("visibilitychange", catchUp);
     };
   }, [story.id, isClean, getSavedAt, reset]);
+
+  // Phones, with the keyboard open: the beat being written stays clear of
+  // the keyboard and the beat tools riding on it (iOS scrolls a field
+  // above the keyboard only). Never past the beat's own top, so a long
+  // beat keeps its start in view.
+  const keyboard = useKeyboardInset();
+  useEffect(() => {
+    if (!keyboard || isWide || !activeBeatId) return;
+    const field = fields.current.get(activeBeatId);
+    const viewport = window.visualViewport;
+    if (!field || !viewport) return;
+    const box = field.getBoundingClientRect();
+    const visibleBottom =
+      viewport.offsetTop + viewport.height - TOOLS_CLEARANCE;
+    const below = box.bottom - visibleBottom;
+    if (below <= 0) return;
+    const room = box.top - viewport.offsetTop - 16;
+    const by = Math.min(below, room);
+    if (by > 0) window.scrollBy({ top: by, behavior: "smooth" });
+  }, [keyboard, isWide, activeBeatId]);
 
   // Put the cursor where a split or merge left it, once the beat renders.
   useEffect(() => {
