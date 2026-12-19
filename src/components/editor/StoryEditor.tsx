@@ -541,23 +541,42 @@ export function StoryEditor({
 
   // Phones, with the keyboard open: the beat being written stays clear of
   // the keyboard and the beat tools riding on it (iOS scrolls a field
-  // above the keyboard only). Never past the beat's own top, so a long
-  // beat keeps its start in view.
+  // above the keyboard only). Checked when the keyboard opens or another
+  // beat is picked, and as the beat grows, never on the writer's own
+  // scrolling. Opening a beat keeps its start below the header; typing at
+  // its end keeps the end (the caret) in view.
   const keyboard = useKeyboardInset();
+  const keyboardOpen = keyboard !== null;
+  const activeAt = activeBeatId ? findBeat(draft.scenes, activeBeatId) : null;
+  const activeText = activeAt
+    ? draft.scenes[activeAt.sceneIndex].beats[activeAt.beatIndex].text
+    : null;
+  const clearedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!keyboard || isWide || !activeBeatId) return;
+    if (!keyboardOpen || isWide || !activeBeatId) {
+      clearedFor.current = null;
+      return;
+    }
     const field = fields.current.get(activeBeatId);
     const viewport = window.visualViewport;
     if (!field || !viewport) return;
+    // A new beat (or the keyboard just opened), or typing at the end.
+    const opening = clearedFor.current !== activeBeatId;
+    const atEnd = field.selectionEnd === field.value.length;
+    clearedFor.current = activeBeatId;
+    if (!opening && !atEnd) return;
     const box = field.getBoundingClientRect();
     const visibleBottom =
       viewport.offsetTop + viewport.height - TOOLS_CLEARANCE;
     const below = box.bottom - visibleBottom;
     if (below <= 0) return;
-    const room = box.top - viewport.offsetTop - 16;
-    const by = Math.min(below, room);
-    if (by > 0) window.scrollBy({ top: by, behavior: "smooth" });
-  }, [keyboard, isWide, activeBeatId]);
+    // The header is sticky: the visible top is below it.
+    const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? 0;
+    const visibleTop = Math.max(viewport.offsetTop, headerBottom) + 12;
+    const by = opening ? Math.min(below, box.top - visibleTop) : below;
+    if (by > 0)
+      window.scrollBy({ top: by, behavior: opening ? "smooth" : "auto" });
+  }, [keyboardOpen, isWide, activeBeatId, activeText]);
 
   // Put the cursor where a split or merge left it, once the beat renders.
   useEffect(() => {

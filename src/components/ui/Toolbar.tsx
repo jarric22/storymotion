@@ -36,7 +36,7 @@ export function Toolbar({
       aria-label={label}
       className={`fixed ${placement} bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex rounded-md border border-control bg-surface/95 shadow-float`}
       // Above the keyboard, 8px clear of it.
-      style={keyboard ? { bottom: keyboard + 8 } : undefined}
+      style={keyboard === null ? undefined : { bottom: keyboard + 8 }}
     >
       {actions.map((action) => (
         <button
