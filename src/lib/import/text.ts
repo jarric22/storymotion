@@ -45,20 +45,23 @@ function looksWrapped(lines: string[]): boolean {
  * A block of lines (between blank lines), read three ways, splitting when
  * unsure (a wrong split is one Merge in the editor; a wrong join buries
  * every paragraph in one beat):
- * - Hard-wrapped prose (`looksWrapped`): joined back into one paragraph.
  * - Verse (all lines short, most not ending a sentence): one beat with
  *   its lines kept (a poem's stanza).
+ * - Hard-wrapped prose (`looksWrapped`): joined back into one paragraph.
  * - Otherwise: each line a paragraph of its own (pasted writing with
  *   single breaks between paragraphs; dates, headings and dialogue).
  */
 function paragraphsOf(lines: string[]): string[] {
   if (lines.length < 2) return lines;
-  if (looksWrapped(lines)) return [lines.join(" ")];
+  // Verse first: run-on lines of even length look wrapped too, and joining
+  // a poem loses its line breaks. Wrapped prose (about 75 columns) has
+  // lines past VERSE_LINE_WORDS, so it isn't taken for verse.
   const short = lines.every(
     (line) => line.split(/\s+/).length <= VERSE_LINE_WORDS
   );
   const ended = lines.filter((line) => SENTENCE_END.test(line)).length;
   if (short && ended < lines.length / 2) return [lines.join("\n")];
+  if (looksWrapped(lines)) return [lines.join(" ")];
   return lines;
 }
 
