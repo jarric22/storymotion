@@ -40,8 +40,10 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { ColorBars } from "@/components/ui/ColorBars";
 import {
+  BoldIcon,
   ChevronLeftIcon,
   HeadingIcon,
+  ItalicIcon,
   CloseIcon,
   MenuIcon,
   MergeIcon,
@@ -61,6 +63,7 @@ import { Toolbar } from "@/components/ui/Toolbar";
 import { useAutosave } from "@/hooks/useAutosave";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { BEAT_FONTS, SHORT_BEAT_MAX_CHARS } from "@/lib/story/beat-fonts";
+import { type Mark, marksAt, plainText, toggleMark } from "@/lib/story/inline";
 import {
   draftFromStory,
   type StoryDraft,
@@ -461,9 +464,24 @@ export function StoryEditor({
   // Script for good, so it doesn't reappear by itself later.
   if (!storyViewOffered && chosenView === "story") setView("script");
   const view = storyViewOffered ? chosenView : "script";
-  const cursor = useRef<{ beatId: string; at: number } | null>(null);
+  /** The active beat's selection (a caret: `end` is `at`). */
+  const cursor = useRef<{ beatId: string; at: number; end: number } | null>(
+    null
+  );
   const fields = useRef(new Map<string, HTMLTextAreaElement>());
-  const pendingFocus = useRef<{ beatId: string; at: number } | null>(null);
+  /** Where to put the caret (or select `at`–`end`) once a beat renders. */
+  const pendingFocus = useRef<{
+    beatId: string;
+    at: number;
+    end?: number;
+  } | null>(null);
+  /** Bold and Italic pressed: the marks around the selection. Kept apart
+   * from the selection itself, so moving the caret only re-renders when
+   * they change. */
+  const [selectionMarks, setSelectionMarks] = useState({
+    bold: false,
+    italic: false,
+  });
 
   const save = useCallback(
     (value: StoryDraft, at: string) => saveStory(story.id, value, at),
@@ -523,7 +541,7 @@ export function StoryEditor({
     if (!focus || !field) return;
     pendingFocus.current = null;
     field.focus();
-    field.setSelectionRange(focus.at, focus.at);
+    field.setSelectionRange(focus.at, focus.end ?? focus.at);
   }, [draft, view]);
 
   const focalById = useMemo(
@@ -644,6 +662,48 @@ export function StoryEditor({
     !!activeBeat &&
     draft.scenes[activeBeat.sceneIndex].beats[activeBeat.beatIndex].settings
       .style === "heading";
+
+  /** Which marks the story's font can show (DESIGN-SYSTEM.md → Bold and
+   * italic); a heading (Gloock) takes neither. */
+  const fontMarks = {
+    bold: BEAT_FONTS[draft.settings.beatFont].bold,
+    italic: BEAT_FONTS[draft.settings.beatFont].italic,
+  };
+
+  /** The selection moved in a beat: remember it, and press Bold / Italic
+   * as its marks are. */
+  const onSelection = (beatId: string, at: number, end: number) => {
+    cursor.current = { beatId, at, end };
+    const where = findBeat(latestDraft.current.scenes, beatId);
+    if (!where) return;
+    const text =
+      latestDraft.current.scenes[where.sceneIndex].beats[where.beatIndex].text;
+    const next = marksAt(text, at, end);
+    setSelectionMarks((m) =>
+      m.bold === next.bold && m.italic === next.italic ? m : next
+    );
+  };
+
+  /** Bold or Italic from the toolbar: on or off for the active beat's
+   * selection (the word at the caret), keeping it selected. */
+  const format = (mark: Mark) => {
+    if (!activeBeatId || !activeBeat || isHeading || !fontMarks[mark]) return;
+    const text =
+      draft.scenes[activeBeat.sceneIndex].beats[activeBeat.beatIndex].text;
+    const field = fields.current.get(activeBeatId);
+    const at = field?.selectionStart ?? text.length;
+    const end = field?.selectionEnd ?? at;
+    const next = toggleMark(text, at, end, mark);
+    if (next.text === text) return;
+    pendingFocus.current = {
+      beatId: activeBeatId,
+      at: next.start,
+      end: next.end,
+    };
+    cursor.current = { beatId: activeBeatId, at: next.start, end: next.end };
+    setSelectionMarks(marksAt(next.text, next.start, next.end));
+    setDraft((d) => setBeatText(d, activeBeatId, next.text));
+  };
 
   /**
    * The new scene from the photo sheet: starting at the beat being edited
@@ -1465,7 +1525,7 @@ export function StoryEditor({
                 : { kind: "focal", sceneId }
             ),
           tooLongForFont: (text) =>
-            !!longBeatWarning && text.length > SHORT_BEAT_MAX_CHARS,
+            !!longBeatWarning && plainText(text).length > SHORT_BEAT_MAX_CHARS,
         }}
         onScenePosition={(sceneId, screen, cell) =>
           setDraft((d) => {
@@ -1580,7 +1640,9 @@ export function StoryEditor({
               if (!media) return null;
               const tooLong =
                 longBeatWarning &&
-                scene.beats.some((b) => b.text.length > SHORT_BEAT_MAX_CHARS);
+                scene.beats.some(
+                  (b) => plainText(b.text).length > SHORT_BEAT_MAX_CHARS
+                );
               // Scroll: a scene too short for its photo to land on desktop
               // turns its word count (or BREATHER) yellow.
               const short =
@@ -1627,9 +1689,8 @@ export function StoryEditor({
                   onBeatChange={(beatId, text) =>
                     setDraft((d) => setBeatText(d, beatId, text))
                   }
-                  onCursor={(beatId, at) => {
-                    cursor.current = { beatId, at };
-                  }}
+                  onCursor={onSelection}
+                  fontMarks={fontMarks}
                   onRemoveBeat={(beatId) => merge(beatId)}
                   addBelowBeat={(() => {
                     // The "+" under the selected beat: not the last one
@@ -1683,6 +1744,22 @@ export function StoryEditor({
             onClick: () =>
               activeBeatId && setDraft(toggleHeading(draft, activeBeatId)),
             pressed: isHeading,
+          },
+          // A heading is Gloock (no bold or italic); a font without one
+          // doesn't offer it.
+          {
+            label: "Bold",
+            icon: <BoldIcon />,
+            onClick: () => format("bold"),
+            pressed: !isHeading && selectionMarks.bold,
+            disabled: isHeading || !fontMarks.bold,
+          },
+          {
+            label: "Italic",
+            icon: <ItalicIcon />,
+            onClick: () => format("italic"),
+            pressed: !isHeading && selectionMarks.italic,
+            disabled: isHeading || !fontMarks.italic,
           },
         ]}
       />

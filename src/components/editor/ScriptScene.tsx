@@ -1,6 +1,8 @@
 "use client";
 
 import { useDroppable } from "@dnd-kit/core";
+import type { Mark } from "@/lib/story/inline";
+import { MarkedField } from "./MarkedField";
 import {
   SortableContext,
   useSortable,
@@ -45,6 +47,7 @@ export function ScriptScene({
   onBeatFocus,
   onBeatChange,
   onCursor,
+  fontMarks,
   onWrite,
   onRemoveBeat,
   addBelowBeat,
@@ -63,7 +66,9 @@ export function ScriptScene({
   onOpenSettings: () => void;
   onBeatFocus: (beatId: string) => void;
   onBeatChange: (beatId: string, text: string) => void;
-  onCursor: (beatId: string, at: number) => void;
+  onCursor: (beatId: string, at: number, end: number) => void;
+  /** Which marks the story's font can show (a heading takes none). */
+  fontMarks: Record<Mark, boolean>;
   /** An empty scene: start writing its first beat. */
   onWrite: () => void;
   /** A blank beat backspaced: remove it. */
@@ -167,7 +172,12 @@ export function ScriptScene({
                   registerField={registerField}
                   onFocus={() => onBeatFocus(beat.id)}
                   onChange={(text) => onBeatChange(beat.id, text)}
-                  onCursor={(at) => onCursor(beat.id, at)}
+                  onCursor={(at, end) => onCursor(beat.id, at, end)}
+                  marks={
+                    beat.settings.style === "heading"
+                      ? { bold: false, italic: false }
+                      : fontMarks
+                  }
                   onRemove={() => onRemoveBeat(beat.id)}
                 />
               ))}
@@ -219,6 +229,7 @@ function ScriptBeat({
   onChange,
   onCursor,
   onRemove,
+  marks,
 }: {
   beat: Beat;
   /** The "+" under it, while it's selected (AddAfter). */
@@ -228,8 +239,11 @@ function ScriptBeat({
   registerField: (beatId: string, el: HTMLTextAreaElement | null) => void;
   onFocus: () => void;
   onChange: (text: string) => void;
-  onCursor: (at: number) => void;
+  /** The selection moved (a caret: `end` is `at`). */
+  onCursor: (at: number, end: number) => void;
   onRemove: () => void;
+  /** Which marks this beat may take (the font's; none for a heading). */
+  marks: Record<Mark, boolean>;
 }) {
   const {
     setNodeRef,
@@ -289,7 +303,8 @@ function ScriptBeat({
               Heading
             </span>
           )}
-          <textarea
+          {/* Bold and italic markers show faintly (`MarkedField`). */}
+          <MarkedField
             ref={(el) => {
               field.current = el;
               registerField(beat.id, el);
@@ -301,9 +316,14 @@ function ScriptBeat({
             onFocus={onFocus}
             onChange={(event) => {
               onChange(event.target.value);
-              onCursor(event.target.selectionStart);
+              onCursor(event.target.selectionStart, event.target.selectionEnd);
             }}
-            onSelect={(event) => onCursor(event.currentTarget.selectionStart)}
+            onSelect={(event) =>
+              onCursor(
+                event.currentTarget.selectionStart,
+                event.currentTarget.selectionEnd
+              )
+            }
             onKeyDown={(event) => {
               // Backspace in a blank beat removes it, as in any editor.
               if (event.key === "Backspace" && beat.text === "") {
@@ -311,7 +331,14 @@ function ScriptBeat({
                 onRemove();
               }
             }}
-            className={`block w-full resize-none overflow-hidden bg-transparent py-1 type-script-beat outline-none placeholder:text-ink-faint ${active ? "text-ink" : "text-ink-soft"} ${heading ? "font-semibold" : ""}`}
+            marks={marks}
+            onFormatted={(text, start, end) => {
+              onChange(text);
+              onCursor(start, end);
+            }}
+            fieldClassName={`py-1 type-script-beat ${heading ? "font-semibold" : ""}`}
+            colorClassName={active ? "text-ink" : "text-ink-soft"}
+            textareaClassName="resize-none overflow-hidden bg-transparent outline-none placeholder:text-ink-faint"
           />
         </div>
         <button
