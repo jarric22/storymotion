@@ -87,7 +87,7 @@ export function useSwapOriginals({
         Promise.all(shown.map(storedPrint)),
         Promise.all(unused.map(storedPrint)),
         // A file that can't be read (a HEIC outside Safari, a broken one)
-        // just matches nothing: the rest still swap in.
+        // matches nothing and isn't added: the rest still come in.
         Promise.all(files.map((f) => fingerprint(f).catch(() => null))),
       ]);
       // The photos scenes show first (a swap), then the ones none does
@@ -99,9 +99,25 @@ export function useSwapOriginals({
         leftover.map((i) => filePrints[i])
       );
       const inLibrary = inLibraryMatches.size;
-      const unmatchedAt = new Set(
-        leftover.filter((_, k) => !inLibraryMatches.has(k))
-      );
+      // What's left is new, except a file that can't be read (it can't
+      // be matched, so it isn't added either) and a copy of one already
+      // there or already in this drop (the same photo twice).
+      const unmatchedAt = new Set<number>();
+      let unreadable = 0;
+      let duplicates = 0;
+      const seen = [...photoPrints, ...unusedPrints];
+      for (const [k, i] of leftover.entries()) {
+        if (inLibraryMatches.has(k)) continue;
+        const print = filePrints[i];
+        if (!print) {
+          unreadable++;
+        } else if (matchPhotos(seen, [print]).size) {
+          duplicates++;
+        } else {
+          unmatchedAt.add(i);
+          seen.push(print);
+        }
+      }
 
       // Only a file sharper than the stored copy (after its own shrink on
       // the way up) is worth swapping in.
@@ -191,7 +207,15 @@ export function useSwapOriginals({
         [
           // Nothing swapped is only worth saying when nothing else is.
           ...(swapped ||
-          !(sharpAlready || added || inLibrary || failed || signedOut)
+          !(
+            sharpAlready ||
+            added ||
+            inLibrary ||
+            duplicates ||
+            unreadable ||
+            failed ||
+            signedOut
+          )
             ? [`${swapped} SWAPPED IN`]
             : []),
           ...(added
@@ -203,6 +227,10 @@ export function useSwapOriginals({
             : []),
           ...(sharpAlready ? [`${sharpAlready} ALREADY SHARP`] : []),
           ...(inLibrary ? [`${inLibrary} ALREADY IN YOUR PHOTOS`] : []),
+          ...(duplicates
+            ? [`${duplicates} ${duplicates === 1 ? "COPY" : "COPIES"} SKIPPED`]
+            : []),
+          ...(unreadable ? [`${unreadable} COULDN'T BE READ`] : []),
           ...(failed ? [`${failed} COULDN'T BE ADDED`] : []),
           ...(dropNote ? [dropNote] : []),
           ...(signedOut ? ["SIGNED OUT · SIGN IN AGAIN FOR THE REST"] : []),
