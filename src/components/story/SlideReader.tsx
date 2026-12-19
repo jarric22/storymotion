@@ -410,13 +410,11 @@ export function SlideReader({
           <BeatOverlay
             beatId={beat.id}
             text={beat.text}
-            // A typed beat stays letter by letter while it's on screen,
-            // fading out included (the typer shows it whole once idle).
-            revealed={
-              pace === "typer" && !heading && !shown.revisit
-                ? typer.revealed
-                : undefined
-            }
+            // Typer pace: letter by letter whenever it's on screen, typing,
+            // fading out or revisited (the typer shows it whole when idle),
+            // so a beat never changes form or spacing. Headings arrive
+            // whole.
+            revealed={pace === "typer" && !heading ? typer.revealed : undefined}
             visible={shown.visible && phase === "reading"}
             rise={pace === "fade" || shown.revisit || heading}
             font={font}

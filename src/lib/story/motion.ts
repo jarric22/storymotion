@@ -1,4 +1,6 @@
 import { plainText } from "./inline";
+// The typer reads MOTION only when it runs, so this cycle is safe.
+import { typerSchedule } from "./typer";
 import type { BreatherLength, Pace, Scene } from "./types";
 
 /**
@@ -122,8 +124,18 @@ export function beatHoldMs(text: string, kind: HoldKind): number {
       (words / a.revisitWpm) * 60_000 + a.typedHoldMs
     );
   }
-  return Math.min(a.typedMaxMs, a.typedHoldMs + words * a.typedPerWordMs);
+  // A typed beat that trails off ("..." or "…" at its end) lingers a
+  // little, as an ellipsis does mid-beat.
+  const trailing = endsInEllipsis(plainText(text))
+    ? MOTION.typer.ellipsisExtraMs
+    : 0;
+  return (
+    Math.min(a.typedMaxMs, a.typedHoldMs + words * a.typedPerWordMs) + trailing
+  );
 }
+
+/** Ends in an ellipsis, a closing quote or bracket after it allowed. */
+const endsInEllipsis = (text: string) => /(\.\.\.|…)["'”’)\]]?\s*$/.test(text);
 
 /** Slide auto-play: how long a breather holds once its photo is in. */
 export function breatherMs(length: BreatherLength = "medium"): number {
@@ -139,26 +151,13 @@ export function estimateBeatMs(marked: string, pace: Pace): number {
   // Typed and read as words: markers take no time.
   const text = plainText(marked);
   if (pace === "typer") {
-    const {
-      charsPerSecond,
-      commaPauseMs,
-      sentencePauseMs,
-      ellipsisExtraMs,
-      lineBreakPauseMs,
-    } = MOTION.typer;
-    const commas = (text.match(/[,;:]/g) ?? []).length;
-    const stops = (text.match(/[.!?…](\s|$)/g) ?? []).length;
-    // An ellipsis ("..." or "…") trails off a little longer.
-    const ellipses = (text.match(/(\.\.\.|…)["'”’)\]]?(\s|$)/g) ?? []).length;
-    const breaks = (text.match(/\n+/g) ?? []).length;
-    return (
-      (text.length / charsPerSecond) * 1000 +
-      commas * commaPauseMs +
-      stops * sentencePauseMs +
-      ellipses * ellipsisExtraMs +
-      breaks * lineBreakPauseMs +
-      beatHoldMs(text, "typed")
-    );
+    // Typing, as the typer times it (its own schedule: the same pauses),
+    // then the hold.
+    const schedule = typerSchedule(text);
+    const typing = schedule.length
+      ? schedule[schedule.length - 1] + 1000 / MOTION.typer.charsPerSecond
+      : 0;
+    return typing + beatHoldMs(text, "typed");
   }
   // As the reader holds it under auto-play: in, then its reading time.
   return MOTION.beatInMs + beatHoldMs(text, "faded");

@@ -558,24 +558,35 @@ export function StoryEditor({
       return;
     }
     const field = fields.current.get(activeBeatId);
-    const viewport = window.visualViewport;
-    if (!field || !viewport) return;
+    if (!field) return;
     // A new beat (or the keyboard just opened), or typing at the end.
     const opening = clearedFor.current !== activeBeatId;
-    const atEnd = field.selectionEnd === field.value.length;
     clearedFor.current = activeBeatId;
-    if (!opening && !atEnd) return;
-    const box = field.getBoundingClientRect();
-    const visibleBottom =
-      viewport.offsetTop + viewport.height - TOOLS_CLEARANCE;
-    const below = box.bottom - visibleBottom;
-    if (below <= 0) return;
-    // The header is sticky: the visible top is below it.
-    const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? 0;
-    const visibleTop = Math.max(viewport.offsetTop, headerBottom) + 12;
-    const by = opening ? Math.min(below, box.top - visibleTop) : below;
-    if (by > 0)
-      window.scrollBy({ top: by, behavior: opening ? "smooth" : "auto" });
+    const clear = () => {
+      const viewport = window.visualViewport;
+      if (!viewport) return;
+      const atEnd = field.selectionEnd === field.value.length;
+      if (!opening && !atEnd) return;
+      const box = field.getBoundingClientRect();
+      const visibleBottom =
+        viewport.offsetTop + viewport.height - TOOLS_CLEARANCE;
+      const below = box.bottom - visibleBottom;
+      if (below <= 0) return;
+      // The header is sticky: the visible top is below it.
+      const headerBottom =
+        headerRef.current?.getBoundingClientRect().bottom ?? 0;
+      const visibleTop = Math.max(viewport.offsetTop, headerBottom) + 12;
+      // The caret at the end: the end in view, whatever it costs the top.
+      // Elsewhere, opening: the beat's start stays below the header.
+      const by = atEnd ? below : Math.min(below, box.top - visibleTop);
+      if (by > 0) {
+        window.scrollBy({ top: by, behavior: opening ? "smooth" : "auto" });
+      }
+    };
+    // Opening: once the keyboard has finished sliding up and iOS has done
+    // its own scroll to the field, so the two don't add up. Typing: now.
+    const wait = setTimeout(clear, opening ? 350 : 0);
+    return () => clearTimeout(wait);
   }, [keyboardOpen, isWide, activeBeatId, activeText]);
 
   // Put the cursor where a split or merge left it, once the beat renders.

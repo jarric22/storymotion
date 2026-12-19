@@ -367,15 +367,15 @@ export function StoryScreen({
                         reflow. Fading out: the beat it ended on. */}
                     <InlineText
                       text={on ? line : s.lines[s.lines.length - 1]}
-                      // A typed scene keeps its letter-by-letter form
-                      // while it fades out too, so its spacing never
-                      // changes.
+                      // Typed scenes only: letter by letter, kept while they fade
+                      // out, so their spacing never changes. Fade scenes
+                      // and reduced motion: the plain line.
                       revealed={
-                        on
-                          ? revealed
-                          : s.play === "typer"
-                            ? Infinity
-                            : undefined
+                        s.play === "typer" && !reduced
+                          ? on
+                            ? revealed
+                            : Infinity
+                          : undefined
                       }
                       italic={font.italic}
                       bold={font.bold}
