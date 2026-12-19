@@ -4,7 +4,7 @@ import { MOTION } from "@/lib/story/motion";
 import { sceneScrim } from "@/lib/story/scrim";
 import { textBlockClasses, textFrameClasses } from "@/lib/story/text-layout";
 import {
-  coverDesktopAlign,
+  desktopLineAlign,
   type Scene,
   sectionTextPosition,
   type Story,
@@ -46,7 +46,7 @@ export function SectionPage({
       <div className={textFrameClasses(position, { wide: true })}>
         <div
           className={`${textBlockClasses(position, {
-            desktopAlign: coverDesktopAlign(position.desktop.h),
+            desktopAlign: desktopLineAlign(position.desktop.h),
           })} text-shadow-beat`}
         >
           {section?.label && (

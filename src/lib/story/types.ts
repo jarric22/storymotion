@@ -309,11 +309,11 @@ export function coverDesktopCell(h: Horizontal): Placement {
 }
 
 /**
- * How the title's lines align on desktop: centered in the center column,
- * else left-aligned (a right-hand title reads like a caption, ragged edge
- * toward the margin).
+ * How text lines align on desktop: centered in the center column, else
+ * left-aligned, the right column too (it reads like a caption, ragged edge
+ * toward the margin). Beats, the title and section pages alike.
  */
-export function coverDesktopAlign(h: Horizontal): Horizontal {
+export function desktopLineAlign(h: Horizontal): Horizontal {
   return h === "center" ? "center" : "left";
 }
 
