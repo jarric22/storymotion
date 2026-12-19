@@ -1,5 +1,5 @@
 import type { ImportBlock } from "./scenes";
-import { escapeMarkers } from "@/lib/story/inline";
+import { write, writeImported } from "@/lib/story/inline";
 
 /** A photo found in a source, in order, ready to check and upload. */
 export interface ImportPhoto {
@@ -135,41 +135,22 @@ function lookOf(el: Element, around: Look): Look {
 }
 
 /**
- * Imported words with their bold and italic as markers (`*`, `**`,
- * `***`; DESIGN-SYSTEM.md → Bold and italic): the source's own asterisks
- * escaped first, so they stay asterisks; a styled stretch's edge spaces
- * left outside its markers. Then tidied as plain words are.
+ * Imported words with their bold and italic as markers (`**`, `*`;
+ * DESIGN-SYSTEM.md → Bold and italic), written by the one writer
+ * (`writeImported`: bold wins where a source has both, the source's own
+ * asterisks stay asterisks, edge spaces outside the markers). Then tidied
+ * as plain words are.
  */
 function marked(parts: { text: string; look: Look }[]): string {
-  const runs: { text: string; look: Look }[] = [];
-  for (const part of parts) {
-    const text = escapeMarkers(part.text);
-    const last = runs.at(-1);
-    if (
-      last &&
-      last.look.bold === part.look.bold &&
-      last.look.italic === part.look.italic
-    ) {
-      last.text += text;
-    } else runs.push({ text, look: { ...part.look } });
-  }
-  return tidy(
-    runs.map(({ text, look }) => {
-      const marker =
-        look.bold && look.italic
-          ? "***"
-          : look.bold
-            ? "**"
-            : look.italic
-              ? "*"
-              : "";
-      const words = text.trim();
-      if (!marker || !words) return text;
-      const before = text.slice(0, text.length - text.trimStart().length);
-      const after = text.slice(text.trimEnd().length);
-      return `${before}${marker}${words}${marker}${after}`;
-    })
-  );
+  return tidy([
+    writeImported(
+      parts.map(({ text, look }) => ({
+        text,
+        bold: look.bold,
+        italic: look.italic,
+      }))
+    ),
+  ]);
 }
 
 /**
@@ -260,7 +241,10 @@ export function htmlToBlocks(
       el.childNodes.forEach((node) => {
         if (node.nodeType === Node.ELEMENT_NODE) visit(node as Element);
         else if (node.textContent?.trim()) {
-          const text = tidy([escapeMarkers(node.textContent)]);
+          // Plain words: their asterisks stay asterisks.
+          const text = tidy([
+            write([{ text: node.textContent, bold: false, italic: false }]),
+          ]);
           blocks.push({ kind: "text", text, heading: false });
           sawText = true;
         }

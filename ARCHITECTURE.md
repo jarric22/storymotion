@@ -91,7 +91,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/story/db.ts` | Stories from the database as `Story`: `getStoryByLink(username, slug)`, `getOwnStory()`, `canRead()`, `storyPath()`, `listStoriesByOwner()`. Server only |
 | `src/lib/story/story-rows.ts` | Database rows → `Story` (`storyInclude`, `toStory`); plain-Node safe, so scripts use it too |
 | `src/lib/story/draft.ts` | The editor's save shape: zod `storyDraftSchema` (a draft may have no cover and no scenes yet), `draftFromStory()`, `storyWithDraft()` |
-| `src/lib/story/inline.ts` | Bold and italic as markers in a beat's text (`*`, `**`, `***`): `inlineRuns`, `plainText` (for counts and timing), `toggleMark`, `marksAt`, `splitMarked`, `markerPieces`, `escapeMarkers` |
+| `src/lib/story/inline.ts` | Bold and italic as markers in a beat's text (`**`, `*`; never both on a word): one reader (`inlineRuns`) and one writer (`write`, `writeImported`); `plainText` (for counts and timing), `toggleMark`, `marksAt`, `splitMarked`, `markerPieces` |
 | `src/lib/story/words.ts` | Word counts for Scroll: `countWords()`, `sceneWords()`, `wordsLabel()` |
 | `src/lib/story/edit.ts` | Pure storyboard edits: split/merge beats, new scene at a beat, split a scene at a beat (`splitSceneAt`), remove a page and rejoin what it split (`removePage`), breather, replace photo, remove scene (keeps its beats), settings, focal |
 | `src/lib/username.ts` | Username rules (format, reserved words that are or may become app pages; mirrored by `is_reserved_username()` in the database) |

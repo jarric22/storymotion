@@ -615,13 +615,14 @@ The floating bar of beat tools at the bottom of the Script.
 
 Built: `src/lib/story/inline.ts` (the one parser), `InlineText` (`src/components/story/InlineText.tsx`), `MarkedField` (`src/components/editor/MarkedField.tsx`).
 
-- **Stored as markers in the beat's text:** `*italic*`, `**bold**`, `***both***`, so a beat stays a plain string (no schema). Markdown-like: an opening marker is followed by a non-space and a closing one preceded by one, so "5 * 3" or a lone footnote "*" stay words; `\*` is always a literal asterisk.
-- **Toolbar BOLD and ITALIC** (and Cmd/Ctrl+B, Cmd/Ctrl+I in any beat field) toggle the selection's style, or with none the word at the caret; the selection stays selected. Edge spaces stay outside the markers. On a styled stretch, the button takes that style off all of it.
+- **Stored as markers in the beat's text:** `**bold**`, `*italic*`, so a beat stays a plain string (no schema). **A stretch of words is plain, bold or italic, never both.** Markdown-like: an opening marker is followed by a non-space and a closing one preceded by one, so "5 * 3" or a lone footnote "*" stay words; a marker that never closes is just asterisks; `\*` and `\\` are a literal asterisk and backslash. Read left to right, so touching stretches are clear (`**Hello***world*`: bold, then italic).
+- **One reader and one writer** (`inlineRuns` / `write` in `inline.ts`): Bold, Italic, Split and imports change the words' looks and write the text back the same way (a styled stretch's edge spaces outside its markers; a writer's own asterisks left as typed unless they'd read as markers, then escaped), so the markers can't end up misread.
+- **Toolbar BOLD and ITALIC** (and Cmd/Ctrl+B, Cmd/Ctrl+I in any beat field): selected words all in that style go back to plain; otherwise they take it (italic words pressed Bold become bold). A caret alone: inside a stretch in that style, all of it comes off; else the word at the caret. The same words stay selected; edge spaces stay outside the markers. The button is pressed (`accent`) while the selection is in its style; never both.
 - **The Script shows the markers faintly** (`MarkedField`: the textarea over a copy of its text with the markers in `ink-faint`; same type, so the caret sits exactly), never the styling itself. Story view's edit fields too.
 - **Readers and Story view show real bold (700) and italic** (`InlineText`): Slide types through it (the typer counts words, not markers: no pause on a marker), Scroll, the landing phone, the scene sample.
 - **Counts and timing read the words** (`plainText`): word counts, auto-play holds, the typer, the 60-character warning, the photo sheet's quote, spoken labels.
 - **Split** keeps a styled stretch styled on both sides (`splitMarked`); so does the import's cut of an over-long beat.
-- **Imports keep emphasis:** `<em>`/`<i>`, `<strong>`/`<b>`, and spans styled italic or bold (inline, or by class as Google Docs' export does) become markers; the source's own asterisks are escaped; a story's title never carries markers.
+- **Imports keep emphasis:** `<em>`/`<i>`, `<strong>`/`<b>`, and spans styled italic or bold (inline, or by class as Google Docs' export does) become markers (bold where a source has both); the source's own asterisks stay asterisks; a story's title never carries markers. The import's previews (Text Match, Place) show the styling, not the markers.
 
 ### ColorBars
 

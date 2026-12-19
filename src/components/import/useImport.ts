@@ -65,7 +65,7 @@ const MAX_CHARS = 5000;
 function chunks(text: string): string[] {
   const out: string[] = [];
   let rest = text;
-  // Room for the markers a cut through bold or italic adds (`***`).
+  // Room for the markers a cut through bold adds (`**`), and a spare.
   const room = MAX_CHARS - 3;
   while (rest.length > MAX_CHARS) {
     const cut = rest.lastIndexOf(" ", room);

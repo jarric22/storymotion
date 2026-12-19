@@ -66,7 +66,7 @@ export function ScriptScene({
   onOpenSettings: () => void;
   onBeatFocus: (beatId: string) => void;
   onBeatChange: (beatId: string, text: string) => void;
-  onCursor: (beatId: string, at: number, end: number) => void;
+  onCursor: (beatId: string, at: number, end: number, text?: string) => void;
   /** Which marks the story's font can show (a heading takes none). */
   fontMarks: Record<Mark, boolean>;
   /** An empty scene: start writing its first beat. */
@@ -172,7 +172,7 @@ export function ScriptScene({
                   registerField={registerField}
                   onFocus={() => onBeatFocus(beat.id)}
                   onChange={(text) => onBeatChange(beat.id, text)}
-                  onCursor={(at, end) => onCursor(beat.id, at, end)}
+                  onCursor={(at, end, text) => onCursor(beat.id, at, end, text)}
                   marks={
                     beat.settings.style === "heading"
                       ? { bold: false, italic: false }
@@ -239,8 +239,9 @@ function ScriptBeat({
   registerField: (beatId: string, el: HTMLTextAreaElement | null) => void;
   onFocus: () => void;
   onChange: (text: string) => void;
-  /** The selection moved (a caret: `end` is `at`). */
-  onCursor: (at: number, end: number) => void;
+  /** The selection moved (a caret: `end` is `at`); with the new text
+   * when it just changed (the draft hasn't caught up yet). */
+  onCursor: (at: number, end: number, text?: string) => void;
   onRemove: () => void;
   /** Which marks this beat may take (the font's; none for a heading). */
   marks: Record<Mark, boolean>;
@@ -316,7 +317,11 @@ function ScriptBeat({
             onFocus={onFocus}
             onChange={(event) => {
               onChange(event.target.value);
-              onCursor(event.target.selectionStart, event.target.selectionEnd);
+              onCursor(
+                event.target.selectionStart,
+                event.target.selectionEnd,
+                event.target.value
+              );
             }}
             onSelect={(event) =>
               onCursor(
@@ -334,7 +339,7 @@ function ScriptBeat({
             marks={marks}
             onFormatted={(text, start, end) => {
               onChange(text);
-              onCursor(start, end);
+              onCursor(start, end, text);
             }}
             fieldClassName={`py-1 type-script-beat ${heading ? "font-semibold" : ""}`}
             colorClassName={active ? "text-ink" : "text-ink-soft"}

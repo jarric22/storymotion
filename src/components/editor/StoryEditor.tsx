@@ -671,13 +671,22 @@ export function StoryEditor({
   };
 
   /** The selection moved in a beat: remember it, and press Bold / Italic
-   * as its marks are. */
-  const onSelection = (beatId: string, at: number, end: number) => {
+   * as its marks are. `typed`: the beat's text when it just changed (the
+   * draft hasn't caught up yet). */
+  const onSelection = (
+    beatId: string,
+    at: number,
+    end: number,
+    typed?: string
+  ) => {
     cursor.current = { beatId, at, end };
     const where = findBeat(latestDraft.current.scenes, beatId);
-    if (!where) return;
     const text =
-      latestDraft.current.scenes[where.sceneIndex].beats[where.beatIndex].text;
+      typed ??
+      (where &&
+        latestDraft.current.scenes[where.sceneIndex].beats[where.beatIndex]
+          .text);
+    if (text == null) return;
     const next = marksAt(text, at, end);
     setSelectionMarks((m) =>
       m.bold === next.bold && m.italic === next.italic ? m : next
