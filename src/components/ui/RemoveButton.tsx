@@ -62,10 +62,12 @@ export function RemoveButton({
         autoFocus
         onClick={onRemove}
         // Tabbing away cancels. A press elsewhere cancels through the
-        // pointerdown listener: Safari doesn't focus a pressed button, so
-        // a blur with nowhere to go is the press on this button itself.
+        // pointerdown listener. Safari doesn't focus a pressed button: the
+        // press on this one moves focus to nothing, or to the sheet around
+        // it (a dialog), so focus leaving for an ancestor isn't a cancel.
         onBlur={(event) => {
-          if (event.relatedTarget) setArmed(false);
+          const next = event.relatedTarget;
+          if (next && !next.contains(event.currentTarget)) setArmed(false);
         }}
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
