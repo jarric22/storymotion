@@ -47,6 +47,8 @@ export const MOTION = {
     charsPerSecond: 30,
     commaPauseMs: 250,
     sentencePauseMs: 600,
+    /** On top of the sentence pause after an ellipsis ("..." or "…"). */
+    ellipsisExtraMs: 150,
     /** Extra at a line break (or blank line), on top of any punctuation pause. */
     lineBreakPauseMs: 150,
   },
@@ -137,15 +139,23 @@ export function estimateBeatMs(marked: string, pace: Pace): number {
   // Typed and read as words: markers take no time.
   const text = plainText(marked);
   if (pace === "typer") {
-    const { charsPerSecond, commaPauseMs, sentencePauseMs, lineBreakPauseMs } =
-      MOTION.typer;
+    const {
+      charsPerSecond,
+      commaPauseMs,
+      sentencePauseMs,
+      ellipsisExtraMs,
+      lineBreakPauseMs,
+    } = MOTION.typer;
     const commas = (text.match(/[,;:]/g) ?? []).length;
-    const stops = (text.match(/[.!?](\s|$)/g) ?? []).length;
+    const stops = (text.match(/[.!?…](\s|$)/g) ?? []).length;
+    // An ellipsis ("..." or "…") trails off a little longer.
+    const ellipses = (text.match(/(\.\.\.|…)["'”’)\]]?(\s|$)/g) ?? []).length;
     const breaks = (text.match(/\n+/g) ?? []).length;
     return (
       (text.length / charsPerSecond) * 1000 +
       commas * commaPauseMs +
       stops * sentencePauseMs +
+      ellipses * ellipsisExtraMs +
       breaks * lineBreakPauseMs +
       beatHoldMs(text, "typed")
     );
