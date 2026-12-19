@@ -1,11 +1,17 @@
-import type { Horizontal, TextPosition, Vertical } from "./types";
+import {
+  desktopLineAlign,
+  type Horizontal,
+  type TextPosition,
+  type Vertical,
+} from "./types";
 
 /**
  * Tailwind classes that place a story's text block from its grid cells
  * (`TextPosition`). Phone (below `md`): a full-width band at the top,
  * center or bottom, its lines aligned left, center or right. Desktop (`md`
  * and up): a column at the top, center or bottom, on the left, center or
- * right, with its lines aligned to that side. Class strings are literal so
+ * right, its lines left-aligned (centred in the centre column:
+ * `desktopLineAlign`). Class strings are literal so
  * Tailwind generates them.
  */
 
@@ -69,12 +75,15 @@ export function textFrameClasses(
 
 /**
  * The text block itself: full width on a phone, a column on desktop. Lines
- * align to the phone cell's side on a phone, the column's side on desktop
- * unless `desktopAlign` says otherwise.
+ * align to the phone cell's side on a phone; on desktop left, or centred
+ * in the centre column (`desktopLineAlign`), unless `desktopAlign` says
+ * otherwise.
  */
 export function textBlockClasses(
   position: TextPosition,
-  { desktopAlign = position.desktop.h }: { desktopAlign?: Horizontal } = {}
+  {
+    desktopAlign = desktopLineAlign(position.desktop.h),
+  }: { desktopAlign?: Horizontal } = {}
 ): string {
   return [
     "w-full",

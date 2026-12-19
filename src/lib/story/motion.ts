@@ -63,8 +63,9 @@ export const MOTION = {
     revisitWpm: 250,
     revisitMaxMs: 8000,
     /** A line that fades in whole (Beat pace) is read from scratch once
-     * it's in: reading time at this pace, then the typed hold. */
-    fadedWpm: 200,
+     * it's in: reading time at this pace (as a revisit's, and about
+     * Typer's overall), then the typed hold. */
+    fadedWpm: 250,
     fadedMaxMs: 30_000,
     /** A breather's hold, counted once its photo has dissolved in. */
     breatherMs: { short: 2500, medium: 4500, long: 8000 },

@@ -34,6 +34,7 @@ import type {
   Vertical,
   Screen,
 } from "@/lib/story/types";
+import { desktopLineAlign } from "@/lib/story/types";
 
 const SCREEN_OPTIONS: SegmentedOption<Screen>[] = [
   { value: "phone", label: "Phone", icon: <PhoneIcon /> },
@@ -308,6 +309,7 @@ export function SceneSettingsSheet({
               <PositionGrid
                 screen="desktop"
                 label="Desktop"
+                lineAlign={(cell) => desktopLineAlign(cell.h)}
                 compact={inline}
                 allowNone
                 value={settings.textPosition?.desktop}
