@@ -5,7 +5,7 @@ import { getMedia } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
 import { textBlockClasses, textFrameClasses } from "@/lib/story/text-layout";
 import {
-  coverDesktopAlign,
+  desktopLineAlign,
   coverTextPosition,
   type Media,
   type Story,
@@ -77,7 +77,7 @@ export function StoryCover({
       <div className={textFrameClasses(position, { wide: true })}>
         <div
           className={`${textBlockClasses(position, {
-            desktopAlign: coverDesktopAlign(position.desktop.h),
+            desktopAlign: desktopLineAlign(position.desktop.h),
           })} text-shadow-beat`}
         >
           <h1 className="type-display-cover text-ink desktop:type-display-cover-wide">

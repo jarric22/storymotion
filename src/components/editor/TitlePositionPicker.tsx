@@ -4,7 +4,7 @@ import { PositionGrid } from "@/components/ui/PositionGrid";
 import { useSheetInline } from "@/components/ui/Sheet";
 import {
   type CoverPosition,
-  coverDesktopAlign,
+  desktopLineAlign,
   coverDesktopCell,
   coverPhoneCell,
 } from "@/lib/story/types";
@@ -45,7 +45,7 @@ export function TitlePositionPicker({
           label="Desktop"
           compact={compact}
           cells={DESKTOP_CELLS}
-          lineAlign={(cell) => coverDesktopAlign(cell.h)}
+          lineAlign={(cell) => desktopLineAlign(cell.h)}
           value={coverDesktopCell(value.desktop)}
           onChange={(cell) => onChange({ desktop: cell.h })}
         />

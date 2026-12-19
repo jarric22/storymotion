@@ -13,6 +13,7 @@ import {
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import type { StoryDraft } from "@/lib/story/draft";
 import {
+  desktopLineAlign,
   type BeatFont,
   type Horizontal,
   type Pace,
@@ -111,6 +112,7 @@ export function StorySettingsSheet({
               <PositionGrid
                 screen="desktop"
                 label="Desktop"
+                lineAlign={(cell) => desktopLineAlign(cell.h)}
                 value={settings.textPosition.desktop}
                 onChange={(desktop) =>
                   setSettings({
