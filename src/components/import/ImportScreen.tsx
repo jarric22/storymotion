@@ -93,7 +93,7 @@ export function ImportScreen({
               NEW STORY
             </p>
             <p className="truncate descender-room type-display-title">
-              {title || "New Story"}
+              {title || (steps === SCRATCH_STEPS ? "New Story" : "Untitled")}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-3">{actions}</div>
