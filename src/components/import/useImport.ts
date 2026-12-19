@@ -99,6 +99,12 @@ async function measured(file: File): Promise<ImportPhoto | null> {
  * `planScenes()` is the one place scenes and their words are worked out,
  * for every step and the import.
  */
+/** A story's name while its title is empty: Bring it all in's is "New
+ * Story" (as Write it here starts); an import's "Untitled". */
+export function untitled(kind: ImportSource["kind"] | undefined): string {
+  return kind === "scratch" ? "New Story" : "Untitled";
+}
+
 /** The preview's id for a source's own cover (`ImportSource.cover`). */
 const COVER_ID = "media-cover";
 
@@ -188,7 +194,7 @@ export function useImport(byline: string) {
     return {
       id: "import",
       authorId: "",
-      title,
+      title: title.trim() || untitled(source?.kind),
       byline,
       slug: "",
       status: "draft",
@@ -235,7 +241,7 @@ export function useImport(byline: string) {
           : []),
       ],
     };
-  }, [planned, title, byline, mode, pace, sourceCover]);
+  }, [planned, title, byline, mode, pace, sourceCover, source?.kind]);
 
   /** Forget everything (the import closed). */
   const reset = () => {
@@ -308,6 +314,11 @@ export function useImport(byline: string) {
     setDocPhotos(layout.photos);
     setEntries(docEntries(layout.photos.length));
     setExtras(layout.extras);
+    // The mode and pace follow the words and every photo picked (added on
+    // Photos or Place), so the intro previews what Start editing makes.
+    // No words: Slide.
+    setMode(words.length ? guessMode(words, all.length).mode : "slide");
+    setPace(guessPace(words));
   };
 
   /** Start from scratch: no words or photos yet, no title. */
@@ -367,9 +378,6 @@ export function useImport(byline: string) {
       words,
       remapPlacements(placed, scratchWords, words)
     );
-    // The same guess as an import's, counting the photos picked for it.
-    setMode(guessMode(words, scratchPhotos.length).mode);
-    setPace(guessPace(words));
   };
 
   /** Place a photo just before beat `gap` (after any already there), or
@@ -597,9 +605,10 @@ export function useImport(byline: string) {
       });
       return null;
     }
-    // Bring it all in's title may be left empty: "New Story", as Write it
-    // here starts.
-    const storyTitle = title.trim().slice(0, MAX_TITLE) || "New Story";
+    // A title left empty: "New Story" for Bring it all in (as Write it here
+    // starts), "Untitled" for an import (as the editor names it).
+    const storyTitle =
+      title.trim().slice(0, MAX_TITLE) || untitled(source.kind);
     const cover = source?.cover;
     const total = planned.length + spares.length + (cover ? 1 : 0);
     // The mode is never asked: guessed again now, from the words and the

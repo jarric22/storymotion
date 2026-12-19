@@ -102,6 +102,7 @@ import {
   autoPlays,
   coverPosition,
   DEFAULT_COVER_POSITION,
+  hasSomethingToRead,
   type SceneKind,
   sceneKind,
   type Song,
@@ -875,9 +876,14 @@ export function StoryEditor({
    * (the save refuses a Live story with none). */
   const lastLivePage = published.live && draft.scenes.length <= 1;
   /** Remove a page from its settings: one that went between beats in this
-   * session joins its scene's halves again. */
+   * session joins its scene's halves again. A Live story keeps a page, and
+   * a scene (a section or song alone isn't a story). */
   const removeFromSettings = (sceneId: string) => {
-    if (published.live && latestDraft.current.scenes.length <= 1) return;
+    if (published.live) {
+      const d = latestDraft.current;
+      const rest = d.scenes.filter((s) => s.id !== sceneId);
+      if (!rest.length || !hasSomethingToRead(d.coverMediaId, rest)) return;
+    }
     const halves = fresh[sceneId]?.halves;
     forget(sceneId);
     setDraft((d) => removePage(d, sceneId, halves));
@@ -1758,12 +1764,11 @@ export function StoryEditor({
               }
               settings={draft.scenes[index].settings}
               // The last scene can't go (its words would have nowhere to go),
-              // nor a Live story's last page (readers need one); an empty
-              // draft's can.
+              // nor a Live story's last scene (readers need one, a section
+              // or song alone isn't a story); an empty draft's can.
               canRemove={
                 sceneCount > 1 ||
-                (draft.scenes[index].beats.length === 0 &&
-                  (!published.live || draft.scenes.length > 1))
+                (draft.scenes[index].beats.length === 0 && !published.live)
               }
               onChange={(settings) =>
                 setDraft((d) => setSceneSettings(d, sceneId, settings))
@@ -1790,7 +1795,7 @@ export function StoryEditor({
           title={draft.title || "Untitled"}
           live={published.live}
           lockedSlug={published.lockedSlug}
-          ready={draft.scenes.length > 0 && !!draft.coverMediaId}
+          ready={hasSomethingToRead(draft.coverMediaId, draft.scenes)}
           saved={status === "saved" && isClean()}
           onClose={() => setSheet(null)}
           onChange={setPublished}

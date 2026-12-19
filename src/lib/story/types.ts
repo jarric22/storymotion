@@ -355,6 +355,17 @@ export function sceneKind(scene: Pick<Scene, "settings">): SceneKind {
   return scene.settings.kind ?? "scene";
 }
 
+/**
+ * Something for readers: a cover and at least one scene (a section or song
+ * page alone isn't a story). Publishing needs it, and a Live story keeps it.
+ */
+export function hasSomethingToRead(
+  coverMediaId: string | null,
+  scenes: Pick<Scene, "settings">[]
+): boolean {
+  return coverMediaId !== null && scenes.some((s) => sceneKind(s) === "scene");
+}
+
 /** Every song in the story, in reading order. */
 export function storySongs(story: Pick<Story, "scenes">): Song[] {
   return story.scenes.flatMap((scene) =>
