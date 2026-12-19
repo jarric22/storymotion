@@ -394,6 +394,9 @@ export function StoryEditor({
     sceneId: string;
     found: SongFound;
   } | null>(null);
+  // Moved on to another page (the desktop panel has no close): the
+  // lookup's word is for the page it made only.
+  if (songFound && activeSceneId !== songFound.sceneId) setSongFound(null);
   const [sheet, setSheet] = useState<OpenSheet>(
     openPublish ? { kind: "publish" } : null
   );
@@ -1734,20 +1737,25 @@ export function StoryEditor({
             <SongSheet
               canRemove={!lastLivePage}
               open
-              onClose={() => setSheet(null)}
+              onClose={() => {
+                setSongFound(null);
+                setSheet(null);
+              }}
               storyId={story.id}
               song={draft.scenes[index].settings.song}
               found={
                 songFound?.sceneId === sceneId ? songFound.found : undefined
               }
-              onSong={(song) =>
+              onSong={(song) => {
+                // Picked or filled in: what the lookup said is done with.
+                setSongFound(null);
                 setDraft((d) => {
                   const page = d.scenes.find((s) => s.id === sceneId);
                   return page
                     ? setSceneSettings(d, page.id, { ...page.settings, song })
                     : d;
-                })
-              }
+                });
+              }}
               onRemove={() => {
                 removeFromSettings(sceneId);
                 setSheet(null);

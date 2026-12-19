@@ -78,6 +78,11 @@ export function isSearchLink(url: string | undefined): boolean {
   );
 }
 
+/** Words Spotify's version endings use (Remastered 2011, Live at …, Radio
+ * Edit, From "…", Acoustic Version), or a year. */
+const VERSION =
+  /\b(remaster(ed)?|live|edit|mix|remix|version|acoustic|from|demo|mono|stereo|instrumental|session|single|radio|unplugged|bonus|take|\d{4})\b/i;
+
 /**
  * A Spotify title split from its version: "Your Hand In Mine - Remastered"
  * is "Your Hand In Mine", version "Remastered". Spotify adds these
@@ -90,7 +95,11 @@ export function splitSpotifyTitle(title: string): {
 } {
   const at = title.lastIndexOf(" - ");
   if (at <= 0) return { base: title };
-  return { base: title.slice(0, at), version: title.slice(at + 3) };
+  const version = title.slice(at + 3);
+  // Only an ending that reads as a version: "Pt. 1 - The Beginning" is
+  // the title itself.
+  if (!VERSION.test(version)) return { base: title };
+  return { base: title.slice(0, at), version };
 }
 
 export const SERVICE_NAME: Record<MusicService, string> = {

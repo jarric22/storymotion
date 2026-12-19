@@ -115,13 +115,15 @@ async function itunes(path: string): Promise<ItunesTrack[]> {
   }
 }
 
-/** Letters and digits only, lower case: "In The Sky" and "In the Sky"
- * are the same artist. */
+/** Letters and digits only, in any script, lower case and without
+ * accents: "In The Sky" and "In the Sky" are the same artist; 米津玄師
+ * stays itself. */
 const norm = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "");
+    .replace(/\p{M}+/gu, "")
+    .replace(/[^\p{L}\p{N}]+/gu, "");
 
 /** An Apple title split from its bracketed tags: "Your Hand In Mine (With
  * Strings)" is "Your Hand In Mine", tags "With Strings". */
@@ -166,9 +168,10 @@ const MAX_CHOICES = 4;
  * the title's version dropped, then ranks the songs whose title and artist
  * match: the same version first, then the same album, then the plain song
  * over one with extra tags, then the album edition sharing the version (or
- * the standard edition over a deluxe). One clear winner is the match; a tie, or only
- * near misses by the same artist, are choices for the writer (the best
- * first); nothing by the artist is a search link.
+ * the standard edition over a deluxe). One clear winner is the match; a
+ * tie, or only near misses by the same artist, are choices for the writer
+ * (the best first), with a search link until one is picked; nothing by the
+ * artist is a search link.
  */
 export async function findAppleSong(
   title: string,
@@ -180,10 +183,13 @@ export async function findAppleSong(
     itunes(
       `search?entity=song&limit=25&country=us&term=${encodeURIComponent(term)}`
     );
-  let results = await search(`${base} ${artist}`);
-  if (!results.length && version) results = await search(`${title} ${artist}`);
-
-  const byArtist = results.filter((r) => norm(r.artistName) === norm(artist));
+  const theirs = (list: ItunesTrack[]) =>
+    list.filter((r) => norm(r.artistName) === norm(artist));
+  let byArtist = theirs(await search(`${base} ${artist}`));
+  // Nothing by the artist (a common title, "Intro"): try the whole title.
+  if (!byArtist.length && version) {
+    byArtist = theirs(await search(`${title} ${artist}`));
+  }
   const want = versionWords(version ?? "");
   const scored = byArtist
     .map((track) => {
@@ -239,8 +245,9 @@ export async function findAppleSong(
   ) {
     return { url: appleSongUrl(top[0].track), sure: true, choices };
   }
-  if (choices.length) return { url: choices[0].url, sure: false, choices };
-  return { url: appleMusicSearchUrl(base, artist), sure: false, choices: [] };
+  // Not sure: a search until the writer picks one, never a guess readers
+  // could be sent to.
+  return { url: appleMusicSearchUrl(base, artist), sure: false, choices };
 }
 
 export async function resolveSong(link: string): Promise<ResolvedSong | null> {

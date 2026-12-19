@@ -87,7 +87,12 @@ export function SongSetting({
       return;
     }
     if (!result.choices.length) {
-      setNote("Nothing by that artist on Apple Music: its button searches.");
+      // The link stays as it is: nothing better to offer.
+      setNote(
+        isSearchLink(song.appleMusicUrl)
+          ? "Nothing by that artist on Apple Music: its button searches."
+          : "No other versions on Apple Music."
+      );
       return;
     }
     setChoices(result.choices);
@@ -225,8 +230,12 @@ export function SongSetting({
               </button>
             </fieldset>
           ) : (
+            // Only for a song found from Spotify (its own track link): one
+            // brought from Apple Music is the writer's exact choice there.
             song.title &&
-            song.artist && (
+            song.artist &&
+            song.spotifyUrl &&
+            !isSearchLink(song.spotifyUrl) && (
               <button
                 type="button"
                 onClick={() => void changeApple()}
