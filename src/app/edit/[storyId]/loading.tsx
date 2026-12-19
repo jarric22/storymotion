@@ -1,14 +1,5 @@
+import { Bone } from "@/components/ui/Bone";
 import { ColorBars } from "@/components/ui/ColorBars";
-
-/** A grey stand-in for text or a control, pulsing gently while it loads. */
-function Bone({ className }: { className: string }) {
-  return (
-    <span
-      aria-hidden
-      className={`block rounded-sm bg-surface motion-safe:animate-pulse ${className}`}
-    />
-  );
-}
 
 /** A Script row (`SceneRow`): thumbnail, then its label. */
 function Row() {
