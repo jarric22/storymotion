@@ -136,6 +136,7 @@ import { PublishSheet } from "./PublishSheet";
 import { Segmented } from "@/components/ui/Segmented";
 import { SheetPanel } from "@/components/ui/Sheet";
 import { useIsWide } from "@/hooks/useIsWide";
+import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 
 /** A 44px icon button in the header. */
 const headerButton =
@@ -218,6 +219,10 @@ const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
     context: { ...args.context, droppableContainers: only },
   });
 };
+
+/** Room the beat tools take above the keyboard: their 48px bar, its 8px
+ * gap and a little air. */
+const TOOLS_CLEARANCE = 72;
 
 /**
  * The phone script view (DESIGN-SYSTEM.md → SceneRow; Broadcast → Script
@@ -533,6 +538,45 @@ export function StoryEditor({
       document.removeEventListener("visibilitychange", catchUp);
     };
   }, [story.id, isClean, getSavedAt, reset]);
+
+  // Phones, with the keyboard open: the beat being written stays clear of
+  // the keyboard and the beat tools riding on it (iOS scrolls a field
+  // above the keyboard only). Checked when the keyboard opens or another
+  // beat is picked, and as the beat grows, never on the writer's own
+  // scrolling. Opening a beat keeps its start below the header; typing at
+  // its end keeps the end (the caret) in view.
+  const keyboard = useKeyboardInset();
+  const keyboardOpen = keyboard !== null;
+  const activeAt = activeBeatId ? findBeat(draft.scenes, activeBeatId) : null;
+  const activeText = activeAt
+    ? draft.scenes[activeAt.sceneIndex].beats[activeAt.beatIndex].text
+    : null;
+  const clearedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!keyboardOpen || isWide || !activeBeatId) {
+      clearedFor.current = null;
+      return;
+    }
+    const field = fields.current.get(activeBeatId);
+    const viewport = window.visualViewport;
+    if (!field || !viewport) return;
+    // A new beat (or the keyboard just opened), or typing at the end.
+    const opening = clearedFor.current !== activeBeatId;
+    const atEnd = field.selectionEnd === field.value.length;
+    clearedFor.current = activeBeatId;
+    if (!opening && !atEnd) return;
+    const box = field.getBoundingClientRect();
+    const visibleBottom =
+      viewport.offsetTop + viewport.height - TOOLS_CLEARANCE;
+    const below = box.bottom - visibleBottom;
+    if (below <= 0) return;
+    // The header is sticky: the visible top is below it.
+    const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? 0;
+    const visibleTop = Math.max(viewport.offsetTop, headerBottom) + 12;
+    const by = opening ? Math.min(below, box.top - visibleTop) : below;
+    if (by > 0)
+      window.scrollBy({ top: by, behavior: opening ? "smooth" : "auto" });
+  }, [keyboardOpen, isWide, activeBeatId, activeText]);
 
   // Put the cursor where a split or merge left it, once the beat renders.
   useEffect(() => {

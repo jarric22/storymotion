@@ -41,8 +41,12 @@ export function MarkedField({
 }) {
   return (
     <div className={`relative ${className}`}>
+      {/* `data-field-text`: on iOS, small text fields type at 16px (no
+          zoom on focus; globals.css); the copy gets the same size, or the
+          caret and the words drift apart. */}
       <div
         aria-hidden
+        data-field-text
         className={`${fieldClassName} ${colorClassName} pointer-events-none absolute inset-0 overflow-hidden break-words whitespace-pre-wrap`}
       >
         {markerPieces(value).map((piece, i) =>

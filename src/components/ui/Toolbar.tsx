@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 
 export interface ToolbarAction {
   label: string;
@@ -14,7 +15,9 @@ export interface ToolbarAction {
 /**
  * The floating bar of beat tools at the bottom of the phone editor
  * (DESIGN-SYSTEM.md → Toolbar): icon over a `label-small` caption.
- * Buttons don't take focus on press, so the beat keeps its cursor.
+ * Buttons don't take focus on press, so the beat keeps its cursor. With the
+ * on-screen keyboard open it rides just above it (`useKeyboardInset`), so
+ * Split, Bold and the rest stay in reach while typing or selecting.
  */
 export function Toolbar({
   label,
@@ -26,11 +29,14 @@ export function Toolbar({
   /** Where it floats along the bottom (default: centred, phone width). */
   placement?: string;
 }) {
+  const keyboard = useKeyboardInset();
   return (
     <div
       role="toolbar"
       aria-label={label}
       className={`fixed ${placement} bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex rounded-md border border-control bg-surface/95 shadow-float`}
+      // Above the keyboard, 8px clear of it.
+      style={keyboard === null ? undefined : { bottom: keyboard + 8 }}
     >
       {actions.map((action) => (
         <button
