@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { focalPosition } from "@/lib/story/focal";
 import { scenePhotoProps } from "@/lib/story/preload";
 import type { Media } from "@/lib/story/types";
@@ -26,7 +26,7 @@ interface ScenePhotoProps {
  * toward it. Time drift starts when the photo mounts and never restarts while
  * it stays mounted, through all its beats and its own dissolve out.
  */
-export function ScenePhoto({ media, drift }: ScenePhotoProps) {
+function ScenePhotoView({ media, drift }: ScenePhotoProps) {
   const imgRef = useRef<HTMLImageElement>(null);
   const position = focalPosition(media.focal);
 
@@ -71,3 +71,25 @@ export function ScenePhoto({ media, drift }: ScenePhotoProps) {
     />
   );
 }
+
+/** Two drifts that move the photo the same way. */
+function sameDrift(a: Drift, b: Drift): boolean {
+  if (a.kind !== b.kind) return false;
+  if (a.kind === "time" && b.kind === "time") {
+    return a.durationMs === b.durationMs && a.scale === b.scale;
+  }
+  if (a.kind === "progress" && b.kind === "progress") {
+    return a.value === b.value && a.scale === b.scale;
+  }
+  return true;
+}
+
+/**
+ * Memoized: its parents re-render often (Slide on every typed letter) and
+ * hand it a new `drift` object each time; the photo only changes when its
+ * media or how it drifts does.
+ */
+export const ScenePhoto = memo(
+  ScenePhotoView,
+  (a, b) => a.media === b.media && sameDrift(a.drift, b.drift)
+);
