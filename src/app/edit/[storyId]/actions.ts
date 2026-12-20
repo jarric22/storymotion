@@ -217,17 +217,18 @@ export async function saveStory(
         });
         if (claimed.count === 0) return false;
 
+        // New rows in one query each (scenes first: beats may move into
+        // them); changed rows one by one, as each has its own values.
+        const newScenes: Prisma.SceneCreateManyInput[] = [];
         for (const [position, scene] of draft.scenes.entries()) {
           const old = oldScenes.get(scene.id);
           if (!old) {
-            await tx.scene.create({
-              data: {
-                id: scene.id,
-                storyId: story.id,
-                position,
-                mediaId: scene.mediaId,
-                settings: json(scene.settings),
-              },
+            newScenes.push({
+              id: scene.id,
+              storyId: story.id,
+              position,
+              mediaId: scene.mediaId,
+              settings: json(scene.settings),
             });
           } else if (
             old.position !== position ||
@@ -244,7 +245,9 @@ export async function saveStory(
             });
           }
         }
+        if (newScenes.length) await tx.scene.createMany({ data: newScenes });
 
+        const newBeats: Prisma.BeatCreateManyInput[] = [];
         for (const scene of draft.scenes) {
           for (const [position, beat] of scene.beats.entries()) {
             const old = oldBeats.get(beat.id);
@@ -255,7 +258,7 @@ export async function saveStory(
               settings: json(beat.settings),
             };
             if (!old) {
-              await tx.beat.create({ data: { id: beat.id, ...data } });
+              newBeats.push({ id: beat.id, ...data });
             } else if (
               old.sceneId !== scene.id ||
               old.position !== position ||
@@ -266,14 +269,27 @@ export async function saveStory(
             }
           }
         }
+        if (newBeats.length) await tx.beat.createMany({ data: newBeats });
 
-        // Last, so beats moved out of a removed scene aren't deleted with it.
-        await tx.beat.deleteMany({
-          where: { scene: { storyId: story.id }, id: { notIn: beatIds } },
-        });
-        await tx.scene.deleteMany({
-          where: { storyId: story.id, id: { notIn: sceneIds } },
-        });
+        // What this save removes, from what it read (the claim above means
+        // nothing else has saved since); most saves remove nothing. Beats
+        // last-but-one, so beats moved out of a removed scene are kept.
+        const keptBeats = new Set(beatIds);
+        const removedBeats = [...oldBeats.keys()].filter(
+          (id) => !keptBeats.has(id)
+        );
+        if (removedBeats.length) {
+          await tx.beat.deleteMany({ where: { id: { in: removedBeats } } });
+        }
+        const keptScenes = new Set(sceneIds);
+        const removedScenes = [...oldScenes.keys()].filter(
+          (id) => !keptScenes.has(id)
+        );
+        if (removedScenes.length) {
+          await tx.scene.deleteMany({
+            where: { storyId: story.id, id: { in: removedScenes } },
+          });
+        }
 
         const oldFocal = new Map(story.media.map((m) => [m.id, m]));
         for (const f of focal) {
