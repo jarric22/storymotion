@@ -167,7 +167,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     label: "IBM Plex Sans",
     variable: "",
     className: "type-beat",
-    wideClassName: "desktop:type-beat-wide",
+    wideClassName: "",
     shortBeatsOnly: false,
     italic: true,
     bold: true,

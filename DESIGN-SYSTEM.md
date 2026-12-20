@@ -42,7 +42,7 @@ The product is dark only for now. Every colour is a token, so a light theme can 
 | Role | Family | Styles |
 | --- | --- | --- |
 | Logo and titles | Gloock | `display-hero`, `display-page`, `display-title`, `display-header`, `display-cover`, `display-cover-wide`, `display-section`, `display-section-wide` |
-| Beats | Newsreader by default, or the author's pick | `beat`, `beat-wide` (Slide); `essay`, `essay-wide` (Scroll paragraphs) |
+| Beats | Newsreader by default, or the author's pick | `beat` (Slide, the same size on desktop); `essay`, `essay-wide` (Scroll paragraphs) |
 | The tool | Space Grotesk | `ui-heading`, `ui-body`, `ui-button`, `ui-small` |
 | The script | IBM Plex Sans | `script-beat` |
 | Labels | IBM Plex Mono | `label`, `label-small` |
@@ -201,8 +201,7 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | `display-cover-wide` | display | 64px | 65px | 400 |  | The same, desktop. |
 | `display-section` | display | 30px | 35px | 400 |  | Section headings inside a Scroll story, phone. |
 | `display-section-wide` | display | 40px | 44px | 400 |  | Section headings inside a Scroll story, desktop. |
-| `beat` | beat | 23px | 32px | 400 |  | Beat text over a photo on phone, in IBM Plex Sans (one of the beat fonts; the `option-*` styles are the others). |
-| `beat-wide` | beat | 28px | 38px | 400 |  | Beat text over a photo on desktop. |
+| `beat` | beat | 23px | 32px | 400 |  | Beat text over a photo, phone and desktop, in IBM Plex Sans (one of the beat fonts; the `option-*` styles are the others, each also one size for both). |
 | `essay` | beat | 18px | 28px | 400 |  | Paragraphs in a Scroll story, phone. Size and leading only: the family is the author's beat font. |
 | `essay-wide` | beat | 20px | 32px | 400 |  | Paragraphs in a Scroll story, desktop. |
 | `option-newsreader` | beat-newsreader | 24px | 32px | 400 |  | Book serif, the default. Essays and most pieces. |
@@ -378,9 +377,9 @@ Built (reading state): `src/components/story/BeatOverlay.tsx` — `beatId`, `tex
 
 A beat of the story set over its photo, with the scrim that keeps it readable, in reading or editing state.
 
-- **Layers**: the photo (cropped by its focal point), `scrim-base` over all of it, a gradient to `scrim-text` behind the text, then the text in the author's beat font (`beat` on phone, `beat-wide` on desktop; IBM Plex Sans by default) in `ink`.
+- **Layers**: the photo (cropped by its focal point), `scrim-base` over all of it, a gradient to `scrim-text` behind the text, then the text in the author's beat font (`beat`, or its `option-*` style, on phone and desktop alike; Newsreader by default) in `ink`.
 - **Editing**: the active beat gets a 1.5px `accent` outline at `radius-sm`, a faint `bg` fill and an `EDITING` tag in `label-small` on `accent`. The previous beat stays visible at 45% opacity so the writer keeps their place.
-- **Position** (story default, scene can override). Phone: a full-width band at the bottom (default, above the toolbar, growing upward), centre or top. Desktop: a column on the left (default), centre or right; its lines left-aligned, centred in the centre column (`desktopLineAlign`: the right column too, like a caption, as the title does; the position grid draws them so). Never a half-width column on a phone. The gradient follows the position on each screen.
+- **Position** (story default, scene can override). Phone: a full-width band at the bottom (default, above the toolbar, growing upward), centre or top. Desktop: a column on the left (default), centre or right (sides 36% of the width up to 480px, centre 50% up to 600px: about 50 to 65 characters a line); its lines left-aligned, centred in the centre column (`desktopLineAlign`: the right column too, like a caption, as the title does; the position grid draws them so). Never a half-width column on a phone. The gradient follows the position on each screen.
 - **Alignment** (per story): left (default), centre or right, on phone and desktop.
 - Layout classes come from `textFrameClasses()` / `textBlockClasses()` in `src/lib/story/text-layout.ts`.
 - The consumer provides the photo and its focal point; the darkening level comes from the photo's measured brightness.
