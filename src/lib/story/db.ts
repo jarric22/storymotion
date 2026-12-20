@@ -1,3 +1,4 @@
+import { unstable_cache, updateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { storyInclude, toStory } from "./story-rows";
 import type { Story } from "./types";
@@ -21,6 +22,45 @@ export async function getStoryByLink(
     include: storyInclude,
   });
   return row ? toStory(row) : null;
+}
+
+/** A story link's cache tag: what's kept for /<username>/<slug>. */
+function storyTag(username: string, slug: string): string {
+  return `story:${username}/${slug}`;
+}
+
+/** Cached stories never outlive the code that made them: a new deployment
+ * starts afresh, so a change to the `Story` shape can't meet an old copy. */
+const DEPLOYMENT =
+  process.env.VERCEL_DEPLOYMENT_ID ??
+  process.env.VERCEL_GIT_COMMIT_SHA ??
+  "dev";
+
+/**
+ * `getStoryByLink`, kept between requests (drafts too, and a link with no
+ * story as null), so a story read by many people is loaded once. Every
+ * change to a story refreshes its link straight away
+ * (`refreshStoryLinks`); an hour is only the backstop. Check `canRead`
+ * before showing it, as ever.
+ */
+export function getStoryByLinkCached(
+  username: string,
+  slug: string
+): Promise<Story | null> {
+  return unstable_cache(
+    () => getStoryByLink(username, slug),
+    ["story-by-link", DEPLOYMENT, username, slug],
+    { tags: [storyTag(username, slug)], revalidate: 3600 }
+  )();
+}
+
+/**
+ * After a story changes (saved, published, unpublished, renamed, created
+ * or deleted), forget what's kept for its links, so the next reader sees
+ * the change. Server actions only. Pass every link it had and has.
+ */
+export function refreshStoryLinks(username: string, ...slugs: string[]) {
+  for (const slug of new Set(slugs)) updateTag(storyTag(username, slug));
 }
 
 /** A story for its owner's editor, with when it was last saved, or null. */

@@ -23,7 +23,7 @@ import {
   resolveSong,
 } from "@/lib/music/resolve";
 import { prisma } from "@/lib/prisma";
-import { getEditableStory } from "@/lib/story/db";
+import { getEditableStory, refreshStoryLinks } from "@/lib/story/db";
 import { firstFree, isValidSlug, slugFrom } from "@/lib/story/slug";
 import { takenSlugs } from "@/lib/story/slug-server";
 import { type SaveResult, storyDraftSchema } from "@/lib/story/draft";
@@ -118,6 +118,7 @@ export async function saveStory(
     include: {
       media: { select: { id: true, focalX: true, focalY: true } },
       scenes: { include: { beats: true } },
+      author: { select: { username: true } },
     },
   });
   if (!story) return { ok: false, reason: "not-found" };
@@ -324,6 +325,8 @@ export async function saveStory(
       })
       .catch(() => {});
   }
+  // Readers see the change: what's kept for its link (and a new one) goes.
+  refreshStoryLinks(story.author.username, story.slug, ...(slug ? [slug] : []));
 
   // The songs changed: clear cover art no song page uses any more.
   const artOf = (settings: SceneSettings[]) =>
@@ -670,10 +673,11 @@ export type PublishResult =
     };
 
 /** Refresh the pages that show a story's status: Your stories, and its
- * reader. */
-function refreshStoryPages(username: string, slug: string) {
+ * reader (and what's kept for each link it had or has). */
+function refreshStoryPages(username: string, ...slugs: string[]) {
   revalidatePath("/stories");
-  revalidatePath(`/${username}/${slug}`);
+  for (const slug of slugs) revalidatePath(`/${username}/${slug}`);
+  refreshStoryLinks(username, ...slugs);
 }
 
 /**
@@ -724,10 +728,7 @@ export async function publishStory(
       publishedAt,
     });
     if (!changed) return { ok: false, reason: "failed" };
-    refreshStoryPages(story.author.username, link);
-    if (link !== story.slug) {
-      revalidatePath(`/${story.author.username}/${story.slug}`);
-    }
+    refreshStoryPages(story.author.username, link, story.slug);
     return {
       ok: true,
       slug: link,

@@ -1,6 +1,7 @@
 import "server-only";
 import { removeStoryFolder, storyFolder } from "@/lib/media/store";
 import { prisma } from "@/lib/prisma";
+import { refreshStoryLinks } from "@/lib/story/db";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -16,10 +17,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export async function deleteAccountData(userId: string): Promise<boolean> {
   const stories = await prisma.story.findMany({
     where: { authorId: userId },
-    select: { id: true },
+    select: { id: true, slug: true, author: { select: { username: true } } },
   });
   const { error } = await createAdminClient().auth.admin.deleteUser(userId);
   if (error) return false;
+  // Their stories stop being readable now, not when a kept copy runs out.
+  for (const { slug, author } of stories) {
+    refreshStoryLinks(author.username, slug);
+  }
   // Photos: each folder emptied, checked, and tried once more if anything
   // is left. Whatever still remains is logged (the account is already
   // gone, so this is the only record of which folders were theirs).

@@ -1,5 +1,5 @@
 import "server-only";
-import { getStoryByLink } from "./db";
+import { getStoryByLinkCached } from "./db";
 import { type ScrimStrength, sceneScrim } from "./scrim";
 import {
   type Story,
@@ -49,7 +49,7 @@ export interface FeaturedStory {
 async function storyAt(link: string | undefined, drafts = false) {
   const [username, slug] = (link ?? "").trim().replace(/^\//, "").split("/");
   if (!username || !slug) return null;
-  const story = await getStoryByLink(username.toLowerCase(), slug).catch(
+  const story = await getStoryByLinkCached(username.toLowerCase(), slug).catch(
     () => null
   );
   if (!story || (!drafts && story.status !== "published")) return null;
