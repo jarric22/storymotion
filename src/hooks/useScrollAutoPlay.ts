@@ -50,6 +50,10 @@ const RESUME_MS = 500;
 const HANDOFF = 1.5;
 /** Never hand off above this (px/s), however fast the stretch reads. */
 const HANDOFF_MIN = 30;
+/** The page has stopped once no scroll has come for this long (ms). */
+const STILL_MS = 90;
+/** A flick that stopped short carries on at up to this × reading speed. */
+const CARRY = 3;
 /** After a handoff, the flick's last few pixels of momentum are part of
  * the motion, not the reader taking it again (ms). */
 const ABSORB_MS = 400;
@@ -287,18 +291,40 @@ export function useScrollAutoPlay(options: Options) {
       }
     };
     /** Carry on once they've let go and the page has been still a moment. */
+    /** The reading speed (px/s) where the page is, at the reader's speed. */
+    const readingSpeed = () => {
+      const seg = segmentAt(segments, scrollPos());
+      return (seg ? rate(seg) : 0) * opts.current.speed;
+    };
+    /**
+     * Carry on once the page has stopped. Going forward (a flick that ended
+     * before it slowed enough to hand off: a mouse wheel's smooth scroll, a
+     * phone's momentum cutting out), straight away, at the speed it was
+     * going (at most `CARRY` × reading speed), easing back to reading pace.
+     * Otherwise (scrolling back to re-read, a drag let go of), once it has
+     * been still a moment, from still.
+     */
     const settle = () => {
       clearTimeout(resume);
       resume = window.setTimeout(() => {
-        if (mode === "held" && !down) play();
-      }, RESUME_MS);
+        if (mode !== "held" || down) return;
+        // Moving right up to the stop (not a drag held still, then let go).
+        const fresh = performance.now() - lastScroll.t < STILL_MS + 80;
+        if (fresh && flick > 2) {
+          play(
+            Math.min(flick, Math.max(HANDOFF_MIN * 2, readingSpeed() * CARRY))
+          );
+          return;
+        }
+        resume = window.setTimeout(() => {
+          if (mode === "held" && !down) play();
+        }, RESUME_MS - STILL_MS);
+      }, STILL_MS);
     };
     /** The reader's flick, slowed to about reading speed: take it over. */
     const handOff = () => {
       if (mode !== "held" || down || flick <= 0) return;
-      const seg = segmentAt(segments, scrollPos());
-      const reading = (seg ? rate(seg) : 0) * opts.current.speed;
-      if (flick > Math.max(HANDOFF_MIN, reading * HANDOFF)) return;
+      if (flick > Math.max(HANDOFF_MIN, readingSpeed() * HANDOFF)) return;
       clearTimeout(resume);
       absorbUntil = performance.now() + ABSORB_MS;
       play(flick);
