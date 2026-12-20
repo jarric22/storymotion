@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { Scrim } from "@/components/scene/Scrim";
 import { DEFAULT_SCRIM, sceneScrim } from "@/lib/story/scrim";
@@ -32,7 +33,7 @@ interface StoryCoverProps {
  * The opening page of a story: cover photo, title, author and an invitation
  * to begin. Tapping anywhere begins (the reader's tap zones sit above this).
  */
-export function StoryCover({
+function StoryCoverView({
   story,
   visible,
   coverMedia,
@@ -100,3 +101,7 @@ export function StoryCover({
     </div>
   );
 }
+
+/** Memoized: Slide re-renders on every typed letter; this only changes with
+ * its own props. */
+export const StoryCover = memo(StoryCoverView);
