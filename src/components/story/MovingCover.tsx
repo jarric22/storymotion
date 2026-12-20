@@ -8,9 +8,9 @@ import { ColorBars } from "@/components/ui/ColorBars";
 import { PlayIcon } from "@/components/ui/icons";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { focalPosition } from "@/lib/story/focal";
-import { getCover, mediaUrl } from "@/lib/story/media";
+import { mediaUrl } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
-import { storySongs, type Story } from "@/lib/story/types";
+import type { Media } from "@/lib/story/types";
 
 const COVER = MOTION.cover;
 
@@ -27,12 +27,18 @@ const COVER = MOTION.cover;
  * while off screen, and so does the band; reduced motion: still. In a wide
  * frame (`wide-frame:`, a desktop column) everything but the photo grows.
  */
-export function MovingCover({ story }: { story: Story }) {
+export function MovingCover({
+  title,
+  cover: media,
+  artwork,
+}: {
+  title: string;
+  /** The story's cover photo (`getCover`). */
+  cover: Media;
+  /** The first song's cover art, if any. */
+  artwork?: string;
+}) {
   const reduced = usePrefersReducedMotion();
-  const media = getCover(story);
-  const artwork = storySongs(story).find(
-    (song) => song.artworkPath
-  )?.artworkPath;
 
   const root = useRef<HTMLElement>(null);
   const breathe = useRef<HTMLDivElement>(null);
@@ -78,7 +84,7 @@ export function MovingCover({ story }: { story: Story }) {
     <main
       ref={root}
       className="fixed inset-0 overflow-hidden bg-bg-sunken select-none"
-      aria-label={story.title}
+      aria-label={title}
     >
       <div
         ref={breathe}
@@ -141,7 +147,7 @@ export function MovingCover({ story }: { story: Story }) {
         aria-hidden
         className="pointer-events-none absolute inset-x-4 top-4 line-clamp-2 type-display-header text-ink text-shadow-beat wide-frame:inset-x-6 wide-frame:top-6 wide-frame:type-display-page"
       >
-        {story.title}
+        {title}
       </p>
 
       {/* Along the bottom: "Read with" Antenna and the song. */}
