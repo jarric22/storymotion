@@ -107,6 +107,7 @@ export function useScrollAutoPlay(options: Options) {
     let frame = 0;
     let last = 0;
     let segments: Segment[] = [];
+    let breathers: Breather[] = [];
     let measured = false;
     let end = 0;
     /** Crossing an open stretch: one eased move, `t` seconds in. */
@@ -158,7 +159,7 @@ export function useScrollAutoPlay(options: Options) {
           words: Number(node.dataset.words ?? 0),
         });
       }
-      const breathers: Breather[] = [];
+      breathers = [];
       for (const node of el.querySelectorAll<HTMLElement>("[data-breather]")) {
         breathers.push({ at: at(node), ms: Number(node.dataset.breather) });
       }
@@ -199,13 +200,19 @@ export function useScrollAutoPlay(options: Options) {
         const seg = segmentAt(segments, pos);
         if (seg?.glide && seg.to - pos > 1) {
           const next = segments[segments.indexOf(seg) + 1];
+          const d = seg.to - pos;
+          // Joined partway (carrying on): the time that's left of it.
+          let T = ((seg.ms / 1000 / f) * d) / (seg.to - seg.from);
+          // Speeds the curve can meet without overshooting (and pausing at
+          // the far end): coming in fast (a flick carried on), it crosses
+          // sooner; arriving, no faster than it can slow to.
+          if (speed * T > 3 * d) T = (3 * d) / speed;
           glide = {
             p0: pos,
             p1: seg.to,
             v0: speed,
-            v1: next ? rate(next) * f : 0,
-            // Joined partway (carrying on): the time that's left of it.
-            T: ((seg.ms / 1000 / f) * (seg.to - pos)) / (seg.to - seg.from),
+            v1: Math.min(next ? rate(next) * f : 0, (3 * d) / T),
+            T,
             t: 0,
           };
         }
@@ -286,6 +293,8 @@ export function useScrollAutoPlay(options: Options) {
     };
     const onPointerDown = (e: PointerEvent) => {
       if (!e.isPrimary || (mode !== "playing" && mode !== "held")) return;
+      // Pressing a button (speed, a song's link) isn't taking the page.
+      if ((e.target as Element | null)?.closest?.("button, a")) return;
       take();
       down = true;
       clearTimeout(resume);
@@ -297,6 +306,12 @@ export function useScrollAutoPlay(options: Options) {
     };
     const onPointerUp = (e: PointerEvent) => {
       if (e.isPrimary) letGo();
+    };
+    // The mouse or a pen cancelled (dragging selected text, say) never
+    // comes up. A touch is cancelled when the browser takes it for a
+    // scroll, the finger still down: its touchend says when it lifts.
+    const onPointerCancel = (e: PointerEvent) => {
+      if (e.isPrimary && e.pointerType !== "touch") letGo();
     };
     // A touch the browser takes for a scroll sends no pointerup: the
     // touch's own end says the finger has lifted.
@@ -342,6 +357,10 @@ export function useScrollAutoPlay(options: Options) {
     };
     const onResize = () => {
       measured = false;
+      // The browser keeps the reader's place when things above it change
+      // size (fonts arriving, a song's card): carry on from there, rather
+      // than take its move for the reader's.
+      if (mode === "playing") pos = scrollPos();
     };
 
     const scroller: HTMLElement | Window = box ?? window;
@@ -349,6 +368,9 @@ export function useScrollAutoPlay(options: Options) {
       passive: true,
     });
     window.addEventListener("pointerup", onPointerUp, { passive: true });
+    window.addEventListener("pointercancel", onPointerCancel, {
+      passive: true,
+    });
     window.addEventListener("touchend", onTouchEnd, { passive: true });
     window.addEventListener("touchcancel", onTouchEnd, { passive: true });
     scroller.addEventListener("wheel", onWheel, { passive: true });
@@ -376,7 +398,10 @@ export function useScrollAutoPlay(options: Options) {
       // motion is the slow one, never a run up.
       measure();
       const first = segments.find((s) => !s.glide);
-      if (first && scrollPos() < first.from - 1) {
+      // A photo-only first scene: no jump past it; the opening glides
+      // there, with its hold.
+      const photoFirst = first && breathers.some((b) => b.at < first.from);
+      if (first && !photoFirst && scrollPos() < first.from - 1) {
         const a = MOTION.scrollAutoPlay;
         const below = opts.current.desktop
           ? a.startDesktop - a.lineDesktop
@@ -396,6 +421,7 @@ export function useScrollAutoPlay(options: Options) {
         onPointerDown as EventListener
       );
       window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerCancel);
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("touchcancel", onTouchEnd);
       scroller.removeEventListener("wheel", onWheel);

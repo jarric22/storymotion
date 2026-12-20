@@ -65,11 +65,13 @@ export function scrollTimeline({
   vh: number;
 }): Segment[] {
   const segments: Segment[] = [];
+  // A breather above the first reachable position (a photo-only first
+  // scene) counts from the top.
   const held = (from: number, to: number) =>
-    breathers.reduce(
-      (ms, b) => (b.at >= from && b.at < to ? ms + b.ms : ms),
-      0
-    );
+    breathers.reduce((ms, b) => {
+      const at = Math.max(0, b.at);
+      return at >= from && at < to ? ms + b.ms : ms;
+    }, 0);
   let carry = 0;
   const push = (from: number, to: number, ms: number, glide = false) => {
     const time = ms + held(from, to) + carry;
@@ -88,9 +90,8 @@ export function scrollTimeline({
     return segments;
   }
   const first = reachable[0];
-  if (first.at >= 1) {
-    segments.push({ from: 0, to: first.at, ms: A.openingMs, glide: true });
-  }
+  // The opening, with the hold of any breather it passes.
+  if (first.at >= 1) push(0, first.at, A.openingMs, true);
 
   reachable.forEach((mark, k) => {
     const next = reachable[k + 1];

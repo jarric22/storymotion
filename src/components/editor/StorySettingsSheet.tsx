@@ -74,7 +74,11 @@ export function StorySettingsSheet({
           label="StoryMode"
           value={draft.mode}
           options={MODE_OPTIONS}
-          onChange={(mode) => onChange({ mode })}
+          // Each mode starts at its own auto-play default (Slide on,
+          // Scroll off): a choice made for one isn't carried to the other.
+          onChange={(mode) =>
+            onChange({ mode, settings: { ...settings, autoPlay: undefined } })
+          }
         />
 
         {draft.mode === "slide" && (

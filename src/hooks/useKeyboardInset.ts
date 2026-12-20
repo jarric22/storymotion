@@ -23,6 +23,10 @@ const KEYBOARD_MIN_PX = 80;
  * Android browsers and in-app views) can be told apart from a short
  * window. */
 let fullHeight = 0;
+/** The window's width when `fullHeight` was taken: a keyboard never
+ * changes it, so a new width (a rotation, an iPad window resized) means
+ * the full height is new too. */
+let fullWidth = 0;
 
 /** A touch screen (a phone or tablet): an on-screen keyboard is likely. */
 function touchScreen(): boolean {
@@ -65,7 +69,10 @@ function subscribe(onChange: () => void) {
   // across a navigation), the page's height then is the best guess: the
   // keyboard doesn't open without a tap.
   const remember = () => {
-    if (!typingInField() || !fullHeight) fullHeight = window.innerHeight;
+    if (!typingInField() || !fullHeight || window.innerWidth !== fullWidth) {
+      fullHeight = window.innerHeight;
+      fullWidth = window.innerWidth;
+    }
   };
   remember();
   let frame = 0;
