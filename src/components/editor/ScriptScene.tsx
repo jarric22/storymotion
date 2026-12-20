@@ -9,17 +9,25 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  memo,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { HandleIcon } from "@/components/ui/icons";
 import { SceneRow } from "@/components/ui/SceneRow";
 import { mediaUrl } from "@/lib/story/media";
 import { sceneWords, wordsLabel } from "@/lib/story/words";
+import { AddAfter } from "./AddAfter";
 import {
   type Beat,
   type FocalPoint,
   type Media,
   type Scene,
   sceneKind,
+  type SceneKind,
   type StoryMode,
 } from "@/lib/story/types";
 
@@ -31,8 +39,12 @@ const handleClasses =
  * tap for settings, and its beats indented on a hairline), or a section or
  * song page (just its row: SECTION or SONG and its title). The script always
  * uses `script-beat`, never the story's font (DESIGN-SYSTEM.md → SceneRow).
+ *
+ * Memoized: typing in one beat re-renders only its own scene, so every
+ * handler it's given must keep its identity (`useStableCallback`) and take
+ * the scene's or beat's id rather than close over it.
  */
-export function ScriptScene({
+export const ScriptScene = memo(function ScriptScene({
   scene,
   mode,
   number,
@@ -50,8 +62,11 @@ export function ScriptScene({
   fontMarks,
   onWrite,
   onRemoveBeat,
-  addBelowBeat,
-  addAfter,
+  adding,
+  noSongAfter,
+  onAddOpen,
+  onAddClose,
+  onAddPick,
 }: {
   scene: Scene;
   mode: StoryMode;
@@ -63,20 +78,26 @@ export function ScriptScene({
   selected: boolean;
   activeBeatId: string | null;
   registerField: (beatId: string, el: HTMLTextAreaElement | null) => void;
-  onOpenSettings: () => void;
-  onBeatFocus: (beatId: string) => void;
+  onOpenSettings: (sceneId: string) => void;
+  onBeatFocus: (sceneId: string, beatId: string) => void;
   onBeatChange: (beatId: string, text: string) => void;
   onCursor: (beatId: string, at: number, end: number, text?: string) => void;
   /** Which marks the story's font can show (a heading takes none). */
   fontMarks: Record<Mark, boolean>;
   /** An empty scene: start writing its first beat. */
-  onWrite: () => void;
+  onWrite: (sceneId: string) => void;
   /** A blank beat backspaced: remove it. */
   onRemoveBeat: (beatId: string) => void;
-  /** The "+" under the selected beat (not the last): adds between beats. */
-  addBelowBeat?: { beatId: string; node: ReactNode };
-  /** The "+" under the item (AddAfter). */
-  addAfter: ReactNode;
+  /** Which "+" is open, when it's one of this item's: its own (the scene's
+   * id) or the one under its selected beat (`beat:<next beat's id>`). */
+  adding?: string;
+  /** No Song in the "+" under this item (a song is next to it). */
+  noSongAfter: boolean;
+  /** The "+" (AddAfter) opened (by its key), closed, or a kind picked:
+   * after `afterSceneId`, or before beat `splitAt` (between two beats). */
+  onAddOpen: (key: string) => void;
+  onAddClose: () => void;
+  onAddPick: (kind: SceneKind, afterSceneId: string, splitAt?: string) => void;
 }) {
   const {
     setNodeRef,
@@ -96,6 +117,22 @@ export function ScriptScene({
       : kind === "section"
         ? "Section"
         : `Scene ${number}`;
+  // The "+" under the selected beat: not the last one (the scene's own "+"
+  // is right below it). It adds before the next beat.
+  const activeAt = scene.beats.findIndex((b) => b.id === activeBeatId);
+  const nextBeat = activeAt >= 0 ? scene.beats[activeAt + 1] : undefined;
+  const addBelowBeat = nextBeat && {
+    beatId: scene.beats[activeAt].id,
+    node: (
+      <AddAfter
+        label={`Add after scene ${number}, beat ${activeAt + 1}`}
+        open={adding === `beat:${nextBeat.id}`}
+        onOpen={() => onAddOpen(`beat:${nextBeat.id}`)}
+        onClose={onAddClose}
+        onPick={(pick) => onAddPick(pick, scene.id, nextBeat.id)}
+      />
+    ),
+  };
 
   return (
     <li
@@ -137,7 +174,7 @@ export function ScriptScene({
         attention={attention}
         attentionDescription={attentionDescription}
         selected={selected}
-        onOpen={onOpenSettings}
+        onOpen={() => onOpenSettings(scene.id)}
         handle={
           <button
             type="button"
@@ -170,7 +207,7 @@ export function ScriptScene({
                   label={`Scene ${number}, beat ${index + 1}`}
                   active={beat.id === activeBeatId}
                   registerField={registerField}
-                  onFocus={() => onBeatFocus(beat.id)}
+                  onFocus={() => onBeatFocus(scene.id, beat.id)}
                   onChange={(text) => onBeatChange(beat.id, text)}
                   onCursor={(at, end, text) => onCursor(beat.id, at, end, text)}
                   marks={
@@ -183,14 +220,25 @@ export function ScriptScene({
               ))}
             </ol>
           ) : (
-            <EmptyScene sceneId={scene.id} onWrite={onWrite} />
+            <EmptyScene sceneId={scene.id} onWrite={() => onWrite(scene.id)} />
           )}
         </SortableContext>
       )}
-      {addAfter}
+      <AddAfter
+        label={
+          kind === "scene"
+            ? `Add after scene ${number}`
+            : `Add after this ${kind}`
+        }
+        open={adding === scene.id}
+        onOpen={() => onAddOpen(scene.id)}
+        onClose={onAddClose}
+        onPick={(pick) => onAddPick(pick, scene.id)}
+        noSong={noSongAfter}
+      />
     </li>
   );
-}
+});
 
 /**
  * A scene with no text: reads like a blank beat ("Write a beat"); tap to
