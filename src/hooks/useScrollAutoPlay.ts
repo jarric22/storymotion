@@ -10,9 +10,9 @@ import {
 import { MOTION } from "@/lib/story/motion";
 import {
   type Breather,
+  type Glide,
   type Mark,
   type MarkKind,
-  type Glide,
   type Segment,
   glideAt,
   rate,
@@ -21,10 +21,10 @@ import {
 } from "@/lib/story/scroll-autoplay";
 
 /**
- * playing: drifting. held: the reader has it (a finger or the mouse down,
- * or scrolling themselves); it carries on once they let go and the page is
- * still. paused: the reader pressed pause; only play resumes. ended: the
- * end card is in.
+ * playing: scrolling on its own. held: the reader has it (a finger or the
+ * mouse down, or scrolling themselves); it carries on once they let go.
+ * paused: the reader pressed pause; only play resumes. ended: the end card
+ * is in.
  */
 export type AutoPlayState = "playing" | "held" | "paused" | "ended";
 
@@ -39,62 +39,44 @@ const SCROLL_KEYS = new Set([
   " ",
 ]);
 
-/** How long the page must be still, once let go, before it carries on
- * (ms): a phone's momentum scroll settles first. */
-const RESUME_MS = 500;
-/**
- * Momentum handoff: a flick forward that has slowed to this many times
- * the reading speed is taken over at its own speed, then eased back to
- * reading pace: one motion, no stop.
- */
-const HANDOFF = 1.5;
-/** Never hand off above this (px/s), however fast the stretch reads. */
-const HANDOFF_MIN = 30;
 /** The page has stopped once no scroll has come for this long (ms). */
 const STILL_MS = 90;
-/** A flick that stopped short carries on at up to this × reading speed. */
+/** After scrolling back (or a drag let go of), how long the page stays
+ * still before it carries on (ms): time to re-read. */
+const RESUME_MS = 500;
+/** Carrying on after a flick forward: at most this × reading speed. */
 const CARRY = 3;
-/** After a handoff, the flick's last few pixels of momentum are part of
- * the motion, not the reader taking it again (ms). */
-const ABSORB_MS = 400;
 /** The longest step one frame may take (s): a hidden tab never jumps. */
 const MAX_STEP = 0.05;
 
 interface Options {
   /** Reading, and the story auto-plays. */
   enabled: boolean;
-  /** Start drifting as soon as it's enabled (off with reduced motion). */
+  /** Start as soon as it's enabled (off with reduced motion). */
   autoStart: boolean;
   desktop: boolean;
-  /** The essay, which slides up while playing. */
+  /** The essay, whose paragraphs (`data-auto`) set the timing. */
   article: RefObject<HTMLElement | null>;
   /** The box that scrolls, when it isn't the window (as `useScrollScenes`). */
   container?: RefObject<HTMLElement | null>;
-  /** How far the essay is slid up past the scroll position, kept current. */
-  shift: RefObject<number>;
-  /** Re-apply the scroll engine (photos, fades) after each move. */
+  /** Re-apply the scroll engine (photos, fades) after each step. */
   onMove: () => void;
   /** The reader's speed: 1, or faster (1.5). Every stretch is quicker. */
   speed: number;
 }
 
 /**
- * Scroll auto-play (DESIGN-SYSTEM.md → Story reader (Scroll)): the essay
- * drifts up on its own, each stretch at the speed its timeline gives
- * (`scrollTimeline()`), every change of speed eased, never a stop.
+ * Scroll auto-play (DESIGN-SYSTEM.md → Story reader (Scroll)): the page
+ * scrolls on its own, a little each frame, each stretch at the speed its
+ * timeline gives (`scrollTimeline()`): paragraphs at reading pace, open
+ * stretches (a scene's break) in one smooth glide, every change eased.
  *
- * While playing the page doesn't scroll: the essay slides up with a
- * sub-pixel transform, once per frame, and the scroll engine follows (it
- * measures with the transform). Scroll positions snap to whole pixels on
- * some browsers, which at reading speed shows as a judder; a transform
- * never does. The moment it stops (a hold, a pause, the end) the slide is
- * handed back as a real scroll position, so native scrolling carries on
- * from exactly there.
- *
- * The reader can take it at any time: a finger or the mouse down holds it,
- * and dragging, the wheel or a scroll key moves it themselves. Once they let
- * go and the page has been still a moment, it carries on from wherever it
- * is. Only the pause button stops it.
+ * It's ordinary scrolling, so the reader can take it at any time: a finger
+ * or the mouse down holds it, and dragging, the wheel or a scroll key moves
+ * it. One rule brings it back: once they let go and the page stops, it
+ * carries on, from the speed it was going if that was forward, else (they
+ * scrolled back to re-read) after a moment, from still. Only the pause
+ * button stops it.
  */
 export function useScrollAutoPlay(options: Options) {
   const opts = useRef(options);
@@ -117,9 +99,9 @@ export function useScrollAutoPlay(options: Options) {
       setState(next);
     };
 
-    /** Scroll position when the slide began, and the slide past it. */
-    let base = 0;
-    let offset = 0;
+    /** Where auto-play has the page: kept to the fraction, as the browser
+     * may round the scroll position it's given. */
+    let pos = 0;
     /** Speed (px/s), eased toward the timeline's. */
     let speed = 0;
     let frame = 0;
@@ -129,40 +111,24 @@ export function useScrollAutoPlay(options: Options) {
     let end = 0;
     /** Crossing an open stretch: one eased move, `t` seconds in. */
     let glide: (Glide & { t: number }) | null = null;
+    /** The speed the current glide was set at. */
+    let factor = opts.current.speed;
+    /** When it last started from still: it eases in over `startMs`. */
+    let rampFrom = 0;
+    /** Opening: the first lines rise to the reading line at the first
+     * paragraph's own pace (no glide) until the page reaches here. */
+    let settleTo = 0;
     /** A finger or the mouse is down. */
     let down = false;
-    /** The reader moved the page during this hold. */
-    let scrolled = false;
-    /** Carries on once the page is still (`RESUME_MS`). */
-    let resume = 0;
-    /** The speed the current timeline step was set at. */
-    let factor = opts.current.speed;
-    /** The reader's own scrolling: the last position and its speed (px/s). */
+    /** The reader's own scrolling: the last position, and its speed. */
     let lastScroll = { y: 0, t: 0 };
     let flick = 0;
-    /** Until when the end of a handed-off flick's momentum is absorbed. */
-    let absorbUntil = 0;
-    /** When drifting began from still: it eases in over `startMs`. */
-    let rampFrom = 0;
-    /**
-     * Opening: the first lines start low and rise to the reading line at
-     * the first paragraph's own pace (no glide) until the page reaches
-     * this scroll position.
-     */
-    let settleTo = 0;
+    /** Carries on once the page has stopped. */
+    let resume = 0;
 
     const scrollPos = () => (box ? box.scrollTop : window.scrollY);
-    const scrollTo = (y: number) => {
-      (box ?? window).scrollTo(0, y);
-    };
+    const scrollTo = (y: number) => (box ?? window).scrollTo(0, y);
     const viewport = () => (box ? box.clientHeight : window.innerHeight);
-
-    const slide = (y: number) => {
-      offset = y;
-      opts.current.shift.current = y;
-      el.style.transform = y ? `translate3d(0, ${-y}px, 0)` : "";
-      opts.current.onMove();
-    };
 
     /** The timeline, from where everything sits now. */
     const measure = () => {
@@ -174,8 +140,8 @@ export function useScrollAutoPlay(options: Options) {
       // Undo a DeviceFrame's scale: every number in the screen's own px.
       const ratio = el.offsetHeight ? rect.height / el.offsetHeight : 1;
       const origin = box?.getBoundingClientRect().top ?? 0;
-      // The essay's top in the scroll content, the slide undone.
-      const top = (rect.top - origin) / ratio + offset + scrollPos();
+      // The essay's top in the scroll content.
+      const top = (rect.top - origin) / ratio + scrollPos();
       const line =
         vh *
         (opts.current.desktop
@@ -203,17 +169,16 @@ export function useScrollAutoPlay(options: Options) {
       segments = scrollTimeline({ marks, breathers, end, vh });
     };
 
-    /** Stop sliding: the slide becomes the real scroll position. */
-    const handBack = () => {
+    /** The reading speed (px/s) where the page is, at the reader's speed. */
+    const readingSpeed = () => {
+      const seg = segmentAt(segments, scrollPos());
+      return (seg ? rate(seg) : 0) * opts.current.speed;
+    };
+
+    const halt = () => {
       cancelAnimationFrame(frame);
       frame = 0;
-      speed = 0;
       glide = null;
-      if (offset) {
-        const y = base + offset;
-        slide(0);
-        scrollTo(y);
-      }
     };
 
     const tick = (now: number) => {
@@ -221,72 +186,68 @@ export function useScrollAutoPlay(options: Options) {
       const dt = last ? Math.min(MAX_STEP, (now - last) / 1000) : 0;
       last = now;
       if (!measured) measure();
-      const p = base + offset;
       const f = opts.current.speed;
       // A new speed mid-glide: glide again from here, at the new speed.
       if (f !== factor) {
         factor = f;
         glide = null;
       }
+      if (settleTo && pos >= settleTo) settleTo = 0;
       // Reaching an open stretch: cross it in one glide, from the speed
       // the page has to the next paragraph's (to a stop at the end card).
-      if (settleTo && p >= settleTo) settleTo = 0;
       if (!glide && !settleTo) {
-        const seg = segmentAt(segments, p);
-        if (seg?.glide && seg.to - p > 1) {
+        const seg = segmentAt(segments, pos);
+        if (seg?.glide && seg.to - pos > 1) {
           const next = segments[segments.indexOf(seg) + 1];
           glide = {
-            p0: p,
+            p0: pos,
             p1: seg.to,
             v0: speed,
             v1: next ? rate(next) * f : 0,
-            // Joined partway (a resume): the time that's left of it.
-            T: ((seg.ms / 1000 / f) * (seg.to - p)) / (seg.to - seg.from),
+            // Joined partway (carrying on): the time that's left of it.
+            T: ((seg.ms / 1000 / f) * (seg.to - pos)) / (seg.to - seg.from),
             t: 0,
           };
         }
       }
-      let y: number;
       if (glide) {
         glide.t += dt;
         const at = glideAt(glide, glide.t);
         speed = at.v;
-        y = at.p - base;
+        pos = at.p;
         if (glide.t >= glide.T) glide = null;
       } else {
         // Through paragraphs, each at its own speed, changes eased. Look
         // ahead by the easing's lag, so the page slows into a slower
-        // paragraph rather than past it; a glide ahead takes care of
-        // itself.
+        // paragraph rather than past it. Settling in at the opening: the
+        // first paragraph's pace.
         const tau = MOTION.scrollAutoPlay.easeMs / 3000;
-        // Settling in: the stretch up to the first paragraph's reading
-        // line at that paragraph's pace.
-        const here = segmentAt(segments, settleTo || p);
-        const ahead = settleTo ? here : segmentAt(segments, p + speed * tau);
+        const here = segmentAt(segments, settleTo || pos);
+        const ahead = settleTo ? here : segmentAt(segments, pos + speed * tau);
         const target =
           (ahead && !ahead.glide ? rate(ahead) : here ? rate(here) : 0) * f;
         speed += (target - speed) * (1 - Math.exp(-dt / tau));
-        // From still, the drift eases in (slow, then reading pace), so the
-        // first motion is a gentle one.
+        // From still, it eases in: slow, then reading pace.
         const ramp = rampFrom
           ? Math.min(1, (now - rampFrom) / MOTION.scrollAutoPlay.startMs)
           : 1;
         if (ramp >= 1) rampFrom = 0;
-        y = offset + speed * dt * ramp * ramp * (3 - 2 * ramp);
+        pos += speed * dt * ramp * ramp * (3 - 2 * ramp);
       }
-      // Never above the top or past the end. (Just after a handoff the
-      // slide may run backwards a little, giving back the flick's momentum.)
-      slide(Math.max(-base, Math.min(end - base, y)));
-      if (base + offset >= end - 0.5) {
-        handBack();
+      pos = Math.min(end, pos);
+      scrollTo(pos);
+      opts.current.onMove();
+      if (pos >= end - 0.5) {
+        halt();
         set("ended");
       }
     };
 
-    /** Start drifting from where the page is, at `from` px/s (a flick's
-     * speed, handed off; else from still). */
+    /** Scroll on its own from where the page is, at `from` px/s (a flick's
+     * speed, carried on; else from still, easing in). */
     const play = (from = 0) => {
-      base = scrollPos();
+      clearTimeout(resume);
+      pos = scrollPos();
       speed = from;
       rampFrom = from ? 0 : performance.now();
       last = 0;
@@ -294,57 +255,34 @@ export function useScrollAutoPlay(options: Options) {
       if (!frame) frame = requestAnimationFrame(tick);
     };
 
-    const stop = (next: AutoPlayState) => {
-      handBack();
-      set(next);
-    };
-
     // ---- The reader.
-    /** Hand the page to the reader (a hold, their own scrolling). */
+    /** The reader takes the page: a finger down, the wheel, a key. */
     const take = () => {
       if (mode === "playing") {
-        stop("held");
-        scrolled = false;
+        halt();
+        set("held");
       }
     };
-    /** Carry on once they've let go and the page has been still a moment. */
-    /** The reading speed (px/s) where the page is, at the reader's speed. */
-    const readingSpeed = () => {
-      const seg = segmentAt(segments, scrollPos());
-      return (seg ? rate(seg) : 0) * opts.current.speed;
-    };
     /**
-     * Carry on once the page has stopped. Going forward (a flick that ended
-     * before it slowed enough to hand off: a mouse wheel's smooth scroll, a
-     * phone's momentum cutting out), straight away, at the speed it was
-     * going (at most `CARRY` × reading speed), easing back to reading pace.
-     * Otherwise (scrolling back to re-read, a drag let go of), once it has
-     * been still a moment, from still.
+     * The one rule for carrying on, once the reader has let go and the page
+     * has stopped (no scroll for `STILL_MS`): going forward right up to the
+     * stop, straight away, at the speed it was going (at most `CARRY` ×
+     * reading speed), easing back to reading pace; otherwise (scrolled back
+     * to re-read, a drag held still) after `RESUME_MS`, from still.
      */
     const settle = () => {
       clearTimeout(resume);
       resume = window.setTimeout(() => {
         if (mode !== "held" || down) return;
-        // Moving right up to the stop (not a drag held still, then let go).
         const fresh = performance.now() - lastScroll.t < STILL_MS + 80;
         if (fresh && flick > 2) {
-          play(
-            Math.min(flick, Math.max(HANDOFF_MIN * 2, readingSpeed() * CARRY))
-          );
+          play(Math.min(flick, Math.max(60, readingSpeed() * CARRY)));
           return;
         }
         resume = window.setTimeout(() => {
           if (mode === "held" && !down) play();
         }, RESUME_MS - STILL_MS);
       }, STILL_MS);
-    };
-    /** The reader's flick, slowed to about reading speed: take it over. */
-    const handOff = () => {
-      if (mode !== "held" || down || flick <= 0) return;
-      if (flick > Math.max(HANDOFF_MIN, readingSpeed() * HANDOFF)) return;
-      clearTimeout(resume);
-      absorbUntil = performance.now() + ABSORB_MS;
-      play(flick);
     };
     const onPointerDown = (e: PointerEvent) => {
       if (!e.isPrimary || (mode !== "playing" && mode !== "held")) return;
@@ -355,28 +293,19 @@ export function useScrollAutoPlay(options: Options) {
     const letGo = () => {
       if (!down) return;
       down = false;
-      if (mode !== "held") return;
-      // A hold with no scrolling carries straight on.
-      if (scrolled) settle();
-      else play();
+      if (mode === "held") settle();
     };
     const onPointerUp = (e: PointerEvent) => {
       if (e.isPrimary) letGo();
     };
-    // A touch the browser took for a scroll of its own sends no pointerup:
-    // the touch's own end says the finger has lifted.
-    const onPointerCancel = () => {
-      if (mode === "held") scrolled = true;
-    };
+    // A touch the browser takes for a scroll sends no pointerup: the
+    // touch's own end says the finger has lifted.
     const onTouchEnd = (e: TouchEvent) => {
       if (!e.touches.length) letGo();
     };
     const onWheel = () => {
       if (mode !== "playing" && mode !== "held") return;
-      // A trackpad's momentum after a handoff: part of the motion.
-      if (mode === "playing" && performance.now() < absorbUntil) return;
       take();
-      scrolled = true;
       if (!down) settle();
     };
     const onKey = (e: KeyboardEvent) => {
@@ -386,9 +315,6 @@ export function useScrollAutoPlay(options: Options) {
       if (target?.closest("button, a, input, textarea, select")) return;
       onWheel();
     };
-    // Auto-play never scrolls while it drifts, so a scroll then is the
-    // reader's (a scrollbar, say); while held, each scroll waits a little
-    // longer (momentum). At the end, scrolling back offers play.
     const onScroll = () => {
       // The reader's scrolling speed, smoothed over the last few events.
       const now = performance.now();
@@ -401,32 +327,16 @@ export function useScrollAutoPlay(options: Options) {
         flick = 0;
       }
       lastScroll = { y, t: now };
-      // A flick just handed off: its last momentum is folded into the
-      // drift (the slide gives back what the scroll took), so the page
-      // keeps auto-play's one smooth speed, never the two added together.
-      // A trackpad's can trail on a while: each event extends it.
-      if (mode === "playing" && now < absorbUntil) {
-        absorbUntil = now + 150;
-        slide(offset - (y - base));
-        base = y;
-        return;
-      }
-      if (mode === "playing" && Math.abs(scrollPos() - base) > 1) {
-        cancelAnimationFrame(frame);
-        frame = 0;
-        speed = 0;
-        glide = null;
-        slide(0);
-        set("held");
-        scrolled = true;
+      // Auto-play's own scrolling lands where it put the page (give or
+      // take the browser's rounding); anything else is the reader's (a
+      // scrollbar, say).
+      if (mode === "playing" && Math.abs(y - pos) > 2) {
+        take();
         if (!down) settle();
       } else if (mode === "held") {
-        scrolled = true;
-        if (!down) {
-          settle();
-          handOff();
-        }
-      } else if (mode === "ended" && scrollPos() < end - 1) {
+        if (!down) settle();
+      } else if (mode === "ended" && y < end - 1) {
+        // Back from the end card: play is offered, not forced.
         set("paused");
       }
     };
@@ -435,15 +345,13 @@ export function useScrollAutoPlay(options: Options) {
     };
 
     const scroller: HTMLElement | Window = box ?? window;
-    const input: HTMLElement | Window = box ?? window;
-    input.addEventListener("pointerdown", onPointerDown as EventListener, {
+    scroller.addEventListener("pointerdown", onPointerDown as EventListener, {
       passive: true,
     });
     window.addEventListener("pointerup", onPointerUp, { passive: true });
-    window.addEventListener("pointercancel", onPointerCancel);
     window.addEventListener("touchend", onTouchEnd, { passive: true });
     window.addEventListener("touchcancel", onTouchEnd, { passive: true });
-    input.addEventListener("wheel", onWheel, { passive: true });
+    scroller.addEventListener("wheel", onWheel, { passive: true });
     window.addEventListener("keydown", onKey);
     scroller.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
@@ -454,16 +362,18 @@ export function useScrollAutoPlay(options: Options) {
     control.current = {
       toggle: () => {
         clearTimeout(resume);
-        if (mode === "playing" || mode === "held") stop("paused");
-        else if (mode === "paused") play();
+        if (mode === "playing" || mode === "held") {
+          halt();
+          set("paused");
+        } else if (mode === "paused") play();
       },
     };
     if (opts.current.autoStart) {
       // A story just opening: the first lines start low on the screen (the
       // essay is fading in over the photo, so the move isn't seen), not a
-      // screen below, and rise slowly to the reading line at the first
-      // paragraph's pace, while the reader takes in the photo and settles
-      // in. The first motion is the slow drift itself, never a run up.
+      // screen below, and rise to the reading line at the first
+      // paragraph's pace while the reader takes in the photo. The first
+      // motion is the slow one, never a run up.
       measure();
       const first = segments.find((s) => !s.glide);
       if (first && scrollPos() < first.from - 1) {
@@ -481,13 +391,14 @@ export function useScrollAutoPlay(options: Options) {
       control.current = null;
       cancelAnimationFrame(frame);
       clearTimeout(resume);
-      slide(0);
-      input.removeEventListener("pointerdown", onPointerDown as EventListener);
+      scroller.removeEventListener(
+        "pointerdown",
+        onPointerDown as EventListener
+      );
       window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerCancel);
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("touchcancel", onTouchEnd);
-      input.removeEventListener("wheel", onWheel);
+      scroller.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKey);
       scroller.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);

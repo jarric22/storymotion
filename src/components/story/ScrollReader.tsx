@@ -165,8 +165,6 @@ export function ScrollReader({
     [story, scenes]
   );
 
-  /** How far auto-play has slid the essay past the scroll position. */
-  const autoShift = useRef(0);
   const refresh = useScrollScenes(els, {
     enabled: phase === "reading",
     reducedMotion: reduced,
@@ -174,7 +172,6 @@ export function ScrollReader({
     desktop: isDesktop,
     onScene,
     container: box ? scroller : undefined,
-    shift: autoShift,
   });
 
   /** The reader's auto-play speed, for the visit. */
@@ -188,7 +185,6 @@ export function ScrollReader({
     desktop: isDesktop,
     article,
     container: box ? scroller : undefined,
-    shift: autoShift,
     onMove: refresh,
     speed,
   });
