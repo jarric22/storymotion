@@ -13,12 +13,29 @@ import { MOTION } from "@/lib/story/motion";
 export interface ReadableBand {
   top: number;
   bottom: number;
+  /**
+   * How far below `top` lines start fading out (fraction of viewport
+   * height): each is gone by `top`.
+   */
+  fadeOut: number;
 }
 
-/** Phone, full-screen photo: the lower part, where the bottom scrim is darkest. */
-export const PHONE_BAND: ReadableBand = { top: 0.3, bottom: 0.94 };
+/**
+ * Phone, full-screen photo: the lower part, where the bottom scrim is
+ * darkest. Lines start fading halfway up the screen, gently, gone at 30%:
+ * above the middle they'd sit over the photo's lighter part.
+ */
+export const PHONE_BAND: ReadableBand = {
+  top: 0.3,
+  bottom: 0.94,
+  fadeOut: 0.2,
+};
 /** Desktop: the side column, darkened its full height. */
-export const DESKTOP_BAND: ReadableBand = { top: 0.12, bottom: 0.9 };
+export const DESKTOP_BAND: ReadableBand = {
+  top: 0.12,
+  bottom: 0.9,
+  fadeOut: 0.1,
+};
 
 /**
  * Desktop timing (one continuous essay, no breaks): a scene's photo starts
@@ -28,7 +45,7 @@ export const DESKTOP_BAND: ReadableBand = { top: 0.12, bottom: 0.9 };
 const DESKTOP_START = 0.7;
 const DESKTOP_END = 0.4;
 
-/** How far (fraction of viewport height) a beat takes to fade at a band edge. */
+/** How far (fraction of viewport height) a beat takes to fade in at the band's bottom. */
 const EDGE = 0.1;
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -219,14 +236,15 @@ export function useScrollScenes(
       const edge = EDGE * vh;
       for (const { el, rect, band } of beats) {
         const top = band.top * vh;
+        const fade = band.fadeOut * vh;
         const enter = clamp01((band.bottom * vh - rect.top) / edge);
         const opacity = rect.bottom <= top ? "0" : String(enter);
         let mask = "none";
-        if (opacity !== "0" && rect.top < top + edge) {
+        if (opacity !== "0" && rect.top < top + fade) {
           // In the beat's own px, from its top.
           const at = (y: number) => `${(y - rect.top).toFixed(1)}px`;
           mask = `linear-gradient(to bottom, transparent ${at(top)}, #000 ${at(
-            top + edge
+            top + fade
           )})`;
         }
         if (el.style.opacity !== opacity) el.style.opacity = opacity;
