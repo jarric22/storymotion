@@ -22,13 +22,13 @@ export interface ReadableBand {
 
 /**
  * Phone, full-screen photo: the lower part, where the bottom scrim is
- * darkest. Lines fade out from halfway up the screen, gone at 40%: above
- * the middle they'd sit over the photo's lighter part.
+ * darkest. Lines fade out gently from 55% down the screen, gone at 40%:
+ * above the middle they'd sit over the photo's lighter part.
  */
 export const PHONE_BAND: ReadableBand = {
   top: 0.4,
   bottom: 0.94,
-  fadeOut: 0.1,
+  fadeOut: 0.15,
 };
 /** Desktop: the side column, darkened its full height. */
 export const DESKTOP_BAND: ReadableBand = {
