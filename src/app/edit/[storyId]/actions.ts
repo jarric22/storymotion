@@ -387,6 +387,8 @@ export async function addPhoto(
             caption: true,
             luminance: true,
             sourceUrl: true,
+            focalX: true,
+            focalY: true,
           },
         })
       : null;
@@ -396,6 +398,18 @@ export async function addPhoto(
     luminance: old?.luminance ?? undefined,
     sourceUrl: old?.sourceUrl ?? undefined,
   };
+
+  // A new photo's focal point, guessed in the browser from its pixels
+  // (`guessFocal`); a sharper copy keeps the old one's.
+  const at = (name: string) => {
+    const raw = formData.get(name);
+    const v =
+      typeof raw === "string" && /^\d*\.?\d+$/.test(raw) ? Number(raw) : NaN;
+    return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 0.5;
+  };
+  const focal = old
+    ? { x: old.focalX, y: old.focalY }
+    : { x: at("focalX"), y: at("focalY") };
 
   const id = randomUUID();
   const storagePath = `${storyFolder(storyId)}/${id}.jpg`;
@@ -411,6 +425,8 @@ export async function addPhoto(
         storagePath,
         width: photo.width,
         height: photo.height,
+        focalX: focal.x,
+        focalY: focal.y,
         // Descriptions come with the import step (build step 9), or from
         // the copy this one replaces.
         ...known,
@@ -429,7 +445,7 @@ export async function addPhoto(
       width: photo.width,
       height: photo.height,
       ...known,
-      focal: { x: 0.5, y: 0.5 },
+      focal,
     },
   };
 }

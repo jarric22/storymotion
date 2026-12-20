@@ -99,6 +99,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/story/beat-fonts.ts` | The author's beat font: ten in three groups, Newsreader first (the default, preloaded), and `BEAT_FONTS` (classes per `BeatFont`); retired fonts map through `beatFontOf` in `types.ts` |
 | `src/lib/story/media.ts` | `mediaUrl()` for files in the `media` bucket, `getMedia()`, `getCover()` (throws on a story with no cover: only a draft has none) |
 | `src/lib/story/resize-photo.ts` | Shrinks a camera-roll photo on the device before upload |
+| `src/lib/story/photo-measure.ts` | `guessFocal()`: a new photo's focal point from its pixels (spectral residual saliency and skin tones, across only), sent with its upload |
 | `src/lib/story/motion.ts` | `MOTION` tokens, `transitionTiming()`, auto-play holds (`beatHoldMs()`, `breatherMs()`), scene-length estimates for drift |
 | `src/lib/story/focal.ts` | Focal point → `object-position` / `transform-origin` |
 | `src/lib/story/scrim.ts` | Scrim strengths (`sceneScrim()`, 4.5:1 math) and gradient shapes |
@@ -149,7 +150,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/import/ImportWords.tsx` | Import step Text Match: Before photo · After photo, every scene as a card (photo beside its words) |
 | `src/components/import/ImportScreen.tsx` | The import's full-screen frame: the editor's header (colour bars, back, eyebrow and title, actions) |
 | `src/lib/import/plan.ts` | `PhotoEntry`, `Removed` and `planScenes()`: the one place each scene's words are worked out (pairing, removed photos) |
-| `src/lib/import/match.ts` | `fingerprint()` (a 64-bit difference hash) and `matchPhotos()`: which file is which photo's original |
+| `src/lib/import/match.ts` | `samplePhoto()` (a small upright copy's pixels), `fingerprint()` (a 64-bit difference hash) and `matchPhotos()`: which file is which photo's original |
 | `src/lib/import/docx.ts` | `readDocx()`: a .docx's words and photos in order (mammoth, in the browser) |
 | `src/lib/import/link.ts` | `readLink()`: a shared Google Doc, a Substack post or the writer's own Riff piece into an import source; photos fetched at full size. `riffSource()`: a Riff piece (pasted link or the receive page) with its cover |
 | `src/lib/import/source.ts` | `ImportSource` (what every source gives the import), `ImportPhoto`, `htmlToBlocks()` (any source's HTML into the parser's blocks) |
