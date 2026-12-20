@@ -1,0 +1,22 @@
+/**
+ * Beta limits, sized for the free Supabase (1 GB of storage) and Vercel
+ * Hobby (image transformations a month) plans. Photos are what cost:
+ * storage and resizing both grow with them; words and scenes are nearly
+ * free. Raise these here when the plans change. Checked on the server
+ * (`addPhoto`, `createDraftStory`) and shown in the browser before a writer
+ * runs into them.
+ */
+
+/** Photos in one story: its scenes', the title page's and the ones in no
+ * scene yet. A sharper original swapped in on the editor still comes in at
+ * the limit (the old copy stays among the photos, to be removed). */
+export const MAX_PHOTOS_PER_STORY = 50;
+
+/** Photos taken from one drop, folder or pick. */
+export const MAX_PHOTOS_PER_DROP = 50;
+
+/** Stories one writer can have, drafts and Live alike, during the beta. */
+export const MAX_STORIES_PER_WRITER = 20;
+
+/** What a writer is told when they have as many stories as they can. */
+export const STORIES_FULL_NOTE = `You have ${MAX_STORIES_PER_WRITER} stories, the most during the beta. Delete one to start another.`;

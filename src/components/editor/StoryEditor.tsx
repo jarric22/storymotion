@@ -358,12 +358,15 @@ export function StoryEditor({
           added.push(result.media);
           setStory((s) => ({ ...s, media: [...s.media, result.media] }));
         } else if (result?.reason === "signed-out") {
-          return { added, skipped, signedOut: true };
+          return { added, skipped, signedOut: true, full: false };
+        } else if (result?.reason === "full") {
+          // The story holds as many photos as it can: the rest wait.
+          return { added, skipped, signedOut: false, full: true };
         } else {
           skipped.push(file.name);
         }
       }
-      return { added, skipped, signedOut: false };
+      return { added, skipped, signedOut: false, full: false };
     },
     [story.id]
   );

@@ -78,6 +78,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 ### Lib
 | File | Purpose |
 |------|---------|
+| `src/lib/limits.ts` | Beta limits for the free Supabase and Vercel plans: 50 photos a story (scenes, title page and spares; a sharper original swapped in on the editor still comes in), 50 photos a drop or pick, 20 stories a writer. Enforced on the server (`addPhoto`: `full`; `createDraftStory`: `limit`) and said before a writer runs into them (Your stories, the photo sheet, Bring it all in, the import's check before uploading) |
 | `src/lib/auth.ts` | `getSignedIn()`: who's asking, from the session token checked on our server against Supabase's published keys (`getClaims`, no call to Supabase); `getUser()`: the account as Supabase has it now, only where the account itself matters (Riff's confirmed email, deleting the account, sign-in flows); `requireUser()` (pages) and `requireAuth()` (API routes) use `getSignedIn()`. Both are React-`cache`d per request |
 | `src/lib/passwordReset.ts` | `sendResetLink()` (Supabase's `resetPasswordForEmail`, landing on Set a new password then `next`), the reset messages, and the reset marker (`RESET_COOKIE`, `cameFromResetLink()`) |
 | `src/lib/prisma.ts` | Shared Prisma client |

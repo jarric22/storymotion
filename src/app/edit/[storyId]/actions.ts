@@ -22,6 +22,7 @@ import {
   findAppleSong,
   resolveSong,
 } from "@/lib/music/resolve";
+import { MAX_PHOTOS_PER_STORY } from "@/lib/limits";
 import { prisma } from "@/lib/prisma";
 import { getEditableStory, refreshStoryLinks } from "@/lib/story/db";
 import { firstFree, isValidSlug, slugFrom } from "@/lib/story/slug";
@@ -359,7 +360,13 @@ export type AddPhotoResult =
   | { ok: true; media: Media }
   | {
       ok: false;
-      reason: "signed-out" | "not-found" | "unreadable" | "too-big" | "failed";
+      reason:
+        | "signed-out"
+        | "not-found"
+        | "unreadable"
+        | "too-big"
+        | "full"
+        | "failed";
     };
 
 /**
@@ -379,6 +386,20 @@ export async function addPhoto(
   if (!user) return { ok: false, reason: "signed-out" };
   if (!(await owns(user.id, storyId))) {
     return { ok: false, reason: "not-found" };
+  }
+
+  // A story holds at most MAX_PHOTOS_PER_STORY photos. A sharper copy of
+  // one it has (`replaces`) still comes in: the old copy stays, to remove.
+  const replacing = formData.get("replaces");
+  const swapping =
+    typeof replacing === "string" &&
+    UUID.test(replacing) &&
+    (await prisma.media.count({ where: { id: replacing, storyId } })) > 0;
+  if (
+    !swapping &&
+    (await prisma.media.count({ where: { storyId } })) >= MAX_PHOTOS_PER_STORY
+  ) {
+    return { ok: false, reason: "full" };
   }
 
   const file = formData.get("photo");

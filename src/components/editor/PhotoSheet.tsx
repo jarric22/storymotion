@@ -7,6 +7,7 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { CloseIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
 import { focalPosition } from "@/lib/story/focal";
+import { MAX_PHOTOS_PER_STORY } from "@/lib/limits";
 import { mediaUrl } from "@/lib/story/media";
 import type { Media } from "@/lib/story/types";
 
@@ -18,6 +19,13 @@ export interface AddPhotosResult {
   /** File names that couldn't be read or stored. */
   skipped: string[];
   signedOut: boolean;
+  /** Stopped at the story's photo limit (`MAX_PHOTOS_PER_STORY`). */
+  full: boolean;
+}
+
+/** What to say when a story has as many photos as it can hold. */
+function storyFullNote(count: number) {
+  return `This story has ${count} photos; a story can have up to ${MAX_PHOTOS_PER_STORY}. Remove some under Not in a scene yet to add more.`;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -92,9 +100,17 @@ export function PhotoSheet({
     };
   }, []);
 
-  const addFromCameraRoll = async (files: File[]) => {
-    if (!files.length) return;
+  const addFromCameraRoll = async (picked: File[]) => {
+    if (!picked.length) return;
     setAddNote(undefined);
+    // Only as many as the story has room for.
+    const room = Math.max(0, MAX_PHOTOS_PER_STORY - media.length);
+    const files = picked.slice(0, room);
+    const leftOut = picked.length - files.length;
+    if (!files.length) {
+      setAddNote(storyFullNote(media.length));
+      return;
+    }
     setAdding({ done: 0, total: files.length });
     const result = await onAddPhotos(files, (done) =>
       setAdding({ done, total: files.length })
@@ -111,6 +127,12 @@ export function PhotoSheet({
     }
     if (result.signedOut) {
       setAddNote("You're signed out. Sign in again to add photos.");
+    } else if (result.full || leftOut > 0) {
+      setAddNote(
+        `A story can have up to ${MAX_PHOTOS_PER_STORY} photos, so ${
+          leftOut + (files.length - result.added.length - result.skipped.length)
+        } didn't come in. Remove some under Not in a scene yet to add more.`
+      );
     } else if (result.skipped.length) {
       const names = result.skipped.join(", ");
       setAddNote(
@@ -118,6 +140,8 @@ export function PhotoSheet({
       );
     }
   };
+  /** As many photos as a story can hold: Upload is off, and says why. */
+  const full = media.length >= MAX_PHOTOS_PER_STORY;
   // Newest first, like a camera roll.
   const newestFirst = [...media].reverse();
   const unused = newestFirst.filter((m) => !usedMediaIds.has(m.id));
@@ -254,14 +278,14 @@ export function PhotoSheet({
           className={`grid gap-2 ${used.length > 0 ? "grid-cols-2" : "grid-cols-1"}`}
         >
           <label
-            className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress" : "cursor-pointer"}`}
+            className={`${buttonClasses("secondary", "tool")} w-full gap-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${adding ? "cursor-progress" : full ? "opacity-50" : "cursor-pointer"}`}
           >
             <input
               type="file"
               accept="image/*"
               multiple
               className="sr-only"
-              disabled={!!adding}
+              disabled={!!adding || full}
               onChange={(event) => {
                 const files = Array.from(event.target.files ?? []);
                 event.target.value = "";
@@ -293,9 +317,9 @@ export function PhotoSheet({
             </Button>
           )}
         </div>
-        {addNote && (
+        {(addNote || full) && (
           <p role="status" className="type-ui-small text-ink-muted">
-            {addNote}
+            {addNote ?? storyFullNote(media.length)}
           </p>
         )}
       </div>
