@@ -1,3 +1,4 @@
+import { withDecodeSlot } from "@/lib/story/decode";
 /**
  * Finding a photo's original among the writer's files (DESIGN-SYSTEM.md →
  * New story → Photos). A Word copy is usually shrunk and recompressed, so
@@ -45,10 +46,15 @@ export interface PhotoPixels {
  * say). Halving step by step keeps the small version a fair average of
  * the big one, in every browser.
  */
-export async function samplePhoto(
+export function samplePhoto(
   blob: Blob,
   px = WORK_PX
 ): Promise<PhotoPixels | null> {
+  // Decoded at full size: a few at a time (`withDecodeSlot`).
+  return withDecodeSlot(() => sampleNow(blob, px));
+}
+
+async function sampleNow(blob: Blob, px: number): Promise<PhotoPixels | null> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" });

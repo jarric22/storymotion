@@ -1,3 +1,5 @@
+import { withDecodeSlot } from "./decode";
+
 /** The longest side a photo is shrunk to on the device before upload. */
 export const MAX_PX = 2048;
 const QUALITY = 0.9;
@@ -9,7 +11,12 @@ const QUALITY = 0.9;
  * re-encodes it again (and strips any metadata). Null when the browser
  * can't read the file, e.g. a HEIC photo on a desktop browser.
  */
-export async function resizePhoto(file: File): Promise<Blob | null> {
+export function resizePhoto(file: File): Promise<Blob | null> {
+  // Decoded at full size: a few at a time (`withDecodeSlot`).
+  return withDecodeSlot(() => resizeNow(file));
+}
+
+async function resizeNow(file: File): Promise<Blob | null> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });

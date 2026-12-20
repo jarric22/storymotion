@@ -1,5 +1,6 @@
 "use client";
 
+import { imageSize } from "@/lib/story/decode";
 import {
   useCallback,
   useEffect,
@@ -86,21 +87,11 @@ function chunks(text: string): string[] {
   return out;
 }
 
-/** A photo the writer picked, measured; null when it can't be read. */
+/** A photo the writer picked, measured (from its header, not decoded);
+ * null when it can't be read. */
 async function measured(file: File): Promise<ImportPhoto | null> {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const photo = {
-      blob: file,
-      width: bitmap.width,
-      height: bitmap.height,
-      url: URL.createObjectURL(file),
-    };
-    bitmap.close();
-    return photo;
-  } catch {
-    return null;
-  }
+  const size = await imageSize(file);
+  return size && { blob: file, ...size, url: URL.createObjectURL(file) };
 }
 
 /**
