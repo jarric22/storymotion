@@ -63,13 +63,13 @@ export interface ScrollSceneEls {
   /** Every beat element, with the band it fades within (phone or desktop). */
   beats: Map<HTMLElement, (desktop: boolean) => ReadableBand>;
   /**
-   * The scrim of the scene on top. When its shape or strength differs from
-   * the scene below (marked data-crossfade), it fades in with its photo.
-   * Its scene index is in data-scene.
+   * The darkening of the scene on top: its scene index in data-scene, its
+   * strength in data-to-base / data-to-text, and while it differs from the
+   * scene below's, that one's in data-from-base / data-from-text (and
+   * data-same-shape when the gradient keeps its shape). The engine blends
+   * them into custom properties on its parent (`Scrim`'s `live`).
    */
   scrimIn: HTMLElement | null;
-  /** The scene below's scrim, held at full until the new one is fully in. */
-  scrimOut: HTMLElement | null;
   /** The end section, which darkens the last photo as it arrives. */
   end: HTMLElement | null;
   endShade: HTMLElement | null;
@@ -223,13 +223,33 @@ export function useScrollScenes(
           i < floor || blend === 0 ? "hidden" : "visible";
       }
 
+      // The darkening: the scene below's strength blending into the top
+      // one's as its photo dissolves in, one layer (two stacked would be
+      // darker than either mid-change, then jump lighter as one left). A
+      // new gradient shape (desktop, the text moved) crossfades its shape.
       if (els.scrimIn) {
-        const crossfade = els.scrimIn.dataset.crossfade === "1";
-        const incoming = blends[Number(els.scrimIn.dataset.scene)] ?? 1;
-        els.scrimIn.style.opacity = String(crossfade ? incoming : 1);
-        if (els.scrimOut) {
-          els.scrimOut.style.opacity = crossfade && incoming < 1 ? "1" : "0";
-        }
+        const d = els.scrimIn.dataset;
+        const to = { base: Number(d.toBase), text: Number(d.toText) };
+        const blending = d.fromBase !== undefined;
+        const from = blending
+          ? { base: Number(d.fromBase), text: Number(d.fromText) }
+          : to;
+        const b = blending ? (blends[Number(d.scene)] ?? 1) : 1;
+        const mix = (a: number, c: number) => a + (c - a) * b;
+        const shared = d.sameShape === "1" || !blending;
+        const host = els.scrimIn.parentElement;
+        host?.style.setProperty(
+          "--scrim-base",
+          mix(from.base, to.base).toFixed(3)
+        );
+        host?.style.setProperty(
+          "--scrim-text",
+          (shared ? mix(from.text, to.text) : to.text * b).toFixed(3)
+        );
+        host?.style.setProperty(
+          "--scrim-text-out",
+          (shared ? 0 : from.text * (1 - b)).toFixed(3)
+        );
       }
 
       // Beats arrive whole: a beat fades in as its first line rises across
