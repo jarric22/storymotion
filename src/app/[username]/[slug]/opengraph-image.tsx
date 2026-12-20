@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import sharp, { type OverlayOptions } from "sharp";
-import { getStoryByLink } from "@/lib/story/db";
+import { getStoryByLinkCached } from "@/lib/story/db";
 import { siteUrl } from "@/lib/site";
 import { mediaUrl } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
@@ -31,12 +31,13 @@ const BARS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" 
 /** A JPEG small enough for every app's link preview (well under 300KB). */
 const JPEG = { quality: 82, mozjpeg: true } as const;
 
-/** How long browsers and Vercel's CDN keep an image: briefly, both. A
- * story's cover stops being served within minutes of the story being
- * unpublished or deleted (the route's Live check runs again), and a draft's
- * link gets its cover soon after it goes Live. */
+/** How long browsers and Vercel's CDN keep an image. A story's: an hour
+ * (link previews are fetched again and again by crawlers), so its cover
+ * stops being served within the hour of the story being unpublished or
+ * deleted (the route's Live check runs again). The site's: five minutes,
+ * so a draft's link gets its cover soon after it goes Live. */
 const CACHE = {
-  story: "public, max-age=300, s-maxage=300",
+  story: "public, max-age=300, s-maxage=3600",
   site: "public, max-age=300, s-maxage=300",
 };
 
@@ -70,7 +71,7 @@ export default async function Image({
   params: Promise<{ username: string; slug: string }>;
 }) {
   const { username, slug } = await params;
-  const story = await getStoryByLink(username.toLowerCase(), slug);
+  const story = await getStoryByLinkCached(username.toLowerCase(), slug);
   const live = story?.status === "published" ? story : null;
   // A cover whose media row is gone counts as no cover.
   const cover = live?.media.find((m) => m.id === live.coverMediaId) ?? null;
@@ -81,10 +82,15 @@ export default async function Image({
   if (!live || !cover || !photo) return siteImage();
 
   try {
-    // Upright first: a photo that still carries its camera's rotation is
-    // turned, and measured as it's seen.
-    const upright = await sharp(photo).rotate().toBuffer();
-    const { width = 0, height = 0 } = await sharp(upright).metadata();
+    // Measured from the file's header (no decoding). Photos stored by the
+    // app are already upright (`preparePhoto`); one that still carries its
+    // camera's rotation (an older seed file, say) is turned first.
+    const meta = await sharp(photo).metadata();
+    const turned = (meta.orientation ?? 1) > 1;
+    const upright = turned ? await sharp(photo).rotate().toBuffer() : photo;
+    const { width = 0, height = 0 } = turned
+      ? await sharp(upright).metadata()
+      : meta;
     const scale = Math.max(size.width / width, size.height / height);
     const w = Math.max(size.width, Math.round(width * scale));
     const h = Math.max(size.height, Math.round(height * scale));
