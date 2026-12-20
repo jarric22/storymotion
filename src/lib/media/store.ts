@@ -47,7 +47,13 @@ export async function prepareArtwork(input: Buffer) {
 export async function storeJpeg(path: string, data: Buffer): Promise<boolean> {
   const { error } = await createAdminClient()
     .storage.from(BUCKET)
-    .upload(path, data, { contentType: "image/jpeg", upsert: false });
+    .upload(path, data, {
+      contentType: "image/jpeg",
+      upsert: false,
+      // A path is never reused (new name each time), so its file never
+      // changes: browsers and the image optimizer may keep it a year.
+      cacheControl: "31536000",
+    });
   return !error;
 }
 

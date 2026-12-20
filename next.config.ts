@@ -40,6 +40,10 @@ const nextConfig: NextConfig = {
     ],
     // Keep in sync with SCENE_PHOTO_QUALITY in src/lib/story/preload.ts.
     qualities: [75],
+    // Photos never change at their address (a new photo gets a new one),
+    // so resized copies are kept 31 days rather than Next's default 4
+    // hours: fewer transformations, and fewer downloads from storage.
+    minimumCacheTTL: 2678400,
   },
   // A story's share image falls back to the site's (read from disk), so
   // make sure that file ships with the route.

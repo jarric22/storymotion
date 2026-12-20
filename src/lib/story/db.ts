@@ -94,9 +94,6 @@ export async function listStoriesByOwner(
       status: true,
       updatedAt: true,
       coverMediaId: true,
-      media: {
-        select: { id: true, storagePath: true, focalX: true, focalY: true },
-      },
       // The first scene: its photo stands in for a cover not saved yet, as
       // the reader does (`toStory`).
       scenes: {
@@ -106,17 +103,23 @@ export async function listStoriesByOwner(
       },
     },
   });
-  return rows.map(({ coverMediaId, media, scenes, ...story }) => {
-    const coverId = coverMediaId ?? scenes[0]?.mediaId;
-    const cover = media.find((m) => m.id === coverId) ?? null;
-    return {
-      ...story,
-      hasScenes: scenes.length > 0,
-      cover: cover && {
-        storagePath: cover.storagePath,
-        focalX: cover.focalX,
-        focalY: cover.focalY,
-      },
-    };
+  // Then only each card's cover photo, not every photo of every story.
+  const coverIds = rows.flatMap((r) => {
+    const id = r.coverMediaId ?? r.scenes[0]?.mediaId;
+    return id ? [id] : [];
   });
+  const covers = new Map(
+    (coverIds.length
+      ? await prisma.media.findMany({
+          where: { id: { in: coverIds }, story: { authorId: userId } },
+          select: { id: true, storagePath: true, focalX: true, focalY: true },
+        })
+      : []
+    ).map(({ id, ...cover }) => [id, cover])
+  );
+  return rows.map(({ coverMediaId, scenes, ...story }) => ({
+    ...story,
+    hasScenes: scenes.length > 0,
+    cover: covers.get(coverMediaId ?? scenes[0]?.mediaId ?? "") ?? null,
+  }));
 }
