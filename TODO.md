@@ -32,6 +32,7 @@ Build order: build the product first (readers → database → editor → bringi
 - [x] 10f. Landing page and sign in: the public home page (what Antenna is, from the Claude Design Broadcast landing mock-up and hero explorations) and a designed sign-in and sign-up page
 - [x] 10e. Live embed on Riff: `/embed/<username>/<slug>` and the `/cover` player, framed by Riff's domains
 - [ ] 10. Publish and pilot: newsletter snippet, reading events; then invite outside writers
+- [x] Share as Reel (`/reel/<storyId>`, `src/integrations/reel/`): a Live story as a vertical video for Instagram Reels, made on the writer's phone and never stored. From the title page or any page to any page (songs left out), up to 3 minutes; Slide plays as auto-play, Scroll glides up as its auto-scroll; ends on a card with the Antenna mark and the story's link. Share (the share sheet: Instagram, Save Video), Download, Copy caption. Check on an iPhone after the next promote: the share sheet offers Instagram and it opens as a Reel
 
 ## Soon
 

@@ -16,6 +16,7 @@ An app that turns finished personal writing — from a few lines that read like 
 - Slide and Scroll readers; Slide auto-play at either pace with a timed progress bar
 - Publishing: Live links, share previews as a still of the cover player, Copy link (the newsletter snippet is still to come: TODO step 10)
 - Riff × Antenna: the receive page, Riff links in the link bar, the embed and cover player inside Riff pieces, the signed link back to Riff
+- Share as Reel (`/reel/<storyId>`): a Live story as a 1080 × 1920 MP4 for Instagram Reels, made on the writer's device (canvas + WebCodecs via Mediabunny), never stored; shared through the phone's share sheet (Instagram, Save Video) or downloaded. Not yet tried on an iPhone (it needs production)
 - The logo: the thicker TV mark, white by colour bars and on photos, colour elsewhere; app icons and favicon
 
 ### Known Gaps / In Progress
@@ -44,7 +45,7 @@ An app that turns finished personal writing — from a few lines that read like 
 
 Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`). The Riff integration adds `RIFF_ANTENNA_SECRET`, `RIFF_URL` and `RIFF_PHOTOS_URL` per environment (see `.env.example` and `src/integrations/riff/config.ts`).
 
-**Integrations.** Everything only about Riff lives in `src/integrations/riff/` (its `index.ts` maps it: what each file does, every place Antenna uses it, marked `integration: riff`, and how to remove it).
+**Integrations.** Everything only about Riff lives in `src/integrations/riff/` (its `index.ts` maps it: what each file does, every place Antenna uses it, marked `integration: riff`, and how to remove it). Share as Reel lives the same way in `src/integrations/reel/` (marked `integration: reel`; removing it is that folder, `src/app/reel/`, the `mediabunny` package and the two marked links).
 
 Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends page loads (GET, HEAD) on Vercel's `*.vercel.app` addresses for production there with a 308, same path and query; other requests (a save from an old tab) go through. `www.antenna.page` → `antenna.page` is a Vercel domain redirect. Page views go to Vercel Web Analytics (`<Analytics />` in the root layout; Hobby plan, no cookies).
 
@@ -62,9 +63,10 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `/` | `src/app/page.tsx` | The landing page: the hero beside a phone playing `PHONE_STORY` (else the example story, `FEATURED_STORY`, while Live), the footer |
 | `/manifest.webmanifest` | `src/app/manifest.ts` | The web app manifest (home-screen name and icons); with `icon.svg`, `favicon.ico`, `apple-icon.png` and `opengraph-image.png` in `src/app/` (the site icons and share image) |
 | `/terms` (and `/privacy`) | `src/app/terms/page.tsx`, `src/app/privacy/page.tsx` | Terms & Privacy, one plain-language page (adapted from Riff's); `/privacy` redirects to its privacy half |
-| `/robots.txt`, `/sitemap.xml` | `src/app/robots.ts`, `src/app/sitemap.ts` | Search engines may see the landing page and sign in, not `/stories`, `/edit`, `/api`, `/auth` or `/dev`; the sitemap lists the landing page (stories stay `noindex` in the pilot) |
+| `/robots.txt`, `/sitemap.xml` | `src/app/robots.ts`, `src/app/sitemap.ts` | Search engines may see the landing page and sign in, not `/stories`, `/edit`, `/reel`, `/api`, `/auth` or `/dev`; the sitemap lists the landing page (stories stay `noindex` in the pilot) |
 | (any missing page) | `src/app/not-found.tsx`, `error.tsx`, `global-error.tsx` | Not found (404), a page that broke (Try again), and the last-resort error: the not-found and error pages show `NoSignal` (`src/components/ui/NoSignal.tsx`, rolling scanlines) under a tuning wordmark |
-| `/stories` | `src/app/stories/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link and Delete; the account chip (Sign out). `loading.tsx`: its skeleton |
+| `/stories` | `src/app/stories/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link, Share as Reel (Live) and Delete; the account chip (Sign out). `loading.tsx`: its skeleton |
+| `/reel/[storyId]` | `src/app/reel/[storyId]/page.tsx`, a shell for `src/integrations/reel/ReelMaker.tsx` | Protected. Share as Reel for one of your own Live stories (404 otherwise; a draft gets "Publish it first"). The reel is made in the browser: `layout.tsx` lays the text out out of sight on a 360 × 640 phone screen with the readers' classes and reads where every character landed; `slide.ts` and `scroll.ts` (directors) say what's on screen at any moment, from the readers' own timing (`MOTION`, `typerSchedule`, `beatHoldMs`, `scrollTimeline`, stepping through `useScrollAutoPlay`'s motion), darkening (`sceneScrim`) and drift; `frame.ts` (`Painter`) draws each frame on a canvas at 3×; `encode.ts` encodes H.264 at 30 fps with Mediabunny (`CanvasSource`, `BufferTarget`) into an MP4 in memory; `photos.ts` loads photos from the site's image service a few at a time. Nothing is uploaded or stored |
 | `/edit/[storyId]` | `src/app/edit/[storyId]/page.tsx` | Protected. The phone script editor for one of your own stories (404 otherwise). `loading.tsx`: its skeleton (the header, the Script's rows and beats, the preview frame) while it opens |
 
 ### Route Handlers / Actions

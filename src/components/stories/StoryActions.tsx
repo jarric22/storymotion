@@ -9,6 +9,8 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { MoreIcon } from "@/components/ui/icons";
 import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Sheet } from "@/components/ui/Sheet";
+// integration: reel (Share as Reel)
+import { reelHref } from "@/integrations/reel";
 
 /**
  * A story's ⋯ (DESIGN-SYSTEM.md → Your stories), a translucent chip on its
@@ -128,6 +130,13 @@ export function StoryActions({
                     {copied ? "Copied" : "Copy link"}
                   </span>
                 </Button>
+                {/* integration: reel. The story as a video for Instagram. */}
+                <Link
+                  href={reelHref(id)}
+                  className={`${buttonClasses("secondary", "tool")} w-full`}
+                >
+                  Share as Reel
+                </Link>
                 <RemoveButton
                   label="Unpublish"
                   confirmLabel={busy ? "Unpublishing…" : "Unpublish this story"}
