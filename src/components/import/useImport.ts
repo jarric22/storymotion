@@ -15,7 +15,12 @@ import {
   loadStoryIfChanged,
   saveStory,
 } from "@/app/edit/[storyId]/actions";
-import { type Fingerprint, fingerprint, matchPhotos } from "@/lib/import/match";
+import {
+  type PhotoPixels,
+  fingerprintOf,
+  matchPhotos,
+  samplePhoto,
+} from "@/lib/import/match";
 import {
   addedEntries,
   coverAt,
@@ -45,7 +50,7 @@ import {
 import { textToBlocks } from "@/lib/import/text";
 import type { StoryDraft } from "@/lib/story/draft";
 import { photoForUpload } from "@/lib/story/resize-photo";
-import { appendFocal, guessFocalOf } from "@/lib/story/photo-measure";
+import { appendFocal, guessFocal } from "@/lib/story/photo-measure";
 import {
   DEFAULT_FOCAL,
   type FocalPoint,
@@ -171,28 +176,24 @@ export function useImport(byline: string) {
   }, []);
   useEffect(() => freeUrls, [freeUrls]);
 
-  // Fingerprints, worked out once per photo.
-  const prints = useRef(new Map<Blob, Promise<Fingerprint | null>>());
-  const printOf = (blob: Blob) => {
-    let print = prints.current.get(blob);
-    if (!print) {
-      print = fingerprint(blob);
-      prints.current.set(blob, print);
+  // Each photo read once (a small copy's pixels), for both its
+  // fingerprint (matching) and its focal point (the crop it's stored with).
+  const samples = useRef(new Map<Blob, Promise<PhotoPixels | null>>());
+  const sampleOf = useCallback((blob: Blob) => {
+    let sample = samples.current.get(blob);
+    if (!sample) {
+      sample = samplePhoto(blob).catch(() => null);
+      samples.current.set(blob, sample);
     }
-    return print;
-  };
-
-  // Focal points, guessed once per photo from its pixels: the preview
-  // shows them, and each photo is stored with its own.
-  const focals = useRef(new Map<Blob, Promise<FocalPoint>>());
-  const focalOf = useCallback((blob: Blob) => {
-    let focal = focals.current.get(blob);
-    if (!focal) {
-      focal = guessFocalOf(blob);
-      focals.current.set(blob, focal);
-    }
-    return focal;
+    return sample;
   }, []);
+  const printOf = (blob: Blob) =>
+    sampleOf(blob).then((s) => (s ? fingerprintOf(s) : null));
+  const focalOf = useCallback(
+    (blob: Blob) =>
+      sampleOf(blob).then((s) => (s ? guessFocal(s) : DEFAULT_FOCAL)),
+    [sampleOf]
+  );
   const [guessed, setGuessed] = useState(() => new Map<Blob, FocalPoint>());
 
   const scenes = useMemo(
@@ -215,14 +216,11 @@ export function useImport(byline: string) {
       ...planned.map((p) => p.photo.blob),
       ...(sourceCover ? [sourceCover.blob] : []),
     ];
-    for (const blob of blobs) {
-      void focalOf(blob).then((focal) => {
-        if (!live) return;
-        setGuessed((known) =>
-          known.get(blob) === focal ? known : new Map(known).set(blob, focal)
-        );
-      });
-    }
+    // All at once: the preview moves its photos together, once.
+    void Promise.all(blobs.map(focalOf)).then((focals) => {
+      if (!live) return;
+      setGuessed(new Map(blobs.map((blob, i) => [blob, focals[i]])));
+    });
     return () => {
       live = false;
     };
@@ -295,7 +293,8 @@ export function useImport(byline: string) {
     setPlaced([]);
     setNotice(null);
     setProgress(null);
-    prints.current.clear();
+    samples.current.clear();
+    setGuessed(new Map());
     filesIn.current.clear();
     generation.current += 1;
     // A built story whose words never saved can't be edited: let it go.

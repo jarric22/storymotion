@@ -30,6 +30,15 @@ function canvas(width: number, height: number) {
   return el;
 }
 
+/** A small copy's pixels (RGBA), and the photo's own shape. */
+export interface PhotoPixels {
+  data: Uint8ClampedArray;
+  width: number;
+  height: number;
+  /** Width ÷ height of the photo itself, upright (not the rounded copy). */
+  aspect: number;
+}
+
 /**
  * A small copy of a photo, upright, at most `px` on its long side (RGBA),
  * or null when the browser can't read it (a HEIC file outside Safari,
@@ -39,13 +48,14 @@ function canvas(width: number, height: number) {
 export async function samplePhoto(
   blob: Blob,
   px = WORK_PX
-): Promise<{ data: Uint8ClampedArray; width: number; height: number } | null> {
+): Promise<PhotoPixels | null> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" });
   } catch {
     return null;
   }
+  const aspect = bitmap.width / bitmap.height;
   let source: CanvasImageSource = bitmap;
   let width = bitmap.width;
   let height = bitmap.height;
@@ -69,15 +79,19 @@ export async function samplePhoto(
     data: context.getImageData(0, 0, width, height).data,
     width,
     height,
+    aspect,
   };
 }
 
 /** A photo's fingerprint, or null when the browser can't read it. */
 export async function fingerprint(blob: Blob): Promise<Fingerprint | null> {
   const sample = await samplePhoto(blob);
-  if (!sample) return null;
-  const { data, width, height } = sample;
-  const aspect = width / height;
+  return sample && fingerprintOf(sample);
+}
+
+/** The fingerprint of a photo already sampled (`samplePhoto`). */
+export function fingerprintOf(sample: PhotoPixels): Fingerprint {
+  const { data, width, height, aspect } = sample;
 
   // The grey grid: each cell the average brightness of its pixels.
   const grid = new Float64Array(COLS * ROWS);

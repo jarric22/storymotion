@@ -387,6 +387,8 @@ export async function addPhoto(
             caption: true,
             luminance: true,
             sourceUrl: true,
+            focalX: true,
+            focalY: true,
           },
         })
       : null;
@@ -398,14 +400,16 @@ export async function addPhoto(
   };
 
   // A new photo's focal point, guessed in the browser from its pixels
-  // (`guessFocal`); a sharper copy keeps the old one's (the editor
-  // carries it over).
+  // (`guessFocal`); a sharper copy keeps the old one's.
   const at = (name: string) => {
     const raw = formData.get(name);
-    const v = typeof raw === "string" && raw ? Number(raw) : NaN;
+    const v =
+      typeof raw === "string" && /^\d*\.?\d+$/.test(raw) ? Number(raw) : NaN;
     return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 0.5;
   };
-  const focal = old ? { x: 0.5, y: 0.5 } : { x: at("focalX"), y: at("focalY") };
+  const focal = old
+    ? { x: old.focalX, y: old.focalY }
+    : { x: at("focalX"), y: at("focalY") };
 
   const id = randomUUID();
   const storagePath = `${storyFolder(storyId)}/${id}.jpg`;
