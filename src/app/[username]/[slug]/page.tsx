@@ -4,16 +4,18 @@ import { cache } from "react";
 import { ScrollReader } from "@/components/story/ScrollReader";
 import { SlideReader } from "@/components/story/SlideReader";
 import { getSignedIn } from "@/lib/auth";
-import { canRead, getStoryByLink } from "@/lib/story/db";
+import { canRead, getStoryByLinkCached } from "@/lib/story/db";
 
-/** The story, if this visitor may read it: Live, or a draft they own. */
+/** The story, if this visitor may read it: Live, or a draft they own. Kept
+ * between visits (`getStoryByLinkCached`); who's reading is asked only for
+ * a draft. */
 const readableStory = cache(async (username: string, slug: string) => {
-  const [story, user] = await Promise.all([
-    // Usernames are stored lowercase, so /Jarric/… finds /jarric/….
-    getStoryByLink(username.toLowerCase(), slug),
-    getSignedIn(),
-  ]);
-  return story && canRead(story, user?.id) ? story : null;
+  // Usernames are stored lowercase, so /Jarric/… finds /jarric/….
+  const story = await getStoryByLinkCached(username.toLowerCase(), slug);
+  if (!story) return null;
+  if (story.status === "published") return story;
+  const user = await getSignedIn();
+  return canRead(story, user?.id) ? story : null;
 });
 
 export const viewport: Viewport = {

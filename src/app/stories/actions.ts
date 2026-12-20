@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { getSignedIn, getUser } from "@/lib/auth";
 import { firstFree, slugFrom } from "@/lib/story/slug";
+import { refreshStoryLinks } from "@/lib/story/db";
 import { takenSlugs } from "@/lib/story/slug-server";
 import { fetchRemote } from "@/lib/import/remote";
 import { deleteAccountData } from "@/lib/account";
@@ -93,6 +94,8 @@ export async function createDraftStory(input: {
         },
         select: { id: true, updatedAt: true },
       });
+      // A visit to this link before (nothing there) may have been kept.
+      refreshStoryLinks(profile.username, slug);
       return {
         ok: true,
         id: story.id,
@@ -235,7 +238,7 @@ export async function deleteStory(storyId: string): Promise<DeleteStoryResult> {
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
   const story = await prisma.story.findFirst({
     where: { id: storyId, authorId: user.id },
-    select: { id: true },
+    select: { id: true, slug: true, author: { select: { username: true } } },
   });
   if (!story) return { ok: false, reason: "not-found" };
   try {
@@ -243,6 +246,7 @@ export async function deleteStory(storyId: string): Promise<DeleteStoryResult> {
   } catch {
     return { ok: false, reason: "failed" };
   }
+  refreshStoryLinks(story.author.username, story.slug);
   // The story is gone: now its files. If this fails, files are left over
   // (better than a story whose photos have gone).
   await removeStoryFolder(story.id).catch(() => {});
