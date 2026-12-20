@@ -93,8 +93,12 @@ export const MOTION = {
     sectionMs: 3500,
     /** An inline song card: passed, not waited at. */
     songMs: 4000,
-    /** An open stretch (at least `gapMin` of the screen) between text. */
-    gapMs: 3000,
+    /**
+     * An open stretch (at least `gapMin` of the screen) between text:
+     * crossed in one smooth glide, easing out of the last line and into
+     * the next.
+     */
+    gapMs: 5000,
     gapMin: 0.2,
     /** From the "Scroll" hint to the first lines on the reading line. */
     openingMs: 2500,

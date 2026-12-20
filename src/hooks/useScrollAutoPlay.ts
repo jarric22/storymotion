@@ -12,9 +12,12 @@ import {
   type Breather,
   type Mark,
   type MarkKind,
+  type Glide,
   type Segment,
+  glideAt,
+  rate,
   scrollTimeline,
-  speedAt,
+  segmentAt,
 } from "@/lib/story/scroll-autoplay";
 
 /**
@@ -104,6 +107,8 @@ export function useScrollAutoPlay(options: Options) {
     let segments: Segment[] = [];
     let measured = false;
     let end = 0;
+    /** Crossing an open stretch: one eased move, `t` seconds in. */
+    let glide: (Glide & { t: number }) | null = null;
     /** Where a held finger went down. */
     let down: { x: number; y: number } | null = null;
 
@@ -124,6 +129,8 @@ export function useScrollAutoPlay(options: Options) {
     /** The timeline, from where everything sits now. */
     const measure = () => {
       measured = true;
+      // Things moved: a glide under way starts again from where it is.
+      glide = null;
       const vh = viewport();
       const rect = el.getBoundingClientRect();
       // Undo a DeviceFrame's scale: every number in the screen's own px.
@@ -163,6 +170,7 @@ export function useScrollAutoPlay(options: Options) {
       cancelAnimationFrame(frame);
       frame = 0;
       speed = 0;
+      glide = null;
       if (offset) {
         const y = base + offset;
         slide(0);
@@ -175,13 +183,45 @@ export function useScrollAutoPlay(options: Options) {
       const dt = last ? Math.min(MAX_STEP, (now - last) / 1000) : 0;
       last = now;
       if (!measured) measure();
-      const tau = MOTION.scrollAutoPlay.easeMs / 3000;
-      // Look ahead by the easing's lag, so the page slows into a paragraph
-      // rather than overshooting it.
-      const target = speedAt(segments, base + offset + speed * tau);
-      speed += (target - speed) * (1 - Math.exp(-dt / tau));
-      const y = Math.min(end - base, offset + speed * dt);
-      slide(Math.max(0, y));
+      const p = base + offset;
+      // Reaching an open stretch: cross it in one glide, from the speed
+      // the page has to the next paragraph's (to a stop at the end card).
+      if (!glide) {
+        const seg = segmentAt(segments, p);
+        if (seg?.glide && seg.to - p > 1) {
+          const next = segments[segments.indexOf(seg) + 1];
+          glide = {
+            p0: p,
+            p1: seg.to,
+            v0: speed,
+            v1: next ? rate(next) : 0,
+            // Joined partway (a resume): the time that's left of it.
+            T: ((seg.ms / 1000) * (seg.to - p)) / (seg.to - seg.from),
+            t: 0,
+          };
+        }
+      }
+      let y: number;
+      if (glide) {
+        glide.t += dt;
+        const at = glideAt(glide, glide.t);
+        speed = at.v;
+        y = at.p - base;
+        if (glide.t >= glide.T) glide = null;
+      } else {
+        // Through paragraphs, each at its own speed, changes eased. Look
+        // ahead by the easing's lag, so the page slows into a slower
+        // paragraph rather than past it; a glide ahead takes care of
+        // itself.
+        const tau = MOTION.scrollAutoPlay.easeMs / 3000;
+        const here = segmentAt(segments, p);
+        const ahead = segmentAt(segments, p + speed * tau);
+        const target =
+          ahead && !ahead.glide ? rate(ahead) : here ? rate(here) : 0;
+        speed += (target - speed) * (1 - Math.exp(-dt / tau));
+        y = offset + speed * dt;
+      }
+      slide(Math.max(0, Math.min(end - base, y)));
       if (base + offset >= end - 0.5) {
         handBack();
         set("ended");
