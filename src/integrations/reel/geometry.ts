@@ -1,22 +1,26 @@
 /**
- * The reel's frame. Everything is laid out on a 360 × 640 phone screen
- * (9:16, the readers' own phone layout) and drawn at 3×: 1080 × 1920, the
- * size Instagram plays Reels at.
+ * The reel's frame. Everything is laid out on a phone screen as wide as
+ * an iPhone's (390 px, as the editor's phone frame), so type is the size
+ * it reads at on a phone and lines break where they do there; 9:16 tall
+ * (390 × 693⅓), drawn at 1080 × 1920, the size Instagram plays Reels at.
  */
+const WIDTH = 390;
 export const REEL = {
   /** The screen the story is laid out on, in CSS px. */
-  width: 360,
-  height: 640,
-  /** Drawn at this many pixels per CSS px. */
-  scale: 3,
+  width: WIDTH,
+  height: (WIDTH * 16) / 9,
+  /** Drawn at this many pixels per CSS px (1080 wide). */
+  scale: 1080 / WIDTH,
   fps: 30,
   /**
-   * Instagram draws its own controls over a Reel: the account and caption
-   * along the bottom, the like, comment and share buttons up the right,
-   * the Reels header along the top. Text stays inside these margins (CSS
-   * px); photos and their darkening still fill the frame.
+   * Instagram draws its own controls over a Reel: the Reels header along
+   * the top, the account and a line of caption along the bottom (the
+   * like, comment and share buttons up the right, beside it). Text keeps
+   * clear of the header and the caption, but not much more: the sides
+   * are the readers' own 24 px, so lines break as they do on a phone.
+   * Photos and their darkening still fill the frame.
    */
-  safe: { top: 88, bottom: 156, left: 24, right: 48 },
+  safe: { top: 64, bottom: 104, left: 24, right: 24 },
   /** The title page holds this long before the story begins (a reader
    * would tap). */
   coverMs: 3000,
@@ -41,15 +45,15 @@ export const REEL = {
 } as const;
 
 /**
- * Scroll in a reel: the readers' phone band (`PHONE_BAND`) and reading
- * line, raised into the part of the frame Instagram leaves clear.
+ * Scroll in a reel: the readers' phone band (`PHONE_BAND`: 40–94%) and
+ * reading line (70%), raised a little, clear of Instagram's caption.
  */
 export const REEL_SCROLL = {
-  band: { top: 0.28, bottom: 0.74, fadeOut: 0.14 },
+  band: { top: 0.34, bottom: 0.86, fadeOut: 0.14 },
   /** Where the line being read sits, and where the first lines open. */
-  line: 0.56,
-  start: 0.64,
+  line: 0.64,
+  start: 0.74,
 } as const;
 
-export const pixelWidth = REEL.width * REEL.scale;
-export const pixelHeight = REEL.height * REEL.scale;
+export const pixelWidth = 1080;
+export const pixelHeight = 1920;

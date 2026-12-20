@@ -24,7 +24,7 @@ import { REEL } from "./geometry";
 /**
  * The reel's text, laid out by the browser exactly as the readers lay it
  * out (their type styles, fonts, bold and italic, line breaks), on the
- * reel's 360 × 640 phone screen, out of sight. `measureLayout()` then
+ * reel's phone screen (`REEL`), out of sight. `measureLayout()` then
  * reads where every character landed, for the canvas to draw.
  */
 

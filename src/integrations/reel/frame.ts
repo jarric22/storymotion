@@ -3,7 +3,7 @@ import { REEL } from "./geometry";
 
 /**
  * One frame of a reel, as a list of things to draw, bottom to top, in the
- * 360 × 640 screen's CSS px. The Slide and Scroll directors say what's on
+ * reel screen's CSS px (`REEL`). The Slide and Scroll directors say what's on
  * screen at a moment; `paint()` draws it.
  */
 
