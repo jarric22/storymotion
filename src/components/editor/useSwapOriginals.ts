@@ -2,17 +2,33 @@
 
 import { useState } from "react";
 import { fingerprint, matchPhotos } from "@/lib/import/match";
-import { mediaUrl } from "@/lib/story/media";
+import { getImageProps } from "next/image";
+import { imageSize } from "@/lib/story/decode";
+import { isLocalPhoto, mediaUrl } from "@/lib/story/media";
 import { MAX_PX } from "@/lib/story/resize-photo";
 import { insertPageAfter, setFocal } from "@/lib/story/edit";
 import type { StoryDraft } from "@/lib/story/draft";
 import type { FocalPoint, Media } from "@/lib/story/types";
 import type { AddPhotosResult } from "./PhotoSheet";
 
-/** A stored photo's fingerprint, from its file in storage. */
+/** How wide a stored photo is fetched for its fingerprint (the browser
+ * asks for twice this): the Script's thumbnails' size. */
+const PRINT_PX = 64;
+
+/** A stored photo's fingerprint, from a small copy (the size the Script's
+ * thumbnails load, usually cached already), not its full-size file: a
+ * fingerprint is read from a tiny grid anyway (`fingerprint`). */
 async function storedPrint(media: Media) {
   try {
-    const response = await fetch(mediaUrl(media.storagePath));
+    const src = mediaUrl(media.storagePath);
+    const { props } = getImageProps({
+      src,
+      alt: "",
+      width: PRINT_PX,
+      height: Math.round((PRINT_PX * media.height) / (media.width || 1)),
+      unoptimized: isLocalPhoto(src),
+    });
+    const response = await fetch(props.src);
     if (!response.ok) return null;
     return await fingerprint(await response.blob());
   } catch {
@@ -20,16 +36,11 @@ async function storedPrint(media: Media) {
   }
 }
 
-/** A file's long side, or 0 when it can't be read. */
+/** A file's long side (from its header, not decoded), or 0 when it can't
+ * be read. */
 async function longSideOf(file: File): Promise<number> {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const side = Math.max(bitmap.width, bitmap.height);
-    bitmap.close();
-    return side;
-  } catch {
-    return 0;
-  }
+  const size = await imageSize(file);
+  return size ? Math.max(size.width, size.height) : 0;
 }
 
 /**
