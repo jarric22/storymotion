@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { MovingCover } from "@/components/story/MovingCover";
+import { getCover } from "@/lib/story/media";
+import { storySongs } from "@/lib/story/types";
 import { liveStory } from "../live-story";
 
 /**
@@ -32,5 +34,12 @@ export default async function EmbedCoverPage({
   const { username, slug } = await params;
   const story = await liveStory(username, slug);
   if (!story) notFound();
-  return <MovingCover story={story} />;
+  // Only what it shows goes to the browser: never the story's words.
+  return (
+    <MovingCover
+      title={story.title}
+      cover={getCover(story)}
+      artwork={storySongs(story).find((s) => s.artworkPath)?.artworkPath}
+    />
+  );
 }

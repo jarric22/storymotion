@@ -61,6 +61,7 @@ import {
 import { SceneRow } from "@/components/ui/SceneRow";
 import { Toolbar } from "@/components/ui/Toolbar";
 import { useAutosave } from "@/hooks/useAutosave";
+import { useStableCallback } from "@/hooks/useStableCallback";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { BEAT_FONTS, SHORT_BEAT_MAX_CHARS } from "@/lib/story/beat-fonts";
 import { type Mark, marksAt, plainText, toggleMark } from "@/lib/story/inline";
@@ -75,6 +76,7 @@ import { mediaUrl } from "@/lib/story/media";
 import { focalPosition } from "@/lib/story/focal";
 import { Scrim } from "@/components/scene/Scrim";
 import { resizePhoto } from "@/lib/story/resize-photo";
+import { appendFocal, guessFocalOf } from "@/lib/story/photo-measure";
 import {
   autoScrim,
   DEFAULT_SCRIM,
@@ -224,6 +226,11 @@ const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
  * gap and a little air. */
 const TOOLS_CLEARANCE = 72;
 
+/** Drag sensors' options, made once: new objects each render would tell
+ * dnd-kit its sensors changed, re-rendering every scene on each keystroke. */
+const POINTER_OPTIONS = { activationConstraint: { distance: 4 } };
+const KEYBOARD_OPTIONS = { coordinateGetter: keyboardCoordinates };
+
 /**
  * The phone script view (DESIGN-SYSTEM.md → SceneRow; Broadcast → Script
  * view): scenes with their beats, a floating beat toolbar, settings sheets,
@@ -344,6 +351,8 @@ export function StoryEditor({
         const form = new FormData();
         form.append("photo", blob, "photo.jpg");
         if (replaces) form.append("replaces", replaces);
+        // Kept from the photo it replaces when that's still there.
+        appendFocal(form, await guessFocalOf(blob));
         const result = await addPhoto(story.id, form).catch(() => null);
         if (result?.ok) {
           added.push(result.media);
@@ -551,19 +560,14 @@ export function StoryEditor({
   const activeText = activeAt
     ? draft.scenes[activeAt.sceneIndex].beats[activeAt.beatIndex].text
     : null;
-  const clearedFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!keyboardOpen || isWide || !activeBeatId) {
-      clearedFor.current = null;
-      return;
-    }
-    const field = fields.current.get(activeBeatId);
+  /** Scroll the active beat clear: opening, its start kept below the
+   * header (unless the caret is at its end); typing at the end, the end
+   * (the caret) in view. */
+  const clearBeat = useCallback((beatId: string, opening: boolean) => {
+    const field = fields.current.get(beatId);
     const viewport = window.visualViewport;
     if (!field || !viewport) return;
-    // A new beat (or the keyboard just opened), or typing at the end.
-    const opening = clearedFor.current !== activeBeatId;
     const atEnd = field.selectionEnd === field.value.length;
-    clearedFor.current = activeBeatId;
     if (!opening && !atEnd) return;
     const box = field.getBoundingClientRect();
     const visibleBottom =
@@ -573,10 +577,32 @@ export function StoryEditor({
     // The header is sticky: the visible top is below it.
     const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? 0;
     const visibleTop = Math.max(viewport.offsetTop, headerBottom) + 12;
-    const by = opening ? Math.min(below, box.top - visibleTop) : below;
-    if (by > 0)
+    const by = atEnd ? below : Math.min(below, box.top - visibleTop);
+    if (by > 0) {
       window.scrollBy({ top: by, behavior: opening ? "smooth" : "auto" });
-  }, [keyboardOpen, isWide, activeBeatId, activeText]);
+    }
+  }, []);
+  // Opening (the keyboard comes up, or another beat is picked): once the
+  // keyboard has finished sliding up and iOS has made its own scroll, so
+  // the two don't add up. Typing doesn't cancel it.
+  useEffect(() => {
+    if (!keyboardOpen || isWide || !activeBeatId) return;
+    const wait = setTimeout(() => clearBeat(activeBeatId, true), 350);
+    return () => clearTimeout(wait);
+  }, [keyboardOpen, isWide, activeBeatId, clearBeat]);
+  // Typing at the end of a growing beat: keep the end in view, now. Only
+  // when its text changes (opening is the effect above's).
+  const typedIn = useRef<{ beatId: string | null; text: string | null }>({
+    beatId: null,
+    text: null,
+  });
+  useEffect(() => {
+    const before = typedIn.current;
+    typedIn.current = { beatId: activeBeatId, text: activeText };
+    if (!keyboardOpen || isWide || !activeBeatId) return;
+    if (before.beatId !== activeBeatId || before.text === activeText) return;
+    clearBeat(activeBeatId, false);
+  }, [keyboardOpen, isWide, activeBeatId, activeText, clearBeat]);
 
   // Put the cursor where a split or merge left it, once the beat renders.
   useEffect(() => {
@@ -709,10 +735,14 @@ export function StoryEditor({
 
   /** Which marks the story's font can show (DESIGN-SYSTEM.md → Bold and
    * italic); a heading (Gloock) takes neither. */
-  const fontMarks = {
-    bold: BEAT_FONTS[draft.settings.beatFont].bold,
-    italic: BEAT_FONTS[draft.settings.beatFont].italic,
-  };
+  const beatFont = draft.settings.beatFont;
+  const fontMarks = useMemo(
+    () => ({
+      bold: BEAT_FONTS[beatFont].bold,
+      italic: BEAT_FONTS[beatFont].italic,
+    }),
+    [beatFont]
+  );
 
   /** The selection moved in a beat: remember it, and press Bold / Italic
    * as its marks are. `typed`: the beat's text when it just changed (the
@@ -1096,6 +1126,52 @@ export function StoryEditor({
     }
   }
   const sceneCount = sceneNumbers.size;
+
+  // The drag list's ids, the same array until scenes are added, removed or
+  // moved: a new one each keystroke re-renders every scene (dnd-kit's
+  // context changes).
+  const sceneIdList = draft.scenes.map((s) => s.id).join(" ");
+  const sortableScenes = useMemo(
+    () =>
+      sceneIdList ? sceneIdList.split(" ").map((id) => `scene:${id}`) : [],
+    [sceneIdList]
+  );
+
+  // The Script's handlers, the same functions every render, so a scene
+  // that didn't change isn't re-rendered as you type (`ScriptScene`).
+  const registerField = useCallback(
+    (beatId: string, el: HTMLTextAreaElement | null) => {
+      if (el) fields.current.set(beatId, el);
+      else fields.current.delete(beatId);
+    },
+    []
+  );
+  const changeBeatText = useCallback(
+    (beatId: string, text: string) =>
+      setDraft((d) => setBeatText(d, beatId, text)),
+    []
+  );
+  const openSceneSettings = useStableCallback((sceneId: string) => {
+    setActiveSceneId(sceneId);
+    openPage({ kind: "scene", sceneId });
+  });
+  const stableBeatFocus = useStableCallback(onBeatFocus);
+  const writeFirstBeat = useStableCallback((sceneId: string) => {
+    const result = firstBeat(draft, sceneId);
+    if (!result) return;
+    pendingFocus.current = { beatId: result.beatId, at: 0 };
+    setActiveSceneId(sceneId);
+    setActiveBeatId(result.beatId);
+    setDraft(result.draft);
+  });
+  const stableSelection = useStableCallback(onSelection);
+  const removeBeat = useStableCallback((beatId: string) => merge(beatId));
+  const openAdding = useCallback((key: string) => setAdding(key), []);
+  const closeAdding = useCallback(() => setAdding(undefined), []);
+  const pickAdding = useStableCallback(
+    (kind: SceneKind, afterSceneId: string, splitAt?: string) =>
+      addPage(kind, afterSceneId, splitAt)
+  );
   const coverMedia = draft.coverMediaId
     ? mediaById.get(draft.coverMediaId)
     : undefined;
@@ -1103,8 +1179,8 @@ export function StoryEditor({
   // Drag and drop: beats move between scenes while dragging; scenes and
   // beats within a scene settle on drop.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: keyboardCoordinates })
+    useSensor(PointerSensor, POINTER_OPTIONS),
+    useSensor(KeyboardSensor, KEYBOARD_OPTIONS)
   );
 
   // A keyboard move into another scene is already placed; the drop mustn't
@@ -1209,7 +1285,10 @@ export function StoryEditor({
 
   // Preview: the reader, as readers will see this draft, from a chosen page.
   // The editor steps aside (its state stays) and comes back on close.
-  const draftStory = storyWithDraft(story, draft);
+  const draftStory = useMemo(
+    () => storyWithDraft(story, draft),
+    [story, draft]
+  );
   /** No photos to show yet (Write it here, or every scene removed): the
    * script leads with Add your first scene, the preview is an empty stage,
    * and there's nothing to play. */
@@ -1639,7 +1718,7 @@ export function StoryEditor({
         }}
       >
         <SortableContext
-          items={draft.scenes.map((s) => `scene:${s.id}`)}
+          items={sortableScenes}
           strategy={verticalListSortingStrategy}
         >
           {/* The title page: always first, never moves. */}
@@ -1722,52 +1801,28 @@ export function StoryEditor({
                   }
                   selected={scene.id === activeSceneId}
                   activeBeatId={activeBeatId}
-                  registerField={(beatId, el) => {
-                    if (el) fields.current.set(beatId, el);
-                    else fields.current.delete(beatId);
-                  }}
-                  onOpenSettings={() => {
-                    setActiveSceneId(scene.id);
-                    openPage({ kind: "scene", sceneId: scene.id });
-                  }}
-                  onBeatFocus={(beatId) => onBeatFocus(scene.id, beatId)}
-                  onWrite={() => {
-                    const result = firstBeat(draft, scene.id);
-                    if (!result) return;
-                    pendingFocus.current = { beatId: result.beatId, at: 0 };
-                    setActiveSceneId(scene.id);
-                    setActiveBeatId(result.beatId);
-                    setDraft(result.draft);
-                  }}
-                  onBeatChange={(beatId, text) =>
-                    setDraft((d) => setBeatText(d, beatId, text))
-                  }
-                  onCursor={onSelection}
+                  registerField={registerField}
+                  onOpenSettings={openSceneSettings}
+                  onBeatFocus={stableBeatFocus}
+                  onWrite={writeFirstBeat}
+                  onBeatChange={changeBeatText}
+                  onCursor={stableSelection}
                   fontMarks={fontMarks}
-                  onRemoveBeat={(beatId) => merge(beatId)}
-                  addBelowBeat={(() => {
-                    // The "+" under the selected beat: not the last one
-                    // (the scene's own "+" is right below it).
-                    const at = scene.beats.findIndex(
-                      (b) => b.id === activeBeatId
-                    );
-                    const next = at >= 0 ? scene.beats[at + 1] : undefined;
-                    if (!next || !activeBeatId) return undefined;
-                    return {
-                      beatId: activeBeatId,
-                      node: addAfter(
-                        scene.id,
-                        `Add after scene ${sceneNumbers.get(scene.id)}, beat ${at + 1}`,
-                        next.id
-                      ),
-                    };
-                  })()}
-                  addAfter={addAfter(
-                    scene.id,
-                    sceneKind(scene) === "scene"
-                      ? `Add after scene ${sceneNumbers.get(scene.id)}`
-                      : `Add after this ${sceneKind(scene)}`
-                  )}
+                  onRemoveBeat={removeBeat}
+                  adding={
+                    adding === scene.id ||
+                    scene.beats.some((b) => adding === `beat:${b.id}`)
+                      ? (adding ?? undefined)
+                      : undefined
+                  }
+                  noSongAfter={
+                    sceneKind(scene) === "song" ||
+                    (!!draft.scenes[index + 1] &&
+                      sceneKind(draft.scenes[index + 1]) === "song")
+                  }
+                  onAddOpen={openAdding}
+                  onAddClose={closeAdding}
+                  onAddPick={pickAdding}
                 />
               );
             })}

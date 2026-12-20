@@ -4,7 +4,7 @@ import { HeroPhone } from "@/components/landing/HeroPhone";
 import { Wordmark } from "@/components/landing/Wordmark";
 import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
-import { getUser } from "@/lib/auth";
+import { getSignedIn } from "@/lib/auth";
 import { getPhoneStory } from "@/lib/story/featured";
 
 const SIGN_UP = "/login?mode=signup";
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
  * phones); the footer between the colour bars.
  */
 export default async function Home() {
-  const [user, phone] = await Promise.all([getUser(), getPhoneStory()]);
+  const [user, phone] = await Promise.all([getSignedIn(), getPhoneStory()]);
   const start = user ? "/stories" : SIGN_UP;
 
   return (

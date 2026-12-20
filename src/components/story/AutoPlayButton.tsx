@@ -3,9 +3,10 @@
 import { PauseIcon, PlayIcon } from "@/components/ui/icons";
 
 /**
- * The reader's pause / play for a Slide story that auto-plays: a quiet icon
- * button in the top-right corner, under the progress bars, on a translucent chip over the photo.
- * Paused, the story moves by tapping, as with auto-play off.
+ * The reader's pause / play for a story that auto-plays: a quiet icon
+ * button in the top-right corner (Slide: under the progress bars), on a
+ * translucent chip over the photo. Paused, a Slide story moves by tapping
+ * and a Scroll story by scrolling, as with auto-play off.
  */
 export function AutoPlayButton({
   playing,

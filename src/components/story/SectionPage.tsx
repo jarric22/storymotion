@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Scrim } from "@/components/scene/Scrim";
 import { getMedia } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
@@ -16,7 +17,7 @@ import {
  * then its title) over its photo, placed like the story's own title page
  * and darkened for the title. The scenes' darkening hides under it.
  */
-export function SectionPage({
+function SectionPageView({
   story,
   scene,
   visible,
@@ -60,3 +61,7 @@ export function SectionPage({
     </div>
   );
 }
+
+/** Memoized: Slide re-renders on every typed letter; this only changes with
+ * its own props. */
+export const SectionPage = memo(SectionPageView);

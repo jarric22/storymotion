@@ -13,12 +13,29 @@ import { MOTION } from "@/lib/story/motion";
 export interface ReadableBand {
   top: number;
   bottom: number;
+  /**
+   * How far below `top` lines start fading out (fraction of viewport
+   * height): each is gone by `top`.
+   */
+  fadeOut: number;
 }
 
-/** Phone, full-screen photo: the lower part, where the bottom scrim is darkest. */
-export const PHONE_BAND: ReadableBand = { top: 0.3, bottom: 0.94 };
+/**
+ * Phone, full-screen photo: the lower part, where the bottom scrim is
+ * darkest. Lines fade out gently from 55% down the screen, gone at 40%:
+ * above the middle they'd sit over the photo's lighter part.
+ */
+export const PHONE_BAND: ReadableBand = {
+  top: 0.4,
+  bottom: 0.94,
+  fadeOut: 0.15,
+};
 /** Desktop: the side column, darkened its full height. */
-export const DESKTOP_BAND: ReadableBand = { top: 0.12, bottom: 0.9 };
+export const DESKTOP_BAND: ReadableBand = {
+  top: 0.12,
+  bottom: 0.9,
+  fadeOut: 0.1,
+};
 
 /**
  * Desktop timing (one continuous essay, no breaks): a scene's photo starts
@@ -28,7 +45,7 @@ export const DESKTOP_BAND: ReadableBand = { top: 0.12, bottom: 0.9 };
 const DESKTOP_START = 0.7;
 const DESKTOP_END = 0.4;
 
-/** How far (fraction of viewport height) a beat takes to fade at a band edge. */
+/** How far (fraction of viewport height) a beat takes to fade in at the band's bottom. */
 const EDGE = 0.1;
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -38,18 +55,19 @@ export interface ScrollSceneEls {
   sections: Map<number, HTMLElement>;
   /** Each mounted scene's photo layer, by scene index. */
   photos: Map<number, HTMLElement>;
+  /** Each mounted scene's rising photo (the parallax), by scene index:
+   * inside its layer, so the layer's fill stays put. */
+  rises: Map<number, HTMLElement>;
   /** Each mounted scene's zooming photo wrapper, by scene index. */
   drifts: Map<number, HTMLElement>;
   /** Every beat element, with the band it fades within (phone or desktop). */
   beats: Map<HTMLElement, (desktop: boolean) => ReadableBand>;
   /**
-   * The scrim of the scene on top. When its shape or strength differs from
-   * the scene below (marked data-crossfade), it fades in with its photo.
-   * Its scene index is in data-scene.
+   * The darkening's layer: the engine blends the photos' own strengths
+   * (each photo layer's data-scrim-base / -text / -shape) into custom
+   * properties on its parent (`Scrim`'s `live`).
    */
   scrimIn: HTMLElement | null;
-  /** The scene below's scrim, held at full until the new one is fully in. */
-  scrimOut: HTMLElement | null;
   /** The end section, which darkens the last photo as it arrives. */
   end: HTMLElement | null;
   endShade: HTMLElement | null;
@@ -89,10 +107,11 @@ interface Options {
  * - each photo's position on phones: during a dissolve the outgoing photo
  *   eases up and the incoming one rises into place (`MOTION.scrollParallax`);
  * - each photo's zoom, 1.00 → `MOTION.scrollDriftScale` across its scene;
- * - each beat's opacity: whole inside its readable band, fading at the edges;
+ * - each beat's fade: in whole as it rises into its readable band, out
+ *   line by line at the band's top (a mask fixed to the screen's heights);
  * - the scrim cross-fade when a scene's darkening changes shape.
  *
- * Only opacity and transform change.
+ * Only opacity, transform and the beats' masks change.
  */
 export function useScrollScenes(
   elsRef: RefObject<ScrollSceneEls>,
@@ -112,6 +131,12 @@ export function useScrollScenes(
     let frame = 0;
     let lastTop = -1;
     let lastFloor = -1;
+    /** Each beat's mask as last written: only changes are written. */
+    const lastMask = new WeakMap<HTMLElement, string>();
+    /** Where the last update measured from, and whether something other
+     * than scrolling (a resize) has moved things since. */
+    let lastY = Number.NaN;
+    let stale = true;
 
     const box = options.container?.current ?? null;
 
@@ -155,6 +180,8 @@ export function useScrollScenes(
         ? at(els.end.getBoundingClientRect().top)
         : Infinity;
       const scrollY = box ? box.scrollTop : window.scrollY;
+      lastY = scrollY;
+      stale = false;
 
       // ---- Compute.
       const blends: number[] = [];
@@ -193,25 +220,96 @@ export function useScrollScenes(
         // Parallax: rise into place while arriving, ease up while leaving.
         const leaving = blends[i + 1] ?? 0;
         const y = (1 - blend) * shift - leaving * shift;
-        photo.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+        const rise = els.rises.get(i) ?? photo;
+        rise.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
         // Layers below the opaque floor are covered and needn't paint.
         photo.style.visibility =
           i < floor || blend === 0 ? "hidden" : "visible";
       }
 
+      // The darkening, one layer: the opaque photo's strength, blending
+      // into each arriving photo's as it dissolves in (two layers stacked
+      // would be darker than either mid-change, then jump lighter as one
+      // left). Each photo layer carries its own (data-scrim-*).
       if (els.scrimIn) {
-        const crossfade = els.scrimIn.dataset.crossfade === "1";
-        const incoming = blends[Number(els.scrimIn.dataset.scene)] ?? 1;
-        els.scrimIn.style.opacity = String(crossfade ? incoming : 1);
-        if (els.scrimOut) {
-          els.scrimOut.style.opacity = crossfade && incoming < 1 ? "1" : "0";
+        const strength = (i: number) => {
+          const d = els.photos.get(i)?.dataset;
+          return d?.scrimBase === undefined
+            ? null
+            : {
+                base: Number(d.scrimBase),
+                text: Number(d.scrimText),
+                shape: d.scrimShape,
+              };
+        };
+        const mix = (a: number, c: number, t: number) => a + (c - a) * t;
+        let below = strength(floor);
+        for (let i = floor + 1; below && i < top; i++) {
+          const s = strength(i);
+          const t = blends[i] ?? 0;
+          if (s) {
+            below = {
+              base: mix(below.base, s.base, t),
+              text: mix(below.text, s.text, t),
+              shape: t >= 1 ? s.shape : below.shape,
+            };
+          }
+        }
+        const arriving = top > floor ? strength(top) : null;
+        const b = arriving ? (blends[top] ?? 0) : 0;
+        const from = below ?? arriving;
+        const to = arriving ?? below;
+        if (from && to) {
+          const host = els.scrimIn.parentElement;
+          host?.style.setProperty(
+            "--scrim-base",
+            mix(from.base, to.base, b).toFixed(3)
+          );
+          // The same gradient: its strength blends. A new one (desktop,
+          // the text moved): it's in at full by halfway, and only then
+          // does the old one fade, so the text is never left lighter.
+          const same = from.shape === to.shape;
+          host?.style.setProperty(
+            "--scrim-text",
+            (same
+              ? mix(from.text, to.text, b)
+              : to.text * Math.min(1, 2 * b)
+            ).toFixed(3)
+          );
+          host?.style.setProperty(
+            "--scrim-text-out",
+            (same ? 0 : from.text * Math.min(1, 2 * (1 - b))).toFixed(3)
+          );
         }
       }
 
+      // Beats arrive whole: a beat fades in as its first line rises across
+      // the band's bottom edge. They leave line by line: a mask whose stops
+      // sit at fixed heights on the screen, so every line fades out at the
+      // same place whatever the paragraph's length. A beat below the top
+      // edge needs no mask; one wholly past it is simply hidden.
+      const edge = EDGE * vh;
       for (const { el, rect, band } of beats) {
-        const enter = clamp01((band.bottom * vh - rect.top) / (EDGE * vh));
-        const leave = clamp01((rect.bottom - band.top * vh) / (EDGE * vh));
-        el.style.opacity = String(Math.min(enter, leave));
+        const top = band.top * vh;
+        const fade = band.fadeOut * vh;
+        const enter = clamp01((band.bottom * vh - rect.top) / edge);
+        // Rounded, as the browser keeps it, so unchanged values aren't
+        // written again.
+        const opacity = rect.bottom <= top ? "0" : String(+enter.toFixed(3));
+        let mask = "none";
+        if (opacity !== "0" && rect.top < top + fade) {
+          // In the beat's own px, from its top.
+          const at = (y: number) => `${(y - rect.top).toFixed(1)}px`;
+          mask = `linear-gradient(to bottom, transparent ${at(top)}, #000 ${at(
+            top + fade
+          )})`;
+        }
+        if (el.style.opacity !== opacity) el.style.opacity = opacity;
+        if (lastMask.get(el) !== mask) {
+          lastMask.set(el, mask);
+          el.style.setProperty("mask-image", mask);
+          el.style.setProperty("-webkit-mask-image", mask);
+        }
       }
 
       // The hint: gone within the first ~80px of scrolling.
@@ -235,12 +333,21 @@ export function useScrollScenes(
 
     // The frame's handle is cleared only by the frame itself, so a direct
     // update() (refresh) never loses a pending one before cleanup.
+    // Auto-play moves the page and updates at once (refresh); the scroll
+    // event its move fires then lands here in the same frame: nothing has
+    // moved since, so it isn't measured all over again.
     const onFrame = () => {
       frame = 0;
+      const y = box ? box.scrollTop : window.scrollY;
+      if (!stale && y === lastY) return;
       update();
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(onFrame);
+    };
+    const onResize = () => {
+      stale = true;
+      schedule();
     };
     updateRef.current = update;
     update();
@@ -248,12 +355,12 @@ export function useScrollScenes(
     scroller.addEventListener("scroll", schedule, { passive: true });
     // A box keeps its size (a DeviceFrame only scales it, and every number
     // here is scale-free); the window can resize.
-    if (!box) window.addEventListener("resize", schedule);
+    if (!box) window.addEventListener("resize", onResize);
     return () => {
       updateRef.current = null;
       cancelAnimationFrame(frame);
       scroller.removeEventListener("scroll", schedule);
-      if (!box) window.removeEventListener("resize", schedule);
+      if (!box) window.removeEventListener("resize", onResize);
     };
   }, [elsRef, options.enabled, options.container]);
 

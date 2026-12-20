@@ -34,9 +34,9 @@ const DESKTOP_H: Record<Horizontal, string> = {
 };
 
 const DESKTOP_WIDTH: Record<Horizontal, string> = {
-  left: "desktop:w-[min(42%,560px)]",
-  center: "desktop:w-[min(60%,720px)]",
-  right: "desktop:w-[min(42%,560px)]",
+  left: "desktop:w-[min(36%,480px)]",
+  center: "desktop:w-[min(50%,600px)]",
+  right: "desktop:w-[min(36%,480px)]",
 };
 
 const PHONE_ALIGN: Record<Horizontal, string> = {

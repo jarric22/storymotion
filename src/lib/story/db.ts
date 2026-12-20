@@ -1,3 +1,4 @@
+import { unstable_cache, updateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { storyInclude, toStory } from "./story-rows";
 import type { Story } from "./types";
@@ -21,6 +22,45 @@ export async function getStoryByLink(
     include: storyInclude,
   });
   return row ? toStory(row) : null;
+}
+
+/** A story link's cache tag: what's kept for /<username>/<slug>. */
+function storyTag(username: string, slug: string): string {
+  return `story:${username}/${slug}`;
+}
+
+/** Cached stories never outlive the code that made them: a new deployment
+ * starts afresh, so a change to the `Story` shape can't meet an old copy. */
+const DEPLOYMENT =
+  process.env.VERCEL_DEPLOYMENT_ID ??
+  process.env.VERCEL_GIT_COMMIT_SHA ??
+  "dev";
+
+/**
+ * `getStoryByLink`, kept between requests (drafts too, and a link with no
+ * story as null), so a story read by many people is loaded once. Every
+ * change to a story refreshes its link straight away
+ * (`refreshStoryLinks`); an hour is only the backstop. Check `canRead`
+ * before showing it, as ever.
+ */
+export function getStoryByLinkCached(
+  username: string,
+  slug: string
+): Promise<Story | null> {
+  return unstable_cache(
+    () => getStoryByLink(username, slug),
+    ["story-by-link", DEPLOYMENT, username, slug],
+    { tags: [storyTag(username, slug)], revalidate: 3600 }
+  )();
+}
+
+/**
+ * After a story changes (saved, published, unpublished, renamed, created
+ * or deleted), forget what's kept for its links, so the next reader sees
+ * the change. Server actions only. Pass every link it had and has.
+ */
+export function refreshStoryLinks(username: string, ...slugs: string[]) {
+  for (const slug of new Set(slugs)) updateTag(storyTag(username, slug));
 }
 
 /** A story for its owner's editor, with when it was last saved, or null. */
@@ -94,9 +134,6 @@ export async function listStoriesByOwner(
       status: true,
       updatedAt: true,
       coverMediaId: true,
-      media: {
-        select: { id: true, storagePath: true, focalX: true, focalY: true },
-      },
       // The first scene: its photo stands in for a cover not saved yet, as
       // the reader does (`toStory`).
       scenes: {
@@ -106,17 +143,23 @@ export async function listStoriesByOwner(
       },
     },
   });
-  return rows.map(({ coverMediaId, media, scenes, ...story }) => {
-    const coverId = coverMediaId ?? scenes[0]?.mediaId;
-    const cover = media.find((m) => m.id === coverId) ?? null;
-    return {
-      ...story,
-      hasScenes: scenes.length > 0,
-      cover: cover && {
-        storagePath: cover.storagePath,
-        focalX: cover.focalX,
-        focalY: cover.focalY,
-      },
-    };
+  // Then only each card's cover photo, not every photo of every story.
+  const coverIds = rows.flatMap((r) => {
+    const id = r.coverMediaId ?? r.scenes[0]?.mediaId;
+    return id ? [id] : [];
   });
+  const covers = new Map(
+    (coverIds.length
+      ? await prisma.media.findMany({
+          where: { id: { in: coverIds }, story: { authorId: userId } },
+          select: { id: true, storagePath: true, focalX: true, focalY: true },
+        })
+      : []
+    ).map(({ id, ...cover }) => [id, cover])
+  );
+  return rows.map(({ coverMediaId, scenes, ...story }) => ({
+    ...story,
+    hasScenes: scenes.length > 0,
+    cover: covers.get(coverMediaId ?? scenes[0]?.mediaId ?? "") ?? null,
+  }));
 }

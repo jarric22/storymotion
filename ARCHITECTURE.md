@@ -6,7 +6,7 @@ Keep this file current. `/letsstory` reads it at the start of every session, and
 
 An app that turns finished personal writing — from a few lines that read like a poem to a full essay — into a scored, cinematic story readers move through on their phone. Why it exists, scope and open questions: [`PRD.md`](PRD.md). How it looks and behaves (StoryModes, motion, every screen): [`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md). What's next: [`TODO.md`](TODO.md).
 
-## Current State (December 17, 2026)
+## Current State (December 20, 2026)
 
 ### What's Working
 - Live at antenna.page: landing page, sign up / sign in / sign out (Supabase Auth), password reset (Sign in and the Riff page)
@@ -14,7 +14,7 @@ An app that turns finished personal writing — from a few lines that read like 
 - The import: an intro on the story's cover (Start editing when all's ready, else Review import or Straight to editor), then Photo Check, and Text Match only when the pairing is unsure. Mode, pace, pairing and cover are scored guesses (`GUESS`, `src/lib/import/guess.ts`), never asked; italics and bold in the source are kept
 - The editor (phone and desktop): script, Story view, page settings, photos, songs, sections, ten beat fonts (Newsreader first), bold and italic (the beat tools and Cmd/Ctrl+B, I; markers faint in the script), Preview (Slide and Scroll in a phone frame on desktop)
 - Slide and Scroll readers; Slide auto-play at either pace with a timed progress bar
-- Publishing: Live links, share previews as a still of the cover player, Copy for your newsletter
+- Publishing: Live links, share previews as a still of the cover player, Copy link (the newsletter snippet is still to come: TODO step 10)
 - Riff × Antenna: the receive page, Riff links in the link bar, the embed and cover player inside Riff pieces, the signed link back to Riff
 - The logo: the thicker TV mark, white by colour bars and on photos, colour elsewhere; app icons and favicon
 
@@ -78,7 +78,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 ### Lib
 | File | Purpose |
 |------|---------|
-| `src/lib/auth.ts` | `getUser()`, `requireUser()` (pages), `requireAuth()` (API routes) |
+| `src/lib/auth.ts` | `getSignedIn()`: who's asking, from the session token checked on our server against Supabase's published keys (`getClaims`, no call to Supabase); `getUser()`: the account as Supabase has it now, only where the account itself matters (Riff's confirmed email, deleting the account, sign-in flows); `requireUser()` (pages) and `requireAuth()` (API routes) use `getSignedIn()`. Both are React-`cache`d per request |
 | `src/lib/passwordReset.ts` | `sendResetLink()` (Supabase's `resetPasswordForEmail`, landing on Set a new password then `next`), the reset messages, and the reset marker (`RESET_COOKIE`, `cameFromResetLink()`) |
 | `src/lib/prisma.ts` | Shared Prisma client |
 | `src/lib/supabase/server.ts` | Supabase client for server code |
@@ -88,7 +88,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/supabase/proxy.ts` | Session refresh + protected-route redirects |
 | `src/proxy.ts` | Next.js proxy (middleware) entry point |
 | `src/lib/story/types.ts` | Story, Scene, Beat, Media types and their `settings`; `hasSomethingToRead()` (a cover and a real scene: what Publish needs and a Live story keeps). Shared by readers, editor and the database |
-| `src/lib/story/db.ts` | Stories from the database as `Story`: `getStoryByLink(username, slug)`, `getOwnStory()`, `canRead()`, `storyPath()`, `listStoriesByOwner()`. Server only |
+| `src/lib/story/db.ts` | Stories from the database as `Story`: `getStoryByLink(username, slug)`, `getStoryByLinkCached()` (kept between visits per link and deployment, an hour as a backstop; the reader, embed, share image and landing phone read it), `refreshStoryLinks()` (server actions: forget a link's kept copy on every change: save, publish, unpublish, rename, create, delete, account deletion), `getOwnStory()`, `canRead()`, `storyPath()`, `listStoriesByOwner()` (each card's cover photo only). Server only |
 | `src/lib/story/story-rows.ts` | Database rows → `Story` (`storyInclude`, `toStory`); plain-Node safe, so scripts use it too |
 | `src/lib/story/draft.ts` | The editor's save shape: zod `storyDraftSchema` (a draft may have no cover and no scenes yet), `draftFromStory()`, `storyWithDraft()` |
 | `src/lib/story/inline.ts` | Bold and italic as markers in a beat's text (`**`, `*`; never both on a word): one reader (`inlineRuns`) and one writer (`write`, `writeImported`); `plainText` (for counts and timing), `toggleMark`, `marksAt`, `splitMarked`, `markerPieces` |
@@ -99,6 +99,8 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/story/beat-fonts.ts` | The author's beat font: ten in three groups, Newsreader first (the default, preloaded), and `BEAT_FONTS` (classes per `BeatFont`); retired fonts map through `beatFontOf` in `types.ts` |
 | `src/lib/story/media.ts` | `mediaUrl()` for files in the `media` bucket, `getMedia()`, `getCover()` (throws on a story with no cover: only a draft has none) |
 | `src/lib/story/resize-photo.ts` | Shrinks a camera-roll photo on the device before upload |
+| `src/lib/story/decode.ts` | Reading camera-roll photos without running out of memory: `withDecodeSlot()` (full-size decodes take turns, three at a time: `samplePhoto`, `resizePhoto`) and `imageSize()` (a photo's upright size from its header, not decoded) |
+| `src/lib/story/photo-measure.ts` | `guessFocal()`: a new photo's focal point from its pixels (spectral residual saliency and skin tones, across only), sent with its upload |
 | `src/lib/story/motion.ts` | `MOTION` tokens, `transitionTiming()`, auto-play holds (`beatHoldMs()`, `breatherMs()`), scene-length estimates for drift |
 | `src/lib/story/focal.ts` | Focal point → `object-position` / `transform-origin` |
 | `src/lib/story/scrim.ts` | Scrim strengths (`sceneScrim()`, 4.5:1 math) and gradient shapes |
@@ -112,6 +114,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | File | Purpose |
 |------|---------|
 | `src/components/story/ScrollReader.tsx` | The Scroll reader: pinned photos, scroll-linked dissolves, the essay column, end section |
+| `src/hooks/useScrollAutoPlay.ts` | Scroll auto-play: scrolls the page a little each frame along `scrollTimeline()` (`src/lib/story/scroll-autoplay.ts`: paragraphs at reading pace, glides through open stretches); holding or scrolling takes it, and once let go it carries on (at a forward flick's speed, else from still after a moment); only pause stops it; `speed` (`SpeedButton`) scales every stretch |
 | `src/hooks/useScrollScenes.ts` | Scroll engine: per-frame photo blends, drift and beat fades from the scroll position (the window's, or a box's: `container`, measured with the frame's scale undone) |
 | `src/hooks/useSoundtrack.ts` | Soundtrack state shared by both readers (ready, preferred service) |
 | `src/components/story/SlideReader.tsx` | The Slide reader: cover, beats, tap zones, keys, auto-play, progress, end card |
@@ -131,7 +134,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/landing/HeroPhone.tsx` | The landing page's phone: the example story's first scenes dissolving, lines fading in |
 | `src/components/landing/Wordmark.tsx` | `AntennaMark` (the thicker TV: white by default, `color` for the colour-bar border) and `Wordmark` (the mark and "antenna" in Gloock) |
 | `src/lib/story/featured.ts` | `getPhoneStory()`: what the landing phone and sign-in TV play: `PHONE_STORY` (Live or a draft), else the example story (`FEATURED_STORY`), only while Live |
-| `src/components/editor/PublishSheet.tsx` | Publish: the link (editable until it locks), Publish, then Copy link, Copy for your newsletter, Unpublish |
+| `src/components/editor/PublishSheet.tsx` | Publish: the link (editable until it locks), Publish, then Copy link, Unpublish |
 | `src/lib/story/slug.ts` / `slug-server.ts` | A story's link name: from the title, valid form, the first free -2, -3… (and, server-only, the writer's names in use) |
 | `src/lib/site.ts` | `siteUrl()`: the site's own address for absolute links |
 | `src/app/[username]/[slug]/opengraph-image.tsx` | A Live story's share preview image: a still of the cover player (cover at its focal point, scanlines and darkening, READ WITH and the mark, play button, the song's art, colour bars), a ~65KB JPEG (`sharp`, the label with `next/og` in IBM Plex Mono from `src/assets/fonts/`) |
@@ -148,7 +151,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/import/ImportWords.tsx` | Import step Text Match: Before photo · After photo, every scene as a card (photo beside its words) |
 | `src/components/import/ImportScreen.tsx` | The import's full-screen frame: the editor's header (colour bars, back, eyebrow and title, actions) |
 | `src/lib/import/plan.ts` | `PhotoEntry`, `Removed` and `planScenes()`: the one place each scene's words are worked out (pairing, removed photos) |
-| `src/lib/import/match.ts` | `fingerprint()` (a 64-bit difference hash) and `matchPhotos()`: which file is which photo's original |
+| `src/lib/import/match.ts` | `samplePhoto()` (a small upright copy's pixels), `fingerprint()` (a 64-bit difference hash) and `matchPhotos()`: which file is which photo's original |
 | `src/lib/import/docx.ts` | `readDocx()`: a .docx's words and photos in order (mammoth, in the browser) |
 | `src/lib/import/link.ts` | `readLink()`: a shared Google Doc, a Substack post or the writer's own Riff piece into an import source; photos fetched at full size. `riffSource()`: a Riff piece (pasted link or the receive page) with its cover |
 | `src/lib/import/source.ts` | `ImportSource` (what every source gives the import), `ImportPhoto`, `htmlToBlocks()` (any source's HTML into the parser's blocks) |
@@ -173,6 +176,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/ui/TuningMark.tsx` | The loading mark: the Antenna mark with its ears tuning, beside a status line (TV centred on the text), or above words |
 | `src/components/ui/PhotoSize.tsx` | A photo's pixels with a green (full size) or yellow (may look soft) dot: Photo Check, scene settings, the title page's cover |
 | `src/hooks/useStoredValue.ts` | A value remembered in local or session storage (music service, ready to begin) |
+| `src/hooks/useStableCallback.ts` | A handler that keeps its identity but runs the latest code: for memoized children (the Script's `ScriptScene`s re-render only when their own scene changes) |
 | `src/hooks/useTyper.ts` | Types a beat out at typer pace; can finish instantly |
 | `src/components/scene/SceneStage.tsx` | Scene engine: dissolves between scenes, first-beat cue, finish-on-tap, preloading, one blended scrim |
 | `src/components/scene/ScenePhoto.tsx` | Full-bleed photo, focal-point crop, time or scroll drift |
@@ -191,7 +195,7 @@ Deleting a story deletes its scenes, beats and media rows.
 
 **Adding photos and songs.** The editor's server actions (`src/app/edit/[storyId]/actions.ts`) check the signed-in user owns the story, then write to storage with the admin client: `addPhoto` re-encodes each photo with sharp (2048px, JPEG, no GPS or other metadata) and adds its media row; `removePhoto` deletes a photo nothing uses (no scene, not the title page), row and file; `findSong` resolves a Spotify or Apple Music link and copies the cover art from the services' own image hosts, and when a save changes which songs the story's song pages use, `saveStory` removes cover art no song page uses any more (and any copy over an hour old that was never kept). Storage budget: the free tier's 1 GB holds a few thousand photos at ~300–700 KB each. The browser never writes to storage, so the bucket needs no upload policy. Reader-only settings live in the JSON `settings` columns, typed by `src/lib/story/types.ts`, so a new setting needs no migration.
 
-RLS is on for every public table. The policies are **read-only** (migration `20261209231447_security_access`): a signed-in writer can read their own profile and stories (with their scenes, beats and media) through Supabase's public API, and anyone can read published stories, but nobody can write through it. Every write goes through the app's server: Prisma, which bypasses RLS, behind server code that validates input and checks ownership (`canRead()`, the editor's actions). A new client-side write would need a policy added on purpose. The sign-up trigger's function (`handle_new_user`, SECURITY DEFINER) can't be called through the API either (`20261212200000_revoke_handle_new_user`: EXECUTE revoked from `anon` and `authenticated`; the trigger still fires). Photo storage: the `media` bucket is public (a photo's exact address works, as the reader needs) with no storage policies, so nobody can list, upload or delete through the API; uploads go through the server's service-role client.
+RLS is on for every public table. The policies are **read-only** (migration `20261209231447_security_access`): a signed-in writer can read their own profile and stories (with their scenes, beats and media) through Supabase's public API, and anyone can read published stories, but nobody can write through it. Every write goes through the app's server: Prisma, which bypasses RLS, behind server code that validates input and checks ownership (`canRead()`, the editor's actions). A new client-side write would need a policy added on purpose. The sign-up trigger's function (`handle_new_user`, SECURITY DEFINER) can't be called through the API either (`20261212200000_revoke_handle_new_user`: EXECUTE revoked from `anon` and `authenticated`; the trigger still fires). Photo storage: the `media` bucket is public (a photo's exact address works, as the reader needs) with no storage policies, so nobody can list, upload or delete through the API; uploads go through the server's service-role client. A stored photo's path is never reused, so files are uploaded with a year's `cache-control`, and Next's resized copies are kept 31 days (`images.minimumCacheTTL`).
 
 Usernames: the database enforces the format and the reserved words too (`is_reserved_username()`, the same list as `RESERVED` in `src/lib/username.ts`: keep them in step), and the sign-up trigger falls back to an email-based name for a reserved one.
 
@@ -203,7 +207,7 @@ Usernames: the database enforces the format and the reserved words too (`is_rese
 
 1. Sign up → Supabase sends a confirmation email → link hits `/auth/callback` → session cookie set → `/stories`
 2. Forgot password → `requestReset` (or `resetFromRiff`, to the Riff email) → Supabase's reset email → `/auth/callback` signs in and sets the 15-minute reset marker → Set a new password → on to `next` (back to a Riff piece, say)
-3. `src/proxy.ts` refreshes the session on every request and redirects signed-out users away from protected prefixes (`PROTECTED_PREFIXES` in `src/lib/supabase/proxy.ts`)
+3. `src/proxy.ts` refreshes the session on every request (checked with `getClaims`, on our server: no call to Supabase unless the token needs refreshing) and redirects signed-out users away from protected prefixes (`PROTECTED_PREFIXES` in `src/lib/supabase/proxy.ts`)
 
 ## Branch Strategy
 

@@ -19,6 +19,12 @@ interface ScrimProps {
   transitionMs?: number;
   /** Draw one screen's shape whatever the window (the editor's preview). */
   screen?: "phone" | "desktop";
+  /**
+   * Opacities set from outside, as CSS (a custom property the scroll
+   * engine moves each frame), in place of `strength`'s: Scroll blends one
+   * scene's darkening into the next's with the scroll.
+   */
+  live?: { base: string; text: string };
 }
 
 /**
@@ -31,17 +37,18 @@ export function Scrim({
   position,
   transitionMs = 0,
   screen,
+  live,
 }: ScrimProps) {
   const transition =
     transitionMs > 0
       ? `opacity ${transitionMs}ms ${MOTION.ease.inOut}`
       : undefined;
-  const gradient = { opacity: strength.text, transition };
+  const gradient = { opacity: live?.text ?? strength.text, transition };
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
       <div
         className="absolute inset-0 bg-scrim"
-        style={{ opacity: strength.base, transition }}
+        style={{ opacity: live?.base ?? strength.base, transition }}
       />
       {/* Phone (portrait) and desktop (landscape) gradients; one shows. */}
       <Gradient

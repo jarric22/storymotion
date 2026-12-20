@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { getUser } from "@/lib/auth";
+import { getSignedIn } from "@/lib/auth";
 import {
   prepareArtwork,
   preparePhoto,
@@ -23,7 +23,7 @@ import {
   resolveSong,
 } from "@/lib/music/resolve";
 import { prisma } from "@/lib/prisma";
-import { getEditableStory } from "@/lib/story/db";
+import { getEditableStory, refreshStoryLinks } from "@/lib/story/db";
 import { firstFree, isValidSlug, slugFrom } from "@/lib/story/slug";
 import { takenSlugs } from "@/lib/story/slug-server";
 import { type SaveResult, storyDraftSchema } from "@/lib/story/draft";
@@ -56,7 +56,7 @@ const same = (a: unknown, b: unknown) => stable(a) === stable(b);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /*
- * Auth: these actions use getUser() rather than requireUser(), deliberately.
+ * Auth: these actions use getSignedIn() rather than requireUser(), deliberately.
  * requireUser() redirects to /login, which would navigate the editor away
  * mid-autosave and lose unsaved edits. Instead a signed-out call returns a
  * typed result (null / "signed-out") and the editor says so and keeps the
@@ -80,7 +80,7 @@ export async function loadStoryIfChanged(
   savedAt: string
 ): Promise<{ story: Story; savedAt: string } | null> {
   if (!UUID.test(storyId)) return null;
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return null;
   const current = await prisma.story.findFirst({
     where: { id: storyId, authorId: user.id },
@@ -102,7 +102,7 @@ export async function saveStory(
   savedAt: string
 ): Promise<SaveResult> {
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
 
   const parsed = storyDraftSchema.safeParse(input);
@@ -118,6 +118,7 @@ export async function saveStory(
     include: {
       media: { select: { id: true, focalX: true, focalY: true } },
       scenes: { include: { beats: true } },
+      author: { select: { username: true } },
     },
   });
   if (!story) return { ok: false, reason: "not-found" };
@@ -217,17 +218,18 @@ export async function saveStory(
         });
         if (claimed.count === 0) return false;
 
+        // New rows in one query each (scenes first: beats may move into
+        // them); changed rows one by one, as each has its own values.
+        const newScenes: Prisma.SceneCreateManyInput[] = [];
         for (const [position, scene] of draft.scenes.entries()) {
           const old = oldScenes.get(scene.id);
           if (!old) {
-            await tx.scene.create({
-              data: {
-                id: scene.id,
-                storyId: story.id,
-                position,
-                mediaId: scene.mediaId,
-                settings: json(scene.settings),
-              },
+            newScenes.push({
+              id: scene.id,
+              storyId: story.id,
+              position,
+              mediaId: scene.mediaId,
+              settings: json(scene.settings),
             });
           } else if (
             old.position !== position ||
@@ -244,7 +246,9 @@ export async function saveStory(
             });
           }
         }
+        if (newScenes.length) await tx.scene.createMany({ data: newScenes });
 
+        const newBeats: Prisma.BeatCreateManyInput[] = [];
         for (const scene of draft.scenes) {
           for (const [position, beat] of scene.beats.entries()) {
             const old = oldBeats.get(beat.id);
@@ -255,7 +259,7 @@ export async function saveStory(
               settings: json(beat.settings),
             };
             if (!old) {
-              await tx.beat.create({ data: { id: beat.id, ...data } });
+              newBeats.push({ id: beat.id, ...data });
             } else if (
               old.sceneId !== scene.id ||
               old.position !== position ||
@@ -266,14 +270,27 @@ export async function saveStory(
             }
           }
         }
+        if (newBeats.length) await tx.beat.createMany({ data: newBeats });
 
-        // Last, so beats moved out of a removed scene aren't deleted with it.
-        await tx.beat.deleteMany({
-          where: { scene: { storyId: story.id }, id: { notIn: beatIds } },
-        });
-        await tx.scene.deleteMany({
-          where: { storyId: story.id, id: { notIn: sceneIds } },
-        });
+        // What this save removes, from what it read (the claim above means
+        // nothing else has saved since); most saves remove nothing. Beats
+        // last-but-one, so beats moved out of a removed scene are kept.
+        const keptBeats = new Set(beatIds);
+        const removedBeats = [...oldBeats.keys()].filter(
+          (id) => !keptBeats.has(id)
+        );
+        if (removedBeats.length) {
+          await tx.beat.deleteMany({ where: { id: { in: removedBeats } } });
+        }
+        const keptScenes = new Set(sceneIds);
+        const removedScenes = [...oldScenes.keys()].filter(
+          (id) => !keptScenes.has(id)
+        );
+        if (removedScenes.length) {
+          await tx.scene.deleteMany({
+            where: { storyId: story.id, id: { in: removedScenes } },
+          });
+        }
 
         const oldFocal = new Map(story.media.map((m) => [m.id, m]));
         for (const f of focal) {
@@ -308,6 +325,8 @@ export async function saveStory(
       })
       .catch(() => {});
   }
+  // Readers see the change: what's kept for its link (and a new one) goes.
+  refreshStoryLinks(story.author.username, story.slug, ...(slug ? [slug] : []));
 
   // The songs changed: clear cover art no song page uses any more.
   const artOf = (settings: SceneSettings[]) =>
@@ -356,7 +375,7 @@ export async function addPhoto(
   formData: FormData
 ): Promise<AddPhotoResult> {
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
   if (!(await owns(user.id, storyId))) {
     return { ok: false, reason: "not-found" };
@@ -387,6 +406,8 @@ export async function addPhoto(
             caption: true,
             luminance: true,
             sourceUrl: true,
+            focalX: true,
+            focalY: true,
           },
         })
       : null;
@@ -396,6 +417,18 @@ export async function addPhoto(
     luminance: old?.luminance ?? undefined,
     sourceUrl: old?.sourceUrl ?? undefined,
   };
+
+  // A new photo's focal point, guessed in the browser from its pixels
+  // (`guessFocal`); a sharper copy keeps the old one's.
+  const at = (name: string) => {
+    const raw = formData.get(name);
+    const v =
+      typeof raw === "string" && /^\d*\.?\d+$/.test(raw) ? Number(raw) : NaN;
+    return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 0.5;
+  };
+  const focal = old
+    ? { x: old.focalX, y: old.focalY }
+    : { x: at("focalX"), y: at("focalY") };
 
   const id = randomUUID();
   const storagePath = `${storyFolder(storyId)}/${id}.jpg`;
@@ -411,6 +444,8 @@ export async function addPhoto(
         storagePath,
         width: photo.width,
         height: photo.height,
+        focalX: focal.x,
+        focalY: focal.y,
         // Descriptions come with the import step (build step 9), or from
         // the copy this one replaces.
         ...known,
@@ -429,7 +464,7 @@ export async function addPhoto(
       width: photo.width,
       height: photo.height,
       ...known,
-      focal: { x: 0.5, y: 0.5 },
+      focal,
     },
   };
 }
@@ -521,7 +556,7 @@ export async function findSong(
   link: string
 ): Promise<FindSongResult> {
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
   if (!(await owns(user.id, storyId))) {
     return { ok: false, reason: "not-found" };
@@ -568,7 +603,7 @@ export async function appleMusicChoices(
   artist: string
 ): Promise<AppleChoicesResult> {
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
   if (!(await owns(user.id, storyId))) {
     return { ok: false, reason: "not-found" };
@@ -597,7 +632,7 @@ export async function removePhoto(
   if (!UUID.test(storyId) || !UUID.test(mediaId)) {
     return { ok: false, reason: "not-found" };
   }
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
   const media = await prisma.media.findFirst({
     where: { id: mediaId, storyId, story: { authorId: user.id } },
@@ -638,10 +673,11 @@ export type PublishResult =
     };
 
 /** Refresh the pages that show a story's status: Your stories, and its
- * reader. */
-function refreshStoryPages(username: string, slug: string) {
+ * reader (and what's kept for each link it had or has). */
+function refreshStoryPages(username: string, ...slugs: string[]) {
   revalidatePath("/stories");
-  revalidatePath(`/${username}/${slug}`);
+  for (const slug of slugs) revalidatePath(`/${username}/${slug}`);
+  refreshStoryLinks(username, ...slugs);
 }
 
 /**
@@ -655,7 +691,7 @@ export async function publishStory(
   slug: string
 ): Promise<PublishResult> {
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
   const story = await prisma.story.findFirst({
     where: { id: storyId, authorId: user.id },
@@ -692,10 +728,7 @@ export async function publishStory(
       publishedAt,
     });
     if (!changed) return { ok: false, reason: "failed" };
-    refreshStoryPages(story.author.username, link);
-    if (link !== story.slug) {
-      revalidatePath(`/${story.author.username}/${story.slug}`);
-    }
+    refreshStoryPages(story.author.username, link, story.slug);
     return {
       ok: true,
       slug: link,
@@ -752,7 +785,7 @@ export async function unpublishStory(
   storyId: string
 ): Promise<UnpublishResult> {
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
   const story = await prisma.story.findFirst({
     where: { id: storyId, authorId: user.id },
@@ -785,7 +818,7 @@ export async function isSlugFree(
   slug: string
 ): Promise<boolean> {
   if (!UUID.test(storyId) || !isValidSlug(slug)) return false;
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return false;
   return !(await takenSlugs(user.id, slug, storyId)).has(slug);
 }
@@ -801,7 +834,7 @@ export async function getPublishState(
   storyId: string
 ): Promise<PublishState | null> {
   if (!UUID.test(storyId)) return null;
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return null;
   const story = await prisma.story.findFirst({
     where: { id: storyId, authorId: user.id },

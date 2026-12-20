@@ -2,8 +2,20 @@ import { getImageProps, type ImageProps } from "next/image";
 import { isLocalPhoto, mediaUrl } from "./media";
 import type { Media } from "./types";
 
-/** Scene photos fill the screen, so the browser picks a file for the viewport. */
-export const SCENE_PHOTO_SIZES = "100vw";
+/**
+ * How wide a scene photo shows, for the browser to pick its file. Photos
+ * fill the screen: a wide screen by its width, a tall one (a phone) by its
+ * height, the photo then as wide as its shape makes it (a little more for
+ * the drift's zoom), far wider than the screen for a landscape photo.
+ * Phones at 3× get the file for 2×: hard to tell apart, and far smaller.
+ */
+export function scenePhotoSizes(media: Pick<Media, "width" | "height">) {
+  const aspect = media.height ? media.width / media.height : 1;
+  // Narrower than a tall screen (rare): it fills by width there too.
+  if (aspect < 0.45) return "100vw";
+  const vh = Math.ceil(aspect * 112);
+  return `(orientation: portrait) and (min-resolution: 2.5dppx) ${Math.ceil((vh * 2) / 3)}vh, (orientation: portrait) ${vh}vh, 100vw`;
+}
 /** Must be listed in `images.qualities` in next.config.ts. */
 export const SCENE_PHOTO_QUALITY = 75;
 
@@ -16,7 +28,7 @@ export function scenePhotoProps(media: Media) {
     src: mediaUrl(media.storagePath),
     alt: media.alt,
     fill: true,
-    sizes: SCENE_PHOTO_SIZES,
+    sizes: scenePhotoSizes(media),
     quality: SCENE_PHOTO_QUALITY,
     // A photo on the device has no server copy to optimise.
     unoptimized: isLocalPhoto(media.storagePath),

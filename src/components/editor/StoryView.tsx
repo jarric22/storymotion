@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { InlineText } from "@/components/story/InlineText";
 import { MarkedField } from "./MarkedField";
@@ -20,7 +21,7 @@ import {
 import { DarknessSlider } from "./DarknessSlider";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
-import { getCover, getMedia, mediaUrl } from "@/lib/story/media";
+import { getCover, getMedia, isLocalPhoto, mediaUrl } from "@/lib/story/media";
 import { ColorBars } from "@/components/ui/ColorBars";
 import {
   scrollBlockClasses,
@@ -930,6 +931,13 @@ function SceneRail({
   }, [at]);
 
   const pages = [-1, ...story.scenes.map((_, i) => i)];
+  // Scenes are numbered among themselves (sections and songs aren't).
+  const sceneNumber: number[] = [];
+  let scenesSoFar = 0;
+  for (const scene of story.scenes) {
+    if (sceneKind(scene) === "scene") scenesSoFar++;
+    sceneNumber.push(scenesSoFar);
+  }
   return (
     <nav
       aria-label="Pages"
@@ -952,11 +960,7 @@ function SceneRail({
               ? `Song: ${scene?.settings.song?.title ?? "no song yet"}`
               : kind === "section"
                 ? `Section: ${scene?.settings.section?.title || "untitled"}`
-                : `Scene ${
-                    story.scenes
-                      .slice(0, i + 1)
-                      .filter((s) => sceneKind(s) === "scene").length
-                  }`;
+                : `Scene ${sceneNumber[i]}`;
         return (
           <button
             key={scene?.id ?? "title"}
@@ -965,12 +969,22 @@ function SceneRail({
             aria-label={name}
             aria-current={on ? "page" : undefined}
             onClick={() => onPick(i)}
-            className={`relative h-12 w-9 shrink-0 cursor-pointer rounded-sm bg-cover bg-center focus-visible:outline-2 focus-visible:outline-accent ${on ? "shadow-[0_0_0_2px_var(--color-bg),0_0_0_3.5px_var(--color-accent)]" : "opacity-75 hover:opacity-100"}`}
-            style={{
-              backgroundImage: `url(${mediaUrl(art ?? media.storagePath)})`,
-              backgroundPosition: art ? "center" : focalPosition(media.focal),
-            }}
+            className={`relative h-12 w-9 shrink-0 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-accent ${on ? "shadow-[0_0_0_2px_var(--color-bg),0_0_0_3.5px_var(--color-accent)]" : "opacity-75 hover:opacity-100"}`}
           >
+            {/* A small copy (36px wide), not the full-size photo. */}
+            <span className="absolute inset-0 overflow-hidden rounded-sm">
+              <Image
+                src={mediaUrl(art ?? media.storagePath)}
+                alt=""
+                fill
+                sizes="36px"
+                unoptimized={isLocalPhoto(mediaUrl(art ?? media.storagePath))}
+                className="object-cover"
+                style={{
+                  objectPosition: art ? "center" : focalPosition(media.focal),
+                }}
+              />
+            </span>
             {/* Not a scene: a small mark of what it is. */}
             {(i < 0 || kind !== "scene") && (
               <span className="absolute inset-x-0 bottom-0 rounded-b-sm bg-bg/80 text-center type-label-small text-ink">

@@ -1,5 +1,6 @@
 "use client";
 
+import { imageSize } from "@/lib/story/decode";
 import {
   useCallback,
   useEffect,
@@ -15,7 +16,12 @@ import {
   loadStoryIfChanged,
   saveStory,
 } from "@/app/edit/[storyId]/actions";
-import { type Fingerprint, fingerprint, matchPhotos } from "@/lib/import/match";
+import {
+  type PhotoPixels,
+  fingerprintOf,
+  matchPhotos,
+  samplePhoto,
+} from "@/lib/import/match";
 import {
   addedEntries,
   coverAt,
@@ -45,8 +51,10 @@ import {
 import { textToBlocks } from "@/lib/import/text";
 import type { StoryDraft } from "@/lib/story/draft";
 import { photoForUpload } from "@/lib/story/resize-photo";
+import { appendFocal, guessFocal } from "@/lib/story/photo-measure";
 import {
   DEFAULT_FOCAL,
+  type FocalPoint,
   NEW_STORY_SETTINGS,
   type Story,
   type Pace,
@@ -79,21 +87,11 @@ function chunks(text: string): string[] {
   return out;
 }
 
-/** A photo the writer picked, measured; null when it can't be read. */
+/** A photo the writer picked, measured (from its header, not decoded);
+ * null when it can't be read. */
 async function measured(file: File): Promise<ImportPhoto | null> {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const photo = {
-      blob: file,
-      width: bitmap.width,
-      height: bitmap.height,
-      url: URL.createObjectURL(file),
-    };
-    bitmap.close();
-    return photo;
-  } catch {
-    return null;
-  }
+  const size = await imageSize(file);
+  return size && { blob: file, ...size, url: URL.createObjectURL(file) };
 }
 
 /**
@@ -169,16 +167,25 @@ export function useImport(byline: string) {
   }, []);
   useEffect(() => freeUrls, [freeUrls]);
 
-  // Fingerprints, worked out once per photo.
-  const prints = useRef(new Map<Blob, Promise<Fingerprint | null>>());
-  const printOf = (blob: Blob) => {
-    let print = prints.current.get(blob);
-    if (!print) {
-      print = fingerprint(blob);
-      prints.current.set(blob, print);
+  // Each photo read once (a small copy's pixels), for both its
+  // fingerprint (matching) and its focal point (the crop it's stored with).
+  const samples = useRef(new Map<Blob, Promise<PhotoPixels | null>>());
+  const sampleOf = useCallback((blob: Blob) => {
+    let sample = samples.current.get(blob);
+    if (!sample) {
+      sample = samplePhoto(blob).catch(() => null);
+      samples.current.set(blob, sample);
     }
-    return print;
-  };
+    return sample;
+  }, []);
+  const printOf = (blob: Blob) =>
+    sampleOf(blob).then((s) => (s ? fingerprintOf(s) : null));
+  const focalOf = useCallback(
+    (blob: Blob) =>
+      sampleOf(blob).then((s) => (s ? guessFocal(s) : DEFAULT_FOCAL)),
+    [sampleOf]
+  );
+  const [guessed, setGuessed] = useState(() => new Map<Blob, FocalPoint>());
 
   const scenes = useMemo(
     () => (source ? pairScenes(source.blocks, pairing) : []),
@@ -193,6 +200,22 @@ export function useImport(byline: string) {
   // The story as it would import, for the previews: the photos stay on the
   // device (blob URLs); ids are stable so the stage doesn't restart.
   const sourceCover = source?.cover;
+  // Each photo's focal point, as soon as it's guessed.
+  useEffect(() => {
+    let live = true;
+    const blobs = [
+      ...planned.map((p) => p.photo.blob),
+      ...(sourceCover ? [sourceCover.blob] : []),
+    ];
+    // All at once: the preview moves its photos together, once.
+    void Promise.all(blobs.map(focalOf)).then((focals) => {
+      if (!live) return;
+      setGuessed(new Map(blobs.map((blob, i) => [blob, focals[i]])));
+    });
+    return () => {
+      live = false;
+    };
+  }, [planned, sourceCover, focalOf]);
   const preview = useMemo<Story | null>(() => {
     if (!planned.length) return null;
     const mediaId = (entry: PhotoEntry) => `media-${entry.key}`;
@@ -229,7 +252,7 @@ export function useImport(byline: string) {
           width: photo.width,
           height: photo.height,
           alt: "",
-          focal: DEFAULT_FOCAL,
+          focal: guessed.get(photo.blob) ?? DEFAULT_FOCAL,
         })),
         ...(sourceCover
           ? [
@@ -240,13 +263,13 @@ export function useImport(byline: string) {
                 width: sourceCover.width,
                 height: sourceCover.height,
                 alt: "",
-                focal: DEFAULT_FOCAL,
+                focal: guessed.get(sourceCover.blob) ?? DEFAULT_FOCAL,
               },
             ]
           : []),
       ],
     };
-  }, [planned, title, byline, mode, pace, sourceCover, source?.kind]);
+  }, [planned, title, byline, mode, pace, sourceCover, source?.kind, guessed]);
 
   /** Forget everything (the import closed). */
   const reset = () => {
@@ -261,7 +284,8 @@ export function useImport(byline: string) {
     setPlaced([]);
     setNotice(null);
     setProgress(null);
-    prints.current.clear();
+    samples.current.clear();
+    setGuessed(new Map());
     filesIn.current.clear();
     generation.current += 1;
     // A built story whose words never saved can't be edited: let it go.
@@ -654,6 +678,7 @@ export function useImport(byline: string) {
           "photo",
           new File([upload], "cover", { type: upload.type })
         );
+        appendFocal(form, await focalOf(cover.blob));
         const added = await addPhoto(created.id, form).catch(() => null);
         coverId = added?.ok ? added.media.id : null;
       }
@@ -675,6 +700,7 @@ export function useImport(byline: string) {
         "photo",
         new File([upload], `photo-${i + 1}`, { type: upload.type })
       );
+      appendFocal(form, await focalOf(photo.blob));
       const added = await addPhoto(created.id, form).catch(() => null);
       mediaIds.push(added?.ok ? added.media.id : null);
     }
@@ -696,6 +722,7 @@ export function useImport(byline: string) {
           type: upload.type,
         })
       );
+      appendFocal(form, await focalOf(photo.blob));
       await addPhoto(created.id, form).catch(() => null);
     }
 

@@ -10,9 +10,12 @@ import {
   useRef,
   useState,
 } from "react";
+import Image from "next/image";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { Scrim } from "@/components/scene/Scrim";
 import { CloseIcon } from "@/components/ui/icons";
+import { AutoPlayButton } from "./AutoPlayButton";
+import { type Speed, SpeedButton } from "./SpeedButton";
 import { SongInline, SoundtrackCard } from "./SoundtrackCard";
 import { InlineText } from "./InlineText";
 import { StoryCover } from "./StoryCover";
@@ -25,26 +28,77 @@ import {
   useScrollScenes,
   type ScrollSceneEls,
 } from "@/hooks/useScrollScenes";
+import { useScrollAutoPlay } from "@/hooks/useScrollAutoPlay";
 import { useSoundtrack } from "@/hooks/useSoundtrack";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
 import { getCover, getMedia } from "@/lib/story/media";
-import { MOTION } from "@/lib/story/motion";
-import { preloadPhoto } from "@/lib/story/preload";
-import { sceneScrim } from "@/lib/story/scrim";
+import { breatherMs, MOTION } from "@/lib/story/motion";
+import { preloadPhoto, scenePhotoProps } from "@/lib/story/preload";
+import {
+  desktopScrimShape,
+  phoneScrimShape,
+  sceneScrim,
+} from "@/lib/story/scrim";
 import {
   scrollBlockClasses,
   scrollColumnClasses,
 } from "@/lib/story/text-layout";
+import { countWords } from "@/lib/story/words";
 import {
+  autoPlays,
   sceneKind,
   sceneTextPosition,
+  type Media,
   type Scene,
   type Screen,
   type Story,
 } from "@/lib/story/types";
 
 type Phase = "cover" | "soundtrack" | "reading";
+
+/**
+ * What fades, line by line, inside each paragraph, heading, section title
+ * and song card: a box reaching 16px past it on every side (its padding
+ * keeps the text exactly in place), so the fade's mask never cuts off the
+ * text's shadow (a 12px blur). Its parent is a flow-root, so the negative
+ * margins never merge with the parent's own.
+ */
+const BLEED = "-m-4 block p-4";
+/** Until the scroll engine places it. */
+const HIDDEN = { opacity: 0 };
+
+/** A phone photo's edges, feathered: the top in the sliver above the
+ * screen (seen only while it rises in), the bottom into its fill (below
+ * the screen, but for the parallax). */
+const FEATHER = {
+  "--feather": `linear-gradient(to bottom, transparent, black calc(6 * var(--sh, 1svh)), black calc(100% - 4 * var(--sh, 1svh)), transparent)`,
+} as React.CSSProperties;
+
+/**
+ * The photo layers' classes. Phones: the layer reaches the screen's bottom
+ * with the toolbar collapsed (lvh; in a frame, its screen); the photo
+ * (the rise) a sliver above it and past its bottom, its edges feathered;
+ * the fill in the bottom part only, where the leaving photo's edge rises.
+ * Desktop: the photo fills the screen, no fill. On the page, the screen
+ * picks from the first frame (`desktop:`); in a frame, the frame's kind.
+ */
+const PHONE_LAYERS = {
+  layer:
+    "absolute inset-x-0 top-0 h-[calc(100*var(--sh,1lvh))] overflow-hidden",
+  rise: "absolute inset-x-0 -top-[calc(6*var(--sh,1svh))] h-[calc(10*var(--sh,1svh)_+_100*var(--sh,1lvh))] [mask-image:var(--feather)] [-webkit-mask-image:var(--feather)]",
+  fill: "absolute inset-x-0 bottom-0 h-[45%] overflow-hidden",
+};
+const DESKTOP_LAYERS = {
+  layer: "absolute inset-0 overflow-hidden",
+  rise: "absolute inset-0",
+  fill: "hidden",
+};
+const PAGE_LAYERS = {
+  layer: `${PHONE_LAYERS.layer} desktop:bottom-0 desktop:h-auto`,
+  rise: `${PHONE_LAYERS.rise} desktop:top-0 desktop:h-full desktop:[mask-image:none] desktop:[-webkit-mask-image:none]`,
+  fill: `${PHONE_LAYERS.fill} desktop:hidden`,
+};
 
 /** Scenes mounted around the one on top: one behind, two ahead. */
 const BEHIND = 1;
@@ -93,6 +147,11 @@ export function ScrollReader({
   const reduced = usePrefersReducedMotion();
   const wide = useIsDesktop();
   const isDesktop = box ? box.screen === "desktop" : wide;
+  const layers = box
+    ? isDesktop
+      ? DESKTOP_LAYERS
+      : PHONE_LAYERS
+    : PAGE_LAYERS;
   /** The box that scrolls, in a frame. */
   const scroller = useRef<HTMLDivElement>(null);
   // A song page first in the sequence comes before the essay, as a page of
@@ -128,13 +187,13 @@ export function ScrollReader({
   const els = useRef<ScrollSceneEls>({
     sections: new Map(),
     photos: new Map(),
+    rises: new Map(),
     drifts: new Map(),
     beats: new Map(),
     end: null,
     endShade: null,
     hint: null,
     scrimIn: null,
-    scrimOut: null,
   });
 
   const onScene = useCallback(
@@ -158,10 +217,20 @@ export function ScrollReader({
     container: box ? scroller : undefined,
   });
 
-  // New scene layers mount as the reader moves: place them before paint.
-  useLayoutEffect(() => {
-    refresh();
-  }, [current, refresh]);
+  /** The reader's auto-play speed, for the visit. */
+  const [speed, setSpeed] = useState<Speed>(1);
+  // Auto-play: the essay drifts up on its own unless the author turned it
+  // off. Not in a box that's a preview on a page (Choose Mode), which stays
+  // still. Reduced motion: it waits for play.
+  const autoPlay = useScrollAutoPlay({
+    enabled: phase === "reading" && autoPlays(story) && (!box || !!onExit),
+    autoStart: !reduced,
+    desktop: isDesktop,
+    article,
+    container: box ? scroller : undefined,
+    onMove: refresh,
+    speed,
+  });
 
   // The page (or the box) only scrolls once reading begins.
   useEffect(() => {
@@ -260,22 +329,39 @@ export function ScrollReader({
   const scrimKey = (scene: Scene) => JSON.stringify(scrimFor(scene));
   const crossfade =
     prevScene !== null && scrimKey(prevScene) !== scrimKey(topScene);
+  /** The gradient's shape on this screen. */
+  const shapeOf = (scene: Scene) => {
+    const position = sceneTextPosition(story, scene);
+    return isDesktop
+      ? desktopScrimShape(position.desktop)
+      : phoneScrimShape(position.phone);
+  };
+  const topScrim = scrimFor(topScene).strength;
+
+  // New scene layers mount as the reader moves, and a scene's darkening
+  // can change while the page is still (the editor's preview): place them
+  // before paint.
+  const scrimsKey = `${isDesktop}:${scenes.map(scrimKey).join("|")}`;
+  useLayoutEffect(() => {
+    refresh();
+  }, [current, refresh, scrimsKey]);
 
   // Mount from the opaque floor (never unmount the photo that's covering
   // the background), at least one scene behind the top.
   const first = Math.max(0, Math.min(floor, current - BEHIND));
   const last = current + AHEAD;
 
-  /** Register a beat with the band it fades within. */
-  const beatRef = (el: HTMLElement | null) => {
+  /** Register a beat with the band it fades within. The same function
+   * every render, so React doesn't unregister and register every beat
+   * again each time the reader re-renders. */
+  const beatRef = useCallback((el: HTMLElement | null) => {
     if (!el) return;
-    els.current.beats.set(el, (onDesktop) =>
-      onDesktop ? DESKTOP_BAND : PHONE_BAND
-    );
+    const beats = els.current.beats;
+    beats.set(el, (onDesktop) => (onDesktop ? DESKTOP_BAND : PHONE_BAND));
     return () => {
-      els.current.beats.delete(el);
+      beats.delete(el);
     };
-  };
+  }, []);
 
   return (
     <main
@@ -283,10 +369,14 @@ export function ScrollReader({
       aria-roledescription="story"
       aria-label={story.title}
     >
-      {/* The photos: pinned behind the text, dissolving with the scroll.
-          Full-screen layers reach 20svh past each edge so the parallax
-          (15% of the viewport, MOTION.scrollParallax) never reveals an
-          edge, even when a phone's toolbar collapses (lvh ≈ 1.14 svh). */}
+      {/* The photos: pinned behind the text, dissolving with the scroll,
+          each filling the screen (as in the editor) but for a sliver above
+          it. On phones, the parallax (MOTION.scrollParallax) moves the
+          photo in its layer: arriving, its top edge (feathered, in that
+          sliver at rest) rises through the old photo; leaving, its bottom
+          edge (feathered) rises off a soft fill, a tiny copy of it,
+          stretched. The layer reaches 14svh below the screen: the fill
+          under a collapsed toolbar (lvh ≈ 1.14 svh). */}
       <div aria-hidden className="fixed inset-0 overflow-hidden bg-bg-sunken">
         {scenes.map((scene, i) => {
           if (i < first || i > last) return null;
@@ -301,21 +391,42 @@ export function ScrollReader({
                   els.current.photos.delete(i);
                 };
               }}
-              className="absolute inset-x-0 -inset-y-[calc(20*var(--sh,1svh))] overflow-hidden"
+              className={layers.layer}
               style={{ opacity: i === 0 ? 1 : 0 }}
+              // Its darkening, for the scroll engine to blend from.
+              data-scrim-base={scrimFor(scene).strength.base}
+              data-scrim-text={scrimFor(scene).strength.text}
+              data-scrim-shape={shapeOf(scene)}
             >
+              {layers !== DESKTOP_LAYERS && (
+                <div className={layers.fill}>
+                  <PhotoFill media={media} />
+                </div>
+              )}
               <div
                 ref={(el) => {
                   if (!el) return;
-                  els.current.drifts.set(i, el);
+                  els.current.rises.set(i, el);
                   return () => {
-                    els.current.drifts.delete(i);
+                    els.current.rises.delete(i);
                   };
                 }}
-                className="absolute inset-0"
-                style={{ transformOrigin: focalPosition(media.focal) }}
+                className={layers.rise}
+                style={layers === DESKTOP_LAYERS ? undefined : FEATHER}
               >
-                <ScenePhoto media={media} drift={{ kind: "none" }} />
+                <div
+                  ref={(el) => {
+                    if (!el) return;
+                    els.current.drifts.set(i, el);
+                    return () => {
+                      els.current.drifts.delete(i);
+                    };
+                  }}
+                  className="absolute inset-0"
+                  style={{ transformOrigin: focalPosition(media.focal) }}
+                >
+                  <ScenePhoto media={media} drift={{ kind: "none" }} />
+                </div>
               </div>
             </div>
           );
@@ -323,9 +434,9 @@ export function ScrollReader({
         {/* The scrim, fixed to the screen above every photo, so the darkening
             behind the text holds steady while photos slide and dissolve
             underneath (DESIGN-SYSTEM.md → Text over photos). When the next scene's
-            darkening differs in shape or strength, it fades in with its
-            photo over the old one, which holds at full until it's covered:
-            never lighter mid-change, never a jump. */}
+            darkening differs, its strength blends from the old one's as its
+            photo dissolves in (the scroll engine sets `--scrim-base` and
+            `--scrim-text`): one layer, so never a jump. */}
         {/* Hidden under the title page, which darkens for the title. */}
         <div
           className="absolute inset-0"
@@ -334,25 +445,31 @@ export function ScrollReader({
             transition: `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.inOut}`,
           }}
         >
-          {crossfade && prevScene && (
-            <div
-              ref={(el) => {
-                els.current.scrimOut = el;
-              }}
-              className="absolute inset-0"
-            >
-              <Scrim {...scrimFor(prevScene)} />
-            </div>
-          )}
+          {/* Only while the text's place changes (desktop): the old
+              gradient, fading out as the new one fades in. */}
+          {crossfade &&
+            prevScene &&
+            shapeOf(prevScene) !== shapeOf(topScene) && (
+              <div className="absolute inset-0">
+                <Scrim
+                  {...scrimFor(prevScene)}
+                  live={{ base: "0", text: "var(--scrim-text-out, 0)" }}
+                />
+              </div>
+            )}
           <div
             ref={(el) => {
               els.current.scrimIn = el;
             }}
-            data-scene={current}
-            data-crossfade={crossfade ? "1" : undefined}
             className="absolute inset-0"
           >
-            <Scrim {...scrimFor(topScene)} />
+            <Scrim
+              {...scrimFor(topScene)}
+              live={{
+                base: `var(--scrim-base, ${topScrim.base})`,
+                text: `var(--scrim-text, ${topScrim.text})`,
+              }}
+            />
           </div>
         </div>
         {/* Darkens the last photo as the closing card arrives. */}
@@ -374,7 +491,13 @@ export function ScrollReader({
           aria-label={story.title}
           className="relative outline-none"
           aria-hidden={phase !== "reading"}
-          style={{ visibility: phase === "reading" ? "visible" : "hidden" }}
+          // The essay fades in over the photo as reading begins (auto-play
+          // places its first lines meanwhile).
+          style={{
+            visibility: phase === "reading" ? "visible" : "hidden",
+            opacity: phase === "reading" ? 1 : 0,
+            transition: `opacity ${MOTION.essayInMs}ms ${MOTION.ease.out}`,
+          }}
         >
           <div className="flex h-[calc(85*var(--sh,1svh))] items-end justify-center pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
             <p
@@ -400,6 +523,12 @@ export function ScrollReader({
                   };
                 }}
 
+                // A scene with no text holds a while when auto-playing.
+                data-breather={
+                  kind === "scene" && !scene.beats.length
+                    ? breatherMs(scene.settings.breather)
+                    : undefined
+                }
                 // Phones break between scenes; desktop reads as one continuous essay.
                 className={
                   i === 0
@@ -412,41 +541,45 @@ export function ScrollReader({
                     {kind === "section" && (
                       // A section opens with its title over its photo.
                       <div
-                        ref={beatRef}
+                        data-auto="section"
                         // Desktop: room for the photo before a section, but
                         // not at the opening (the photo has had the hint's
                         // screen already).
-                        className={`mb-6 text-shadow-beat ${i === 0 ? "" : "desktop:mt-[calc(70*var(--sh,1svh))]"}`}
-                        style={{ opacity: 0 }}
+                        className={`mb-6 flow-root text-shadow-beat ${i === 0 ? "" : "desktop:mt-[calc(70*var(--sh,1svh))]"}`}
                       >
-                        {scene.settings.section?.label && (
-                          <p className="mb-3 type-label text-ink-soft">
-                            {scene.settings.section.label}
-                          </p>
-                        )}
-                        <h2 className="type-display-cover text-ink desktop:type-display-cover-wide">
-                          {scene.settings.section?.title}
-                        </h2>
+                        <div ref={beatRef} className={BLEED} style={HIDDEN}>
+                          {scene.settings.section?.label && (
+                            <p className="mb-3 type-label text-ink-soft">
+                              {scene.settings.section.label}
+                            </p>
+                          )}
+                          <h2 className="type-display-cover text-ink desktop:type-display-cover-wide">
+                            {scene.settings.section?.title}
+                          </h2>
+                        </div>
                       </div>
                     )}
                     {kind === "song" && scene.settings.song && (
-                      <div
-                        ref={beatRef}
-                        className="mb-6"
-                        style={{ opacity: 0 }}
-                      >
-                        <SongInline
-                          storySlug={story.slug}
-                          pageId={scene.id}
-                          song={scene.settings.song}
-                        />
+                      <div data-auto="song" className="mb-6 flow-root">
+                        <div ref={beatRef} className={BLEED} style={HIDDEN}>
+                          <SongInline
+                            storySlug={story.slug}
+                            pageId={scene.id}
+                            song={scene.settings.song}
+                          />
+                        </div>
                       </div>
                     )}
                     {scene.beats.map((beat, j) => (
                       <p
                         key={beat.id}
-                        ref={beatRef}
-                        className={`whitespace-pre-line text-ink text-shadow-beat ${
+                        data-auto={
+                          beat.settings.style === "heading"
+                            ? "heading"
+                            : "paragraph"
+                        }
+                        data-words={countWords(beat.text)}
+                        className={`flow-root whitespace-pre-line text-ink text-shadow-beat ${
                           beat.settings.style === "heading"
                             ? // Desktop: room for the photo before a heading,
                               // but not when it opens the story (the photo
@@ -458,16 +591,19 @@ export function ScrollReader({
                               }`
                             : `mb-6 ${font.family} type-essay desktop:type-essay-wide`
                         }`}
-                        style={{ opacity: 0 }}
                       >
-                        {/* A heading is Gloock: no italic or bold. */}
-                        <InlineText
-                          text={beat.text}
-                          italic={
-                            beat.settings.style !== "heading" && font.italic
-                          }
-                          bold={beat.settings.style !== "heading" && font.bold}
-                        />
+                        <span ref={beatRef} className={BLEED} style={HIDDEN}>
+                          {/* A heading is Gloock: no italic or bold. */}
+                          <InlineText
+                            text={beat.text}
+                            italic={
+                              beat.settings.style !== "heading" && font.italic
+                            }
+                            bold={
+                              beat.settings.style !== "heading" && font.bold
+                            }
+                          />
+                        </span>
                       </p>
                     ))}
                   </div>
@@ -529,6 +665,16 @@ export function ScrollReader({
           )}
         </div>
       }
+      {autoPlay.enabled && autoPlay.state !== "ended" && (
+        <div className="fixed inset-x-0 top-0 z-20">
+          <SpeedButton speed={speed} onChange={setSpeed} />
+          <AutoPlayButton
+            playing={autoPlay.state === "playing" || autoPlay.state === "held"}
+            visible
+            onToggle={autoPlay.toggle}
+          />
+        </div>
+      )}
       {onExit && (
         <button
           type="button"
@@ -540,6 +686,28 @@ export function ScrollReader({
         </button>
       )}
     </main>
+  );
+}
+
+/**
+ * Behind a phone photo: a tiny copy of it, stretched and blurred, sized
+ * as the whole layer (so it lines up with the photo) though only its
+ * bottom part shows, where the parallax lifts the leaving photo's edge.
+ * Lazy: never fetched where it's hidden (desktop).
+ */
+function PhotoFill({ media }: { media: Media }) {
+  return (
+    <div className="absolute inset-x-0 bottom-0 h-[calc(100*var(--sh,1lvh))]">
+      <Image
+        {...scenePhotoProps(media)}
+        alt=""
+        sizes="32px"
+        loading="lazy"
+        draggable={false}
+        className="scale-110 object-cover blur-xl select-none"
+        style={{ objectPosition: focalPosition(media.focal) }}
+      />
+    </div>
   );
 }
 

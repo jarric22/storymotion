@@ -1,3 +1,4 @@
+import { withDecodeSlot } from "@/lib/story/decode";
 /**
  * Finding a photo's original among the writer's files (DESIGN-SYSTEM.md →
  * New story → Photos). A Word copy is usually shrunk and recompressed, so
@@ -30,12 +31,30 @@ function canvas(width: number, height: number) {
   return el;
 }
 
+/** A small copy's pixels (RGBA), and the photo's own shape. */
+export interface PhotoPixels {
+  data: Uint8ClampedArray;
+  width: number;
+  height: number;
+  /** Width ÷ height of the photo itself, upright (not the rounded copy). */
+  aspect: number;
+}
+
 /**
- * A photo's fingerprint, or null when the browser can't read it (a HEIC
- * file outside Safari, say). Halving step by step keeps the small version a
- * fair average of the big one, in every browser.
+ * A small copy of a photo, upright, at most `px` on its long side (RGBA),
+ * or null when the browser can't read it (a HEIC file outside Safari,
+ * say). Halving step by step keeps the small version a fair average of
+ * the big one, in every browser.
  */
-export async function fingerprint(blob: Blob): Promise<Fingerprint | null> {
+export function samplePhoto(
+  blob: Blob,
+  px = WORK_PX
+): Promise<PhotoPixels | null> {
+  // Decoded at full size: a few at a time (`withDecodeSlot`).
+  return withDecodeSlot(() => sampleNow(blob, px));
+}
+
+async function sampleNow(blob: Blob, px: number): Promise<PhotoPixels | null> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" });
@@ -47,7 +66,7 @@ export async function fingerprint(blob: Blob): Promise<Fingerprint | null> {
   let width = bitmap.width;
   let height = bitmap.height;
   do {
-    const scale = Math.max(0.5, WORK_PX / Math.max(width, height));
+    const scale = Math.max(0.5, px / Math.max(width, height));
     const next = canvas(
       Math.max(COLS, Math.round(width * Math.min(1, scale))),
       Math.max(ROWS, Math.round(height * Math.min(1, scale)))
@@ -58,12 +77,27 @@ export async function fingerprint(blob: Blob): Promise<Fingerprint | null> {
     source = next;
     width = next.width;
     height = next.height;
-  } while (Math.max(width, height) > WORK_PX);
+  } while (Math.max(width, height) > px);
   bitmap.close();
-
   const context = (source as HTMLCanvasElement).getContext("2d");
   if (!context) return null;
-  const { data } = context.getImageData(0, 0, width, height);
+  return {
+    data: context.getImageData(0, 0, width, height).data,
+    width,
+    height,
+    aspect,
+  };
+}
+
+/** A photo's fingerprint, or null when the browser can't read it. */
+export async function fingerprint(blob: Blob): Promise<Fingerprint | null> {
+  const sample = await samplePhoto(blob);
+  return sample && fingerprintOf(sample);
+}
+
+/** The fingerprint of a photo already sampled (`samplePhoto`). */
+export function fingerprintOf(sample: PhotoPixels): Fingerprint {
+  const { data, width, height, aspect } = sample;
 
   // The grey grid: each cell the average brightness of its pixels.
   const grid = new Float64Array(COLS * ROWS);

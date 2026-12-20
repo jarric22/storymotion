@@ -180,12 +180,6 @@
   line-height: 32px;
   font-weight: 400;
 }
-@utility type-beat-wide {
-  font-family: var(--font-beat);
-  font-size: 28px;
-  line-height: 38px;
-  font-weight: 400;
-}
 @utility type-option-newsreader {
   font-family: var(--font-beat-newsreader);
   font-size: 24px;

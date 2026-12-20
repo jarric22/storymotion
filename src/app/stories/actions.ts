@@ -2,8 +2,9 @@
 
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { getUser } from "@/lib/auth";
+import { getSignedIn, getUser } from "@/lib/auth";
 import { firstFree, slugFrom } from "@/lib/story/slug";
+import { refreshStoryLinks } from "@/lib/story/db";
 import { takenSlugs } from "@/lib/story/slug-server";
 import { fetchRemote } from "@/lib/import/remote";
 import { deleteAccountData } from "@/lib/account";
@@ -24,8 +25,10 @@ import {
 } from "@/lib/story/types";
 
 /*
- * Starting a story. Like the editor's actions, these use getUser() and
- * return "signed-out" rather than redirecting mid-import.
+ * Starting a story. Like the editor's actions, these return "signed-out"
+ * rather than redirecting mid-import. Where the account itself matters (a
+ * Riff piece needs a confirmed email; deleting the account) they ask
+ * Supabase (`getUser`); otherwise the session is enough (`getSignedIn`).
  */
 
 export type CreateStoryResult =
@@ -91,6 +94,8 @@ export async function createDraftStory(input: {
         },
         select: { id: true, updatedAt: true },
       });
+      // A visit to this link before (nothing there) may have been kept.
+      refreshStoryLinks(profile.username, slug);
       return {
         ok: true,
         id: story.id,
@@ -228,12 +233,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function deleteStory(storyId: string): Promise<DeleteStoryResult> {
   // No redirect when signed out: the import calls this mid-flow (to clear
   // a half-made draft), and a redirect would lose its photos and choices.
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
   const story = await prisma.story.findFirst({
     where: { id: storyId, authorId: user.id },
-    select: { id: true },
+    select: { id: true, slug: true, author: { select: { username: true } } },
   });
   if (!story) return { ok: false, reason: "not-found" };
   try {
@@ -241,6 +246,7 @@ export async function deleteStory(storyId: string): Promise<DeleteStoryResult> {
   } catch {
     return { ok: false, reason: "failed" };
   }
+  refreshStoryLinks(story.author.username, story.slug);
   // The story is gone: now its files. If this fails, files are left over
   // (better than a story whose photos have gone).
   await removeStoryFolder(story.id).catch(() => {});

@@ -1,4 +1,5 @@
 import type { ImportBlock } from "./scenes";
+import { imageSize } from "@/lib/story/decode";
 import { write, writeImported } from "@/lib/story/inline";
 
 /** A photo found in a source, in order, ready to check and upload. */
@@ -48,18 +49,12 @@ export interface ImportSource {
   cover?: ImportPhoto;
 }
 
-/** How big a photo is, or null when the browser can't draw it. */
-export async function measure(
+/** How big a photo is (upright), or null when the browser can't draw it.
+ * Read from its header, without decoding it (`imageSize`). */
+export function measure(
   blob: Blob
 ): Promise<{ width: number; height: number } | null> {
-  try {
-    const bitmap = await createImageBitmap(blob);
-    const size = { width: bitmap.width, height: bitmap.height };
-    bitmap.close();
-    return size;
-  } catch {
-    return null;
-  }
+  return imageSize(blob);
 }
 
 /** Words pieced together, with their line breaks kept and spacing tidied. */
