@@ -19,6 +19,8 @@ export const MOTION = {
   /** The drift is never faster than its full scale over this long. */
   slideDriftMinMs: 20_000,
   scrollDriftScale: 1.05,
+  /** Scroll: the essay fades in over the photo as reading begins. */
+  essayInMs: 900,
   /** Scroll: a scene change dissolves across this share of the viewport height. */
   scrollTransitionZone: 0.35,
   /**
@@ -111,8 +113,13 @@ export const MOTION = {
      */
     linePhone: 0.7,
     lineDesktop: 0.5,
-    /** How long a change of speed (or starting from still) takes to settle. */
+    /** How long a change of speed takes to settle. */
     easeMs: 1200,
+    /**
+     * Starting from still (the story opening, play, carrying on after a
+     * re-read): the drift eases in over this long, slow, then reading pace.
+     */
+    startMs: 2500,
   },
   /** With reduced motion on, drift stops and dissolves shorten to this. */
   reducedDissolveMs: 400,

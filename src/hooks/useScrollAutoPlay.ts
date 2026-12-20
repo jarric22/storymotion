@@ -142,11 +142,12 @@ export function useScrollAutoPlay(options: Options) {
     let flick = 0;
     /** Until when the end of a handed-off flick's momentum is absorbed. */
     let absorbUntil = 0;
+    /** When drifting began from still: it eases in over `startMs`. */
+    let rampFrom = 0;
 
     const scrollPos = () => (box ? box.scrollTop : window.scrollY);
     const scrollTo = (y: number) => {
-      if (box) box.scrollTop = y;
-      else window.scrollTo(0, y);
+      (box ?? window).scrollTo(0, y);
     };
     const viewport = () => (box ? box.clientHeight : window.innerHeight);
 
@@ -256,7 +257,13 @@ export function useScrollAutoPlay(options: Options) {
         const target =
           (ahead && !ahead.glide ? rate(ahead) : here ? rate(here) : 0) * f;
         speed += (target - speed) * (1 - Math.exp(-dt / tau));
-        y = offset + speed * dt;
+        // From still, the drift eases in (slow, then reading pace), so the
+        // first motion is a gentle one.
+        const ramp = rampFrom
+          ? Math.min(1, (now - rampFrom) / MOTION.scrollAutoPlay.startMs)
+          : 1;
+        if (ramp >= 1) rampFrom = 0;
+        y = offset + speed * dt * ramp * ramp * (3 - 2 * ramp);
       }
       // Never above the top or past the end. (Just after a handoff the
       // slide may run backwards a little, giving back the flick's momentum.)
@@ -272,6 +279,7 @@ export function useScrollAutoPlay(options: Options) {
     const play = (from = 0) => {
       base = scrollPos();
       speed = from;
+      rampFrom = from ? 0 : performance.now();
       last = 0;
       set("playing");
       if (!frame) frame = requestAnimationFrame(tick);
@@ -441,8 +449,16 @@ export function useScrollAutoPlay(options: Options) {
         else if (mode === "paused") play();
       },
     };
-    if (opts.current.autoStart) play();
-    else set("paused");
+    if (opts.current.autoStart) {
+      // A story just opening: the first lines start where they're read (the
+      // essay is fading in over the photo, so the move isn't seen), not a
+      // screen below them, so the first motion is the slow drift itself,
+      // never a run up to them.
+      measure();
+      const first = segments.find((s) => !s.glide);
+      if (first && scrollPos() < first.from - 1) scrollTo(first.from);
+      play();
+    } else set("paused");
 
     return () => {
       control.current = null;

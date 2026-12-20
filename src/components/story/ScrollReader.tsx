@@ -409,7 +409,13 @@ export function ScrollReader({
           aria-label={story.title}
           className="relative outline-none"
           aria-hidden={phase !== "reading"}
-          style={{ visibility: phase === "reading" ? "visible" : "hidden" }}
+          // The essay fades in over the photo as reading begins (auto-play
+          // places its first lines meanwhile).
+          style={{
+            visibility: phase === "reading" ? "visible" : "hidden",
+            opacity: phase === "reading" ? 1 : 0,
+            transition: `opacity ${MOTION.essayInMs}ms ${MOTION.ease.out}`,
+          }}
         >
           <div className="flex h-[calc(85*var(--sh,1svh))] items-end justify-center pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
             <p
