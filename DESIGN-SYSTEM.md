@@ -42,7 +42,7 @@ The product is dark only for now. Every colour is a token, so a light theme can 
 | Role | Family | Styles |
 | --- | --- | --- |
 | Logo and titles | Gloock | `display-hero`, `display-page`, `display-title`, `display-header`, `display-cover`, `display-cover-wide`, `display-section`, `display-section-wide` |
-| Beats | Newsreader by default, or the author's pick | `beat`, `beat-wide` (Slide); `essay`, `essay-wide` (Scroll paragraphs) |
+| Beats | Newsreader by default, or the author's pick | `beat` (Slide, the same size on desktop); `essay`, `essay-wide` (Scroll paragraphs) |
 | The tool | Space Grotesk | `ui-heading`, `ui-body`, `ui-button`, `ui-small` |
 | The script | IBM Plex Sans | `script-beat` |
 | Labels | IBM Plex Mono | `label`, `label-small` |
@@ -201,8 +201,7 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | `display-cover-wide` | display | 64px | 65px | 400 |  | The same, desktop. |
 | `display-section` | display | 30px | 35px | 400 |  | Section headings inside a Scroll story, phone. |
 | `display-section-wide` | display | 40px | 44px | 400 |  | Section headings inside a Scroll story, desktop. |
-| `beat` | beat | 23px | 32px | 400 |  | Beat text over a photo on phone, in IBM Plex Sans (one of the beat fonts; the `option-*` styles are the others). |
-| `beat-wide` | beat | 28px | 38px | 400 |  | Beat text over a photo on desktop. |
+| `beat` | beat | 23px | 32px | 400 |  | Beat text over a photo, phone and desktop, in IBM Plex Sans (one of the beat fonts; the `option-*` styles are the others, each also one size for both). |
 | `essay` | beat | 18px | 28px | 400 |  | Paragraphs in a Scroll story, phone. Size and leading only: the family is the author's beat font. |
 | `essay-wide` | beat | 20px | 32px | 400 |  | Paragraphs in a Scroll story, desktop. |
 | `option-newsreader` | beat-newsreader | 24px | 32px | 400 |  | Book serif, the default. Essays and most pieces. |
@@ -294,10 +293,10 @@ Built: `src/components/story/ScrollReader.tsx` with `useScrollScenes()` (`src/ho
 
 - **Photos** stay pinned behind the text (`position: fixed`). Scene *i* dissolves in as its text section rises across `MOTION.scrollTransitionZone` (35%) of the viewport, and reverses on the way up. Drift follows scroll progress (1.00 → `scrollDriftScale` 1.05; none with reduced motion). One scene behind and two ahead are mounted; the next ones preload.
 - **Wide photos on phones** use the focal-point crop like every other scene: the writer picks the best crop (FOCAL in the editor). A "fit" treatment and a scroll-linked pan were both tried and dropped as clunky or distracting; paired photos (see TODO) are the planned answer for photos that need more room.
-- **Text** flows in `scrollColumnClasses()` (full width on phone, the story's column on desktop) with `textBlockClasses()`. Paragraphs use the story's beat font family at `essay` / `essay-wide`, with a normal paragraph gap (`space-6`); section headings (`beat.settings.style: "heading"`) use `display-section` / `display-section-wide`; captions aren't shown. On phones a scene's photo starts dissolving as its first line appears at the bottom of the screen and is fully in 35% of a screen later. On desktop a scene's photo starts dissolving once its first line is 30% up the screen and is fully in at 60% up, so the new section's text is established first. On phones each scene starts after a break (50svh) so its photo gets a moment; on desktop the essay reads as one continuous text with no breaks, and section headings get a chapter break of 70svh above them (the new heading enters at the bottom as the previous section's last line reaches 30% from the top) and `space-8` below, so chapters, not scenes, set the rhythm. Each fades within its readable band (phone: 30–94% of the viewport; desktop: 12–90%).
+- **Text** flows in `scrollColumnClasses()` (full width on phone, the story's column on desktop) with `textBlockClasses()`. Paragraphs use the story's beat font family at `essay` / `essay-wide`, with a normal paragraph gap (`space-6`); section headings (`beat.settings.style: "heading"`) use `display-section` / `display-section-wide`; captions aren't shown. On phones a scene's photo starts dissolving as its first line appears at the bottom of the screen and is fully in 35% of a screen later. On desktop a scene's photo starts dissolving once its first line is 30% up the screen and is fully in at 60% up, so the new section's text is established first. On phones each scene starts after a break (50svh) so its photo gets a moment; on desktop the essay reads as one continuous text with no breaks, and section headings get a chapter break of 70svh above them (the new heading enters at the bottom as the previous section's last line reaches 30% from the top) and `space-8` below, so chapters, not scenes, set the rhythm. Text lives in a readable band (phone: 40–94% of the viewport; desktop: 12–90%). A paragraph fades in **whole** as its first line rises across the band's bottom, and out **line by line** at its top, each line fading as it crosses (phone: from 55% down the screen, gone at 40%, since above the middle text sits over the photo's lighter part; desktop: from 22%, gone at 12%), so every line leaves at the same height whatever its paragraph's length: a mask with stops at fixed screen heights, on a box reaching 16px past the text so the text's shadow is never cut off.
 - **Opening and end:** the same `StoryCover` and `SoundtrackCard` as Slide; `StoryEndContent` closes the essay with "Back to top" while the last photo darkens.
 - **One scrim**, fixed to the screen above every photo, so the darkening behind the text holds steady while photos slide and dissolve underneath. When the next scene's darkening differs (shape, side or strength), the new one fades in with its photo over the old one, which holds at full until covered: never lighter mid-change, never a jump. It respects the writer's `scrim` (darkness) setting.
-- The engine writes opacity and transform straight to elements once per frame; React only re-renders when the top scene changes.
+- The engine writes opacity, transform and the beats' fade masks straight to elements once per frame (a mask only while a beat crosses the top edge, and only when it changes); React only re-renders when the top scene changes.
 
 ### Story reader (Slide)
 
@@ -378,9 +377,9 @@ Built (reading state): `src/components/story/BeatOverlay.tsx` — `beatId`, `tex
 
 A beat of the story set over its photo, with the scrim that keeps it readable, in reading or editing state.
 
-- **Layers**: the photo (cropped by its focal point), `scrim-base` over all of it, a gradient to `scrim-text` behind the text, then the text in the author's beat font (`beat` on phone, `beat-wide` on desktop; IBM Plex Sans by default) in `ink`.
+- **Layers**: the photo (cropped by its focal point), `scrim-base` over all of it, a gradient to `scrim-text` behind the text, then the text in the author's beat font (`beat`, or its `option-*` style, on phone and desktop alike; Newsreader by default) in `ink`.
 - **Editing**: the active beat gets a 1.5px `accent` outline at `radius-sm`, a faint `bg` fill and an `EDITING` tag in `label-small` on `accent`. The previous beat stays visible at 45% opacity so the writer keeps their place.
-- **Position** (story default, scene can override). Phone: a full-width band at the bottom (default, above the toolbar, growing upward), centre or top. Desktop: a column on the left (default), centre or right; its lines left-aligned, centred in the centre column (`desktopLineAlign`: the right column too, like a caption, as the title does; the position grid draws them so). Never a half-width column on a phone. The gradient follows the position on each screen.
+- **Position** (story default, scene can override). Phone: a full-width band at the bottom (default, above the toolbar, growing upward), centre or top. Desktop: a column on the left (default), centre or right (sides 36% of the width up to 480px, centre 50% up to 600px: about 50 to 65 characters a line); its lines left-aligned, centred in the centre column (`desktopLineAlign`: the right column too, like a caption, as the title does; the position grid draws them so). Never a half-width column on a phone. The gradient follows the position on each screen.
 - **Alignment** (per story): left (default), centre or right, on phone and desktop.
 - Layout classes come from `textFrameClasses()` / `textBlockClasses()` in `src/lib/story/text-layout.ts`.
 - The consumer provides the photo and its focal point; the darkening level comes from the photo's measured brightness.

@@ -13,12 +13,29 @@ import { MOTION } from "@/lib/story/motion";
 export interface ReadableBand {
   top: number;
   bottom: number;
+  /**
+   * How far below `top` lines start fading out (fraction of viewport
+   * height): each is gone by `top`.
+   */
+  fadeOut: number;
 }
 
-/** Phone, full-screen photo: the lower part, where the bottom scrim is darkest. */
-export const PHONE_BAND: ReadableBand = { top: 0.3, bottom: 0.94 };
+/**
+ * Phone, full-screen photo: the lower part, where the bottom scrim is
+ * darkest. Lines fade out gently from 55% down the screen, gone at 40%:
+ * above the middle they'd sit over the photo's lighter part.
+ */
+export const PHONE_BAND: ReadableBand = {
+  top: 0.4,
+  bottom: 0.94,
+  fadeOut: 0.15,
+};
 /** Desktop: the side column, darkened its full height. */
-export const DESKTOP_BAND: ReadableBand = { top: 0.12, bottom: 0.9 };
+export const DESKTOP_BAND: ReadableBand = {
+  top: 0.12,
+  bottom: 0.9,
+  fadeOut: 0.1,
+};
 
 /**
  * Desktop timing (one continuous essay, no breaks): a scene's photo starts
@@ -28,7 +45,7 @@ export const DESKTOP_BAND: ReadableBand = { top: 0.12, bottom: 0.9 };
 const DESKTOP_START = 0.7;
 const DESKTOP_END = 0.4;
 
-/** How far (fraction of viewport height) a beat takes to fade at a band edge. */
+/** How far (fraction of viewport height) a beat takes to fade in at the band's bottom. */
 const EDGE = 0.1;
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -89,10 +106,11 @@ interface Options {
  * - each photo's position on phones: during a dissolve the outgoing photo
  *   eases up and the incoming one rises into place (`MOTION.scrollParallax`);
  * - each photo's zoom, 1.00 → `MOTION.scrollDriftScale` across its scene;
- * - each beat's opacity: whole inside its readable band, fading at the edges;
+ * - each beat's fade: in whole as it rises into its readable band, out
+ *   line by line at the band's top (a mask fixed to the screen's heights);
  * - the scrim cross-fade when a scene's darkening changes shape.
  *
- * Only opacity and transform change.
+ * Only opacity, transform and the beats' masks change.
  */
 export function useScrollScenes(
   elsRef: RefObject<ScrollSceneEls>,
@@ -112,6 +130,8 @@ export function useScrollScenes(
     let frame = 0;
     let lastTop = -1;
     let lastFloor = -1;
+    /** Each beat's mask as last written: only changes are written. */
+    const lastMask = new WeakMap<HTMLElement, string>();
 
     const box = options.container?.current ?? null;
 
@@ -208,10 +228,33 @@ export function useScrollScenes(
         }
       }
 
+      // Beats arrive whole: a beat fades in as its first line rises across
+      // the band's bottom edge. They leave line by line: a mask whose stops
+      // sit at fixed heights on the screen, so every line fades out at the
+      // same place whatever the paragraph's length. A beat below the top
+      // edge needs no mask; one wholly past it is simply hidden.
+      const edge = EDGE * vh;
       for (const { el, rect, band } of beats) {
-        const enter = clamp01((band.bottom * vh - rect.top) / (EDGE * vh));
-        const leave = clamp01((rect.bottom - band.top * vh) / (EDGE * vh));
-        el.style.opacity = String(Math.min(enter, leave));
+        const top = band.top * vh;
+        const fade = band.fadeOut * vh;
+        const enter = clamp01((band.bottom * vh - rect.top) / edge);
+        // Rounded, as the browser keeps it, so unchanged values aren't
+        // written again.
+        const opacity = rect.bottom <= top ? "0" : String(+enter.toFixed(3));
+        let mask = "none";
+        if (opacity !== "0" && rect.top < top + fade) {
+          // In the beat's own px, from its top.
+          const at = (y: number) => `${(y - rect.top).toFixed(1)}px`;
+          mask = `linear-gradient(to bottom, transparent ${at(top)}, #000 ${at(
+            top + fade
+          )})`;
+        }
+        if (el.style.opacity !== opacity) el.style.opacity = opacity;
+        if (lastMask.get(el) !== mask) {
+          lastMask.set(el, mask);
+          el.style.setProperty("mask-image", mask);
+          el.style.setProperty("-webkit-mask-image", mask);
+        }
       }
 
       // The hint: gone within the first ~80px of scrolling.
