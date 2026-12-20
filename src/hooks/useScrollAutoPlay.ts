@@ -144,6 +144,12 @@ export function useScrollAutoPlay(options: Options) {
     let absorbUntil = 0;
     /** When drifting began from still: it eases in over `startMs`. */
     let rampFrom = 0;
+    /**
+     * Opening: the first lines start low and rise to the reading line at
+     * the first paragraph's own pace (no glide) until the page reaches
+     * this scroll position.
+     */
+    let settleTo = 0;
 
     const scrollPos = () => (box ? box.scrollTop : window.scrollY);
     const scrollTo = (y: number) => {
@@ -224,7 +230,8 @@ export function useScrollAutoPlay(options: Options) {
       }
       // Reaching an open stretch: cross it in one glide, from the speed
       // the page has to the next paragraph's (to a stop at the end card).
-      if (!glide) {
+      if (settleTo && p >= settleTo) settleTo = 0;
+      if (!glide && !settleTo) {
         const seg = segmentAt(segments, p);
         if (seg?.glide && seg.to - p > 1) {
           const next = segments[segments.indexOf(seg) + 1];
@@ -252,8 +259,10 @@ export function useScrollAutoPlay(options: Options) {
         // paragraph rather than past it; a glide ahead takes care of
         // itself.
         const tau = MOTION.scrollAutoPlay.easeMs / 3000;
-        const here = segmentAt(segments, p);
-        const ahead = segmentAt(segments, p + speed * tau);
+        // Settling in: the stretch up to the first paragraph's reading
+        // line at that paragraph's pace.
+        const here = segmentAt(segments, settleTo || p);
+        const ahead = settleTo ? here : segmentAt(segments, p + speed * tau);
         const target =
           (ahead && !ahead.glide ? rate(ahead) : here ? rate(here) : 0) * f;
         speed += (target - speed) * (1 - Math.exp(-dt / tau));
@@ -450,13 +459,21 @@ export function useScrollAutoPlay(options: Options) {
       },
     };
     if (opts.current.autoStart) {
-      // A story just opening: the first lines start where they're read (the
+      // A story just opening: the first lines start low on the screen (the
       // essay is fading in over the photo, so the move isn't seen), not a
-      // screen below them, so the first motion is the slow drift itself,
-      // never a run up to them.
+      // screen below, and rise slowly to the reading line at the first
+      // paragraph's pace, while the reader takes in the photo and settles
+      // in. The first motion is the slow drift itself, never a run up.
       measure();
       const first = segments.find((s) => !s.glide);
-      if (first && scrollPos() < first.from - 1) scrollTo(first.from);
+      if (first && scrollPos() < first.from - 1) {
+        const a = MOTION.scrollAutoPlay;
+        const below = opts.current.desktop
+          ? a.startDesktop - a.lineDesktop
+          : a.startPhone - a.linePhone;
+        scrollTo(Math.max(scrollPos(), first.from - below * viewport()));
+        settleTo = first.from;
+      }
       play();
     } else set("paused");
 

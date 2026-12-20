@@ -113,6 +113,14 @@ export const MOTION = {
      */
     linePhone: 0.7,
     lineDesktop: 0.5,
+    /**
+     * Where a story's first lines sit as it opens (share of the screen's
+     * height from the top): low, just inside the fully shown band, so the
+     * photo has the screen while the reader settles in; they rise to the
+     * reading line at the first paragraph's pace.
+     */
+    startPhone: 0.82,
+    startDesktop: 0.72,
     /** How long a change of speed takes to settle. */
     easeMs: 1200,
     /**
