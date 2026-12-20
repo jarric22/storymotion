@@ -345,7 +345,8 @@ export function StoryEditor({
         const form = new FormData();
         form.append("photo", blob, "photo.jpg");
         if (replaces) form.append("replaces", replaces);
-        else appendFocal(form, await guessFocalOf(blob));
+        // Kept from the photo it replaces when that's still there.
+        appendFocal(form, await guessFocalOf(blob));
         const result = await addPhoto(story.id, form).catch(() => null);
         if (result?.ok) {
           added.push(result.media);

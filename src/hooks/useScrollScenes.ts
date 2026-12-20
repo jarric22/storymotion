@@ -63,13 +63,11 @@ export interface ScrollSceneEls {
   /** Every beat element, with the band it fades within (phone or desktop). */
   beats: Map<HTMLElement, (desktop: boolean) => ReadableBand>;
   /**
-   * The scrim of the scene on top. When its shape or strength differs from
-   * the scene below (marked data-crossfade), it fades in with its photo.
-   * Its scene index is in data-scene.
+   * The darkening's layer: the engine blends the photos' own strengths
+   * (each photo layer's data-scrim-base / -text / -shape) into custom
+   * properties on its parent (`Scrim`'s `live`).
    */
   scrimIn: HTMLElement | null;
-  /** The scene below's scrim, held at full until the new one is fully in. */
-  scrimOut: HTMLElement | null;
   /** The end section, which darkens the last photo as it arrives. */
   end: HTMLElement | null;
   endShade: HTMLElement | null;
@@ -223,12 +221,59 @@ export function useScrollScenes(
           i < floor || blend === 0 ? "hidden" : "visible";
       }
 
+      // The darkening, one layer: the opaque photo's strength, blending
+      // into each arriving photo's as it dissolves in (two layers stacked
+      // would be darker than either mid-change, then jump lighter as one
+      // left). Each photo layer carries its own (data-scrim-*).
       if (els.scrimIn) {
-        const crossfade = els.scrimIn.dataset.crossfade === "1";
-        const incoming = blends[Number(els.scrimIn.dataset.scene)] ?? 1;
-        els.scrimIn.style.opacity = String(crossfade ? incoming : 1);
-        if (els.scrimOut) {
-          els.scrimOut.style.opacity = crossfade && incoming < 1 ? "1" : "0";
+        const strength = (i: number) => {
+          const d = els.photos.get(i)?.dataset;
+          return d?.scrimBase === undefined
+            ? null
+            : {
+                base: Number(d.scrimBase),
+                text: Number(d.scrimText),
+                shape: d.scrimShape,
+              };
+        };
+        const mix = (a: number, c: number, t: number) => a + (c - a) * t;
+        let below = strength(floor);
+        for (let i = floor + 1; below && i < top; i++) {
+          const s = strength(i);
+          const t = blends[i] ?? 0;
+          if (s) {
+            below = {
+              base: mix(below.base, s.base, t),
+              text: mix(below.text, s.text, t),
+              shape: t >= 1 ? s.shape : below.shape,
+            };
+          }
+        }
+        const arriving = top > floor ? strength(top) : null;
+        const b = arriving ? (blends[top] ?? 0) : 0;
+        const from = below ?? arriving;
+        const to = arriving ?? below;
+        if (from && to) {
+          const host = els.scrimIn.parentElement;
+          host?.style.setProperty(
+            "--scrim-base",
+            mix(from.base, to.base, b).toFixed(3)
+          );
+          // The same gradient: its strength blends. A new one (desktop,
+          // the text moved): it's in at full by halfway, and only then
+          // does the old one fade, so the text is never left lighter.
+          const same = from.shape === to.shape;
+          host?.style.setProperty(
+            "--scrim-text",
+            (same
+              ? mix(from.text, to.text, b)
+              : to.text * Math.min(1, 2 * b)
+            ).toFixed(3)
+          );
+          host?.style.setProperty(
+            "--scrim-text-out",
+            (same ? 0 : from.text * Math.min(1, 2 * (1 - b))).toFixed(3)
+          );
         }
       }
 

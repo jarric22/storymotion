@@ -35,7 +35,11 @@ import { focalPosition } from "@/lib/story/focal";
 import { getCover, getMedia } from "@/lib/story/media";
 import { breatherMs, MOTION } from "@/lib/story/motion";
 import { preloadPhoto, scenePhotoProps } from "@/lib/story/preload";
-import { sceneScrim } from "@/lib/story/scrim";
+import {
+  desktopScrimShape,
+  phoneScrimShape,
+  sceneScrim,
+} from "@/lib/story/scrim";
 import {
   scrollBlockClasses,
   scrollColumnClasses,
@@ -190,7 +194,6 @@ export function ScrollReader({
     endShade: null,
     hint: null,
     scrimIn: null,
-    scrimOut: null,
   });
 
   const onScene = useCallback(
@@ -228,11 +231,6 @@ export function ScrollReader({
     onMove: refresh,
     speed,
   });
-
-  // New scene layers mount as the reader moves: place them before paint.
-  useLayoutEffect(() => {
-    refresh();
-  }, [current, refresh]);
 
   // The page (or the box) only scrolls once reading begins.
   useEffect(() => {
@@ -331,6 +329,22 @@ export function ScrollReader({
   const scrimKey = (scene: Scene) => JSON.stringify(scrimFor(scene));
   const crossfade =
     prevScene !== null && scrimKey(prevScene) !== scrimKey(topScene);
+  /** The gradient's shape on this screen. */
+  const shapeOf = (scene: Scene) => {
+    const position = sceneTextPosition(story, scene);
+    return isDesktop
+      ? desktopScrimShape(position.desktop)
+      : phoneScrimShape(position.phone);
+  };
+  const topScrim = scrimFor(topScene).strength;
+
+  // New scene layers mount as the reader moves, and a scene's darkening
+  // can change while the page is still (the editor's preview): place them
+  // before paint.
+  const scrimsKey = `${isDesktop}:${scenes.map(scrimKey).join("|")}`;
+  useLayoutEffect(() => {
+    refresh();
+  }, [current, refresh, scrimsKey]);
 
   // Mount from the opaque floor (never unmount the photo that's covering
   // the background), at least one scene behind the top.
@@ -378,6 +392,10 @@ export function ScrollReader({
               }}
               className={layers.layer}
               style={{ opacity: i === 0 ? 1 : 0 }}
+              // Its darkening, for the scroll engine to blend from.
+              data-scrim-base={scrimFor(scene).strength.base}
+              data-scrim-text={scrimFor(scene).strength.text}
+              data-scrim-shape={shapeOf(scene)}
             >
               {layers !== DESKTOP_LAYERS && (
                 <div className={layers.fill}>
@@ -415,9 +433,9 @@ export function ScrollReader({
         {/* The scrim, fixed to the screen above every photo, so the darkening
             behind the text holds steady while photos slide and dissolve
             underneath (DESIGN-SYSTEM.md → Text over photos). When the next scene's
-            darkening differs in shape or strength, it fades in with its
-            photo over the old one, which holds at full until it's covered:
-            never lighter mid-change, never a jump. */}
+            darkening differs, its strength blends from the old one's as its
+            photo dissolves in (the scroll engine sets `--scrim-base` and
+            `--scrim-text`): one layer, so never a jump. */}
         {/* Hidden under the title page, which darkens for the title. */}
         <div
           className="absolute inset-0"
@@ -426,25 +444,31 @@ export function ScrollReader({
             transition: `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.inOut}`,
           }}
         >
-          {crossfade && prevScene && (
-            <div
-              ref={(el) => {
-                els.current.scrimOut = el;
-              }}
-              className="absolute inset-0"
-            >
-              <Scrim {...scrimFor(prevScene)} />
-            </div>
-          )}
+          {/* Only while the text's place changes (desktop): the old
+              gradient, fading out as the new one fades in. */}
+          {crossfade &&
+            prevScene &&
+            shapeOf(prevScene) !== shapeOf(topScene) && (
+              <div className="absolute inset-0">
+                <Scrim
+                  {...scrimFor(prevScene)}
+                  live={{ base: "0", text: "var(--scrim-text-out, 0)" }}
+                />
+              </div>
+            )}
           <div
             ref={(el) => {
               els.current.scrimIn = el;
             }}
-            data-scene={current}
-            data-crossfade={crossfade ? "1" : undefined}
             className="absolute inset-0"
           >
-            <Scrim {...scrimFor(topScene)} />
+            <Scrim
+              {...scrimFor(topScene)}
+              live={{
+                base: `var(--scrim-base, ${topScrim.base})`,
+                text: `var(--scrim-text, ${topScrim.text})`,
+              }}
+            />
           </div>
         </div>
         {/* Darkens the last photo as the closing card arrives. */}
