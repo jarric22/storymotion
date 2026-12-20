@@ -13,6 +13,8 @@ import { canMakeReels, makeReel } from "./encode";
 import { Painter } from "./frame";
 import { REEL } from "./geometry";
 import {
+  cleanLink,
+  measureEndCards,
   measureLayout,
   type ReelLayout,
   ReelLayoutProbe,
@@ -68,14 +70,18 @@ export function ReelMaker({
   username: string;
   siteUrl: string;
 }) {
-  const link = shownLink(siteUrl, username, story.slug);
+  const antennaLink = shownLink(siteUrl, username, story.slug);
+  const originalPost = story.sourceUrl ? cleanLink(story.sourceUrl) : null;
   const probe = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<ReelLayout | null>(null);
   const [supported, setSupported] = useState<boolean | null>(null);
   const [chosen, setChosen] = useState<ReelRange | null>(null);
   const [making, setMaking] = useState<Making>({ state: "idle" });
-  const [note, setNote] = useState<string | null>(null);
   const stop = useRef<AbortController | null>(null);
+  /** The closing card's link, as typed (the story on Antenna to start). */
+  const [linkInput, setLinkInput] = useState(antennaLink);
+  /** As the card shows it, once typing pauses. */
+  const [endLink, setEndLink] = useState(antennaLink);
 
   // Lay the text out (fonts first), and see whether this browser can
   // make video at all.
@@ -128,14 +134,43 @@ export function ReelMaker({
 
   const tooLong = !!director && director.duration > REEL.maxMs;
 
-  // A finished reel is for the range it was made from.
-  const choose = (next: ReelRange) => {
+  // A finished reel is for the range and link it was made with.
+  const startOver = () => {
     stop.current?.abort();
     if (making.state === "ready") URL.revokeObjectURL(making.url);
     setMaking({ state: "idle" });
-    setNote(null);
+  };
+  const choose = (next: ReelRange) => {
+    startOver();
     setChosen(next);
   };
+  const changeLink = (next: string) => {
+    if (making.state !== "idle") startOver();
+    setLinkInput(next);
+  };
+
+  // The closing card follows the link a moment after typing stops.
+  useEffect(() => {
+    const next = cleanLink(linkInput);
+    if (next === endLink) return;
+    const timer = setTimeout(() => setEndLink(next), 300);
+    return () => clearTimeout(timer);
+  }, [linkInput, endLink]);
+  // Then it's laid out again (the rest of the story stays as it was).
+  const measuredLink = useRef(antennaLink);
+  useEffect(() => {
+    const root = probe.current;
+    if (!root || !layout || measuredLink.current === endLink) return;
+    measuredLink.current = endLink;
+    let cancelled = false;
+    void measureEndCards(root).then((cards) => {
+      if (!cancelled)
+        setLayout((current) => current && { ...current, ...cards });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [endLink, layout]);
 
   useEffect(
     () => () => {
@@ -153,7 +188,6 @@ export function ReelMaker({
     if (!director) return;
     const controller = new AbortController();
     stop.current = controller;
-    setNote(null);
     setMaking({ state: "making", done: 0 });
     try {
       const blob = await makeReel({
@@ -186,15 +220,6 @@ export function ReelMaker({
     }
   };
 
-  const caption = `${story.title}\n\nRead the full story: ${link}`;
-
-  const copyCaption = () => {
-    void navigator.clipboard
-      ?.writeText(caption)
-      .then(() => setNote("Caption copied. Paste it in Instagram."))
-      .catch(() => {});
-  };
-
   const canShareFile =
     making.state === "ready" &&
     typeof navigator !== "undefined" &&
@@ -202,9 +227,7 @@ export function ReelMaker({
 
   const share = () => {
     if (making.state !== "ready") return;
-    // The caption first, while the page still has focus; then the share
-    // sheet (Instagram, Save Video…).
-    copyCaption();
+    // The share sheet: Instagram, Save Video…
     navigator.share({ files: [making.file] }).catch(() => {
       // Closed without sharing: nothing to say.
     });
@@ -215,7 +238,7 @@ export function ReelMaker({
   return (
     <div className="flex min-h-dvh flex-col">
       <ColorBars />
-      <ReelLayoutProbe ref={probe} story={story} link={link} />
+      <ReelLayoutProbe ref={probe} story={story} link={endLink} />
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 pt-6 pb-16 md:px-6 md:pt-10">
         <header className="flex flex-col gap-3">
           <Link
@@ -311,6 +334,50 @@ export function ReelMaker({
                     ) : null}
                   </div>
                 )}
+                <div className="flex flex-col gap-1.5">
+                  <label className="flex flex-col gap-1.5 type-label text-ink-muted">
+                    Link at the end
+                    <input
+                      className={inputClasses}
+                      value={linkInput}
+                      inputMode="url"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      maxLength={120}
+                      placeholder="No link"
+                      disabled={making.state === "making"}
+                      onChange={(e) => changeLink(e.target.value)}
+                    />
+                  </label>
+                  <p className="type-ui-small text-ink-muted">
+                    Where people can read the whole story: here on Antenna, your
+                    newsletter, anywhere. Leave it empty for none.
+                  </p>
+                  {making.state !== "making" && (
+                    <div className="flex flex-wrap gap-x-4 gap-y-1">
+                      {originalPost &&
+                        cleanLink(linkInput) !== originalPost && (
+                          <button
+                            type="button"
+                            onClick={() => changeLink(originalPost)}
+                            className="w-fit cursor-pointer type-ui-small text-ink-muted underline underline-offset-4 hover:text-ink"
+                          >
+                            Use the original post
+                          </button>
+                        )}
+                      {cleanLink(linkInput) !== antennaLink && (
+                        <button
+                          type="button"
+                          onClick={() => changeLink(antennaLink)}
+                          className="w-fit cursor-pointer type-ui-small text-ink-muted underline underline-offset-4 hover:text-ink"
+                        >
+                          Use the Antenna link
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -354,9 +421,6 @@ export function ReelMaker({
                     Download
                   </a>
                 )}
-                <Button variant="secondary" onClick={copyCaption}>
-                  Copy caption
-                </Button>
                 {canShareFile && (
                   <a
                     href={making.url}
@@ -381,11 +445,6 @@ export function ReelMaker({
                   </p>
                 )}
               </div>
-            )}
-            {note && (
-              <p role="status" className="type-ui-small text-ink">
-                {note}
-              </p>
             )}
           </section>
         </div>

@@ -72,7 +72,17 @@ function Page({
 
 /** The story's link as shown: "antenna.page/jarric/baseball". */
 export function shownLink(siteUrl: string, username: string, slug: string) {
-  return `${siteUrl.replace(/^https?:\/\//, "")}/${username}/${slug}`;
+  return cleanLink(`${siteUrl}/${username}/${slug}`);
+}
+
+/** A link as the closing card shows it: no "https://", "www." or
+ * trailing slash. */
+export function cleanLink(link: string): string {
+  return link
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/\/+$/, "");
 }
 
 /**
@@ -85,6 +95,7 @@ export function ReelLayoutProbe({
   ref,
 }: {
   story: Story;
+  /** The closing card's link, as shown; empty for none. */
   link: string;
   ref: React.Ref<HTMLDivElement>;
 }) {
@@ -252,8 +263,9 @@ function Essay({ story }: { story: Story }) {
 
 /**
  * The reel's closing card, over the darkened last photo: "The end" when
- * it reaches it, the title and author, where to read the full story, and
- * the Antenna mark (white, over a photo).
+ * it reaches it, the title and author, the writer's link if they gave
+ * one (the story on Antenna, their newsletter…), and the Antenna mark
+ * (white, over a photo).
  */
 function EndCard({
   story,
@@ -279,19 +291,23 @@ function EndCard({
           {story.title}
         </h2>
         <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
-        <p className="mt-10 type-ui-small text-ink-soft">
-          {complete ? "Read it on Antenna" : "Read the full story"}
-        </p>
-        <p className="mt-1 type-ui-body break-words text-ink">
-          {/* A long link wraps at its slashes, never mid-word. */}
-          {link.split("/").map((part, i) => (
-            <span key={i}>
-              {i > 0 && "/"}
-              {i > 0 && <wbr />}
-              {part}
-            </span>
-          ))}
-        </p>
+        {link && (
+          <>
+            <p className="mt-10 type-ui-small text-ink-soft">
+              {complete ? "Read it here" : "Read the full story"}
+            </p>
+            <p className="mt-1 type-ui-body break-words text-ink">
+              {/* A long link wraps at its slashes, never mid-word. */}
+              {link.split("/").map((part, i) => (
+                <span key={i}>
+                  {i > 0 && "/"}
+                  {i > 0 && <wbr />}
+                  {part}
+                </span>
+              ))}
+            </p>
+          </>
+        )}
         <Wordmark className="mt-10 type-display-header text-ink" />
       </div>
     </div>
@@ -481,6 +497,32 @@ async function readLogo(
   }
 }
 
+/** The closing cards, as laid out now. */
+async function readEndCards(
+  root: HTMLElement,
+  screen: { x: number; y: number },
+  cache: Map<string, number>
+): Promise<Pick<ReelLayout, "end" | "endPartial">> {
+  const card = async (key: string) => {
+    const el = root.querySelector<HTMLElement>(`[data-reel-key="${key}"]`);
+    return {
+      block: el
+        ? readBlock(el, screen, cache)
+        : { glyphs: [], top: 0, bottom: 0 },
+      logo: el ? await readLogo(el, screen) : null,
+    };
+  };
+  return { end: await card("end"), endPartial: await card("end-partial") };
+}
+
+/** Reads the closing cards again (their link changed). */
+export async function measureEndCards(
+  root: HTMLElement
+): Promise<Pick<ReelLayout, "end" | "endPartial">> {
+  const rect = root.getBoundingClientRect();
+  return readEndCards(root, { x: rect.left, y: rect.top }, new Map());
+}
+
 /** Reads the probe once its fonts are in. */
 export async function measureLayout(root: HTMLElement): Promise<ReelLayout> {
   await loadFonts(root);
@@ -495,18 +537,7 @@ export async function measureLayout(root: HTMLElement): Promise<ReelLayout> {
     const key = frame.dataset.reelKey;
     if (key) blocks.set(key, readBlock(frame, screen, cache));
   }
-  const endEl = root.querySelector<HTMLElement>('[data-reel-key="end"]');
-  const partialEl = root.querySelector<HTMLElement>(
-    '[data-reel-key="end-partial"]'
-  );
-  const end = {
-    block: blocks.get("end") ?? { glyphs: [], top: 0, bottom: 0 },
-    logo: endEl ? await readLogo(endEl, screen) : null,
-  };
-  const endPartial = {
-    block: blocks.get("end-partial") ?? { glyphs: [], top: 0, bottom: 0 },
-    logo: partialEl ? await readLogo(partialEl, screen) : null,
-  };
+  const { end, endPartial } = await readEndCards(root, screen, cache);
 
   const essayEl = root.querySelector<HTMLElement>("[data-reel-essay]");
   let essay: EssayLayout | null = null;
