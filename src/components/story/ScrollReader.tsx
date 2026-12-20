@@ -13,6 +13,8 @@ import {
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { Scrim } from "@/components/scene/Scrim";
 import { CloseIcon } from "@/components/ui/icons";
+import { AutoPlayButton } from "./AutoPlayButton";
+import { type Speed, SpeedButton } from "./SpeedButton";
 import { SongInline, SoundtrackCard } from "./SoundtrackCard";
 import { InlineText } from "./InlineText";
 import { StoryCover } from "./StoryCover";
@@ -25,18 +27,21 @@ import {
   useScrollScenes,
   type ScrollSceneEls,
 } from "@/hooks/useScrollScenes";
+import { useScrollAutoPlay } from "@/hooks/useScrollAutoPlay";
 import { useSoundtrack } from "@/hooks/useSoundtrack";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
 import { getCover, getMedia } from "@/lib/story/media";
-import { MOTION } from "@/lib/story/motion";
+import { breatherMs, MOTION } from "@/lib/story/motion";
 import { preloadPhoto } from "@/lib/story/preload";
 import { sceneScrim } from "@/lib/story/scrim";
 import {
   scrollBlockClasses,
   scrollColumnClasses,
 } from "@/lib/story/text-layout";
+import { countWords } from "@/lib/story/words";
 import {
+  autoPlays,
   sceneKind,
   sceneTextPosition,
   type Scene,
@@ -167,6 +172,21 @@ export function ScrollReader({
     desktop: isDesktop,
     onScene,
     container: box ? scroller : undefined,
+  });
+
+  /** The reader's auto-play speed, for the visit. */
+  const [speed, setSpeed] = useState<Speed>(1);
+  // Auto-play: the essay drifts up on its own unless the author turned it
+  // off. Not in a box that's a preview on a page (Choose Mode), which stays
+  // still. Reduced motion: it waits for play.
+  const autoPlay = useScrollAutoPlay({
+    enabled: phase === "reading" && autoPlays(story) && (!box || !!onExit),
+    autoStart: !reduced,
+    desktop: isDesktop,
+    article,
+    container: box ? scroller : undefined,
+    onMove: refresh,
+    speed,
   });
 
   // New scene layers mount as the reader moves: place them before paint.
@@ -385,7 +405,13 @@ export function ScrollReader({
           aria-label={story.title}
           className="relative outline-none"
           aria-hidden={phase !== "reading"}
-          style={{ visibility: phase === "reading" ? "visible" : "hidden" }}
+          // The essay fades in over the photo as reading begins (auto-play
+          // places its first lines meanwhile).
+          style={{
+            visibility: phase === "reading" ? "visible" : "hidden",
+            opacity: phase === "reading" ? 1 : 0,
+            transition: `opacity ${MOTION.essayInMs}ms ${MOTION.ease.out}`,
+          }}
         >
           <div className="flex h-[calc(85*var(--sh,1svh))] items-end justify-center pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
             <p
@@ -411,6 +437,12 @@ export function ScrollReader({
                   };
                 }}
 
+                // A scene with no text holds a while when auto-playing.
+                data-breather={
+                  kind === "scene" && !scene.beats.length
+                    ? breatherMs(scene.settings.breather)
+                    : undefined
+                }
                 // Phones break between scenes; desktop reads as one continuous essay.
                 className={
                   i === 0
@@ -423,6 +455,7 @@ export function ScrollReader({
                     {kind === "section" && (
                       // A section opens with its title over its photo.
                       <div
+                        data-auto="section"
                         // Desktop: room for the photo before a section, but
                         // not at the opening (the photo has had the hint's
                         // screen already).
@@ -441,7 +474,7 @@ export function ScrollReader({
                       </div>
                     )}
                     {kind === "song" && scene.settings.song && (
-                      <div className="mb-6 flow-root">
+                      <div data-auto="song" className="mb-6 flow-root">
                         <div ref={beatRef} className={BLEED} style={HIDDEN}>
                           <SongInline
                             storySlug={story.slug}
@@ -454,6 +487,12 @@ export function ScrollReader({
                     {scene.beats.map((beat, j) => (
                       <p
                         key={beat.id}
+                        data-auto={
+                          beat.settings.style === "heading"
+                            ? "heading"
+                            : "paragraph"
+                        }
+                        data-words={countWords(beat.text)}
                         className={`flow-root whitespace-pre-line text-ink text-shadow-beat ${
                           beat.settings.style === "heading"
                             ? // Desktop: room for the photo before a heading,
@@ -540,6 +579,16 @@ export function ScrollReader({
           )}
         </div>
       }
+      {autoPlay.enabled && autoPlay.state !== "ended" && (
+        <div className="fixed inset-x-0 top-0 z-20">
+          <SpeedButton speed={speed} onChange={setSpeed} />
+          <AutoPlayButton
+            playing={autoPlay.state === "playing" || autoPlay.state === "held"}
+            visible
+            onToggle={autoPlay.toggle}
+          />
+        </div>
+      )}
       {onExit && (
         <button
           type="button"

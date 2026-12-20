@@ -19,6 +19,8 @@ export const MOTION = {
   /** The drift is never faster than its full scale over this long. */
   slideDriftMinMs: 20_000,
   scrollDriftScale: 1.05,
+  /** Scroll: the essay fades in over the photo as reading begins. */
+  essayInMs: 900,
   /** Scroll: a scene change dissolves across this share of the viewport height. */
   scrollTransitionZone: 0.35,
   /**
@@ -74,6 +76,58 @@ export const MOTION = {
     fadedMaxMs: 30_000,
     /** A breather's hold, counted once its photo has dissolved in. */
     breatherMs: { short: 2500, medium: 4500, long: 8000 },
+  },
+  /**
+   * Scroll auto-play: the essay drifts up on its own, never stopping, each
+   * stretch at its own speed so it passes in its time (`scrollTimeline()`,
+   * `useScrollAutoPlay`). A paragraph's top crosses the reading line, then
+   * its bottom does, in its reading time; the open stretch before a new
+   * scene (phones) or a heading (desktop) passes in `gapMs`, so the photo's
+   * dissolve has room.
+   */
+  scrollAutoPlay: {
+    /** A paragraph's reading pace, as Beat pace's (`autoPlay.fadedWpm`). */
+    wpm: 250,
+    /** On top of a paragraph's reading time. */
+    paragraphExtraMs: 1000,
+    headingMs: 3000,
+    /** A section's label and title, over its photo. */
+    sectionMs: 3500,
+    /** An inline song card: passed, not waited at. */
+    songMs: 4000,
+    /**
+     * An open stretch (at least `gapMin` of the screen) between text:
+     * crossed in one smooth glide, easing out of the last line and into
+     * the next.
+     */
+    gapMs: 5000,
+    gapMin: 0.2,
+    /** From the "Scroll" hint to the first lines on the reading line. */
+    openingMs: 2500,
+    /** From the last lines to the end card in place. */
+    endMs: 4000,
+    /**
+     * The reading line, as a share of the screen's height from the top:
+     * inside the band where lines are fully shown (phone 55–84%, desktop
+     * 22–80%), so the line being read is never fading.
+     */
+    linePhone: 0.7,
+    lineDesktop: 0.5,
+    /**
+     * Where a story's first lines sit as it opens (share of the screen's
+     * height from the top): low, just inside the fully shown band, so the
+     * photo has the screen while the reader settles in; they rise to the
+     * reading line at the first paragraph's pace.
+     */
+    startPhone: 0.82,
+    startDesktop: 0.72,
+    /** How long a change of speed takes to settle. */
+    easeMs: 1200,
+    /**
+     * Starting from still (the story opening, play, carrying on after a
+     * re-read): the drift eases in over this long, slow, then reading pace.
+     */
+    startMs: 2500,
   },
   /** With reduced motion on, drift stops and dissolves shorten to this. */
   reducedDissolveMs: 400,

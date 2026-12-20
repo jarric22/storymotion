@@ -101,7 +101,7 @@ export function SceneSettingsSheet({
   open: boolean;
   onClose: () => void;
   mode: StoryMode;
-  /** The story auto-plays (Slide, either pace): breathers get a length. */
+  /** The story auto-plays (either mode): breathers get a length. */
   autoPlay: boolean;
   sceneNumber: number;
   beatCount: number;

@@ -13,6 +13,7 @@ import {
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import type { StoryDraft } from "@/lib/story/draft";
 import {
+  autoPlays,
   desktopLineAlign,
   type BeatFont,
   type Horizontal,
@@ -73,7 +74,11 @@ export function StorySettingsSheet({
           label="StoryMode"
           value={draft.mode}
           options={MODE_OPTIONS}
-          onChange={(mode) => onChange({ mode })}
+          // Each mode starts at its own auto-play default (Slide on,
+          // Scroll off): a choice made for one isn't carried to the other.
+          onChange={(mode) =>
+            onChange({ mode, settings: { ...settings, autoPlay: undefined } })
+          }
         />
 
         {draft.mode === "slide" && (
@@ -85,15 +90,15 @@ export function StorySettingsSheet({
           />
         )}
 
-        {/* Auto-play: Slide, either pace (lines typed or faded in). */}
-        {draft.mode === "slide" && (
-          <Segmented<"on" | "off">
-            label="Auto-play"
-            value={settings.autoPlay === false ? "off" : "on"}
-            options={AUTO_PLAY_OPTIONS}
-            onChange={(v) => setSettings({ autoPlay: v === "on" })}
-          />
-        )}
+        {/* Auto-play: Slide at either pace (lines typed or faded in), on
+            unless turned off; Scroll (the essay drifts up), off unless
+            turned on. */}
+        <Segmented<"on" | "off">
+          label="Auto-play"
+          value={autoPlays(draft) ? "on" : "off"}
+          options={AUTO_PLAY_OPTIONS}
+          onChange={(v) => setSettings({ autoPlay: v === "on" })}
+        />
 
         {draft.mode === "slide" ? (
           <div>
