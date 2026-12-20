@@ -85,15 +85,14 @@ export function StorySettingsSheet({
           />
         )}
 
-        {/* Auto-play: Slide, either pace (lines typed or faded in). */}
-        {draft.mode === "slide" && (
-          <Segmented<"on" | "off">
-            label="Auto-play"
-            value={settings.autoPlay === false ? "off" : "on"}
-            options={AUTO_PLAY_OPTIONS}
-            onChange={(v) => setSettings({ autoPlay: v === "on" })}
-          />
-        )}
+        {/* Auto-play: Slide at either pace (lines typed or faded in), and
+            Scroll (the essay drifts up). */}
+        <Segmented<"on" | "off">
+          label="Auto-play"
+          value={settings.autoPlay === false ? "off" : "on"}
+          options={AUTO_PLAY_OPTIONS}
+          onChange={(v) => setSettings({ autoPlay: v === "on" })}
+        />
 
         {draft.mode === "slide" ? (
           <div>

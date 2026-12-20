@@ -76,6 +76,11 @@ interface Options {
    * then taken against the box and undone from the frame's scale.
    */
   container?: RefObject<HTMLElement | null>;
+  /**
+   * How far auto-play has slid the essay up past the scroll position
+   * (`useScrollAutoPlay`), so the hint reads where the page really is.
+   */
+  shift?: RefObject<number>;
 }
 
 /**
@@ -154,7 +159,9 @@ export function useScrollScenes(
       const endTop = els.end
         ? at(els.end.getBoundingClientRect().top)
         : Infinity;
-      const scrollY = box ? box.scrollTop : window.scrollY;
+      const scrollY =
+        (box ? box.scrollTop : window.scrollY) +
+        (opts.current.shift?.current ?? 0);
 
       // ---- Compute.
       const blends: number[] = [];

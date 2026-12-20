@@ -75,6 +75,37 @@ export const MOTION = {
     /** A breather's hold, counted once its photo has dissolved in. */
     breatherMs: { short: 2500, medium: 4500, long: 8000 },
   },
+  /**
+   * Scroll auto-play: the essay drifts up on its own, never stopping, each
+   * stretch at its own speed so it passes in its time (`scrollTimeline()`,
+   * `useScrollAutoPlay`). A paragraph's top crosses the reading line, then
+   * its bottom does, in its reading time; the open stretch before a new
+   * scene (phones) or a heading (desktop) passes in `gapMs`, so the photo's
+   * dissolve has room.
+   */
+  scrollAutoPlay: {
+    /** A paragraph's reading pace, as Beat pace's (`autoPlay.fadedWpm`). */
+    wpm: 250,
+    /** On top of a paragraph's reading time. */
+    paragraphExtraMs: 1000,
+    headingMs: 3000,
+    /** A section's label and title, over its photo. */
+    sectionMs: 3500,
+    /** An inline song card: passed, not waited at. */
+    songMs: 4000,
+    /** An open stretch (at least `gapMin` of the screen) between text. */
+    gapMs: 3000,
+    gapMin: 0.2,
+    /** From the "Scroll" hint to the first lines on the reading line. */
+    openingMs: 2500,
+    /** From the last lines to the end card in place. */
+    endMs: 4000,
+    /** The reading line, as a share of the screen's height from the top. */
+    linePhone: 0.6,
+    lineDesktop: 0.5,
+    /** How long a change of speed (or starting from still) takes to settle. */
+    easeMs: 1200,
+  },
   /** With reduced motion on, drift stops and dissolves shorten to this. */
   reducedDissolveMs: 400,
   ease: {

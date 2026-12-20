@@ -162,8 +162,9 @@ export interface StorySettings {
   /** Slide only. */
   pace: Pace;
   /**
-   * Slide only, either pace: beats advance on their own (the reader can
-   * pause). Left out: on. See `autoPlays()`.
+   * Either mode: Slide's beats advance on their own (either pace), and
+   * Scroll's essay drifts up on its own (the reader can hold or pause).
+   * Left out: on. See `autoPlays()`.
    */
   autoPlay?: boolean;
   beatFont: BeatFont;
@@ -336,10 +337,10 @@ export function coverTextPosition(
   return { phone: coverPhoneCell(phone), desktop: coverDesktopCell(desktop) };
 }
 
-/** True when a story's beats advance on their own: Slide (typed or faded
- * in), not turned off. */
-export function autoPlays(story: Pick<Story, "mode" | "settings">): boolean {
-  return story.mode === "slide" && story.settings.autoPlay !== false;
+/** True when a story moves on its own (Slide: typed or faded in; Scroll:
+ * the essay drifts up), unless its author turned that off. */
+export function autoPlays(story: Pick<Story, "settings">): boolean {
+  return story.settings.autoPlay !== false;
 }
 
 /** A scene's pace: its override, else the story's (auto-play or not). */

@@ -13,6 +13,7 @@ import {
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { Scrim } from "@/components/scene/Scrim";
 import { CloseIcon } from "@/components/ui/icons";
+import { AutoPlayButton } from "./AutoPlayButton";
 import { SongInline, SoundtrackCard } from "./SoundtrackCard";
 import { InlineText } from "./InlineText";
 import { StoryCover } from "./StoryCover";
@@ -25,18 +26,21 @@ import {
   useScrollScenes,
   type ScrollSceneEls,
 } from "@/hooks/useScrollScenes";
+import { useScrollAutoPlay } from "@/hooks/useScrollAutoPlay";
 import { useSoundtrack } from "@/hooks/useSoundtrack";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
 import { getCover, getMedia } from "@/lib/story/media";
-import { MOTION } from "@/lib/story/motion";
+import { breatherMs, MOTION } from "@/lib/story/motion";
 import { preloadPhoto } from "@/lib/story/preload";
 import { sceneScrim } from "@/lib/story/scrim";
 import {
   scrollBlockClasses,
   scrollColumnClasses,
 } from "@/lib/story/text-layout";
+import { countWords } from "@/lib/story/words";
 import {
+  autoPlays,
   sceneKind,
   sceneTextPosition,
   type Scene,
@@ -149,6 +153,8 @@ export function ScrollReader({
     [story, scenes]
   );
 
+  /** How far auto-play has slid the essay past the scroll position. */
+  const autoShift = useRef(0);
   const refresh = useScrollScenes(els, {
     enabled: phase === "reading",
     reducedMotion: reduced,
@@ -156,6 +162,20 @@ export function ScrollReader({
     desktop: isDesktop,
     onScene,
     container: box ? scroller : undefined,
+    shift: autoShift,
+  });
+
+  // Auto-play: the essay drifts up on its own unless the author turned it
+  // off. Not in a box that's a preview on a page (Choose Mode), which stays
+  // still. Reduced motion: it waits for play.
+  const autoPlay = useScrollAutoPlay({
+    enabled: phase === "reading" && autoPlays(story) && (!box || !!onExit),
+    autoStart: !reduced,
+    desktop: isDesktop,
+    article,
+    container: box ? scroller : undefined,
+    shift: autoShift,
+    onMove: refresh,
   });
 
   // New scene layers mount as the reader moves: place them before paint.
@@ -400,6 +420,12 @@ export function ScrollReader({
                   };
                 }}
 
+                // A scene with no text holds a while when auto-playing.
+                data-breather={
+                  kind === "scene" && !scene.beats.length
+                    ? breatherMs(scene.settings.breather)
+                    : undefined
+                }
                 // Phones break between scenes; desktop reads as one continuous essay.
                 className={
                   i === 0
@@ -413,6 +439,7 @@ export function ScrollReader({
                       // A section opens with its title over its photo.
                       <div
                         ref={beatRef}
+                        data-auto="section"
                         // Desktop: room for the photo before a section, but
                         // not at the opening (the photo has had the hint's
                         // screen already).
@@ -432,6 +459,7 @@ export function ScrollReader({
                     {kind === "song" && scene.settings.song && (
                       <div
                         ref={beatRef}
+                        data-auto="song"
                         className="mb-6"
                         style={{ opacity: 0 }}
                       >
@@ -446,6 +474,12 @@ export function ScrollReader({
                       <p
                         key={beat.id}
                         ref={beatRef}
+                        data-auto={
+                          beat.settings.style === "heading"
+                            ? "heading"
+                            : "paragraph"
+                        }
+                        data-words={countWords(beat.text)}
                         className={`whitespace-pre-line text-ink text-shadow-beat ${
                           beat.settings.style === "heading"
                             ? // Desktop: room for the photo before a heading,
@@ -529,6 +563,15 @@ export function ScrollReader({
           )}
         </div>
       }
+      {autoPlay.enabled && autoPlay.state !== "ended" && (
+        <div className="fixed inset-x-0 top-0 z-20">
+          <AutoPlayButton
+            playing={autoPlay.state === "playing" || autoPlay.state === "held"}
+            visible
+            onToggle={autoPlay.toggle}
+          />
+        </div>
+      )}
       {onExit && (
         <button
           type="button"

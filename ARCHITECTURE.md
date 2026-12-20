@@ -112,6 +112,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | File | Purpose |
 |------|---------|
 | `src/components/story/ScrollReader.tsx` | The Scroll reader: pinned photos, scroll-linked dissolves, the essay column, end section |
+| `src/hooks/useScrollAutoPlay.ts` | Scroll auto-play: the essay drifts up by a sub-pixel transform along `scrollTimeline()` (`src/lib/story/scroll-autoplay.ts`), hands back a real scroll position when held, paused or ended; a finger holds it, scrolling takes over |
 | `src/hooks/useScrollScenes.ts` | Scroll engine: per-frame photo blends, drift and beat fades from the scroll position (the window's, or a box's: `container`, measured with the frame's scale undone) |
 | `src/hooks/useSoundtrack.ts` | Soundtrack state shared by both readers (ready, preferred service) |
 | `src/components/story/SlideReader.tsx` | The Slide reader: cover, beats, tap zones, keys, auto-play, progress, end card |
