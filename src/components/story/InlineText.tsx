@@ -104,15 +104,19 @@ export function InlineText({
     const root = holder.current;
     if (!root || revealed === undefined) return;
     const state = shown.current;
+    let fresh = false;
     if (state.pieces !== pieces) {
       const nodes = Array.from(root.querySelectorAll<HTMLElement>("[data-at]"));
       state.pieces = pieces;
       state.nodes = nodes;
       state.starts = nodes.map((el) => Number(el.dataset.at));
       state.upTo = whole ? Infinity : 0;
+      fresh = true;
     }
-    const from = Math.min(state.upTo, revealed);
-    const to = Math.max(state.upTo, revealed);
+    // New text: React keeps pieces at the same offsets (their class never
+    // changed for it), shown by hand for the old text: set every one.
+    const from = fresh ? 0 : Math.min(state.upTo, revealed);
+    const to = fresh ? Infinity : Math.max(state.upTo, revealed);
     // The first piece at or after `from` (the starts are in order).
     let lo = 0;
     let hi = state.starts.length;

@@ -65,9 +65,36 @@ const BLEED = "-m-4 block p-4";
 const HIDDEN = { opacity: 0 };
 
 /** A phone photo's edges, feathered: the top in the sliver above the
- * screen (seen only while it rises in), the bottom into its fill. */
-const FEATHER = `linear-gradient(to bottom, transparent, black calc(6 * var(--sh, 1svh)), black calc(100% - 4 * var(--sh, 1svh)), transparent)`;
-const FEATHERED = { maskImage: FEATHER, WebkitMaskImage: FEATHER };
+ * screen (seen only while it rises in), the bottom into its fill (below
+ * the screen, but for the parallax). */
+const FEATHER = {
+  "--feather": `linear-gradient(to bottom, transparent, black calc(6 * var(--sh, 1svh)), black calc(100% - 4 * var(--sh, 1svh)), transparent)`,
+} as React.CSSProperties;
+
+/**
+ * The photo layers' classes. Phones: the layer reaches the screen's bottom
+ * with the toolbar collapsed (lvh; in a frame, its screen); the photo
+ * (the rise) a sliver above it and past its bottom, its edges feathered;
+ * the fill in the bottom part only, where the leaving photo's edge rises.
+ * Desktop: the photo fills the screen, no fill. On the page, the screen
+ * picks from the first frame (`desktop:`); in a frame, the frame's kind.
+ */
+const PHONE_LAYERS = {
+  layer:
+    "absolute inset-x-0 top-0 h-[calc(100*var(--sh,1lvh))] overflow-hidden",
+  rise: "absolute inset-x-0 -top-[calc(6*var(--sh,1svh))] h-[calc(10*var(--sh,1svh)_+_100*var(--sh,1lvh))] [mask-image:var(--feather)] [-webkit-mask-image:var(--feather)]",
+  fill: "absolute inset-x-0 bottom-0 h-[45%] overflow-hidden",
+};
+const DESKTOP_LAYERS = {
+  layer: "absolute inset-0 overflow-hidden",
+  rise: "absolute inset-0",
+  fill: "hidden",
+};
+const PAGE_LAYERS = {
+  layer: `${PHONE_LAYERS.layer} desktop:bottom-0 desktop:h-auto`,
+  rise: `${PHONE_LAYERS.rise} desktop:top-0 desktop:h-full desktop:[mask-image:none] desktop:[-webkit-mask-image:none]`,
+  fill: `${PHONE_LAYERS.fill} desktop:hidden`,
+};
 
 /** Scenes mounted around the one on top: one behind, two ahead. */
 const BEHIND = 1;
@@ -116,6 +143,11 @@ export function ScrollReader({
   const reduced = usePrefersReducedMotion();
   const wide = useIsDesktop();
   const isDesktop = box ? box.screen === "desktop" : wide;
+  const layers = box
+    ? isDesktop
+      ? DESKTOP_LAYERS
+      : PHONE_LAYERS
+    : PAGE_LAYERS;
   /** The box that scrolls, in a frame. */
   const scroller = useRef<HTMLDivElement>(null);
   // A song page first in the sequence comes before the essay, as a page of
@@ -344,11 +376,13 @@ export function ScrollReader({
                   els.current.photos.delete(i);
                 };
               }}
-              className={`absolute inset-x-0 top-0 overflow-hidden ${isDesktop ? "bottom-0" : "h-[calc(114*var(--sh,1svh))]"}`}
+              className={layers.layer}
               style={{ opacity: i === 0 ? 1 : 0 }}
             >
-              {!isDesktop && media.kind === "image" && (
-                <PhotoFill media={media} />
+              {layers !== DESKTOP_LAYERS && (
+                <div className={layers.fill}>
+                  <PhotoFill media={media} />
+                </div>
               )}
               <div
                 ref={(el) => {
@@ -358,12 +392,8 @@ export function ScrollReader({
                     els.current.rises.delete(i);
                   };
                 }}
-                className={
-                  isDesktop
-                    ? "absolute inset-0"
-                    : "absolute inset-x-0 -top-[calc(6*var(--sh,1svh))] h-[calc(106*var(--sh,1svh))]"
-                }
-                style={isDesktop ? undefined : FEATHERED}
+                className={layers.rise}
+                style={layers === DESKTOP_LAYERS ? undefined : FEATHER}
               >
                 <div
                   ref={(el) => {
@@ -635,29 +665,32 @@ export function ScrollReader({
 }
 
 /**
+ * Behind a phone photo: a tiny copy of it, stretched and blurred, sized
+ * as the whole layer (so it lines up with the photo) though only its
+ * bottom part shows, where the parallax lifts the leaving photo's edge.
+ * Lazy: never fetched where it's hidden (desktop).
+ */
+function PhotoFill({ media }: { media: Media }) {
+  return (
+    <div className="absolute inset-x-0 bottom-0 h-[calc(100*var(--sh,1lvh))]">
+      <Image
+        {...scenePhotoProps(media)}
+        alt=""
+        sizes="32px"
+        loading="lazy"
+        draggable={false}
+        className="scale-110 object-cover blur-xl select-none"
+        style={{ objectPosition: focalPosition(media.focal) }}
+      />
+    </div>
+  );
+}
+
+/**
  * The essay's scroller: the window as it is, or in a frame a box of its
  * own (the frame's full screen, scrolling, its scrollbar hidden like a
  * phone's).
  */
-/**
- * Behind a phone photo: a tiny copy of it, stretched and blurred to fill,
- * where the parallax or a collapsed toolbar uncovers the photo's bottom
- * edge (under the darkening, which is near black there).
- */
-function PhotoFill({ media }: { media: Media }) {
-  return (
-    <Image
-      {...scenePhotoProps(media)}
-      alt=""
-      sizes="32px"
-      loading="eager"
-      draggable={false}
-      className="scale-110 object-cover blur-xl select-none"
-      style={{ objectPosition: focalPosition(media.focal) }}
-    />
-  );
-}
-
 function ScrollBox({
   box,
   scroller,

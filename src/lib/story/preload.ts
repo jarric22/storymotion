@@ -12,7 +12,7 @@ import type { Media } from "./types";
 export function scenePhotoSizes(media: Pick<Media, "width" | "height">) {
   const aspect = media.height ? media.width / media.height : 1;
   // Narrower than a tall screen (rare): it fills by width there too.
-  if (aspect < 0.5) return "100vw";
+  if (aspect < 0.45) return "100vw";
   const vh = Math.ceil(aspect * 112);
   return `(orientation: portrait) and (min-resolution: 2.5dppx) ${Math.ceil((vh * 2) / 3)}vh, (orientation: portrait) ${vh}vh, 100vw`;
 }
