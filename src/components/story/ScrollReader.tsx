@@ -14,6 +14,7 @@ import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { Scrim } from "@/components/scene/Scrim";
 import { CloseIcon } from "@/components/ui/icons";
 import { AutoPlayButton } from "./AutoPlayButton";
+import { type Speed, SpeedButton } from "./SpeedButton";
 import { SongInline, SoundtrackCard } from "./SoundtrackCard";
 import { InlineText } from "./InlineText";
 import { StoryCover } from "./StoryCover";
@@ -176,6 +177,8 @@ export function ScrollReader({
     shift: autoShift,
   });
 
+  /** The reader's auto-play speed, for the visit. */
+  const [speed, setSpeed] = useState<Speed>(1);
   // Auto-play: the essay drifts up on its own unless the author turned it
   // off. Not in a box that's a preview on a page (Choose Mode), which stays
   // still. Reduced motion: it waits for play.
@@ -187,6 +190,7 @@ export function ScrollReader({
     container: box ? scroller : undefined,
     shift: autoShift,
     onMove: refresh,
+    speed,
   });
 
   // New scene layers mount as the reader moves: place them before paint.
@@ -575,6 +579,7 @@ export function ScrollReader({
       }
       {autoPlay.enabled && autoPlay.state !== "ended" && (
         <div className="fixed inset-x-0 top-0 z-20">
+          <SpeedButton speed={speed} onChange={setSpeed} />
           <AutoPlayButton
             playing={autoPlay.state === "playing" || autoPlay.state === "held"}
             visible

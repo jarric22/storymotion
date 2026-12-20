@@ -21,9 +21,10 @@ import {
 } from "@/lib/story/scroll-autoplay";
 
 /**
- * playing: drifting. held: a finger (or the mouse) is down, and lifting it
- * carries on. paused: the reader paused, or took over by scrolling; play
- * resumes. ended: the end card is in.
+ * playing: drifting. held: the reader has it (a finger or the mouse down,
+ * or scrolling themselves); it carries on once they let go and the page is
+ * still. paused: the reader pressed pause; only play resumes. ended: the
+ * end card is in.
  */
 export type AutoPlayState = "playing" | "held" | "paused" | "ended";
 
@@ -38,8 +39,9 @@ const SCROLL_KEYS = new Set([
   " ",
 ]);
 
-/** A held finger that moves this far (px) is scrolling, not holding. */
-const SLOP = 10;
+/** How long the page must be still, once let go, before it carries on
+ * (ms): a phone's momentum scroll settles first. */
+const RESUME_MS = 500;
 /** The longest step one frame may take (s): a hidden tab never jumps. */
 const MAX_STEP = 0.05;
 
@@ -57,6 +59,8 @@ interface Options {
   shift: RefObject<number>;
   /** Re-apply the scroll engine (photos, fades) after each move. */
   onMove: () => void;
+  /** The reader's speed: 1, or faster (1.5, 2). Every stretch is quicker. */
+  speed: number;
 }
 
 /**
@@ -72,9 +76,10 @@ interface Options {
  * handed back as a real scroll position, so native scrolling carries on
  * from exactly there.
  *
- * Anything that really scrolls the page while it drifts is the reader:
- * a drag, the wheel, a scroll key. That pauses it; a finger that doesn't
- * move only holds it.
+ * The reader can take it at any time: a finger or the mouse down holds it,
+ * and dragging, the wheel or a scroll key moves it themselves. Once they let
+ * go and the page has been still a moment, it carries on from wherever it
+ * is. Only the pause button stops it.
  */
 export function useScrollAutoPlay(options: Options) {
   const opts = useRef(options);
@@ -109,8 +114,14 @@ export function useScrollAutoPlay(options: Options) {
     let end = 0;
     /** Crossing an open stretch: one eased move, `t` seconds in. */
     let glide: (Glide & { t: number }) | null = null;
-    /** Where a held finger went down. */
-    let down: { x: number; y: number } | null = null;
+    /** A finger or the mouse is down. */
+    let down = false;
+    /** The reader moved the page during this hold. */
+    let scrolled = false;
+    /** Carries on once the page is still (`RESUME_MS`). */
+    let resume = 0;
+    /** The speed the current timeline step was set at. */
+    let factor = opts.current.speed;
 
     const scrollPos = () => (box ? box.scrollTop : window.scrollY);
     const scrollTo = (y: number) => {
@@ -184,6 +195,12 @@ export function useScrollAutoPlay(options: Options) {
       last = now;
       if (!measured) measure();
       const p = base + offset;
+      const f = opts.current.speed;
+      // A new speed mid-glide: glide again from here, at the new speed.
+      if (f !== factor) {
+        factor = f;
+        glide = null;
+      }
       // Reaching an open stretch: cross it in one glide, from the speed
       // the page has to the next paragraph's (to a stop at the end card).
       if (!glide) {
@@ -194,9 +211,9 @@ export function useScrollAutoPlay(options: Options) {
             p0: p,
             p1: seg.to,
             v0: speed,
-            v1: next ? rate(next) : 0,
+            v1: next ? rate(next) * f : 0,
             // Joined partway (a resume): the time that's left of it.
-            T: ((seg.ms / 1000) * (seg.to - p)) / (seg.to - seg.from),
+            T: ((seg.ms / 1000 / f) * (seg.to - p)) / (seg.to - seg.from),
             t: 0,
           };
         }
@@ -217,7 +234,7 @@ export function useScrollAutoPlay(options: Options) {
         const here = segmentAt(segments, p);
         const ahead = segmentAt(segments, p + speed * tau);
         const target =
-          ahead && !ahead.glide ? rate(ahead) : here ? rate(here) : 0;
+          (ahead && !ahead.glide ? rate(ahead) : here ? rate(here) : 0) * f;
         speed += (target - speed) * (1 - Math.exp(-dt / tau));
         y = offset + speed * dt;
       }
@@ -242,48 +259,74 @@ export function useScrollAutoPlay(options: Options) {
     };
 
     // ---- The reader.
-    const onPointerDown = (e: PointerEvent) => {
-      if (mode !== "playing" || !e.isPrimary) return;
-      down = { x: e.clientX, y: e.clientY };
-      stop("held");
-    };
-    const onPointerMove = (e: PointerEvent) => {
-      if (mode !== "held" || !down || !e.isPrimary) return;
-      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > SLOP) {
-        down = null;
-        set("paused");
+    /** Hand the page to the reader (a hold, their own scrolling). */
+    const take = () => {
+      if (mode === "playing") {
+        stop("held");
+        scrolled = false;
       }
     };
-    const onPointerUp = (e: PointerEvent) => {
-      if (!e.isPrimary) return;
-      down = null;
-      if (mode === "held") play();
+    /** Carry on once they've let go and the page has been still a moment. */
+    const settle = () => {
+      clearTimeout(resume);
+      resume = window.setTimeout(() => {
+        if (mode === "held" && !down) play();
+      }, RESUME_MS);
     };
-    // The browser took the touch for a scroll of its own.
+    const onPointerDown = (e: PointerEvent) => {
+      if (!e.isPrimary || (mode !== "playing" && mode !== "held")) return;
+      take();
+      down = true;
+      clearTimeout(resume);
+    };
+    const letGo = () => {
+      if (!down) return;
+      down = false;
+      if (mode !== "held") return;
+      // A hold with no scrolling carries straight on.
+      if (scrolled) settle();
+      else play();
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if (e.isPrimary) letGo();
+    };
+    // A touch the browser took for a scroll of its own sends no pointerup:
+    // the touch's own end says the finger has lifted.
     const onPointerCancel = () => {
-      down = null;
-      if (mode === "held") set("paused");
+      if (mode === "held") scrolled = true;
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (!e.touches.length) letGo();
     };
     const onWheel = () => {
-      if (mode === "playing" || mode === "held") stop("paused");
+      if (mode !== "playing" && mode !== "held") return;
+      take();
+      scrolled = true;
+      if (!down) settle();
     };
     const onKey = (e: KeyboardEvent) => {
       if (!SCROLL_KEYS.has(e.key)) return;
       // Space on a button presses it (the pause button among them).
       const target = e.target as HTMLElement | null;
       if (target?.closest("button, a, input, textarea, select")) return;
-      if (mode === "playing" || mode === "held") stop("paused");
+      onWheel();
     };
     // Auto-play never scrolls while it drifts, so a scroll then is the
-    // reader's (a scrollbar, say). At the end, scrolling back offers play.
+    // reader's (a scrollbar, say); while held, each scroll waits a little
+    // longer (momentum). At the end, scrolling back offers play.
     const onScroll = () => {
       if (mode === "playing" && Math.abs(scrollPos() - base) > 1) {
         cancelAnimationFrame(frame);
         frame = 0;
+        speed = 0;
+        glide = null;
         slide(0);
-        set("paused");
-      } else if (mode === "held" && !down) {
-        set("paused");
+        set("held");
+        scrolled = true;
+        if (!down) settle();
+      } else if (mode === "held") {
+        scrolled = true;
+        if (!down) settle();
       } else if (mode === "ended" && scrollPos() < end - 1) {
         set("paused");
       }
@@ -297,9 +340,10 @@ export function useScrollAutoPlay(options: Options) {
     input.addEventListener("pointerdown", onPointerDown as EventListener, {
       passive: true,
     });
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerup", onPointerUp, { passive: true });
     window.addEventListener("pointercancel", onPointerCancel);
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
     input.addEventListener("wheel", onWheel, { passive: true });
     window.addEventListener("keydown", onKey);
     scroller.addEventListener("scroll", onScroll, { passive: true });
@@ -310,6 +354,7 @@ export function useScrollAutoPlay(options: Options) {
 
     control.current = {
       toggle: () => {
+        clearTimeout(resume);
         if (mode === "playing" || mode === "held") stop("paused");
         else if (mode === "paused") play();
       },
@@ -320,11 +365,13 @@ export function useScrollAutoPlay(options: Options) {
     return () => {
       control.current = null;
       cancelAnimationFrame(frame);
+      clearTimeout(resume);
       slide(0);
       input.removeEventListener("pointerdown", onPointerDown as EventListener);
-      window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerCancel);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchEnd);
       input.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKey);
       scroller.removeEventListener("scroll", onScroll);
