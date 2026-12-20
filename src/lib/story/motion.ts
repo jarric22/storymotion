@@ -1,4 +1,6 @@
 import { plainText } from "./inline";
+// The typer reads MOTION only when it runs, so this cycle is safe.
+import { typerSchedule } from "./typer";
 import type { BreatherLength, Pace, Scene } from "./types";
 
 /**
@@ -47,6 +49,8 @@ export const MOTION = {
     charsPerSecond: 30,
     commaPauseMs: 250,
     sentencePauseMs: 600,
+    /** On top of the sentence pause after an ellipsis ("..." or "…"). */
+    ellipsisExtraMs: 150,
     /** Extra at a line break (or blank line), on top of any punctuation pause. */
     lineBreakPauseMs: 150,
   },
@@ -120,8 +124,18 @@ export function beatHoldMs(text: string, kind: HoldKind): number {
       (words / a.revisitWpm) * 60_000 + a.typedHoldMs
     );
   }
-  return Math.min(a.typedMaxMs, a.typedHoldMs + words * a.typedPerWordMs);
+  // A typed beat that trails off ("..." or "…" at its end) lingers a
+  // little, as an ellipsis does mid-beat.
+  const trailing = endsInEllipsis(plainText(text))
+    ? MOTION.typer.ellipsisExtraMs
+    : 0;
+  return (
+    Math.min(a.typedMaxMs, a.typedHoldMs + words * a.typedPerWordMs) + trailing
+  );
 }
+
+/** Ends in an ellipsis, a closing quote or bracket after it allowed. */
+const endsInEllipsis = (text: string) => /(\.\.\.|…)["'”’)\]]?\s*$/.test(text);
 
 /** Slide auto-play: how long a breather holds once its photo is in. */
 export function breatherMs(length: BreatherLength = "medium"): number {
@@ -133,22 +147,21 @@ export function breatherMs(length: BreatherLength = "medium"): number {
  * span the whole scene: typing plus the auto-play hold, or for fade pace the
  * line arriving plus its reading-time hold (as auto-play holds it).
  */
-export function estimateBeatMs(marked: string, pace: Pace): number {
+export function estimateBeatMs(
+  marked: string,
+  pace: Pace,
+  heading = false
+): number {
   // Typed and read as words: markers take no time.
   const text = plainText(marked);
+  // A heading arrives whole at either pace and holds like a title card.
+  if (heading) return MOTION.beatInMs + beatHoldMs(text, "heading");
   if (pace === "typer") {
-    const { charsPerSecond, commaPauseMs, sentencePauseMs, lineBreakPauseMs } =
-      MOTION.typer;
-    const commas = (text.match(/[,;:]/g) ?? []).length;
-    const stops = (text.match(/[.!?](\s|$)/g) ?? []).length;
-    const breaks = (text.match(/\n+/g) ?? []).length;
-    return (
-      (text.length / charsPerSecond) * 1000 +
-      commas * commaPauseMs +
-      stops * sentencePauseMs +
-      breaks * lineBreakPauseMs +
-      beatHoldMs(text, "typed")
-    );
+    // Typing, as the typer times it (its own schedule: the same pauses;
+    // done when the last character shows), then the hold.
+    const schedule = typerSchedule(text);
+    const typing = schedule.length ? schedule[schedule.length - 1] : 0;
+    return typing + beatHoldMs(text, "typed");
   }
   // As the reader holds it under auto-play: in, then its reading time.
   return MOTION.beatInMs + beatHoldMs(text, "faded");
@@ -163,7 +176,8 @@ export function estimateSceneMs(scene: Scene, pace: Pace): number {
     return Math.max(4000, breatherMs(scene.settings.breather));
   }
   const beats = scene.beats.reduce(
-    (ms, beat) => ms + estimateBeatMs(beat.text, pace),
+    (ms, beat) =>
+      ms + estimateBeatMs(beat.text, pace, beat.settings.style === "heading"),
     0
   );
   return Math.max(4000, beats);

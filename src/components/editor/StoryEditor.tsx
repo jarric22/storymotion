@@ -551,19 +551,14 @@ export function StoryEditor({
   const activeText = activeAt
     ? draft.scenes[activeAt.sceneIndex].beats[activeAt.beatIndex].text
     : null;
-  const clearedFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!keyboardOpen || isWide || !activeBeatId) {
-      clearedFor.current = null;
-      return;
-    }
-    const field = fields.current.get(activeBeatId);
+  /** Scroll the active beat clear: opening, its start kept below the
+   * header (unless the caret is at its end); typing at the end, the end
+   * (the caret) in view. */
+  const clearBeat = useCallback((beatId: string, opening: boolean) => {
+    const field = fields.current.get(beatId);
     const viewport = window.visualViewport;
     if (!field || !viewport) return;
-    // A new beat (or the keyboard just opened), or typing at the end.
-    const opening = clearedFor.current !== activeBeatId;
     const atEnd = field.selectionEnd === field.value.length;
-    clearedFor.current = activeBeatId;
     if (!opening && !atEnd) return;
     const box = field.getBoundingClientRect();
     const visibleBottom =
@@ -573,10 +568,32 @@ export function StoryEditor({
     // The header is sticky: the visible top is below it.
     const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? 0;
     const visibleTop = Math.max(viewport.offsetTop, headerBottom) + 12;
-    const by = opening ? Math.min(below, box.top - visibleTop) : below;
-    if (by > 0)
+    const by = atEnd ? below : Math.min(below, box.top - visibleTop);
+    if (by > 0) {
       window.scrollBy({ top: by, behavior: opening ? "smooth" : "auto" });
-  }, [keyboardOpen, isWide, activeBeatId, activeText]);
+    }
+  }, []);
+  // Opening (the keyboard comes up, or another beat is picked): once the
+  // keyboard has finished sliding up and iOS has made its own scroll, so
+  // the two don't add up. Typing doesn't cancel it.
+  useEffect(() => {
+    if (!keyboardOpen || isWide || !activeBeatId) return;
+    const wait = setTimeout(() => clearBeat(activeBeatId, true), 350);
+    return () => clearTimeout(wait);
+  }, [keyboardOpen, isWide, activeBeatId, clearBeat]);
+  // Typing at the end of a growing beat: keep the end in view, now. Only
+  // when its text changes (opening is the effect above's).
+  const typedIn = useRef<{ beatId: string | null; text: string | null }>({
+    beatId: null,
+    text: null,
+  });
+  useEffect(() => {
+    const before = typedIn.current;
+    typedIn.current = { beatId: activeBeatId, text: activeText };
+    if (!keyboardOpen || isWide || !activeBeatId) return;
+    if (before.beatId !== activeBeatId || before.text === activeText) return;
+    clearBeat(activeBeatId, false);
+  }, [keyboardOpen, isWide, activeBeatId, activeText, clearBeat]);
 
   // Put the cursor where a split or merge left it, once the beat renders.
   useEffect(() => {

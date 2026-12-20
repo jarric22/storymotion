@@ -29,8 +29,9 @@ interface BeatOverlayProps {
  * BeatOverlay). The photo and scrim come from the SceneStage underneath.
  *
  * A leaving beat only fades. An arriving beat either rises in or types in;
- * while typing, the untyped rest of the line is laid out invisibly so the
- * text never reflows.
+ * typed, each letter is its own piece, all laid out from the start, and
+ * typing only makes the next one visible (`InlineText`), so the text never
+ * reflows.
  */
 export function BeatOverlay({
   beatId,
