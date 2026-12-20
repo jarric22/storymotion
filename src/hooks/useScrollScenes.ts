@@ -238,7 +238,9 @@ export function useScrollScenes(
         const top = band.top * vh;
         const fade = band.fadeOut * vh;
         const enter = clamp01((band.bottom * vh - rect.top) / edge);
-        const opacity = rect.bottom <= top ? "0" : String(enter);
+        // Rounded, as the browser keeps it, so unchanged values aren't
+        // written again.
+        const opacity = rect.bottom <= top ? "0" : String(+enter.toFixed(3));
         let mask = "none";
         if (opacity !== "0" && rect.top < top + fade) {
           // In the beat's own px, from its top.
