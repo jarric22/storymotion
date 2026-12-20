@@ -158,11 +158,20 @@ export function SceneStage({
     [finishTransition]
   );
 
+  // The latest story, for the effect below without it re-running on every
+  // edit: the editor hands a new story each keystroke, and re-running it
+  // would cut short a dissolve in progress. Only `index` starts one.
+  const latestStory = useRef(story);
+  useLayoutEffect(() => {
+    latestStory.current = story;
+  });
+
   // A new scene was asked for: finish any running transition, wait until the
   // incoming photo is decoded, then start the transition.
   useEffect(() => {
     finishTransition();
     if (index === displayed.current) return;
+    const story = latestStory.current;
     const media = getMedia(story, story.scenes[index].mediaId);
     // The same photo: no transition at all. The photo stays (still drifting)
     // and the new scene's text can come straight in.
@@ -195,7 +204,7 @@ export function SceneStage({
     return () => {
       cancelled = true;
     };
-  }, [index, story, reduced, finishTransition]);
+  }, [index, reduced, finishTransition]);
 
   // Run the transition once both layers are in the DOM, before paint.
   useLayoutEffect(() => {
