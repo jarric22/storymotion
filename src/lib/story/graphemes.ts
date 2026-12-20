@@ -10,6 +10,17 @@ const segmenter =
     ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
     : null;
 
+/**
+ * Without Intl.Segmenter (Firefox before 125, Safari before 17.4): the
+ * same characters for everything a story is likely to hold (accents,
+ * emoji sequences and skin tones, flags, keycaps, line endings), so the
+ * page the server drew (Intl.Segmenter) is the one the browser draws. A
+ * base, then any marks, variation selectors, skin tones or tags, and
+ * anything joined on with a zero-width joiner; or a flag's pair.
+ */
+const CLUSTER =
+  /\r\n|\p{RI}\p{RI}|[^\p{M}\u200d\ufe0e\ufe0f\p{Emoji_Modifier}\u{E0020}-\u{E007F}](?:[\p{M}\ufe0e\ufe0f\p{Emoji_Modifier}\u{E0020}-\u{E007F}]|\u200d[^\p{M}\u200d\ufe0e\ufe0f\p{Emoji_Modifier}]?)*|[\s\S]/gu;
+
 export function graphemes(text: string): { at: number; char: string }[] {
   if (segmenter) {
     return Array.from(segmenter.segment(text), (s) => ({
@@ -17,13 +28,10 @@ export function graphemes(text: string): { at: number; char: string }[] {
       char: s.segment,
     }));
   }
-  const out: { at: number; char: string }[] = [];
-  let at = 0;
-  for (const char of text) {
-    out.push({ at, char });
-    at += char.length;
-  }
-  return out;
+  return Array.from(text.matchAll(CLUSTER), (m) => ({
+    at: m.index,
+    char: m[0],
+  }));
 }
 
 /**

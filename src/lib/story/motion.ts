@@ -100,8 +100,12 @@ export const MOTION = {
     openingMs: 2500,
     /** From the last lines to the end card in place. */
     endMs: 4000,
-    /** The reading line, as a share of the screen's height from the top. */
-    linePhone: 0.6,
+    /**
+     * The reading line, as a share of the screen's height from the top:
+     * inside the band where lines are fully shown (phone 55–84%, desktop
+     * 22–80%), so the line being read is never fading.
+     */
+    linePhone: 0.7,
     lineDesktop: 0.5,
     /** How long a change of speed (or starting from still) takes to settle. */
     easeMs: 1200,

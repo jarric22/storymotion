@@ -50,6 +50,17 @@ import {
 
 type Phase = "cover" | "soundtrack" | "reading";
 
+/**
+ * What fades, line by line, inside each paragraph, heading, section title
+ * and song card: a box reaching 16px past it on every side (its padding
+ * keeps the text exactly in place), so the fade's mask never cuts off the
+ * text's shadow (a 12px blur). Its parent is a flow-root, so the negative
+ * margins never merge with the parent's own.
+ */
+const BLEED = "-m-4 block p-4";
+/** Until the scroll engine places it. */
+const HIDDEN = { opacity: 0 };
+
 /** Scenes mounted around the one on top: one behind, two ahead. */
 const BEHIND = 1;
 const AHEAD = 2;
@@ -438,49 +449,45 @@ export function ScrollReader({
                     {kind === "section" && (
                       // A section opens with its title over its photo.
                       <div
-                        ref={beatRef}
                         data-auto="section"
                         // Desktop: room for the photo before a section, but
                         // not at the opening (the photo has had the hint's
                         // screen already).
-                        className={`mb-6 text-shadow-beat ${i === 0 ? "" : "desktop:mt-[calc(70*var(--sh,1svh))]"}`}
-                        style={{ opacity: 0 }}
+                        className={`mb-6 flow-root text-shadow-beat ${i === 0 ? "" : "desktop:mt-[calc(70*var(--sh,1svh))]"}`}
                       >
-                        {scene.settings.section?.label && (
-                          <p className="mb-3 type-label text-ink-soft">
-                            {scene.settings.section.label}
-                          </p>
-                        )}
-                        <h2 className="type-display-cover text-ink desktop:type-display-cover-wide">
-                          {scene.settings.section?.title}
-                        </h2>
+                        <div ref={beatRef} className={BLEED} style={HIDDEN}>
+                          {scene.settings.section?.label && (
+                            <p className="mb-3 type-label text-ink-soft">
+                              {scene.settings.section.label}
+                            </p>
+                          )}
+                          <h2 className="type-display-cover text-ink desktop:type-display-cover-wide">
+                            {scene.settings.section?.title}
+                          </h2>
+                        </div>
                       </div>
                     )}
                     {kind === "song" && scene.settings.song && (
-                      <div
-                        ref={beatRef}
-                        data-auto="song"
-                        className="mb-6"
-                        style={{ opacity: 0 }}
-                      >
-                        <SongInline
-                          storySlug={story.slug}
-                          pageId={scene.id}
-                          song={scene.settings.song}
-                        />
+                      <div data-auto="song" className="mb-6 flow-root">
+                        <div ref={beatRef} className={BLEED} style={HIDDEN}>
+                          <SongInline
+                            storySlug={story.slug}
+                            pageId={scene.id}
+                            song={scene.settings.song}
+                          />
+                        </div>
                       </div>
                     )}
                     {scene.beats.map((beat, j) => (
                       <p
                         key={beat.id}
-                        ref={beatRef}
                         data-auto={
                           beat.settings.style === "heading"
                             ? "heading"
                             : "paragraph"
                         }
                         data-words={countWords(beat.text)}
-                        className={`whitespace-pre-line text-ink text-shadow-beat ${
+                        className={`flow-root whitespace-pre-line text-ink text-shadow-beat ${
                           beat.settings.style === "heading"
                             ? // Desktop: room for the photo before a heading,
                               // but not when it opens the story (the photo
@@ -492,16 +499,19 @@ export function ScrollReader({
                               }`
                             : `mb-6 ${font.family} type-essay desktop:type-essay-wide`
                         }`}
-                        style={{ opacity: 0 }}
                       >
-                        {/* A heading is Gloock: no italic or bold. */}
-                        <InlineText
-                          text={beat.text}
-                          italic={
-                            beat.settings.style !== "heading" && font.italic
-                          }
-                          bold={beat.settings.style !== "heading" && font.bold}
-                        />
+                        <span ref={beatRef} className={BLEED} style={HIDDEN}>
+                          {/* A heading is Gloock: no italic or bold. */}
+                          <InlineText
+                            text={beat.text}
+                            italic={
+                              beat.settings.style !== "heading" && font.italic
+                            }
+                            bold={
+                              beat.settings.style !== "heading" && font.bold
+                            }
+                          />
+                        </span>
                       </p>
                     ))}
                   </div>

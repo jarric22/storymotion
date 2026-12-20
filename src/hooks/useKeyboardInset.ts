@@ -24,6 +24,11 @@ const KEYBOARD_MIN_PX = 80;
  * window. */
 let fullHeight = 0;
 
+/** A touch screen (a phone or tablet): an on-screen keyboard is likely. */
+function touchScreen(): boolean {
+  return window.matchMedia("(pointer: coarse)").matches;
+}
+
 /** A text field has focus: the keyboard may be up. */
 function typingInField(): boolean {
   const el = document.activeElement;
@@ -40,8 +45,12 @@ function inset(): number | null {
   if (!viewport || viewport.scale > 1.05) return null;
   // Over the page (iOS, Android Chrome), or the page itself shrunk for it.
   const over = window.innerHeight - viewport.height >= KEYBOARD_MIN_PX;
+  // Only where there's an on-screen keyboard: on a computer, a window
+  // made shorter while typing isn't one.
   const shrunk =
-    typingInField() && fullHeight - viewport.height >= KEYBOARD_MIN_PX;
+    touchScreen() &&
+    typingInField() &&
+    fullHeight - viewport.height >= KEYBOARD_MIN_PX;
   if (!over && !shrunk) return null;
   const covered = window.innerHeight - viewport.height - viewport.offsetTop;
   return Math.max(0, Math.round(covered));
@@ -52,8 +61,11 @@ function inset(): number | null {
 function subscribe(onChange: () => void) {
   const viewport = window.visualViewport;
   if (!viewport) return () => {};
+  // With a field already focused at the start (autofocus, focus kept
+  // across a navigation), the page's height then is the best guess: the
+  // keyboard doesn't open without a tap.
   const remember = () => {
-    if (!typingInField()) fullHeight = window.innerHeight;
+    if (!typingInField() || !fullHeight) fullHeight = window.innerHeight;
   };
   remember();
   let frame = 0;

@@ -64,9 +64,9 @@ const ALIGN_CLASS: Record<Horizontal, string> = {
 };
 /** The desktop column's share of the width, as in the reader. */
 const COLUMN_WIDTH: Record<Horizontal, string> = {
-  left: "w-[42%]",
-  center: "w-3/5",
-  right: "w-[42%]",
+  left: "w-[36%]",
+  center: "w-1/2",
+  right: "w-[36%]",
 };
 
 /**
