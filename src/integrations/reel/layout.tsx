@@ -34,11 +34,16 @@ const PHONE_V = {
   bottom: "items-end",
 } as const;
 
-/** Each page's text sits inside Instagram's clear area (`REEL.safe`). */
-function frameStyle(wide = false): CSSProperties {
+/**
+ * Each page's text sits inside Instagram's clear area (`REEL.safe`).
+ * Centred text gets the same room above and below, so it sits on the
+ * frame's true middle, not above it (the bottom margin is the larger).
+ */
+function frameStyle(wide = false, centered = false): CSSProperties {
+  const edge = Math.max(REEL.safe.top, REEL.safe.bottom);
   return {
-    paddingTop: REEL.safe.top,
-    paddingBottom: REEL.safe.bottom,
+    paddingTop: centered ? edge : REEL.safe.top,
+    paddingBottom: centered ? edge : REEL.safe.bottom,
     paddingLeft: wide ? 32 : REEL.safe.left,
     paddingRight: REEL.safe.right,
   };
@@ -58,7 +63,7 @@ function Page({
     <div
       data-reel-frame
       className={`absolute inset-0 flex justify-center ${PHONE_V[cell.v]}`}
-      style={frameStyle(wide)}
+      style={frameStyle(wide, cell.v === "center")}
     >
       {children}
     </div>
@@ -263,7 +268,7 @@ function EndCard({
     <div
       data-reel-frame
       className="absolute inset-0 flex items-center justify-center"
-      style={frameStyle(true)}
+      style={frameStyle(true, true)}
     >
       <div
         data-reel-key={complete ? "end" : "end-partial"}
