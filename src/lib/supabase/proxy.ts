@@ -25,10 +25,11 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Refreshes the auth token. Do not remove.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Refreshes the auth token when it has run out (do not remove), and
+  // checks its signature here against Supabase's published keys: no call
+  // to Supabase on every request.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims.sub ?? null;
 
   const path = request.nextUrl.pathname;
   // Whole path segments only: /edit/… is protected, /edith/… (a writer's

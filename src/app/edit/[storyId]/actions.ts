@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { getUser } from "@/lib/auth";
+import { getSignedIn } from "@/lib/auth";
 import {
   prepareArtwork,
   preparePhoto,
@@ -56,7 +56,7 @@ const same = (a: unknown, b: unknown) => stable(a) === stable(b);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /*
- * Auth: these actions use getUser() rather than requireUser(), deliberately.
+ * Auth: these actions use getSignedIn() rather than requireUser(), deliberately.
  * requireUser() redirects to /login, which would navigate the editor away
  * mid-autosave and lose unsaved edits. Instead a signed-out call returns a
  * typed result (null / "signed-out") and the editor says so and keeps the
@@ -80,7 +80,7 @@ export async function loadStoryIfChanged(
   savedAt: string
 ): Promise<{ story: Story; savedAt: string } | null> {
   if (!UUID.test(storyId)) return null;
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return null;
   const current = await prisma.story.findFirst({
     where: { id: storyId, authorId: user.id },
@@ -102,7 +102,7 @@ export async function saveStory(
   savedAt: string
 ): Promise<SaveResult> {
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
 
   const parsed = storyDraftSchema.safeParse(input);
@@ -356,7 +356,7 @@ export async function addPhoto(
   formData: FormData
 ): Promise<AddPhotoResult> {
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
   if (!(await owns(user.id, storyId))) {
     return { ok: false, reason: "not-found" };
@@ -537,7 +537,7 @@ export async function findSong(
   link: string
 ): Promise<FindSongResult> {
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
   if (!(await owns(user.id, storyId))) {
     return { ok: false, reason: "not-found" };
@@ -584,7 +584,7 @@ export async function appleMusicChoices(
   artist: string
 ): Promise<AppleChoicesResult> {
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
   if (!(await owns(user.id, storyId))) {
     return { ok: false, reason: "not-found" };
@@ -613,7 +613,7 @@ export async function removePhoto(
   if (!UUID.test(storyId) || !UUID.test(mediaId)) {
     return { ok: false, reason: "not-found" };
   }
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
   const media = await prisma.media.findFirst({
     where: { id: mediaId, storyId, story: { authorId: user.id } },
@@ -671,7 +671,7 @@ export async function publishStory(
   slug: string
 ): Promise<PublishResult> {
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
   const story = await prisma.story.findFirst({
     where: { id: storyId, authorId: user.id },
@@ -768,7 +768,7 @@ export async function unpublishStory(
   storyId: string
 ): Promise<UnpublishResult> {
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
   const story = await prisma.story.findFirst({
     where: { id: storyId, authorId: user.id },
@@ -801,7 +801,7 @@ export async function isSlugFree(
   slug: string
 ): Promise<boolean> {
   if (!UUID.test(storyId) || !isValidSlug(slug)) return false;
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return false;
   return !(await takenSlugs(user.id, slug, storyId)).has(slug);
 }
@@ -817,7 +817,7 @@ export async function getPublishState(
   storyId: string
 ): Promise<PublishState | null> {
   if (!UUID.test(storyId)) return null;
-  const user = await getUser();
+  const user = await getSignedIn();
   if (!user) return null;
   const story = await prisma.story.findFirst({
     where: { id: storyId, authorId: user.id },
