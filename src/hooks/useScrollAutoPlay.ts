@@ -42,6 +42,17 @@ const SCROLL_KEYS = new Set([
 /** How long the page must be still, once let go, before it carries on
  * (ms): a phone's momentum scroll settles first. */
 const RESUME_MS = 500;
+/**
+ * Momentum handoff: a flick forward that has slowed to this many times
+ * the reading speed is taken over at its own speed, then eased back to
+ * reading pace: one motion, no stop.
+ */
+const HANDOFF = 1.5;
+/** Never hand off above this (px/s), however fast the stretch reads. */
+const HANDOFF_MIN = 30;
+/** After a handoff, the flick's last few pixels of momentum are part of
+ * the motion, not the reader taking it again (ms). */
+const ABSORB_MS = 400;
 /** The longest step one frame may take (s): a hidden tab never jumps. */
 const MAX_STEP = 0.05;
 
@@ -122,6 +133,11 @@ export function useScrollAutoPlay(options: Options) {
     let resume = 0;
     /** The speed the current timeline step was set at. */
     let factor = opts.current.speed;
+    /** The reader's own scrolling: the last position and its speed (px/s). */
+    let lastScroll = { y: 0, t: 0 };
+    let flick = 0;
+    /** Until when the end of a handed-off flick's momentum is absorbed. */
+    let absorbUntil = 0;
 
     const scrollPos = () => (box ? box.scrollTop : window.scrollY);
     const scrollTo = (y: number) => {
@@ -238,16 +254,20 @@ export function useScrollAutoPlay(options: Options) {
         speed += (target - speed) * (1 - Math.exp(-dt / tau));
         y = offset + speed * dt;
       }
-      slide(Math.max(0, Math.min(end - base, y)));
+      // Never above the top or past the end. (Just after a handoff the
+      // slide may run backwards a little, giving back the flick's momentum.)
+      slide(Math.max(-base, Math.min(end - base, y)));
       if (base + offset >= end - 0.5) {
         handBack();
         set("ended");
       }
     };
 
-    const play = () => {
+    /** Start drifting from where the page is, at `from` px/s (a flick's
+     * speed, handed off; else from still). */
+    const play = (from = 0) => {
       base = scrollPos();
-      speed = 0;
+      speed = from;
       last = 0;
       set("playing");
       if (!frame) frame = requestAnimationFrame(tick);
@@ -272,6 +292,16 @@ export function useScrollAutoPlay(options: Options) {
       resume = window.setTimeout(() => {
         if (mode === "held" && !down) play();
       }, RESUME_MS);
+    };
+    /** The reader's flick, slowed to about reading speed: take it over. */
+    const handOff = () => {
+      if (mode !== "held" || down || flick <= 0) return;
+      const seg = segmentAt(segments, scrollPos());
+      const reading = (seg ? rate(seg) : 0) * opts.current.speed;
+      if (flick > Math.max(HANDOFF_MIN, reading * HANDOFF)) return;
+      clearTimeout(resume);
+      absorbUntil = performance.now() + ABSORB_MS;
+      play(flick);
     };
     const onPointerDown = (e: PointerEvent) => {
       if (!e.isPrimary || (mode !== "playing" && mode !== "held")) return;
@@ -300,6 +330,8 @@ export function useScrollAutoPlay(options: Options) {
     };
     const onWheel = () => {
       if (mode !== "playing" && mode !== "held") return;
+      // A trackpad's momentum after a handoff: part of the motion.
+      if (mode === "playing" && performance.now() < absorbUntil) return;
       take();
       scrolled = true;
       if (!down) settle();
@@ -315,6 +347,27 @@ export function useScrollAutoPlay(options: Options) {
     // reader's (a scrollbar, say); while held, each scroll waits a little
     // longer (momentum). At the end, scrolling back offers play.
     const onScroll = () => {
+      // The reader's scrolling speed, smoothed over the last few events.
+      const now = performance.now();
+      const y = scrollPos();
+      const dt = now - lastScroll.t;
+      if (dt > 0 && dt < 100) {
+        const inst = ((y - lastScroll.y) / dt) * 1000;
+        flick = flick ? flick * 0.5 + inst * 0.5 : inst;
+      } else {
+        flick = 0;
+      }
+      lastScroll = { y, t: now };
+      // A flick just handed off: its last momentum is folded into the
+      // drift (the slide gives back what the scroll took), so the page
+      // keeps auto-play's one smooth speed, never the two added together.
+      // A trackpad's can trail on a while: each event extends it.
+      if (mode === "playing" && now < absorbUntil) {
+        absorbUntil = now + 150;
+        slide(offset - (y - base));
+        base = y;
+        return;
+      }
       if (mode === "playing" && Math.abs(scrollPos() - base) > 1) {
         cancelAnimationFrame(frame);
         frame = 0;
@@ -326,7 +379,10 @@ export function useScrollAutoPlay(options: Options) {
         if (!down) settle();
       } else if (mode === "held") {
         scrolled = true;
-        if (!down) settle();
+        if (!down) {
+          settle();
+          handOff();
+        }
       } else if (mode === "ended" && scrollPos() < end - 1) {
         set("paused");
       }
