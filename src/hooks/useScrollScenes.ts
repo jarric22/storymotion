@@ -89,8 +89,8 @@ interface Options {
  * - each photo's position on phones: during a dissolve the outgoing photo
  *   eases up and the incoming one rises into place (`MOTION.scrollParallax`);
  * - each photo's zoom, 1.00 → `MOTION.scrollDriftScale` across its scene;
- * - each beat's fade: line by line at its readable band's edges (a mask
- *   fixed to the screen's heights), whole inside it;
+ * - each beat's fade: in whole as it rises into its readable band, out
+ *   line by line at the band's top (a mask fixed to the screen's heights);
  * - the scrim cross-fade when a scene's darkening changes shape.
  *
  * Only opacity, transform and the beats' masks change.
@@ -211,24 +211,23 @@ export function useScrollScenes(
         }
       }
 
-      // Beats fade line by line at the band's edges: a mask whose stops sit
-      // at fixed heights on the screen, so every line fades at the same
-      // place whatever the paragraph's length. A beat wholly inside the
-      // band needs no mask; one wholly outside is simply hidden.
+      // Beats arrive whole: a beat fades in as its first line rises across
+      // the band's bottom edge. They leave line by line: a mask whose stops
+      // sit at fixed heights on the screen, so every line fades out at the
+      // same place whatever the paragraph's length. A beat below the top
+      // edge needs no mask; one wholly past it is simply hidden.
       const edge = EDGE * vh;
       for (const { el, rect, band } of beats) {
         const top = band.top * vh;
-        const bottom = band.bottom * vh;
-        let opacity = "1";
+        const enter = clamp01((band.bottom * vh - rect.top) / edge);
+        const opacity = rect.bottom <= top ? "0" : String(enter);
         let mask = "none";
-        if (rect.bottom <= top || rect.top >= bottom) {
-          opacity = "0";
-        } else if (rect.top < top + edge || rect.bottom > bottom - edge) {
+        if (opacity !== "0" && rect.top < top + edge) {
           // In the beat's own px, from its top.
           const at = (y: number) => `${(y - rect.top).toFixed(1)}px`;
           mask = `linear-gradient(to bottom, transparent ${at(top)}, #000 ${at(
             top + edge
-          )}, #000 ${at(bottom - edge)}, transparent ${at(bottom)})`;
+          )})`;
         }
         if (el.style.opacity !== opacity) el.style.opacity = opacity;
         if (lastMask.get(el) !== mask) {
