@@ -75,6 +75,7 @@ import { mediaUrl } from "@/lib/story/media";
 import { focalPosition } from "@/lib/story/focal";
 import { Scrim } from "@/components/scene/Scrim";
 import { resizePhoto } from "@/lib/story/resize-photo";
+import { appendFocal, guessFocalOf } from "@/lib/story/photo-measure";
 import {
   autoScrim,
   DEFAULT_SCRIM,
@@ -344,6 +345,7 @@ export function StoryEditor({
         const form = new FormData();
         form.append("photo", blob, "photo.jpg");
         if (replaces) form.append("replaces", replaces);
+        else appendFocal(form, await guessFocalOf(blob));
         const result = await addPhoto(story.id, form).catch(() => null);
         if (result?.ok) {
           added.push(result.media);
