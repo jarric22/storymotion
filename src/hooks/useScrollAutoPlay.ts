@@ -74,7 +74,7 @@ interface Options {
   shift: RefObject<number>;
   /** Re-apply the scroll engine (photos, fades) after each move. */
   onMove: () => void;
-  /** The reader's speed: 1, or faster (1.5, 2). Every stretch is quicker. */
+  /** The reader's speed: 1, or faster (1.5). Every stretch is quicker. */
   speed: number;
 }
 

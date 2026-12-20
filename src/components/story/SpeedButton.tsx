@@ -1,13 +1,13 @@
 "use client";
 
 /** The speeds the reader can pick, in turn. */
-export const SPEEDS = [1, 1.5, 2] as const;
+export const SPEEDS = [1, 1.5] as const;
 export type Speed = (typeof SPEEDS)[number];
 
 /**
  * Scroll auto-play's speed: a quiet chip beside the pause button (to its
- * left), the same size and look, showing the speed ("1×", "1.5×", "2×").
- * Each press steps to the next, round to 1× again. Lasts for the visit.
+ * left), the same size and look, showing the speed ("1×" or "1.5×").
+ * Each press switches to the other. Lasts for the visit.
  */
 export function SpeedButton({
   speed,
