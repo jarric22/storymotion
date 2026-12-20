@@ -55,6 +55,9 @@ export interface ScrollSceneEls {
   sections: Map<number, HTMLElement>;
   /** Each mounted scene's photo layer, by scene index. */
   photos: Map<number, HTMLElement>;
+  /** Each mounted scene's rising photo (the parallax), by scene index:
+   * inside its layer, so the layer's fill stays put. */
+  rises: Map<number, HTMLElement>;
   /** Each mounted scene's zooming photo wrapper, by scene index. */
   drifts: Map<number, HTMLElement>;
   /** Every beat element, with the band it fades within (phone or desktop). */
@@ -213,7 +216,8 @@ export function useScrollScenes(
         // Parallax: rise into place while arriving, ease up while leaving.
         const leaving = blends[i + 1] ?? 0;
         const y = (1 - blend) * shift - leaving * shift;
-        photo.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+        const rise = els.rises.get(i) ?? photo;
+        rise.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
         // Layers below the opaque floor are covered and needn't paint.
         photo.style.visibility =
           i < floor || blend === 0 ? "hidden" : "visible";

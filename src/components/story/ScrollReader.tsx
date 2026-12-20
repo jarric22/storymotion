@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import Image from "next/image";
 import { ScenePhoto } from "@/components/scene/ScenePhoto";
 import { Scrim } from "@/components/scene/Scrim";
 import { CloseIcon } from "@/components/ui/icons";
@@ -33,7 +34,7 @@ import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { focalPosition } from "@/lib/story/focal";
 import { getCover, getMedia } from "@/lib/story/media";
 import { breatherMs, MOTION } from "@/lib/story/motion";
-import { preloadPhoto } from "@/lib/story/preload";
+import { preloadPhoto, scenePhotoProps } from "@/lib/story/preload";
 import { sceneScrim } from "@/lib/story/scrim";
 import {
   scrollBlockClasses,
@@ -44,6 +45,7 @@ import {
   autoPlays,
   sceneKind,
   sceneTextPosition,
+  type Media,
   type Scene,
   type Screen,
   type Story,
@@ -61,6 +63,11 @@ type Phase = "cover" | "soundtrack" | "reading";
 const BLEED = "-m-4 block p-4";
 /** Until the scroll engine places it. */
 const HIDDEN = { opacity: 0 };
+
+/** A phone photo's edges, feathered: the top in the sliver above the
+ * screen (seen only while it rises in), the bottom into its fill. */
+const FEATHER = `linear-gradient(to bottom, transparent, black calc(6 * var(--sh, 1svh)), black calc(100% - 4 * var(--sh, 1svh)), transparent)`;
+const FEATHERED = { maskImage: FEATHER, WebkitMaskImage: FEATHER };
 
 /** Scenes mounted around the one on top: one behind, two ahead. */
 const BEHIND = 1;
@@ -144,6 +151,7 @@ export function ScrollReader({
   const els = useRef<ScrollSceneEls>({
     sections: new Map(),
     photos: new Map(),
+    rises: new Map(),
     drifts: new Map(),
     beats: new Map(),
     end: null,
@@ -314,10 +322,14 @@ export function ScrollReader({
       aria-roledescription="story"
       aria-label={story.title}
     >
-      {/* The photos: pinned behind the text, dissolving with the scroll.
-          Full-screen layers reach 20svh past each edge so the parallax
-          (15% of the viewport, MOTION.scrollParallax) never reveals an
-          edge, even when a phone's toolbar collapses (lvh ≈ 1.14 svh). */}
+      {/* The photos: pinned behind the text, dissolving with the scroll,
+          each filling the screen (as in the editor) but for a sliver above
+          it. On phones, the parallax (MOTION.scrollParallax) moves the
+          photo in its layer: arriving, its top edge (feathered, in that
+          sliver at rest) rises through the old photo; leaving, its bottom
+          edge (feathered) rises off a soft fill, a tiny copy of it,
+          stretched. The layer reaches 14svh below the screen: the fill
+          under a collapsed toolbar (lvh ≈ 1.14 svh). */}
       <div aria-hidden className="fixed inset-0 overflow-hidden bg-bg-sunken">
         {scenes.map((scene, i) => {
           if (i < first || i > last) return null;
@@ -332,21 +344,40 @@ export function ScrollReader({
                   els.current.photos.delete(i);
                 };
               }}
-              className="absolute inset-x-0 -inset-y-[calc(20*var(--sh,1svh))] overflow-hidden"
+              className={`absolute inset-x-0 top-0 overflow-hidden ${isDesktop ? "bottom-0" : "h-[calc(114*var(--sh,1svh))]"}`}
               style={{ opacity: i === 0 ? 1 : 0 }}
             >
+              {!isDesktop && media.kind === "image" && (
+                <PhotoFill media={media} />
+              )}
               <div
                 ref={(el) => {
                   if (!el) return;
-                  els.current.drifts.set(i, el);
+                  els.current.rises.set(i, el);
                   return () => {
-                    els.current.drifts.delete(i);
+                    els.current.rises.delete(i);
                   };
                 }}
-                className="absolute inset-0"
-                style={{ transformOrigin: focalPosition(media.focal) }}
+                className={
+                  isDesktop
+                    ? "absolute inset-0"
+                    : "absolute inset-x-0 -top-[calc(6*var(--sh,1svh))] h-[calc(106*var(--sh,1svh))]"
+                }
+                style={isDesktop ? undefined : FEATHERED}
               >
-                <ScenePhoto media={media} drift={{ kind: "none" }} />
+                <div
+                  ref={(el) => {
+                    if (!el) return;
+                    els.current.drifts.set(i, el);
+                    return () => {
+                      els.current.drifts.delete(i);
+                    };
+                  }}
+                  className="absolute inset-0"
+                  style={{ transformOrigin: focalPosition(media.focal) }}
+                >
+                  <ScenePhoto media={media} drift={{ kind: "none" }} />
+                </div>
               </div>
             </div>
           );
@@ -608,6 +639,25 @@ export function ScrollReader({
  * own (the frame's full screen, scrolling, its scrollbar hidden like a
  * phone's).
  */
+/**
+ * Behind a phone photo: a tiny copy of it, stretched and blurred to fill,
+ * where the parallax or a collapsed toolbar uncovers the photo's bottom
+ * edge (under the darkening, which is near black there).
+ */
+function PhotoFill({ media }: { media: Media }) {
+  return (
+    <Image
+      {...scenePhotoProps(media)}
+      alt=""
+      sizes="32px"
+      loading="eager"
+      draggable={false}
+      className="scale-110 object-cover blur-xl select-none"
+      style={{ objectPosition: focalPosition(media.focal) }}
+    />
+  );
+}
+
 function ScrollBox({
   box,
   scroller,
