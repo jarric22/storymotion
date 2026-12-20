@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_PHOTOS_PER_STORY, STORIES_FULL_NOTE } from "@/lib/limits";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { TuningMark } from "@/components/ui/TuningMark";
 import { useRouter } from "next/navigation";
@@ -85,6 +86,18 @@ const SCRATCH_KINDS = [
   "scratch-text",
   "scratch-place",
 ] as const;
+
+/** What adding photos to Bring it all in couldn't do, as a status line:
+ * files that couldn't be read, and photos past the story's limit. */
+function addedNote({ unread, over }: { unread: number; over: number }) {
+  const parts = [
+    ...(unread ? [`${unread} COULDN'T BE READ · TRY A JPEG OR PNG`] : []),
+    ...(over
+      ? [`${over} LEFT OUT · UP TO ${MAX_PHOTOS_PER_STORY} PHOTOS A STORY`]
+      : []),
+  ];
+  return parts.length ? parts.join(" · ") : null;
+}
 
 /**
  * Bringing a story in, on Your stories (DESIGN-SYSTEM.md → New story): a
@@ -232,7 +245,9 @@ export function NewStory({
     setBlankState(
       created?.reason === "signed-out"
         ? "You're signed out. Sign in again, then try again."
-        : "The story couldn't be started. Try again."
+        : created?.reason === "limit"
+          ? STORIES_FULL_NOTE
+          : "The story couldn't be started. Try again."
     );
   };
 
@@ -646,10 +661,7 @@ export function NewStory({
             if (folder && !story.title.trim()) {
               story.setTitle(folder.trim().slice(0, 200));
             }
-            const unread = await story.addScratchPhotos(files);
-            if (unread) {
-              setPhotoNotice(`${unread} COULDN'T BE READ · TRY A JPEG OR PNG`);
-            }
+            setPhotoNotice(addedNote(await story.addScratchPhotos(files)));
           }}
           onRemove={story.removeScratchPhoto}
           onStep={goTo}
@@ -693,10 +705,7 @@ export function NewStory({
           onAdd={async (files) => {
             // As on Photos: a file that can't be read says so.
             setPhotoNotice(null);
-            const unread = await story.addScratchPhotos(files);
-            if (unread) {
-              setPhotoNotice(`${unread} COULDN'T BE READ · TRY A JPEG OR PNG`);
-            }
+            setPhotoNotice(addedNote(await story.addScratchPhotos(files)));
           }}
           onRemoveBeat={(index) => {
             // The words without that line, a blank line between each (the

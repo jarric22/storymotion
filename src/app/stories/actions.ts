@@ -9,6 +9,7 @@ import { takenSlugs } from "@/lib/story/slug-server";
 import { fetchRemote } from "@/lib/import/remote";
 import { deleteAccountData } from "@/lib/account";
 import { removeStoryFolder } from "@/lib/media/store";
+import { MAX_STORIES_PER_WRITER } from "@/lib/limits";
 import { prisma } from "@/lib/prisma";
 // integration: riff (Riff links in the link bar; a draft keeps its piece's
 // link)
@@ -39,7 +40,7 @@ export type CreateStoryResult =
       byline: string;
       settings: StorySettings;
     }
-  | { ok: false; reason: "signed-out" | "invalid" | "failed" };
+  | { ok: false; reason: "signed-out" | "invalid" | "limit" | "failed" };
 
 /**
  * An empty draft story for the signed-in writer: its photos, scenes and
@@ -71,6 +72,13 @@ export async function createDraftStory(input: {
     select: { username: true, displayName: true },
   });
   if (!profile) return { ok: false, reason: "failed" };
+  // At most MAX_STORIES_PER_WRITER during the beta, drafts and Live alike.
+  if (
+    (await prisma.story.count({ where: { authorId: user.id } })) >=
+    MAX_STORIES_PER_WRITER
+  ) {
+    return { ok: false, reason: "limit" };
+  }
 
   const base = slugFrom(title);
   const taken = await takenSlugs(user.id, base);

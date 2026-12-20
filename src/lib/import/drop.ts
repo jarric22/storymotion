@@ -1,6 +1,9 @@
+import { MAX_PHOTOS_PER_DROP } from "@/lib/limits";
+
 /** The most photos one drop (or folder) brings in: a whole camera folder
- * can be thousands, and every one is read and matched on the device. */
-export const MAX_DROPPED_PHOTOS = 300;
+ * can be thousands, and every one is read and matched on the device; a
+ * story holds at most `MAX_PHOTOS_PER_STORY` anyway. */
+export const MAX_DROPPED_PHOTOS = MAX_PHOTOS_PER_DROP;
 
 const isImage = (file: File) =>
   file.type.startsWith("image/") ||

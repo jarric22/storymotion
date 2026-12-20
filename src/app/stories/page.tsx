@@ -4,6 +4,7 @@ import { StoryCard } from "@/components/stories/StoryCard";
 import { NewStory } from "@/components/import/NewStory";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { requireUser } from "@/lib/auth";
+import { MAX_STORIES_PER_WRITER, STORIES_FULL_NOTE } from "@/lib/limits";
 import { prisma } from "@/lib/prisma";
 import { listStoriesByOwner, storyPath } from "@/lib/story/db";
 
@@ -86,6 +87,16 @@ export default async function StoriesPage({
             <>
               <section aria-label="Bring a story in">
                 <NewStory byline={name} />
+                {/* At the beta's story limit: said before any work is
+                    done on a new one, not only when it's refused. */}
+                {stories.length >= MAX_STORIES_PER_WRITER && (
+                  <p
+                    role="status"
+                    className="mt-2 type-ui-small text-ink-muted"
+                  >
+                    {STORIES_FULL_NOTE}
+                  </p>
+                )}
               </section>
               {live > 0 && (
                 <nav
