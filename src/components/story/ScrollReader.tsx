@@ -351,16 +351,17 @@ export function ScrollReader({
   const first = Math.max(0, Math.min(floor, current - BEHIND));
   const last = current + AHEAD;
 
-  /** Register a beat with the band it fades within. */
-  const beatRef = (el: HTMLElement | null) => {
+  /** Register a beat with the band it fades within. The same function
+   * every render, so React doesn't unregister and register every beat
+   * again each time the reader re-renders. */
+  const beatRef = useCallback((el: HTMLElement | null) => {
     if (!el) return;
-    els.current.beats.set(el, (onDesktop) =>
-      onDesktop ? DESKTOP_BAND : PHONE_BAND
-    );
+    const beats = els.current.beats;
+    beats.set(el, (onDesktop) => (onDesktop ? DESKTOP_BAND : PHONE_BAND));
     return () => {
-      els.current.beats.delete(el);
+      beats.delete(el);
     };
-  };
+  }, []);
 
   return (
     <main

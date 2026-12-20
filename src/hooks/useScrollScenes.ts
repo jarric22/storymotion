@@ -133,6 +133,10 @@ export function useScrollScenes(
     let lastFloor = -1;
     /** Each beat's mask as last written: only changes are written. */
     const lastMask = new WeakMap<HTMLElement, string>();
+    /** Where the last update measured from, and whether something other
+     * than scrolling (a resize) has moved things since. */
+    let lastY = Number.NaN;
+    let stale = true;
 
     const box = options.container?.current ?? null;
 
@@ -176,6 +180,8 @@ export function useScrollScenes(
         ? at(els.end.getBoundingClientRect().top)
         : Infinity;
       const scrollY = box ? box.scrollTop : window.scrollY;
+      lastY = scrollY;
+      stale = false;
 
       // ---- Compute.
       const blends: number[] = [];
@@ -327,12 +333,21 @@ export function useScrollScenes(
 
     // The frame's handle is cleared only by the frame itself, so a direct
     // update() (refresh) never loses a pending one before cleanup.
+    // Auto-play moves the page and updates at once (refresh); the scroll
+    // event its move fires then lands here in the same frame: nothing has
+    // moved since, so it isn't measured all over again.
     const onFrame = () => {
       frame = 0;
+      const y = box ? box.scrollTop : window.scrollY;
+      if (!stale && y === lastY) return;
       update();
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(onFrame);
+    };
+    const onResize = () => {
+      stale = true;
+      schedule();
     };
     updateRef.current = update;
     update();
@@ -340,12 +355,12 @@ export function useScrollScenes(
     scroller.addEventListener("scroll", schedule, { passive: true });
     // A box keeps its size (a DeviceFrame only scales it, and every number
     // here is scale-free); the window can resize.
-    if (!box) window.addEventListener("resize", schedule);
+    if (!box) window.addEventListener("resize", onResize);
     return () => {
       updateRef.current = null;
       cancelAnimationFrame(frame);
       scroller.removeEventListener("scroll", schedule);
-      if (!box) window.removeEventListener("resize", schedule);
+      if (!box) window.removeEventListener("resize", onResize);
     };
   }, [elsRef, options.enabled, options.container]);
 
