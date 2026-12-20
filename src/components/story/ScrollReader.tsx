@@ -232,11 +232,6 @@ export function ScrollReader({
     speed,
   });
 
-  // New scene layers mount as the reader moves: place them before paint.
-  useLayoutEffect(() => {
-    refresh();
-  }, [current, refresh]);
-
   // The page (or the box) only scrolls once reading begins.
   useEffect(() => {
     const root = box ? scroller.current : document.documentElement;
@@ -342,7 +337,14 @@ export function ScrollReader({
       : phoneScrimShape(position.phone);
   };
   const topScrim = scrimFor(topScene).strength;
-  const prevScrim = prevScene ? scrimFor(prevScene).strength : null;
+
+  // New scene layers mount as the reader moves, and a scene's darkening
+  // can change while the page is still (the editor's preview): place them
+  // before paint.
+  const scrimsKey = `${isDesktop}:${scenes.map(scrimKey).join("|")}`;
+  useLayoutEffect(() => {
+    refresh();
+  }, [current, refresh, scrimsKey]);
 
   // Mount from the opaque floor (never unmount the photo that's covering
   // the background), at least one scene behind the top.
@@ -390,6 +392,10 @@ export function ScrollReader({
               }}
               className={layers.layer}
               style={{ opacity: i === 0 ? 1 : 0 }}
+              // Its darkening, for the scroll engine to blend from.
+              data-scrim-base={scrimFor(scene).strength.base}
+              data-scrim-text={scrimFor(scene).strength.text}
+              data-scrim-shape={shapeOf(scene)}
             >
               {layers !== DESKTOP_LAYERS && (
                 <div className={layers.fill}>
@@ -454,16 +460,6 @@ export function ScrollReader({
             ref={(el) => {
               els.current.scrimIn = el;
             }}
-            data-scene={current}
-            data-to-base={topScrim.base}
-            data-to-text={topScrim.text}
-            data-from-base={crossfade ? prevScrim?.base : undefined}
-            data-from-text={crossfade ? prevScrim?.text : undefined}
-            data-same-shape={
-              crossfade && prevScene && shapeOf(prevScene) === shapeOf(topScene)
-                ? "1"
-                : undefined
-            }
             className="absolute inset-0"
           >
             <Scrim

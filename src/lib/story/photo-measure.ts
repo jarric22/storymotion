@@ -24,6 +24,8 @@ export interface PhotoSample {
   data: Uint8ClampedArray | Uint8Array;
   width: number;
   height: number;
+  /** The photo's own width ÷ height, when known (the copy's is rounded). */
+  aspect?: number;
 }
 
 /** A phone screen's shape (width ÷ height). */
@@ -259,7 +261,7 @@ function bestAlong(profile: Float64Array, share: number): number {
 export function guessFocal(photo: PhotoSample): FocalPoint {
   const sample = shrink(photo, FOCAL_GUESS.samplePx);
   const { data, width: w, height: h } = sample;
-  const aspect = w / h;
+  const aspect = photo.aspect ?? w / h;
   if (aspect <= PHONE_ASPECT) return DEFAULT_FOCAL;
   const map = standsOut(sample);
   const cols = new Float64Array(w);
@@ -280,9 +282,9 @@ export function guessFocal(photo: PhotoSample): FocalPoint {
 
 /** A photo file's guessed focal point (the centre if it can't be read). */
 export async function guessFocalOf(blob: Blob): Promise<FocalPoint> {
-  const sample = await samplePhoto(blob, FOCAL_GUESS.samplePx * 2).catch(
-    () => null
-  );
+  // The same copy the import reads (its default size), so a photo gets
+  // the same guess however it arrives.
+  const sample = await samplePhoto(blob).catch(() => null);
   return sample ? guessFocal(sample) : DEFAULT_FOCAL;
 }
 
