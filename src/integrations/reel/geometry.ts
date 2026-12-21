@@ -63,6 +63,10 @@ export interface FrameFormat {
   textScale: number;
 }
 
+/** What Instagram cuts off each side of a Reel on a tall phone (a 9:16
+ * video filling a taller screen), in the 390-wide screen's px. */
+export const REEL_CROP = 20;
+
 /**
  * - Original: the reader exactly (`textFrameClasses`, `PHONE_BAND`), for
  *   the camera roll or a computer.
@@ -71,6 +75,8 @@ export interface FrameFormat {
  *   comes nearly as low as the reader's.
  * - Reel: the Reels header over the top, the account, caption and audio
  *   over the bottom, the like · comment · share buttons up the right.
+ *   Instagram fills a tall phone's screen with a Reel, cutting about
+ *   `REEL_CROP` off each side, so the sides are measured from there.
  */
 export const FORMATS: Record<ReelFormat, FrameFormat> = {
   original: {
@@ -85,7 +91,14 @@ export const FORMATS: Record<ReelFormat, FrameFormat> = {
     textScale: 1,
   },
   story: {
-    margin: { top: 72, bottom: 48, left: 24, right: 24 },
+    // As Reel's top and sides, in case a phone fills its screen with a
+    // Story too (cutting `REEL_CROP` off each side).
+    margin: {
+      top: 112,
+      bottom: 48,
+      left: REEL_CROP + 24,
+      right: REEL_CROP + 24,
+    },
     evenCentre: true,
     coverSpacer: false,
     scroll: {
@@ -96,7 +109,12 @@ export const FORMATS: Record<ReelFormat, FrameFormat> = {
     textScale: 1,
   },
   reel: {
-    margin: { top: 64, bottom: 128, left: 24, right: 56 },
+    margin: {
+      top: 112,
+      bottom: 128,
+      left: REEL_CROP + 24,
+      right: REEL_CROP + 56,
+    },
     evenCentre: true,
     coverSpacer: false,
     scroll: {
