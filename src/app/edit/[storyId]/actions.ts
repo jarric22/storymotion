@@ -389,16 +389,16 @@ export async function addPhoto(
   }
 
   // A story holds at most MAX_PHOTOS_PER_STORY photos. A sharper copy of
-  // one it has (`replaces`) still comes in: the old copy stays, to remove.
+  // one it has (`replaces`) still comes in, the old copy staying to be
+  // removed, but never past twice the limit: room to swap every photo
+  // once, and no way round the limit by naming a photo it already has.
   const replacing = formData.get("replaces");
   const swapping =
     typeof replacing === "string" &&
     UUID.test(replacing) &&
     (await prisma.media.count({ where: { id: replacing, storyId } })) > 0;
-  if (
-    !swapping &&
-    (await prisma.media.count({ where: { storyId } })) >= MAX_PHOTOS_PER_STORY
-  ) {
+  const count = await prisma.media.count({ where: { storyId } });
+  if (count >= MAX_PHOTOS_PER_STORY * (swapping ? 2 : 1)) {
     return { ok: false, reason: "full" };
   }
 

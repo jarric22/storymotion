@@ -134,6 +134,7 @@ import { type StoryPlace, StoryView } from "./StoryView";
 import { DeviceFrame } from "./DeviceFrame";
 import { useSwapOriginals } from "./useSwapOriginals";
 import { useFileDrop } from "@/hooks/useFileDrop";
+import { MAX_PHOTOS_PER_MATCH } from "@/lib/limits";
 import { PublishSheet } from "./PublishSheet";
 import { Segmented } from "@/components/ui/Segmented";
 import { SheetPanel } from "@/components/ui/Sheet";
@@ -639,6 +640,7 @@ export function StoryEditor({
   });
   const originalsDrop = useFileDrop({
     accepting: isWide && !originals.status,
+    max: MAX_PHOTOS_PER_MATCH,
     onFiles: (files, note) => {
       if (note && !files.length) return originals.showNote(note);
       void originals.swap(files, note);

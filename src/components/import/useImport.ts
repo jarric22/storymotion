@@ -370,10 +370,9 @@ export function useImport(byline: string) {
     applyScratch([], [], []);
   };
 
-  /** Add picked photos after the others. Resolves to how many couldn't be
-   * read. */
-  /** Bring it all in's photos, up to the story's limit. Resolves to how
-   * many couldn't be read and how many were left out (no room). */
+  /** Add picked photos after the others (Bring it all in's), up to the
+   * story's limit. Resolves to how many couldn't be read and how many
+   * were left out (no room). */
   const addScratchPhotos = async (
     files: File[]
   ): Promise<{ unread: number; over: number }> => {

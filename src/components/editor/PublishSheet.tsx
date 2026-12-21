@@ -10,7 +10,10 @@ import {
 } from "@/app/edit/[storyId]/actions";
 // integration: riff (Add to your Riff piece)
 import { riffReturnLink } from "@/integrations/riff/actions";
-import { Button } from "@/components/ui/Button";
+// integration: reel (Share as video)
+import { reelHref } from "@/integrations/reel";
+import Link from "next/link";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Sheet } from "@/components/ui/Sheet";
 import { StatusDot } from "@/components/ui/StatusDot";
@@ -237,6 +240,13 @@ export function PublishSheet({
             >
               Copy link
             </Button>
+            {/* integration: reel. The story as a video for Instagram. */}
+            <Link
+              href={reelHref(storyId)}
+              className={`${buttonClasses("secondary", "tool")} w-full`}
+            >
+              Share as video
+            </Link>
             <RemoveButton
               label="Unpublish"
               confirmLabel={busy ? "Unpublishing…" : "Unpublish this story"}

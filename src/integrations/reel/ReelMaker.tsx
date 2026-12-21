@@ -1,0 +1,593 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button, buttonClasses } from "@/components/ui/Button";
+import { ColorBars } from "@/components/ui/ColorBars";
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  InstagramIcon,
+} from "@/components/ui/icons";
+import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
+import { TuningMark } from "@/components/ui/TuningMark";
+import { focalPosition } from "@/lib/story/focal";
+import { getMedia, isLocalPhoto, mediaUrl } from "@/lib/story/media";
+import { type Media, type Story } from "@/lib/story/types";
+import { canMakeReels, makeReel } from "./encode";
+import { Painter } from "./frame";
+import { FORMATS, REEL, type ReelFormat } from "./geometry";
+import { InstagramChrome, StoryReplyBar } from "./InstagramChrome";
+import { measureLayout, type ReelLayout, ReelLayoutProbe } from "./layout";
+import { fitWords, pageLabel, pageName } from "./names";
+import { ReelPhotos } from "./photos";
+import { formatLength, type ReelRange, reelPages, wholeStory } from "./plan";
+import { scrollDirector } from "./scroll";
+import { type Director, slideDirector } from "./slide";
+
+type Making =
+  | { state: "idle" }
+  | { state: "making"; done: number }
+  | { state: "ready"; file: File; url: string }
+  | { state: "error"; message: string };
+
+function directorFor(story: Story, range: ReelRange, layout: ReelLayout) {
+  return story.mode === "slide"
+    ? slideDirector(story, range, layout)
+    : scrollDirector(story, range, layout);
+}
+
+const FORMAT_OPTIONS: SegmentedOption<ReelFormat>[] = [
+  { value: "story", label: "Story", icon: <InstagramIcon /> },
+  { value: "reel", label: "Reel", icon: <InstagramIcon /> },
+  { value: "original", label: "Original" },
+];
+
+const ALL_FORMATS = FORMAT_OPTIONS.map((o) => o.value);
+
+type Layouts = Record<ReelFormat, ReelLayout>;
+
+/**
+ * Share as video (DESIGN-SYSTEM.md → Share as video): which video
+ * (Instagram Story, Instagram Reel, Original), the story playing as it,
+ * which part to show (from the title page or a page, to a page) and how
+ * long that runs, then Make video, made on this device, and Share (the
+ * phone's share sheet: Instagram, or Save Video) or Download.
+ */
+export function ReelMaker({ story }: { story: Story }) {
+  const probes = useRef<Partial<Record<ReelFormat, HTMLDivElement | null>>>({});
+  const [format, setFormat] = useState<ReelFormat>("story");
+  const [layouts, setLayouts] = useState<Layouts | null>(null);
+  const layout = layouts?.[format] ?? null;
+  const [supported, setSupported] = useState<boolean | null>(null);
+  const [chosen, setChosen] = useState<ReelRange | null>(null);
+  const [making, setMaking] = useState<Making>({ state: "idle" });
+  const stop = useRef<AbortController | null>(null);
+
+  // Lay the text out for each video (fonts first), and see whether this
+  // browser can make video at all.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const measured: Partial<Layouts> = {};
+      for (const f of ALL_FORMATS) {
+        const root = probes.current[f];
+        if (!root) return;
+        measured[f] = await measureLayout(root, FORMATS[f]);
+      }
+      if (!cancelled) setLayouts(measured as Layouts);
+    })();
+    void canMakeReels().then((ok) => {
+      if (!cancelled) setSupported(ok);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const pages = useMemo(() => reelPages(story), [story]);
+  const coverPhoto = story.coverMediaId
+    ? getMedia(story, story.coverMediaId)
+    : photoOf(story, pages[0]);
+
+  // The first range offered: the whole story, title page to end page, or
+  // as much of it as fits in the longest video made here. A video only
+  // grows with its last page, so a binary search finds it in a few runs
+  // (a Scroll director simulates the whole read).
+  const offered = useMemo<ReelRange | null>(() => {
+    if (!layout) return null;
+    const whole = wholeStory(story);
+    const fits = (to: number) => {
+      try {
+        return (
+          directorFor(story, { ...whole, to }, layout).duration <= REEL.maxMs
+        );
+      } catch {
+        return false;
+      }
+    };
+    let lo = 0;
+    let hi = pages.length - 1;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (fits(pages[mid])) lo = mid;
+      else hi = mid - 1;
+    }
+    return { ...whole, to: pages[lo] };
+  }, [layout, story, pages]);
+  const range = chosen ?? offered;
+
+  const director = useMemo<Director | null>(() => {
+    if (!layout || !range) return null;
+    try {
+      return directorFor(story, range, layout);
+    } catch {
+      return null;
+    }
+  }, [layout, range, story]);
+
+  const tooLong = !!director && director.duration > REEL.maxMs;
+
+  // A finished video is for the version and range it was made with.
+  const startOver = () => {
+    stop.current?.abort();
+    if (making.state === "ready") URL.revokeObjectURL(making.url);
+    setMaking({ state: "idle" });
+  };
+  const choose = (next: ReelRange) => {
+    startOver();
+    setChosen(next);
+  };
+  const changeFormat = (next: ReelFormat) => {
+    if (making.state !== "idle") startOver();
+    setFormat(next);
+  };
+
+  useEffect(
+    () => () => {
+      stop.current?.abort();
+    },
+    []
+  );
+  useEffect(() => {
+    if (making.state !== "ready") return;
+    const url = making.url;
+    return () => URL.revokeObjectURL(url);
+  }, [making]);
+
+  const make = async () => {
+    if (!director) return;
+    const controller = new AbortController();
+    stop.current = controller;
+    setMaking({ state: "making", done: 0 });
+    try {
+      const blob = await makeReel({
+        director,
+        photos: new ReelPhotos(story.media),
+        signal: controller.signal,
+        onProgress: (done) => {
+          if (!controller.signal.aborted) {
+            setMaking({ state: "making", done });
+          }
+        },
+      });
+      // Stopped as it finished: back to Make video, not stuck at 100%.
+      if (controller.signal.aborted) {
+        setMaking({ state: "idle" });
+        return;
+      }
+      const name =
+        format === "original"
+          ? story.slug
+          : `${story.slug}-${format === "story" ? "story" : "reel"}`;
+      const file = new File([blob], `${name}.mp4`, {
+        type: "video/mp4",
+      });
+      setMaking({ state: "ready", file, url: URL.createObjectURL(file) });
+    } catch (error) {
+      if (controller.signal.aborted) {
+        setMaking({ state: "idle" });
+        return;
+      }
+      setMaking({
+        state: "error",
+        message:
+          error instanceof Error && /memory/i.test(error.message)
+            ? "Your phone ran out of room for it. Try a shorter stretch."
+            : "The video couldn't be made. Try again.",
+      });
+    }
+  };
+
+  const canShareFile =
+    making.state === "ready" &&
+    typeof navigator !== "undefined" &&
+    !!navigator.canShare?.({ files: [making.file] });
+
+  const share = () => {
+    if (making.state !== "ready") return;
+    // The share sheet: Instagram, Save Video…
+    navigator.share({ files: [making.file] }).catch(() => {
+      // Closed without sharing: nothing to say.
+    });
+  };
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <ColorBars />
+      {ALL_FORMATS.map((f) => (
+        <ReelLayoutProbe
+          key={f}
+          ref={(el) => {
+            probes.current[f] = el;
+          }}
+          story={story}
+          format={FORMATS[f]}
+        />
+      ))}
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 pt-6 pb-16 md:px-6 md:pt-10">
+        <header className="flex items-start gap-1">
+          <Link
+            href="/stories"
+            aria-label="Back to your stories"
+            className="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <ChevronLeftIcon />
+          </Link>
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="type-display-page">Share as video</h1>
+            <p className="truncate type-label text-ink-muted">
+              {story.title.toUpperCase()}
+            </p>
+          </div>
+        </header>
+
+        <div className="flex flex-col gap-8 md:flex-row md:items-start md:gap-10">
+          <ReelPreview
+            story={story}
+            format={format}
+            director={director}
+            paused={making.state === "making"}
+          />
+
+          <section className="flex w-full max-w-md flex-col gap-5">
+            <Segmented<ReelFormat>
+              label="Format"
+              options={FORMAT_OPTIONS}
+              value={format}
+              onChange={changeFormat}
+            />
+
+            {range && layout && (
+              <div className="flex flex-col gap-2">
+                <div className="flex items-baseline justify-between">
+                  <h2 className="type-label text-ink-muted">Content</h2>
+                  {director && (
+                    <p className="type-label text-ink">
+                      <span className="sr-only">Length </span>
+                      {formatLength(director.duration)}
+                    </p>
+                  )}
+                </div>
+                <fieldset
+                  disabled={making.state === "making"}
+                  className="flex flex-col gap-1 disabled:opacity-60"
+                >
+                  <legend className="sr-only">What the video shows</legend>
+                  <PageSwitch
+                    label="Title page"
+                    photo={coverPhoto}
+                    on={range.cover}
+                    onChange={(cover) => choose({ ...range, cover })}
+                  />
+                  <PagePick
+                    label="From"
+                    story={story}
+                    pages={pages}
+                    value={range.from}
+                    onChange={(from) =>
+                      choose({ ...range, from, to: Math.max(from, range.to) })
+                    }
+                  />
+                  <PagePick
+                    label="To"
+                    story={story}
+                    pages={pages.filter((i) => i >= range.from)}
+                    value={range.to}
+                    onChange={(to) => choose({ ...range, to })}
+                  />
+                  <PageSwitch
+                    label="Read with Antenna"
+                    photo={photoOf(story, range.to)}
+                    on={range.end}
+                    onChange={(end) => choose({ ...range, end })}
+                  />
+                </fieldset>
+                {tooLong && (
+                  <p className="type-ui-small text-ink">
+                    Videos here are up to 3 minutes. Choose a shorter stretch.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {supported === false ? (
+              <p role="alert" className="type-ui-body text-ink">
+                This browser can&apos;t make videos. Try Safari or Chrome on
+                your phone, updated to the latest version.
+              </p>
+            ) : making.state === "making" ? (
+              <div className="flex flex-col gap-3">
+                <p
+                  role="status"
+                  className="flex items-center gap-3 type-ui-body text-ink"
+                >
+                  <TuningMark />
+                  Making your video… {Math.round(making.done * 100)}%
+                </p>
+                <Button
+                  variant="secondary"
+                  onClick={() => stop.current?.abort()}
+                >
+                  Stop
+                </Button>
+              </div>
+            ) : making.state === "ready" ? (
+              <div className="flex flex-col gap-3">
+                {canShareFile ? (
+                  <>
+                    <Button onClick={share}>
+                      {format === "original" ? "Save video" : "Share"}
+                    </Button>
+                    <p className="type-ui-small text-ink-muted">
+                      {format === "original"
+                        ? "Choose Save Video to keep it in your photos."
+                        : format === "story"
+                          ? "Choose Instagram, then Story. Or Save Video to keep it."
+                          : "Choose Instagram, then Reel. Or Save Video to keep it."}
+                    </p>
+                  </>
+                ) : (
+                  <a
+                    href={making.url}
+                    download={making.file.name}
+                    className={`${buttonClasses("primary", "tool")} w-full`}
+                  >
+                    Download
+                  </a>
+                )}
+                {canShareFile && (
+                  <a
+                    href={making.url}
+                    download={making.file.name}
+                    className="w-fit type-ui-small text-ink-muted underline underline-offset-4 hover:text-ink"
+                  >
+                    Download instead
+                  </a>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                <Button
+                  onClick={() => void make()}
+                  disabled={!director || tooLong || supported !== true}
+                >
+                  {layout ? "Make video" : "Getting your story ready…"}
+                </Button>
+                {making.state === "error" && (
+                  <p role="alert" className="type-ui-small text-ink">
+                    {making.message}
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+const SWITCH_OPTIONS: SegmentedOption<"on" | "off">[] = [
+  { value: "on", label: "On" },
+  { value: "off", label: "Off" },
+];
+
+/** A page's photo, as a thumbnail shows it. */
+function photoOf(story: Story, index: number): Media | null {
+  const scene = story.scenes[index];
+  return scene ? getMedia(story, scene.mediaId) : null;
+}
+
+/** A page in miniature, as the script's rows show one (`SceneRow`). */
+function Thumb({ photo, dim }: { photo: Media | null; dim?: boolean }) {
+  const src = photo ? mediaUrl(photo.storagePath) : null;
+  return (
+    <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-sm bg-bg-sunken">
+      {src && photo && (
+        <Image
+          src={src}
+          alt=""
+          fill
+          sizes="56px"
+          unoptimized={isLocalPhoto(src)}
+          className={`object-cover transition-opacity ${dim ? "opacity-30" : ""}`}
+          style={{ objectPosition: focalPosition(photo.focal) }}
+        />
+      )}
+    </span>
+  );
+}
+
+/** The title page or the end page, in the video or not: a row like the
+ * script's, its photo dimmed when it's out, On · Off on the right. */
+function PageSwitch({
+  label,
+  photo,
+  on,
+  onChange,
+}: {
+  label: string;
+  photo: Media | null;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <div className="flex min-h-[50px] items-center gap-2.5 rounded-sm bg-surface p-[5px] pr-3">
+      <Thumb photo={photo} dim={!on} />
+      <span
+        className={`min-w-0 flex-1 truncate type-label ${on ? "text-ink" : "text-ink-muted"}`}
+      >
+        {label}
+      </span>
+      <Segmented<"on" | "off">
+        label={label}
+        quiet
+        options={SWITCH_OPTIONS}
+        value={on ? "on" : "off"}
+        onChange={(v) => onChange(v === "on")}
+      />
+    </div>
+  );
+}
+
+/** The page's name in its row, cut after the last whole word that
+ * fits the row's width. */
+function FittedName({ story, index }: { story: Story; index: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [room, setRoom] = useState<{ width: number; font: string } | null>(
+    null
+  );
+  const { prefix, text } = pageName(story, index);
+  const full = `${prefix}: ${text}`;
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setRoom({
+        width: entry.contentRect.width,
+        font: getComputedStyle(el).font,
+      })
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const shown = useMemo(() => {
+    if (!room || room.width === 0) return full;
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) return full;
+    ctx.font = room.font;
+    const head = `${prefix}: `;
+    return (
+      head +
+      fitWords(text, (s) => ctx.measureText(head + s).width <= room.width)
+    );
+  }, [room, full, prefix, text]);
+
+  return (
+    <span ref={ref} className="truncate type-ui-body text-ink" title={full}>
+      {shown}
+    </span>
+  );
+}
+
+/** Where the scenes start or stop: the page's photo and name, the
+ * phone's own picker under the whole row. */
+function PagePick({
+  label,
+  story,
+  pages,
+  value,
+  onChange,
+}: {
+  label: string;
+  story: Story;
+  pages: number[];
+  value: number;
+  onChange: (page: number) => void;
+}) {
+  return (
+    <label className="relative flex min-h-[50px] cursor-pointer items-center gap-2.5 rounded-sm bg-surface p-[5px] pr-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent has-disabled:cursor-default">
+      <Thumb photo={photoOf(story, value)} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="type-label text-ink-muted">{label}</span>
+        <FittedName story={story} index={value} />
+      </span>
+      <span className="text-ink-muted">
+        <ChevronDownIcon />
+      </span>
+      <select
+        aria-label={label}
+        className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-default"
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      >
+        {pages.map((i) => (
+          <option key={i} value={i}>
+            {pageLabel(story, i)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * The reel playing, as it will look, over and over: drawn live from the
+ * same frames the video is made from (smaller, for the screen).
+ */
+function ReelPreview({
+  story,
+  format,
+  director,
+  paused,
+}: {
+  story: Story;
+  format: ReelFormat;
+  director: Director | null;
+  paused: boolean;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const photos = useMemo(() => new ReelPhotos(story.media), [story.media]);
+
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el || !director || paused) return;
+    const width = el.clientWidth || 280;
+    const scale = Math.min(
+      REEL.scale,
+      (width / REEL.width) * (window.devicePixelRatio || 1)
+    );
+    const painter = new Painter(el, photos, scale);
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      const t = (now - start) % director.duration;
+      const needed = director.photosAt(t);
+      void photos.ready(needed);
+      photos.keepOnly(needed);
+      painter.paint(director.frameAt(t));
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [director, photos, paused]);
+
+  return (
+    <div className="mx-auto w-[min(100%,calc(58dvh*9/16))] shrink-0 md:mx-0 md:w-[clamp(200px,calc((100dvh-300px)*9/16),320px)]">
+      <div className="relative overflow-hidden rounded-md border border-border bg-bg-sunken shadow-float">
+        <canvas
+          ref={canvas}
+          aria-label={`A preview of the video of ${story.title}`}
+          role="img"
+          className="block aspect-[9/16] w-full"
+        />
+        {format !== "original" && <InstagramChrome format={format} />}
+      </div>
+      {format === "story" && <StoryReplyBar />}
+    </div>
+  );
+}

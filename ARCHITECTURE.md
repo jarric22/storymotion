@@ -16,6 +16,7 @@ An app that turns finished personal writing — from a few lines that read like 
 - Slide and Scroll readers; Slide auto-play at either pace with a timed progress bar
 - Publishing: Live links, share previews as a still of the cover player, Copy link (the newsletter snippet is still to come: TODO step 10)
 - Riff × Antenna: the receive page, Riff links in the link bar, the embed and cover player inside Riff pieces, the signed link back to Riff
+- Share as video (`/reel/<storyId>`): a Live story as a 1080 × 1920 MP4, Original (as the reader plays it) or laid out for Instagram Stories or Reels, made on the writer's device (canvas + WebCodecs via Mediabunny), never stored; shared through the phone's share sheet (Instagram, Save Video) or downloaded. Not yet tried on an iPhone (it needs production)
 - The logo: the thicker TV mark, white by colour bars and on photos, colour elsewhere; app icons and favicon
 
 ### Known Gaps / In Progress
@@ -44,7 +45,7 @@ An app that turns finished personal writing — from a few lines that read like 
 
 Env vars are injected by the Vercel ↔ Supabase integration (see `.env.example`). The Riff integration adds `RIFF_ANTENNA_SECRET`, `RIFF_URL` and `RIFF_PHOTOS_URL` per environment (see `.env.example` and `src/integrations/riff/config.ts`).
 
-**Integrations.** Everything only about Riff lives in `src/integrations/riff/` (its `index.ts` maps it: what each file does, every place Antenna uses it, marked `integration: riff`, and how to remove it).
+**Integrations.** Everything only about Riff lives in `src/integrations/riff/` (its `index.ts` maps it: what each file does, every place Antenna uses it, marked `integration: riff`, and how to remove it). Share as video lives the same way in `src/integrations/reel/` (marked `integration: reel`; removing it is that folder, `src/app/reel/`, the `mediabunny` package and the two marked links).
 
 Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends page loads (GET, HEAD) on Vercel's `*.vercel.app` addresses for production there with a 308, same path and query; other requests (a save from an old tab) go through. `www.antenna.page` → `antenna.page` is a Vercel domain redirect. Page views go to Vercel Web Analytics (`<Analytics />` in the root layout; Hobby plan, no cookies).
 
@@ -62,9 +63,10 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `/` | `src/app/page.tsx` | The landing page: the hero beside a phone playing `PHONE_STORY` (else the example story, `FEATURED_STORY`, while Live), the footer |
 | `/manifest.webmanifest` | `src/app/manifest.ts` | The web app manifest (home-screen name and icons); with `icon.svg`, `favicon.ico`, `apple-icon.png` and `opengraph-image.png` in `src/app/` (the site icons and share image) |
 | `/terms` (and `/privacy`) | `src/app/terms/page.tsx`, `src/app/privacy/page.tsx` | Terms & Privacy, one plain-language page (adapted from Riff's); `/privacy` redirects to its privacy half |
-| `/robots.txt`, `/sitemap.xml` | `src/app/robots.ts`, `src/app/sitemap.ts` | Search engines may see the landing page and sign in, not `/stories`, `/edit`, `/api`, `/auth` or `/dev`; the sitemap lists the landing page (stories stay `noindex` in the pilot) |
+| `/robots.txt`, `/sitemap.xml` | `src/app/robots.ts`, `src/app/sitemap.ts` | Search engines may see the landing page and sign in, not `/stories`, `/edit`, `/reel`, `/api`, `/auth` or `/dev`; the sitemap lists the landing page (stories stay `noindex` in the pilot) |
 | (any missing page) | `src/app/not-found.tsx`, `error.tsx`, `global-error.tsx` | Not found (404), a page that broke (Try again), and the last-resort error: the not-found and error pages show `NoSignal` (`src/components/ui/NoSignal.tsx`, rolling scanlines) under a tuning wordmark |
-| `/stories` | `src/app/stories/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link and Delete; the account chip (Sign out). `loading.tsx`: its skeleton |
+| `/stories` | `src/app/stories/page.tsx` | Protected. Your stories: link import on the page, each story as its title page in miniature (opens the editor), ⋯ for Preview, Copy link, Share as video (Live) and Delete; the account chip (Sign out). `loading.tsx`: its skeleton |
+| `/reel/[storyId]` | `src/app/reel/[storyId]/page.tsx`, a shell for `src/integrations/reel/ReelMaker.tsx` | Protected. Share as video for one of your own Live stories (404 otherwise; a draft gets "Publish it first"). The reel is made in the browser: `layout.tsx` lays the text out out of sight on a 390 × 693 phone screen (iPhone width) with the readers' classes, once for each version's margins (`FORMATS`: Original, Story, Reel) and reads where every character landed; `slide.ts` and `scroll.ts` (directors) say what's on screen at any moment, from the readers' own timing (`MOTION`, `typerSchedule`, `beatHoldMs`, `scrollTimeline`, stepping through `useScrollAutoPlay`'s motion), darkening (`sceneScrim`) and drift; `frame.ts` (`Painter`) draws each frame on a canvas at 1080 × 1920; `encode.ts` encodes H.264 at 30 fps with Mediabunny (`CanvasSource`, `BufferTarget`) into an MP4 in memory; `photos.ts` loads photos from the site's image service a few at a time; `InstagramChrome.tsx` draws Instagram's controls over the Story and Reel previews. Nothing is uploaded or stored |
 | `/edit/[storyId]` | `src/app/edit/[storyId]/page.tsx` | Protected. The phone script editor for one of your own stories (404 otherwise). `loading.tsx`: its skeleton (the header, the Script's rows and beats, the preview frame) while it opens |
 
 ### Route Handlers / Actions
@@ -78,7 +80,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 ### Lib
 | File | Purpose |
 |------|---------|
-| `src/lib/limits.ts` | Beta limits for the free Supabase and Vercel plans: 50 photos a story (scenes, title page and spares; a sharper original swapped in on the editor still comes in), 50 photos a drop or pick, 20 stories a writer. Enforced on the server (`addPhoto`: `full`; `createDraftStory`: `limit`) and said before a writer runs into them (Your stories, the photo sheet, Bring it all in, the import's check before uploading) |
+| `src/lib/limits.ts` | Beta limits for the free Supabase and Vercel plans: 50 photos a story (scenes, title page and spares; a sharper original swapped in on the editor still comes in, up to 100), 50 photos a drop or pick (300 read from a drop matched against the story: originals on the editor, Photo Check), 20 stories a writer. Enforced on the server (`addPhoto`: `full`; `createDraftStory`: `limit`) and said before a writer runs into them (Your stories, the photo sheet, Bring it all in, the import's check before uploading) |
 | `src/lib/auth.ts` | `getSignedIn()`: who's asking, from the session token checked on our server against Supabase's published keys (`getClaims`, no call to Supabase); `getUser()`: the account as Supabase has it now, only where the account itself matters (Riff's confirmed email, deleting the account, sign-in flows); `requireUser()` (pages) and `requireAuth()` (API routes) use `getSignedIn()`. Both are React-`cache`d per request |
 | `src/lib/passwordReset.ts` | `sendResetLink()` (Supabase's `resetPasswordForEmail`, landing on Set a new password then `next`), the reset messages, and the reset marker (`RESET_COOKIE`, `cameFromResetLink()`) |
 | `src/lib/prisma.ts` | Shared Prisma client |
@@ -148,7 +150,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/import/PhotoPreview.tsx` | Photo Check's full-screen preview: phone (and desktop on computers) at real size, Keep · Swap · Remove, a full-size swap's reveal and Old · New |
 | `src/components/import/ScratchPhotos.tsx` | Bring it all in's Photos step (a single dropped folder's name becomes the title): Add photos, or photos and folders dropped anywhere (a dashed zone on computers) |
 | `src/components/import/ScratchText.tsx` · `ScratchPlace.tsx` | Bring it all in's Text step (the title, then pasted text read by `textToBlocks`, `src/lib/import/text.ts`) and Place step (the photos placed among the beats, from a tray; more can be added there, newest first) |
-| `src/lib/import/drop.ts` · `src/hooks/useFileDrop.ts` | Dropped files and folders (images only, up to 300, `more` when cut) and the drop handling both photo steps share (overlay, no flicker, waits while a folder is read, notes) |
+| `src/lib/import/drop.ts` · `src/hooks/useFileDrop.ts` | Dropped files and folders (images only, up to 50, or 300 for a drop matched against the story, `more` when cut) and the drop handling both photo steps share (overlay, no flicker, waits while a folder is read, notes) |
 | `src/components/import/ImportWords.tsx` | Import step Text Match: Before photo · After photo, every scene as a card (photo beside its words) |
 | `src/components/import/ImportScreen.tsx` | The import's full-screen frame: the editor's header (colour bars, back, eyebrow and title, actions) |
 | `src/lib/import/plan.ts` | `PhotoEntry`, `Removed` and `planScenes()`: the one place each scene's words are worked out (pairing, removed photos) |
