@@ -541,7 +541,7 @@ function ReelPreview({
   }, [director, photos, paused]);
 
   return (
-    <div className="mx-auto w-[min(100%,calc(58dvh*9/16))] shrink-0 md:mx-0 md:w-80">
+    <div className="mx-auto w-[min(100%,calc(58dvh*9/16))] shrink-0 md:mx-0 md:w-[clamp(200px,calc((100dvh-300px)*9/16),320px)]">
       <div className="relative overflow-hidden rounded-md border border-border bg-bg-sunken shadow-float">
         <canvas
           ref={canvas}
