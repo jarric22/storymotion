@@ -202,7 +202,7 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | `display-cover-wide` | display | 64px | 65px | 400 |  | The same, desktop. |
 | `display-section` | display | 30px | 35px | 400 |  | Section headings inside a Scroll story, phone. |
 | `display-section-wide` | display | 40px | 44px | 400 |  | Section headings inside a Scroll story, desktop. |
-| `beat` | beat | 22px | 32px | 400 |  | Beat text over a photo, phone, in IBM Plex Sans (one of the beat fonts; the `option-*` styles are the others). **On a phone every beat font is 22px / 32px**, each looking its own size (a little variety between fonts, since there's no size setting); the weight stays the font's. |
+| `beat` | beat | 22px | 32px | 400 |  | Beat text over a photo, phone, in IBM Plex Sans (one of the beat fonts; the `option-*` styles are the others). **On a phone every beat font is 22px / 32px** (Cormorant Garamond 24px: it runs small), each looking its own size (a little variety between fonts, since there's no size setting); the weight stays the font's. |
 | `beat-wide` | beat | 23px | 32px | 400 |  | The same, desktop. Each font's `-wide` style is tuned so they all look the same size (the sizes below). |
 | `essay` | beat | 18px | 28px | 400 |  | Paragraphs in a Scroll story, phone. Size and leading only: the family is the author's beat font. |
 | `essay-wide` | beat | 20px | 32px | 400 |  | Paragraphs in a Scroll story, desktop. |
