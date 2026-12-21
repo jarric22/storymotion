@@ -48,11 +48,12 @@ function frameStyle(
   const { margin } = format;
   const edge = Math.max(margin.top, margin.bottom);
   const even = centered && format.evenCentre;
+  const px = (n: number) => n / format.textScale;
   return {
-    paddingTop: even ? edge : margin.top,
-    paddingBottom: even ? edge : margin.bottom,
-    paddingLeft: wide ? Math.max(WIDE_SIDE, margin.left) : margin.left,
-    paddingRight: wide ? Math.max(WIDE_SIDE, margin.right) : margin.right,
+    paddingTop: px(even ? edge : margin.top),
+    paddingBottom: px(even ? edge : margin.bottom),
+    paddingLeft: px(wide ? Math.max(WIDE_SIDE, margin.left) : margin.left),
+    paddingRight: px(wide ? Math.max(WIDE_SIDE, margin.right) : margin.right),
   };
 }
 
@@ -100,13 +101,18 @@ export function ReelLayoutProbe({
       aria-hidden
       inert
       data-screen="phone"
+      data-text-scale={format.textScale}
       className={`${font.variable} pointer-events-none fixed top-0 overflow-hidden`}
       style={
         {
           left: -20000,
-          width: REEL.width,
-          height: REEL.height,
-          "--sh": `${REEL.height / 100}px`,
+          // Smaller type: a wider screen, shrunk to the reel's (the
+          // browser reports every place shrunk; `readBlock` the fonts).
+          width: REEL.width / format.textScale,
+          height: REEL.height / format.textScale,
+          "--sh": `${REEL.height / format.textScale / 100}px`,
+          transform: `scale(${format.textScale})`,
+          transformOrigin: "0 0",
         } as CSSProperties
       }
     >
@@ -188,8 +194,8 @@ function Essay({ story, format }: { story: Story; format: FrameFormat }) {
       data-reel-essay
       className="absolute inset-x-0 top-0"
       style={{
-        paddingLeft: format.margin.left,
-        paddingRight: format.margin.right,
+        paddingLeft: format.margin.left / format.textScale,
+        paddingRight: format.margin.right / format.textScale,
       }}
     >
       {story.scenes.map((scene, i) => {
@@ -270,10 +276,10 @@ function EndPage({ story, format }: { story: Story; format: FrameFormat }) {
       data-reel-frame
       className="absolute inset-0 flex items-center justify-center"
       style={{
-        paddingTop: edge,
-        paddingBottom: edge,
-        paddingLeft: margin.left,
-        paddingRight: margin.right,
+        paddingTop: edge / format.textScale,
+        paddingBottom: edge / format.textScale,
+        paddingLeft: margin.left / format.textScale,
+        paddingRight: margin.right / format.textScale,
       }}
     >
       <div
@@ -378,13 +384,23 @@ function readBlock(
   const glyphs: Glyph[] = [];
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
+  // Positions come back shrunk with the probe; its type sizes don't.
+  const k = Number(
+    el.closest<HTMLElement>("[data-text-scale]")?.dataset.textScale ?? 1
+  );
   let at = 0;
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const node = n as Text;
     const parent = node.parentElement;
     if (!parent) continue;
     const style = getComputedStyle(parent);
-    const font = fontOf(style);
+    const font =
+      k === 1
+        ? fontOf(style)
+        : fontOf(style).replace(
+            /([\d.]+)px/,
+            (_, size: string) => `${Number(size) * k}px`
+          );
     const color = style.color;
     const upper = style.textTransform === "uppercase";
     const offset = baselineOffset(parent, cache);

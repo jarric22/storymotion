@@ -55,6 +55,8 @@ export interface FrameFormat {
    * begin"). */
   coverSpacer: boolean;
   scroll: { band: ReelBand; line: number; start: number };
+  /** Type at this share of the reader's size (1: the reader's). */
+  textScale: number;
 }
 
 /**
@@ -76,6 +78,7 @@ export const FORMATS: Record<ReelFormat, FrameFormat> = {
       line: 0.7,
       start: 0.8,
     },
+    textScale: 1,
   },
   story: {
     margin: { top: 72, bottom: 48, left: 24, right: 24 },
@@ -86,16 +89,20 @@ export const FORMATS: Record<ReelFormat, FrameFormat> = {
       line: 0.68,
       start: 0.78,
     },
+    textScale: 1,
   },
   reel: {
-    margin: { top: 64, bottom: 104, left: 24, right: 56 },
+    margin: { top: 64, bottom: 128, left: 24, right: 56 },
     evenCentre: true,
     coverSpacer: false,
     scroll: {
-      band: { top: 0.34, bottom: 0.86, fadeOut: 0.14 },
-      line: 0.64,
-      start: 0.74,
+      band: { top: 0.32, bottom: 0.82, fadeOut: 0.14 },
+      line: 0.62,
+      start: 0.72,
     },
+    // Less room between the header, the caption and the buttons: type a
+    // size down.
+    textScale: 0.9,
   },
 };
 

@@ -544,7 +544,7 @@ Built: `src/integrations/reel/` (page `src/app/reel/[storyId]/page.tsx`), opened
 - **Margins** (of the 390 × 693 screen; `FORMATS` in `geometry.ts`). Photos and darkening always fill the frame; title and section pages get at least the reader's 32px sides.
   - **Original:** the reader's own: 80px top, 64px bottom, 24px sides; centred text as the reader places it; Scroll's band 40–94%, reading line 70%. The title page keeps the reader's room under the byline.
   - **Story:** 72px top (the progress bars and account), 48px bottom (the reply bar sits under the video on most phones), 24px sides. Centred text gets 72px above and below (the frame's true middle). Scroll's band 38–92%, line 68%.
-  - **Reel:** 64px top (the Reels header), 104px bottom (account, caption, audio), 24px left and 56px right (the button column). Centred text gets 104px above and below. Scroll's band 34–86%, line 64%.
+  - **Reel:** 64px top (the Reels header), 128px bottom (account, caption, audio, with room to spare), 24px left and 56px right (the button column). Centred text gets 128px above and below. Scroll's band 32–82%, line 62%. Type a size down, at 90% of the reader's (every size, line height and gap together: the text is laid out on a screen 1/0.9 as wide and shrunk, `textScale`), for the room between Instagram's controls.
 - **The end page:** the reader's own (`StoryEndContent`), over the last photo darkened (`scrim` 60%): "The end" (`label`), the title (`display-cover`), "by …" (`ui-body`, `ink-soft`), on the frame's true middle. Not its button (a video can't be tapped) nor its song credits (the songs aren't in the video). It fades in over 1.4 s and holds 4 s.
 
 ### Share preview
