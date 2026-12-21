@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import { Wordmark } from "@/components/landing/Wordmark";
+import { AntennaMark } from "@/components/landing/Wordmark";
 import { InlineText } from "@/components/story/InlineText";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { graphemes, JOINED } from "@/lib/story/graphemes";
@@ -266,8 +266,8 @@ function Essay({ story, format }: { story: Story; format: FrameFormat }) {
 
 /**
  * Read with Antenna, the video's last page, over the darkened last photo:
- * the title and author, and "Read with" over the word of the Antenna
- * mark (white). Not
+ * the title and author, then "Read with", "antenna" and the Antenna
+ * mark (white), stacked. Not
  * "The end": the video is often a taste, sending people on to read. No
  * link: the writer adds their own where they post it.
  */
@@ -284,14 +284,12 @@ function EndPage({ story, format }: { story: Story; format: FrameFormat }) {
       >
         <h2 className="type-display-cover text-ink">{story.title}</h2>
         <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
-        {/* "Read with" over the word, the TV beside both: indented by
-            the mark (1.49em) and its gap (0.4em), in the wordmark's em. */}
-        <div className="mt-10 flex flex-col items-start type-display-header">
-          <div className="flex pl-[1.89em]">
-            <span className="type-ui-small text-ink-soft">Read with</span>
-          </div>
-          <Wordmark className="mt-1 type-display-header text-ink" />
-        </div>
+        {/* Stacked and centred: "Read with", the word, then the TV. */}
+        <p className="mt-10 type-ui-small text-ink-soft">Read with</p>
+        <p className="mt-1 type-display-page text-ink">antenna</p>
+        <span className="mt-3 flex type-display-header text-ink">
+          <AntennaMark />
+        </span>
       </div>
     </div>
   );
