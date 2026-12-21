@@ -10,7 +10,7 @@ import {
 } from "@/app/edit/[storyId]/actions";
 // integration: riff (Add to your Riff piece)
 import { riffReturnLink } from "@/integrations/riff/actions";
-// integration: reel (Share as Reel)
+// integration: reel (Share as video)
 import { reelHref } from "@/integrations/reel";
 import Link from "next/link";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -245,7 +245,7 @@ export function PublishSheet({
               href={reelHref(storyId)}
               className={`${buttonClasses("secondary", "tool")} w-full`}
             >
-              Share as Reel
+              Share as video
             </Link>
             <RemoveButton
               label="Unpublish"

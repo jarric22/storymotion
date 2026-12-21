@@ -11,13 +11,13 @@ import { hasSomethingToRead } from "@/lib/story/types";
 import { ReelMaker } from "@/integrations/reel/ReelMaker";
 
 export const metadata: Metadata = {
-  title: "Share as Reel · Antenna",
+  title: "Share as video · Antenna",
   robots: { index: false },
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Share as Reel, for one of the signed-in writer's own Live stories. */
+/** Share as video, for one of the signed-in writer's own Live stories. */
 export default async function ReelPage({
   params,
 }: PageProps<"/reel/[storyId]">) {
@@ -39,8 +39,8 @@ export default async function ReelPage({
         <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-4 pb-[10vh]">
           <h1 className="type-display-cover">Publish it first</h1>
           <p className="type-ui-body text-ink-muted">
-            A reel ends on your story&apos;s link, so the story needs to be
-            Live.
+            Videos are made from Live stories, so whoever watches one can go and
+            read the whole thing.
           </p>
           <Link
             href={`/edit/${story.id}?publish`}

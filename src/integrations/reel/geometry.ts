@@ -12,15 +12,6 @@ export const REEL = {
   /** Drawn at this many pixels per CSS px (1080 wide). */
   scale: 1080 / WIDTH,
   fps: 30,
-  /**
-   * Instagram draws its own controls over a Reel: the Reels header along
-   * the top, the account and a line of caption along the bottom (the
-   * like, comment and share buttons up the right, beside it). Text keeps
-   * clear of the header and the caption, but not much more: the sides
-   * are the readers' own 24 px, so lines break as they do on a phone.
-   * Photos and their darkening still fill the frame.
-   */
-  safe: { top: 64, bottom: 104, left: 24, right: 24 },
   /** The title page holds this long before the story begins (a reader
    * would tap). */
   coverMs: 3000,
@@ -37,23 +28,85 @@ export const REEL = {
    * slowly, so a reel here is at most this long.
    */
   maxMs: 180_000,
-  /** Past this, the length shows a note: short reels travel furthest. */
-  shortMs: 90_000,
   /** H.264 bitrate (bits/s): at most ~45 MB a minute (slow drift and
    * still text need far less), crisp text at 1080p. */
   bitrate: 6_000_000,
 } as const;
 
+export type ReelFormat = "original" | "story" | "reel";
+
+export interface ReelBand {
+  top: number;
+  bottom: number;
+  fadeOut: number;
+}
+
 /**
- * Scroll in a reel: the readers' phone band (`PHONE_BAND`: 40–94%) and
- * reading line (70%), raised a little, clear of Instagram's caption.
+ * What one kind of video lays its text out around. Margins are CSS px on
+ * the 390 × 693 screen; Scroll's band and line are fractions of its
+ * height (as `PHONE_BAND` and `MOTION.scrollAutoPlay.linePhone`).
  */
-export const REEL_SCROLL = {
-  band: { top: 0.34, bottom: 0.86, fadeOut: 0.14 },
-  /** Where the line being read sits, and where the first lines open. */
-  line: 0.64,
-  start: 0.74,
-} as const;
+export interface FrameFormat {
+  margin: { top: number; bottom: number; left: number; right: number };
+  /** Centred text gets the same room above and below (the frame's true
+   * middle), rather than the margins' own. */
+  evenCentre: boolean;
+  /** The reader's spacer under the title page's byline (room for "Tap to
+   * begin"). */
+  coverSpacer: boolean;
+  scroll: { band: ReelBand; line: number; start: number };
+  /** The length the first range offered fits in; past it, a note. */
+  shortMs: number;
+}
+
+/**
+ * - Original: the reader exactly (`textFrameClasses`, `PHONE_BAND`), for
+ *   the camera roll or a computer.
+ * - Story: Instagram's progress bars and account sit over the top; on a
+ *   modern phone the reply bar sits under the video, not over it, so text
+ *   comes nearly as low as the reader's.
+ * - Reel: the Reels header over the top, the account, caption and audio
+ *   over the bottom, the like · comment · share buttons up the right.
+ */
+export const FORMATS: Record<ReelFormat, FrameFormat> = {
+  original: {
+    margin: { top: 80, bottom: 64, left: 24, right: 24 },
+    evenCentre: false,
+    coverSpacer: true,
+    scroll: {
+      band: { top: 0.4, bottom: 0.94, fadeOut: 0.15 },
+      line: 0.7,
+      start: 0.8,
+    },
+    shortMs: 90_000,
+  },
+  story: {
+    margin: { top: 72, bottom: 48, left: 24, right: 24 },
+    evenCentre: true,
+    coverSpacer: false,
+    scroll: {
+      band: { top: 0.38, bottom: 0.92, fadeOut: 0.15 },
+      line: 0.68,
+      start: 0.78,
+    },
+    shortMs: 60_000,
+  },
+  reel: {
+    margin: { top: 64, bottom: 104, left: 24, right: 56 },
+    evenCentre: true,
+    coverSpacer: false,
+    scroll: {
+      band: { top: 0.34, bottom: 0.86, fadeOut: 0.14 },
+      line: 0.64,
+      start: 0.74,
+    },
+    shortMs: 90_000,
+  },
+};
+
+/** Title, section and closing pages: the reader's roomier side margin
+ * for their large type. */
+export const WIDE_SIDE = 32;
 
 export const pixelWidth = 1080;
 export const pixelHeight = 1920;

@@ -19,7 +19,7 @@ import {
 } from "@/lib/story/types";
 import { clamp01, EASE, mix } from "./easing";
 import type { GradientShape, Op, TextBlock } from "./frame";
-import { REEL, REEL_SCROLL } from "./geometry";
+import { REEL } from "./geometry";
 import type { ReelLayout } from "./layout";
 import { reachesEnd, type ReelRange, reelScenes } from "./plan";
 import { type Director, slideDrift } from "./slide";
@@ -123,7 +123,8 @@ export function scrollDirector(
   const pages = reelScenes(story, range);
   if (!pages.length) throw new Error("Nothing to show");
   const inRange = new Set(pages);
-  const line = REEL_SCROLL.line * VH;
+  const spec = layout.format.scroll;
+  const line = spec.line * VH;
 
   // Positions are the page's scroll, from where the reel starts.
   const marks: Mark[] = essay.marks
@@ -143,7 +144,7 @@ export function scrollDirector(
   const readEnd = lastSection.top + lastSection.height - line;
   const end = readEnd + TAIL * VH;
 
-  // Opening: the first lines start low (`REEL_SCROLL.start`) and rise to
+  // Opening: the first lines start low (the format's `start`) and rise to
   // the reading line at the first paragraph's pace; a photo-only first
   // scene starts at its own top and glides on with its hold.
   const firstMark = marks[0];
@@ -151,7 +152,7 @@ export function scrollDirector(
     !firstMark || breathers.some((b) => b.at < firstMark.at - 1);
   const origin = photoFirst
     ? firstSection.top - line
-    : firstMark.at - (REEL_SCROLL.start - REEL_SCROLL.line) * VH;
+    : firstMark.at - (spec.start - spec.line) * VH;
   const shift = (n: number) => n - origin;
   const segments = scrollTimeline({
     marks: marks.map((m) => ({ ...m, at: shift(m.at) })),
@@ -305,7 +306,7 @@ export function scrollDirector(
 
     // The essay: lines fade in as they rise across the band's bottom,
     // and out, line by line, at its top.
-    const band = REEL_SCROLL.band;
+    const band = spec.band;
     const shown = blocks.flatMap((block) => {
       const rectTop = block.top - P;
       const rectBottom = block.bottom - P;

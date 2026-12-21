@@ -19,7 +19,7 @@ import {
 } from "@/lib/story/types";
 import type { MarkKind } from "@/lib/story/scroll-autoplay";
 import type { Glyph, PlacedImage, TextBlock } from "./frame";
-import { REEL } from "./geometry";
+import { type FrameFormat, REEL, WIDE_SIDE } from "./geometry";
 
 /**
  * The reel's text, laid out by the browser exactly as the readers lay it
@@ -35,26 +35,36 @@ const PHONE_V = {
 } as const;
 
 /**
- * Each page's text sits inside Instagram's clear area (`REEL.safe`).
- * Centred text gets the same room above and below, so it sits on the
- * frame's true middle, not above it (the bottom margin is the larger).
+ * Each page's text sits inside the format's margins (`FrameFormat`): the
+ * reader's own, or clear of Instagram's controls. Wide pages (title,
+ * sections, the closing card) get at least the reader's roomier sides.
+ * Where the format asks, centred text gets the same room above and
+ * below, so it sits on the frame's true middle.
  */
-function frameStyle(wide = false, centered = false): CSSProperties {
-  const edge = Math.max(REEL.safe.top, REEL.safe.bottom);
+function frameStyle(
+  format: FrameFormat,
+  wide = false,
+  centered = false
+): CSSProperties {
+  const { margin } = format;
+  const edge = Math.max(margin.top, margin.bottom);
+  const even = centered && format.evenCentre;
   return {
-    paddingTop: centered ? edge : REEL.safe.top,
-    paddingBottom: centered ? edge : REEL.safe.bottom,
-    paddingLeft: wide ? 32 : REEL.safe.left,
-    paddingRight: REEL.safe.right,
+    paddingTop: even ? edge : margin.top,
+    paddingBottom: even ? edge : margin.bottom,
+    paddingLeft: wide ? Math.max(WIDE_SIDE, margin.left) : margin.left,
+    paddingRight: wide ? Math.max(WIDE_SIDE, margin.right) : margin.right,
   };
 }
 
 /** A page's text on the screen, at its place in the 3 × 3 grid. */
 function Page({
+  format,
   cell,
   wide,
   children,
 }: {
+  format: FrameFormat;
   cell: Placement;
   wide?: boolean;
   children: ReactNode;
@@ -63,7 +73,7 @@ function Page({
     <div
       data-reel-frame
       className={`absolute inset-0 flex justify-center ${PHONE_V[cell.v]}`}
-      style={frameStyle(wide, cell.v === "center")}
+      style={frameStyle(format, wide, cell.v === "center")}
     >
       {children}
     </div>
@@ -91,10 +101,12 @@ export function cleanLink(link: string): string {
  */
 export function ReelLayoutProbe({
   story,
+  format,
   link,
   ref,
 }: {
   story: Story;
+  format: FrameFormat;
   /** The closing card's link, as shown; empty for none. */
   link: string;
   ref: React.Ref<HTMLDivElement>;
@@ -117,24 +129,25 @@ export function ReelLayoutProbe({
         } as CSSProperties
       }
     >
-      <Page cell={cover.phone} wide>
+      <Page format={format} cell={cover.phone} wide>
         <div className={textBlockClasses(cover)} data-reel-key="cover">
           <h1 className="type-display-cover text-ink">{story.title}</h1>
           <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
+          {format.coverSpacer && <div className="h-10" />}
         </div>
       </Page>
       {story.mode === "slide" ? (
-        <SlidePages story={story} />
+        <SlidePages story={story} format={format} />
       ) : (
-        <Essay story={story} />
+        <Essay story={story} format={format} />
       )}
-      <EndCard story={story} link={link} complete />
-      <EndCard story={story} link={link} complete={false} />
+      <EndCard story={story} format={format} link={link} complete />
+      <EndCard story={story} format={format} link={link} complete={false} />
     </div>
   );
 }
 
-function SlidePages({ story }: { story: Story }) {
+function SlidePages({ story, format }: { story: Story; format: FrameFormat }) {
   const font = BEAT_FONTS[story.settings.beatFont];
   return story.scenes.map((scene) => {
     const kind = sceneKind(scene);
@@ -142,7 +155,7 @@ function SlidePages({ story }: { story: Story }) {
     if (kind === "section") {
       const position = sectionTextPosition(scene);
       return (
-        <Page key={scene.id} cell={position.phone} wide>
+        <Page key={scene.id} format={format} cell={position.phone} wide>
           <div
             className={textBlockClasses(position)}
             data-reel-key={`section:${scene.id}`}
@@ -163,7 +176,7 @@ function SlidePages({ story }: { story: Story }) {
     return scene.beats.map((beat) => {
       const heading = beat.settings.style === "heading";
       return (
-        <Page key={beat.id} cell={position.phone}>
+        <Page key={beat.id} format={format} cell={position.phone}>
           <p
             data-reel-key={`beat:${beat.id}`}
             className={`${textBlockClasses(position)} ${
@@ -187,14 +200,17 @@ function SlidePages({ story }: { story: Story }) {
  * reel's column: a scene break between scenes, sections opening with
  * their title, headings and paragraphs. Song pages are left out.
  */
-function Essay({ story }: { story: Story }) {
+function Essay({ story, format }: { story: Story; format: FrameFormat }) {
   const font = BEAT_FONTS[story.settings.beatFont];
   const opening = story.scenes.findIndex((s) => sceneKind(s) !== "song");
   return (
     <div
       data-reel-essay
       className="absolute inset-x-0 top-0"
-      style={{ paddingLeft: REEL.safe.left, paddingRight: REEL.safe.right }}
+      style={{
+        paddingLeft: format.margin.left,
+        paddingRight: format.margin.right,
+      }}
     >
       {story.scenes.map((scene, i) => {
         const kind = sceneKind(scene);
@@ -269,10 +285,12 @@ function Essay({ story }: { story: Story }) {
  */
 function EndCard({
   story,
+  format,
   link,
   complete,
 }: {
   story: Story;
+  format: FrameFormat;
   link: string;
   complete: boolean;
 }) {
@@ -280,7 +298,7 @@ function EndCard({
     <div
       data-reel-frame
       className="absolute inset-0 flex items-center justify-center"
-      style={frameStyle(true, true)}
+      style={frameStyle(format, true, true)}
     >
       <div
         data-reel-key={complete ? "end" : "end-partial"}
@@ -338,6 +356,8 @@ export interface EssayLayout {
 }
 
 export interface ReelLayout {
+  /** What it was laid out for. */
+  format: FrameFormat;
   /** Slide pages and the title page, in screen px. */
   blocks: Map<string, TextBlock>;
   end: { block: TextBlock; logo: PlacedImage | null };
@@ -524,7 +544,10 @@ export async function measureEndCards(
 }
 
 /** Reads the probe once its fonts are in. */
-export async function measureLayout(root: HTMLElement): Promise<ReelLayout> {
+export async function measureLayout(
+  root: HTMLElement,
+  format: FrameFormat
+): Promise<ReelLayout> {
   await loadFonts(root);
   const cache = new Map<string, number>();
   const rootRect = root.getBoundingClientRect();
@@ -587,5 +610,5 @@ export async function measureLayout(root: HTMLElement): Promise<ReelLayout> {
       height: r.height,
     };
   }
-  return { blocks, end, endPartial, essay };
+  return { format, blocks, end, endPartial, essay };
 }

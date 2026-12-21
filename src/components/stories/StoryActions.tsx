@@ -9,7 +9,7 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { MoreIcon } from "@/components/ui/icons";
 import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Sheet } from "@/components/ui/Sheet";
-// integration: reel (Share as Reel)
+// integration: reel (Share as video)
 import { reelHref } from "@/integrations/reel";
 
 /**
@@ -135,7 +135,7 @@ export function StoryActions({
                   href={reelHref(id)}
                   className={`${buttonClasses("secondary", "tool")} w-full`}
                 >
-                  Share as Reel
+                  Share as video
                 </Link>
                 <RemoveButton
                   label="Unpublish"
