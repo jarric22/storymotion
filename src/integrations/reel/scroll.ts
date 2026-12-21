@@ -318,7 +318,13 @@ export function scrollDirector(
       const rectTop = block.top - P;
       const rectBottom = block.bottom - P;
       if (rectBottom <= band.top * VH || rectTop >= VH) return [];
-      const enter = clamp01((band.bottom * VH - rectTop) / (EDGE * VH));
+      // With a bottom mask, the mask fades each line in; otherwise the
+      // paragraph fades in whole as its top line rises (the reader).
+      const enter = band.fadeIn
+        ? rectTop < band.bottom * VH
+          ? 1
+          : 0
+        : clamp01((band.bottom * VH - rectTop) / (EDGE * VH));
       if (enter <= 0) return [];
       return [{ block, opacity: enter, dy: -P }];
     });
@@ -328,7 +334,13 @@ export function scrollDirector(
         kind: "text",
         opacity: essayIn,
         blocks: shown,
-        mask: { top: band.top * VH, fade: band.fadeOut * VH },
+        mask: {
+          top: band.top * VH,
+          fade: band.fadeOut * VH,
+          bottom: band.fadeIn
+            ? { at: band.bottom * VH, fade: band.fadeIn * VH }
+            : undefined,
+        },
       });
     }
 

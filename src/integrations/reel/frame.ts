@@ -62,7 +62,7 @@ export type Op =
   | { kind: "gradient"; shape: GradientShape; opacity: number }
   /** Text with the readers' shadow. `revealed`: typed so far (plain
    * characters); `mask`: lines fade out above a line fixed on the screen
-   * (Scroll's band). */
+   * (Scroll's band) and, with `bottom`, in above another, nothing below. */
   | {
       kind: "text";
       opacity: number;
@@ -72,7 +72,11 @@ export type Op =
         dy: number;
         revealed?: number;
       }[];
-      mask?: { top: number; fade: number };
+      mask?: {
+        top: number;
+        fade: number;
+        bottom?: { at: number; fade: number };
+      };
     }
   /** Drawn together, then faded as one. */
   | { kind: "image"; image: PlacedImage; opacity: number }
@@ -331,15 +335,17 @@ export class Painter {
     layer.globalAlpha = 1;
     if (op.mask) {
       // Lines fade out at a height fixed on the screen: clear above
-      // `top`, whole below `top + fade`.
-      const g = layer.createLinearGradient(
-        0,
-        op.mask.top,
-        0,
-        op.mask.top + op.mask.fade
-      );
+      // `top`, whole below `top + fade`; with `bottom`, whole down to
+      // `at - fade`, clear from `at`.
+      const { top, fade, bottom } = op.mask;
+      const end = bottom ? bottom.at : top + fade;
+      const g = layer.createLinearGradient(0, top, 0, end);
       g.addColorStop(0, black(0));
-      g.addColorStop(1, black(1));
+      g.addColorStop(Math.min(1, fade / (end - top)), black(1));
+      if (bottom) {
+        g.addColorStop(Math.max(0, 1 - bottom.fade / (end - top)), black(1));
+        g.addColorStop(1, black(0));
+      }
       layer.globalCompositeOperation = "destination-in";
       layer.fillStyle = g;
       layer.fillRect(0, 0, W, H);

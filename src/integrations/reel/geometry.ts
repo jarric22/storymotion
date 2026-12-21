@@ -39,6 +39,10 @@ export interface ReelBand {
   top: number;
   bottom: number;
   fadeOut: number;
+  /** Lines fade in over this much above `bottom`, each on its own, and
+   * nothing shows below it: Instagram's controls are there. Without it,
+   * as in the reader, a paragraph fades in whole as its top line rises. */
+  fadeIn?: number;
 }
 
 /**
@@ -85,7 +89,7 @@ export const FORMATS: Record<ReelFormat, FrameFormat> = {
     evenCentre: true,
     coverSpacer: false,
     scroll: {
-      band: { top: 0.38, bottom: 0.92, fadeOut: 0.15 },
+      band: { top: 0.38, bottom: 0.92, fadeOut: 0.15, fadeIn: 0.06 },
       line: 0.68,
       start: 0.78,
     },
@@ -96,7 +100,7 @@ export const FORMATS: Record<ReelFormat, FrameFormat> = {
     evenCentre: true,
     coverSpacer: false,
     scroll: {
-      band: { top: 0.32, bottom: 0.82, fadeOut: 0.14 },
+      band: { top: 0.32, bottom: 0.82, fadeOut: 0.14, fadeIn: 0.06 },
       line: 0.62,
       start: 0.72,
     },
