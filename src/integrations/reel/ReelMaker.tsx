@@ -9,14 +9,14 @@ import { ChevronDownIcon, ChevronLeftIcon } from "@/components/ui/icons";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { TuningMark } from "@/components/ui/TuningMark";
 import { focalPosition } from "@/lib/story/focal";
-import { plainText } from "@/lib/story/inline";
 import { getMedia, isLocalPhoto, mediaUrl } from "@/lib/story/media";
-import { type Media, sceneKind, type Story } from "@/lib/story/types";
+import { type Media, type Story } from "@/lib/story/types";
 import { canMakeReels, makeReel } from "./encode";
 import { Painter } from "./frame";
 import { FORMATS, REEL, type ReelFormat } from "./geometry";
 import { InstagramChrome, StoryReplyBar } from "./InstagramChrome";
 import { measureLayout, type ReelLayout, ReelLayoutProbe } from "./layout";
+import { fitWords, pageLabel, pageName } from "./names";
 import { ReelPhotos } from "./photos";
 import { formatLength, type ReelRange, reelPages, wholeStory } from "./plan";
 import { scrollDirector } from "./scroll";
@@ -43,24 +43,6 @@ const FORMAT_OPTIONS: SegmentedOption<ReelFormat>[] = [
 const ALL_FORMATS = FORMAT_OPTIONS.map((o) => o.value);
 
 type Layouts = Record<ReelFormat, ReelLayout>;
-
-/** A page as the pickers name it: "Scene 3: I remember the…". */
-function pageLabel(story: Story, index: number): string {
-  const scene = story.scenes[index];
-  const number = story.scenes
-    .slice(0, index + 1)
-    .filter((s) => sceneKind(s) === "scene").length;
-  if (sceneKind(scene) === "section") {
-    return `Section: ${scene.settings.section?.title ?? ""}`;
-  }
-  const words = plainText(scene.beats[0]?.text ?? "").replace(/\s+/g, " ");
-  const snippet = words
-    ? words.length > 34
-      ? `${words.slice(0, 33).trimEnd()}…`
-      : words
-    : "photo only";
-  return `Scene ${number}: ${snippet}`;
-}
 
 /**
  * Share as video (DESIGN-SYSTEM.md → Share as video): which video
@@ -456,6 +438,48 @@ function PageSwitch({
   );
 }
 
+/** The page's name in its row, cut after the last whole word that
+ * fits the row's width. */
+function FittedName({ story, index }: { story: Story; index: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [room, setRoom] = useState<{ width: number; font: string } | null>(
+    null
+  );
+  const { prefix, text } = pageName(story, index);
+  const full = `${prefix}: ${text}`;
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setRoom({
+        width: entry.contentRect.width,
+        font: getComputedStyle(el).font,
+      })
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const shown = useMemo(() => {
+    if (!room || room.width === 0) return full;
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) return full;
+    ctx.font = room.font;
+    const head = `${prefix}: `;
+    return (
+      head +
+      fitWords(text, (s) => ctx.measureText(head + s).width <= room.width)
+    );
+  }, [room, full, prefix, text]);
+
+  return (
+    <span ref={ref} className="truncate type-ui-body text-ink" title={full}>
+      {shown}
+    </span>
+  );
+}
+
 /** Where the scenes start or stop: the page's photo and name, the
  * phone's own picker under the whole row. */
 function PagePick({
@@ -476,9 +500,7 @@ function PagePick({
       <Thumb photo={photoOf(story, value)} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="type-label text-ink-muted">{label}</span>
-        <span className="truncate type-ui-body text-ink">
-          {pageLabel(story, value)}
-        </span>
+        <FittedName story={story} index={value} />
       </span>
       <span className="text-ink-muted">
         <ChevronDownIcon />
