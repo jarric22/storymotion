@@ -28,6 +28,15 @@ export interface TextBlock {
   bottom: number;
 }
 
+/** A picture laid out with the text (the Antenna mark). */
+export interface PlacedImage {
+  image: CanvasImageSource;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 /** The darkening's gradient behind the text, as on a phone. */
 export type GradientShape = "top" | "center" | "bottom";
 
@@ -66,6 +75,7 @@ export type Op =
       mask?: { top: number; fade: number };
     }
   /** Drawn together, then faded as one. */
+  | { kind: "image"; image: PlacedImage; opacity: number }
   | { kind: "group"; opacity: number; ops: Op[] };
 
 /** What the painter needs from the photos: each ready to draw. */
@@ -213,6 +223,14 @@ export class Painter {
         case "text":
           this.text(ctx, op, depth);
           break;
+        case "image": {
+          if (op.opacity <= 0) break;
+          const { image, x, y, width, height } = op.image;
+          ctx.globalAlpha = Math.min(1, op.opacity);
+          ctx.drawImage(image, x, y, width, height);
+          ctx.globalAlpha = 1;
+          break;
+        }
         case "group": {
           if (op.opacity <= 0 || !op.ops.length) break;
           if (op.opacity >= 1) {

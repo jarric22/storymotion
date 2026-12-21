@@ -21,7 +21,7 @@ import { EASE, progress } from "./easing";
 import type { GradientShape, Op, TextBlock } from "./frame";
 import { REEL } from "./geometry";
 import type { ReelLayout } from "./layout";
-import { type ReelRange, reelScenes } from "./plan";
+import { reachesEnd, type ReelRange, reelScenes } from "./plan";
 import { Track } from "./track";
 
 /** What a director gives the painter and the photo loader. */
@@ -374,6 +374,7 @@ export function slideDirector(
     }
     const end = endOpacity.value(t);
     if (end > 0) {
+      const card = reachesEnd(story, range) ? layout.end : layout.endPartial;
       ops.push({
         kind: "group",
         opacity: end,
@@ -382,8 +383,11 @@ export function slideDirector(
           {
             kind: "text",
             opacity: 1,
-            blocks: [{ block: layout.end, opacity: 1, dy: 0 }],
+            blocks: [{ block: card.block, opacity: 1, dy: 0 }],
           },
+          ...(card.logo
+            ? [{ kind: "image" as const, image: card.logo, opacity: 1 }]
+            : []),
         ],
       });
     }

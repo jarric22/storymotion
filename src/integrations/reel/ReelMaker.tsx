@@ -42,15 +42,6 @@ const FORMAT_OPTIONS: SegmentedOption<ReelFormat>[] = [
 
 const ALL_FORMATS = FORMAT_OPTIONS.map((o) => o.value);
 
-/** What each video is for, under the picker. */
-const FORMAT_ABOUT: Record<ReelFormat, string> = {
-  original:
-    "Exactly as it plays in the reader. Save it to your phone or computer and post it anywhere.",
-  story:
-    "For Instagram Stories. Text stays clear of your name along the top; the reply bar sits under the video, so it can come further down.",
-  reel: "For Instagram Reels. Text stays clear of the caption along the bottom and the buttons up the right.",
-};
-
 type Layouts = Record<ReelFormat, ReelLayout>;
 
 /** A page as the pickers name it: "Scene 3: I remember the…". */
@@ -265,18 +256,12 @@ export function ReelMaker({ story }: { story: Story }) {
           />
 
           <section className="flex w-full max-w-md flex-col gap-5">
-            <div className="flex flex-col gap-2">
-              <Segmented<ReelFormat>
-                label="Video"
-                options={FORMAT_OPTIONS}
-                value={format}
-                onChange={changeFormat}
-              />
-              <p className="type-ui-small text-ink-muted">
-                {FORMAT_ABOUT[format]}
-                {format !== "original" && " Add a song in Instagram."}
-              </p>
-            </div>
+            <Segmented<ReelFormat>
+              label="Video"
+              options={FORMAT_OPTIONS}
+              value={format}
+              onChange={changeFormat}
+            />
 
             {range && layout && (
               <div className="flex flex-col gap-2">
@@ -317,7 +302,7 @@ export function ReelMaker({ story }: { story: Story }) {
                     onChange={(to) => choose({ ...range, to })}
                   />
                   <PageSwitch
-                    label="End page"
+                    label="Read on Antenna"
                     photo={photoOf(story, range.to)}
                     on={range.end}
                     onChange={(end) => choose({ ...range, end })}

@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import { Wordmark } from "@/components/landing/Wordmark";
 import { InlineText } from "@/components/story/InlineText";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { graphemes, JOINED } from "@/lib/story/graphemes";
@@ -17,7 +18,7 @@ import {
   type TextPosition,
 } from "@/lib/story/types";
 import type { MarkKind } from "@/lib/story/scroll-autoplay";
-import type { Glyph, TextBlock } from "./frame";
+import type { Glyph, PlacedImage, TextBlock } from "./frame";
 import { type FrameFormat, REEL, WIDE_SIDE } from "./geometry";
 
 /**
@@ -128,7 +129,8 @@ export function ReelLayoutProbe({
       ) : (
         <Essay story={story} format={format} />
       )}
-      <EndPage story={story} format={format} />
+      <EndPage story={story} format={format} complete />
+      <EndPage story={story} format={format} complete={false} />
     </div>
   );
 }
@@ -264,31 +266,35 @@ function Essay({ story, format }: { story: Story; format: FrameFormat }) {
 }
 
 /**
- * The reader's end page (`StoryEndContent`): "The end", the title and
- * author, on the frame's true middle. Not its button (a video can't be
- * tapped), nor its song credits (the songs aren't in the video).
+ * The video's last page, over the darkened last photo: "The end" when
+ * the video reaches it (as the reader's end page), the title and author,
+ * and "Read it on" the Antenna mark (white). No link: the writer adds
+ * their own where they post it.
  */
-function EndPage({ story, format }: { story: Story; format: FrameFormat }) {
-  const { margin } = format;
-  const edge = Math.max(margin.top, margin.bottom);
+function EndPage({
+  story,
+  format,
+  complete,
+}: {
+  story: Story;
+  format: FrameFormat;
+  complete: boolean;
+}) {
   return (
     <div
       data-reel-frame
       className="absolute inset-0 flex items-center justify-center"
-      style={{
-        paddingTop: edge / format.textScale,
-        paddingBottom: edge / format.textScale,
-        paddingLeft: margin.left / format.textScale,
-        paddingRight: margin.right / format.textScale,
-      }}
+      style={frameStyle(format, true, true)}
     >
       <div
-        data-reel-key="end"
+        data-reel-key={complete ? "end" : "end-partial"}
         className="flex w-full flex-col items-center text-center"
       >
-        <p className="type-label text-ink-soft">The end</p>
-        <h2 className="mt-4 type-display-cover text-ink">{story.title}</h2>
+        {complete && <p className="mb-4 type-label text-ink-soft">The end</p>}
+        <h2 className="type-display-cover text-ink">{story.title}</h2>
         <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
+        <p className="mt-10 type-ui-small text-ink-soft">Read it on</p>
+        <Wordmark className="mt-3 type-display-header text-ink" />
       </div>
     </div>
   );
@@ -322,8 +328,9 @@ export interface ReelLayout {
   format: FrameFormat;
   /** Slide pages and the title page, in screen px. */
   blocks: Map<string, TextBlock>;
-  /** The end page. */
-  end: TextBlock;
+  /** The last page: reaching the story's end, or not. */
+  end: { block: TextBlock; logo: PlacedImage | null };
+  endPartial: { block: TextBlock; logo: PlacedImage | null };
   essay: EssayLayout | null;
 }
 
@@ -436,6 +443,59 @@ function readBlock(
   return { glyphs, top: box.top - origin.y, bottom: box.bottom - origin.y };
 }
 
+/** The Antenna mark in an element, as a picture to draw. */
+async function readLogo(
+  el: HTMLElement,
+  origin: { x: number; y: number }
+): Promise<PlacedImage | null> {
+  const svg = el.querySelector("svg");
+  if (!svg) return null;
+  const rect = svg.getBoundingClientRect();
+  const copy = svg.cloneNode(true) as SVGSVGElement;
+  // Standalone, it has no page styles: give each part its colours.
+  const parts = [svg, ...svg.querySelectorAll("*")];
+  const copies = [copy, ...copy.querySelectorAll("*")];
+  parts.forEach((part, i) => {
+    const style = getComputedStyle(part);
+    const target = copies[i];
+    target.removeAttribute("class");
+    if (style.fill && style.fill !== "none") {
+      target.setAttribute("fill", style.fill);
+    } else if (part.getAttribute("fill") === "none") {
+      target.setAttribute("fill", "none");
+    }
+    if (style.stroke && style.stroke !== "none") {
+      target.setAttribute("stroke", style.stroke);
+    }
+  });
+  copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  // Drawn at the reel's pixels, so the mark stays sharp.
+  copy.setAttribute("width", String(rect.width * REEL.scale));
+  copy.setAttribute("height", String(rect.height * REEL.scale));
+  copy.setAttribute("overflow", "visible");
+  const url = URL.createObjectURL(
+    new Blob([new XMLSerializer().serializeToString(copy)], {
+      type: "image/svg+xml",
+    })
+  );
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return {
+      image,
+      x: rect.left - origin.x,
+      y: rect.top - origin.y,
+      width: rect.width,
+      height: rect.height,
+    };
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 /** Reads the probe once its fonts are in. */
 export async function measureLayout(
   root: HTMLElement,
@@ -453,7 +513,15 @@ export async function measureLayout(
     const key = frame.dataset.reelKey;
     if (key) blocks.set(key, readBlock(frame, screen, cache));
   }
-  const end = blocks.get("end") ?? { glyphs: [], top: 0, bottom: 0 };
+  const card = async (key: string) => {
+    const el = root.querySelector<HTMLElement>(`[data-reel-key="${key}"]`);
+    return {
+      block: blocks.get(key) ?? { glyphs: [], top: 0, bottom: 0 },
+      logo: el ? await readLogo(el, screen) : null,
+    };
+  };
+  const end = await card("end");
+  const endPartial = await card("end-partial");
 
   const essayEl = root.querySelector<HTMLElement>("[data-reel-essay]");
   let essay: EssayLayout | null = null;
@@ -503,5 +571,5 @@ export async function measureLayout(
       height: r.height,
     };
   }
-  return { format, blocks, end, essay };
+  return { format, blocks, end, endPartial, essay };
 }

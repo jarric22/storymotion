@@ -2,7 +2,8 @@ import { sceneKind, type Story } from "@/lib/story/types";
 
 /**
  * What a video shows: the title page or not, the pages from `from` to
- * `to` (indexes into `story.scenes`, inclusive), and the end page or not.
+ * `to` (indexes into `story.scenes`, inclusive), and the Read it on
+ * Antenna page or not (`end`).
  */
 export interface ReelRange {
   cover: boolean;
@@ -35,6 +36,12 @@ export function wholeStory(story: Story): ReelRange {
     to: pages[pages.length - 1] ?? 0,
     end: true,
   };
+}
+
+/** It reaches the story's last page (its last page says "The end"). */
+export function reachesEnd(story: Story, range: ReelRange): boolean {
+  const pages = reelPages(story);
+  return range.to >= (pages[pages.length - 1] ?? 0);
 }
 
 /** "0:47", "2:05". */
