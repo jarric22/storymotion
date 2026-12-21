@@ -91,7 +91,14 @@ export const FORMATS: Record<ReelFormat, FrameFormat> = {
     textScale: 1,
   },
   story: {
-    margin: { top: 72, bottom: 48, left: 24, right: 24 },
+    // As Reel's top and sides, in case a phone fills its screen with a
+    // Story too (cutting `REEL_CROP` off each side).
+    margin: {
+      top: 112,
+      bottom: 48,
+      left: REEL_CROP + 24,
+      right: REEL_CROP + 24,
+    },
     evenCentre: true,
     coverSpacer: false,
     scroll: {
