@@ -49,6 +49,8 @@ export class ReelPhotos implements PhotoSource {
   private readonly loaded = new Map<string, HTMLImageElement>();
   private readonly fills = new Map<string, HTMLCanvasElement>();
   private readonly loading = new Map<string, Promise<void>>();
+  /** Photos that wouldn't load: skipped from then on. */
+  private readonly failed = new Set<string>();
 
   constructor(private readonly media: Media[]) {}
 
@@ -94,6 +96,7 @@ export class ReelPhotos implements PhotoSource {
   private load(mediaId: string): Promise<void> {
     const pending = this.loading.get(mediaId);
     if (pending) return pending;
+    if (this.failed.has(mediaId)) return Promise.resolve();
     const media = this.media.find((m) => m.id === mediaId);
     if (!media || media.kind !== "image") return Promise.resolve();
     const image = new Image();
@@ -105,7 +108,9 @@ export class ReelPhotos implements PhotoSource {
         this.loaded.set(mediaId, image);
       })
       .catch(() => {
+        // Not asked for again: every frame would wait on it.
         this.loading.delete(mediaId);
+        this.failed.add(mediaId);
       });
     this.loading.set(mediaId, done);
     return done;

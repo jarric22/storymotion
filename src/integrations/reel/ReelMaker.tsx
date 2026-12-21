@@ -92,23 +92,29 @@ export function ReelMaker({ story }: { story: Story }) {
     : photoOf(story, pages[0]);
 
   // The first range offered: the whole story, title page to end page, or
-  // as much of it as fits in the longest video made here.
+  // as much of it as fits in the longest video made here. A video only
+  // grows with its last page, so a binary search finds it in a few runs
+  // (a Scroll director simulates the whole read).
   const offered = useMemo<ReelRange | null>(() => {
     if (!layout) return null;
     const whole = wholeStory(story);
-    let pick: ReelRange = { ...whole, to: pages[0] };
-    for (const to of pages) {
-      const candidate: ReelRange = { ...whole, to };
+    const fits = (to: number) => {
       try {
-        if (directorFor(story, candidate, layout).duration > REEL.maxMs) {
-          break;
-        }
+        return (
+          directorFor(story, { ...whole, to }, layout).duration <= REEL.maxMs
+        );
       } catch {
-        break;
+        return false;
       }
-      pick = candidate;
+    };
+    let lo = 0;
+    let hi = pages.length - 1;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (fits(pages[mid])) lo = mid;
+      else hi = mid - 1;
     }
-    return pick;
+    return { ...whole, to: pages[lo] };
   }, [layout, story, pages]);
   const range = chosen ?? offered;
 
@@ -166,7 +172,11 @@ export function ReelMaker({ story }: { story: Story }) {
           }
         },
       });
-      if (controller.signal.aborted) return;
+      // Stopped as it finished: back to Make video, not stuck at 100%.
+      if (controller.signal.aborted) {
+        setMaking({ state: "idle" });
+        return;
+      }
       const name =
         format === "original"
           ? story.slug
