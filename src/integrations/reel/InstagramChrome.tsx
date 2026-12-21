@@ -1,15 +1,19 @@
 import { useId } from "react";
-import { REEL } from "./geometry";
+import { REEL, REEL_CROP } from "./geometry";
 
 /**
  * Instagram's own controls, drawn over the preview only (never into the
  * video), so the writer sees what will sit over their story and why the
  * text keeps where it does. Drawn on the 390 × 693 screen the story is
  * laid out on, so each sits where the margins (`FORMATS`) expect it.
+ * Reel's are drawn on the phone's screen, which shows the video less
+ * `REEL_CROP` each side (the preview crops it the same way).
  */
 
 const W = REEL.width;
 const H = Math.round(REEL.height);
+/** The width of the Reel's screen: the video less Instagram's crop. */
+export const REEL_SCREEN_W = W - 2 * REEL_CROP;
 const STROKE = {
   fill: "none",
   stroke: "white",
@@ -145,7 +149,7 @@ function StoryTop() {
 }
 
 function ReelOverlay() {
-  const x = 360;
+  const x = REEL_SCREEN_W - 30;
   const column: { y: number; icon: React.ReactNode; count?: string }[] = [
     { y: 404, icon: <Heart />, count: "1,204" },
     { y: 462, icon: <Comment />, count: "48" },
@@ -155,11 +159,14 @@ function ReelOverlay() {
   ];
   return (
     <g>
-      {/* The Reels header. */}
-      <text x={16} y={46} fontSize={22} fontWeight={700} {...TEXT}>
+      {/* The Reels header: Reels, then Friends, as big as Instagram's. */}
+      <text x={16} y={52} fontSize={26} fontWeight={700} {...TEXT}>
         Reels
+        <tspan dx={14} fontWeight={600} fill="rgba(255,255,255,0.6)">
+          Friends
+        </tspan>
       </text>
-      <Icon x={364} y={39}>
+      <Icon x={REEL_SCREEN_W - 26} y={44}>
         <Camera />
       </Icon>
 
@@ -242,7 +249,7 @@ export function InstagramChrome({ format }: { format: "story" | "reel" }) {
   return (
     <svg
       aria-hidden
-      viewBox={`0 0 ${W} ${H}`}
+      viewBox={`0 0 ${format === "reel" ? REEL_SCREEN_W : W} ${H}`}
       className="pointer-events-none absolute inset-0 size-full"
     >
       <defs>

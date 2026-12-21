@@ -17,8 +17,12 @@ import { getMedia, isLocalPhoto, mediaUrl } from "@/lib/story/media";
 import { type Media, type Story } from "@/lib/story/types";
 import { canMakeReels, makeReel } from "./encode";
 import { Painter } from "./frame";
-import { FORMATS, REEL, type ReelFormat } from "./geometry";
-import { InstagramChrome, StoryReplyBar } from "./InstagramChrome";
+import { FORMATS, REEL, REEL_CROP, type ReelFormat } from "./geometry";
+import {
+  InstagramChrome,
+  REEL_SCREEN_W,
+  StoryReplyBar,
+} from "./InstagramChrome";
 import { measureLayout, type ReelLayout, ReelLayoutProbe } from "./layout";
 import { fitWords, pageLabel, pageName } from "./names";
 import { ReelPhotos } from "./photos";
@@ -578,12 +582,30 @@ function ReelPreview({
 
   return (
     <div className="mx-auto w-[min(100%,calc(58dvh*9/16))] shrink-0 md:mx-0 md:w-[clamp(200px,calc((100dvh-300px)*9/16),320px)]">
-      <div className="relative overflow-hidden rounded-md border border-border bg-bg-sunken shadow-float">
+      {/* A Reel as a tall phone shows it: the video's sides cut off
+          (`REEL_CROP`), the frame as tall and a little narrower. */}
+      <div
+        className="relative mx-auto overflow-hidden rounded-md border border-border bg-bg-sunken shadow-float"
+        style={
+          format === "reel"
+            ? { width: `${(REEL_SCREEN_W / REEL.width) * 100}%` }
+            : undefined
+        }
+      >
         <canvas
           ref={canvas}
           aria-label={`A preview of the video of ${story.title}`}
           role="img"
           className="block aspect-[9/16] w-full"
+          style={
+            format === "reel"
+              ? {
+                  width: `${(REEL.width / REEL_SCREEN_W) * 100}%`,
+                  maxWidth: "none",
+                  marginLeft: `${(-REEL_CROP / REEL_SCREEN_W) * 100}%`,
+                }
+              : undefined
+          }
         />
         {format !== "original" && <InstagramChrome format={format} />}
       </div>
