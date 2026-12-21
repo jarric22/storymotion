@@ -243,7 +243,7 @@ export function ReelMaker({ story }: { story: Story }) {
 
           <section className="flex w-full max-w-md flex-col gap-5">
             <Segmented<ReelFormat>
-              label="Video"
+              label="Format"
               options={FORMAT_OPTIONS}
               value={format}
               onChange={changeFormat}
@@ -252,7 +252,7 @@ export function ReelMaker({ story }: { story: Story }) {
             {range && layout && (
               <div className="flex flex-col gap-2">
                 <div className="flex items-baseline justify-between">
-                  <h2 className="type-label text-ink-muted">In the video</h2>
+                  <h2 className="type-label text-ink-muted">Content</h2>
                   {director && (
                     <p className="type-label text-ink">
                       <span className="sr-only">Length </span>
