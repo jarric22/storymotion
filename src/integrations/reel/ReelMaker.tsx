@@ -5,7 +5,11 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
-import { ChevronDownIcon, ChevronLeftIcon } from "@/components/ui/icons";
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  InstagramIcon,
+} from "@/components/ui/icons";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { TuningMark } from "@/components/ui/TuningMark";
 import { focalPosition } from "@/lib/story/focal";
@@ -35,8 +39,8 @@ function directorFor(story: Story, range: ReelRange, layout: ReelLayout) {
 }
 
 const FORMAT_OPTIONS: SegmentedOption<ReelFormat>[] = [
-  { value: "story", label: "Story" },
-  { value: "reel", label: "Reel" },
+  { value: "story", label: "Story", icon: <InstagramIcon /> },
+  { value: "reel", label: "Reel", icon: <InstagramIcon /> },
   { value: "original", label: "Original" },
 ];
 
