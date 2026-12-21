@@ -202,18 +202,19 @@ Load every family from Google Fonts via `next/font/google` (Gloock, IBM Plex San
 | `display-cover-wide` | display | 64px | 65px | 400 |  | The same, desktop. |
 | `display-section` | display | 30px | 35px | 400 |  | Section headings inside a Scroll story, phone. |
 | `display-section-wide` | display | 40px | 44px | 400 |  | Section headings inside a Scroll story, desktop. |
-| `beat` | beat | 23px | 32px | 400 |  | Beat text over a photo, phone and desktop, in IBM Plex Sans (one of the beat fonts; the `option-*` styles are the others, each also one size for both). |
+| `beat` | beat | 22px | 32px | 400 |  | Beat text over a photo, phone, in IBM Plex Sans (one of the beat fonts; the `option-*` styles are the others). **On a phone every beat font is 22px / 32px**, each looking its own size (a little variety between fonts, since there's no size setting); the weight stays the font's. |
+| `beat-wide` | beat | 23px | 32px | 400 |  | The same, desktop. Each font's `-wide` style is tuned so they all look the same size (the sizes below). |
 | `essay` | beat | 18px | 28px | 400 |  | Paragraphs in a Scroll story, phone. Size and leading only: the family is the author's beat font. |
 | `essay-wide` | beat | 20px | 32px | 400 |  | Paragraphs in a Scroll story, desktop. |
-| `option-newsreader` | beat-newsreader | 24px | 32px | 400 |  | Book serif, the default. Essays and most pieces. |
-| `option-lora` | beat-lora | 22px | 32px | 400 |  | Warm, rounded serif. Nostalgic, personal stories. |
-| `option-playfair` | beat-playfair | 22px | 32px | 400 |  | High-contrast display serif. Elegant, editorial pieces. |
-| `option-cormorant` | beat-cormorant | 27px | 36px | 500 |  | Elegant old-style serif. Poems and quiet, lyrical pieces. Set larger: it runs small. |
-| `option-courier` | beat-courier | 21px | 30px | 400 |  | Typewriter. Typer pace; letters, journals, raw drafts. |
-| `option-josefin` | beat-josefin | 24px | 32px | 400 |  | Geometric, vintage sans. Set larger: it runs small. |
-| `option-helvetica` | beat-helvetica | 22px | 32px | 400 |  | Neutral grotesque, the device's own (Arial where there's none). |
-| `option-playpen` | beat-playpen | 21px | 32px | 400 |  | Handwritten, friendly. Set smaller: it runs wide. |
-| `option-klee` | beat-klee | 22px | 32px | 600 |  | Handwritten with a pen; semibold, to hold up over photos. |
+| `option-newsreader` (`-wide`, desktop) | beat-newsreader | 24px | 32px | 400 |  | Book serif, the default. Essays and most pieces. |
+| `option-lora` (`-wide`, desktop) | beat-lora | 22px | 32px | 400 |  | Warm, rounded serif. Nostalgic, personal stories. |
+| `option-playfair` (`-wide`, desktop) | beat-playfair | 22px | 32px | 400 |  | High-contrast display serif. Elegant, editorial pieces. |
+| `option-cormorant` (`-wide`, desktop) | beat-cormorant | 27px | 36px | 500 |  | Elegant old-style serif. Poems and quiet, lyrical pieces. Set larger: it runs small. |
+| `option-courier` (`-wide`, desktop) | beat-courier | 21px | 30px | 400 |  | Typewriter. Typer pace; letters, journals, raw drafts. |
+| `option-josefin` (`-wide`, desktop) | beat-josefin | 24px | 32px | 400 |  | Geometric, vintage sans. Set larger: it runs small. |
+| `option-helvetica` (`-wide`, desktop) | beat-helvetica | 22px | 32px | 400 |  | Neutral grotesque, the device's own (Arial where there's none). |
+| `option-playpen` (`-wide`, desktop) | beat-playpen | 21px | 32px | 400 |  | Handwritten, friendly. Set smaller: it runs wide. |
+| `option-klee` (`-wide`, desktop) | beat-klee | 22px | 32px | 600 |  | Handwritten with a pen; semibold, to hold up over photos. |
 | `ui-heading` | ui | 20px | 26px | 600 |  | Sheet and section headings in the tool; the song title on a song page. |
 | `ui-body` | ui | 15px | 22px | 400 |  | Body text in sheets, settings and the landing page. |
 | `ui-button` | ui | 15px | 18px | 600 |  | Button labels; the song title on Scroll's inline song card. |

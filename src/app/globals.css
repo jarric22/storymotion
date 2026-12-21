@@ -174,13 +174,29 @@
   font-weight: 400;
 }
 
+/*
+ * Beat fonts. Phone (Slide): every font at 22px, each looking its own
+ * size. Desktop (`-wide`): each tuned to look the same size.
+ */
 @utility type-beat {
+  font-family: var(--font-beat);
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 400;
+}
+@utility type-beat-wide {
   font-family: var(--font-beat);
   font-size: 23px;
   line-height: 32px;
   font-weight: 400;
 }
 @utility type-option-newsreader {
+  font-family: var(--font-beat-newsreader);
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 400;
+}
+@utility type-option-newsreader-wide {
   font-family: var(--font-beat-newsreader);
   font-size: 24px;
   line-height: 32px;
@@ -192,7 +208,19 @@
   line-height: 32px;
   font-weight: 400;
 }
+@utility type-option-playfair-wide {
+  font-family: var(--font-beat-playfair);
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 400;
+}
 @utility type-option-cormorant {
+  font-family: var(--font-beat-cormorant);
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 500;
+}
+@utility type-option-cormorant-wide {
   font-family: var(--font-beat-cormorant);
   font-size: 27px;
   line-height: 36px;
@@ -204,13 +232,31 @@
   line-height: 32px;
   font-weight: 400;
 }
+@utility type-option-lora-wide {
+  font-family: var(--font-beat-lora);
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 400;
+}
 @utility type-option-courier {
+  font-family: var(--font-beat-courier);
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 400;
+}
+@utility type-option-courier-wide {
   font-family: var(--font-beat-courier);
   font-size: 21px;
   line-height: 30px;
   font-weight: 400;
 }
 @utility type-option-josefin {
+  font-family: var(--font-beat-josefin);
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 400;
+}
+@utility type-option-josefin-wide {
   font-family: var(--font-beat-josefin);
   font-size: 24px;
   line-height: 32px;
@@ -222,13 +268,31 @@
   line-height: 32px;
   font-weight: 400;
 }
+@utility type-option-helvetica-wide {
+  font-family: var(--font-beat-helvetica);
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 400;
+}
 @utility type-option-playpen {
+  font-family: var(--font-beat-playpen);
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 400;
+}
+@utility type-option-playpen-wide {
   font-family: var(--font-beat-playpen);
   font-size: 21px;
   line-height: 32px;
   font-weight: 400;
 }
 @utility type-option-klee {
+  font-family: var(--font-beat-klee);
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 600;
+}
+@utility type-option-klee-wide {
   font-family: var(--font-beat-klee);
   font-size: 22px;
   line-height: 32px;
