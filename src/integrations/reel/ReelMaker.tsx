@@ -231,17 +231,17 @@ export function ReelMaker({ story }: { story: Story }) {
         />
       ))}
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 pt-6 pb-16 md:px-6 md:pt-10">
-        <header className="flex flex-col gap-3">
+        <header className="flex items-start gap-1">
           <Link
             href="/stories"
-            className="-ml-1 flex w-fit items-center gap-1 type-ui-small text-ink-muted hover:text-ink"
+            aria-label="Back to your stories"
+            className="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
           >
             <ChevronLeftIcon />
-            Your stories
           </Link>
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <h1 className="type-display-page">Share as video</h1>
-            <p className="type-label text-ink-muted">
+            <p className="truncate type-label text-ink-muted">
               {story.title.toUpperCase()}
             </p>
           </div>
