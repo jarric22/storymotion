@@ -1,15 +1,17 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { inputClasses } from "@/components/editor/field";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
-import { ChevronLeftIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, ChevronLeftIcon } from "@/components/ui/icons";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { TuningMark } from "@/components/ui/TuningMark";
+import { focalPosition } from "@/lib/story/focal";
 import { plainText } from "@/lib/story/inline";
-import { sceneKind, type Story } from "@/lib/story/types";
+import { getMedia, isLocalPhoto, mediaUrl } from "@/lib/story/media";
+import { type Media, sceneKind, type Story } from "@/lib/story/types";
 import { canMakeReels, makeReel } from "./encode";
 import { Painter } from "./frame";
 import { FORMATS, REEL, type ReelFormat } from "./geometry";
@@ -108,6 +110,9 @@ export function ReelMaker({ story }: { story: Story }) {
   }, []);
 
   const pages = useMemo(() => reelPages(story), [story]);
+  const coverPhoto = story.coverMediaId
+    ? getMedia(story, story.coverMediaId)
+    : photoOf(story, pages[0]);
 
   // The first range offered: the whole story, title page to end page, or
   // as much of it as fits in the longest video made here.
@@ -274,74 +279,54 @@ export function ReelMaker({ story }: { story: Story }) {
             </div>
 
             {range && layout && (
-              <div className="flex flex-col gap-4">
-                <Check
-                  label="Title page"
-                  checked={range.cover}
-                  disabled={making.state === "making"}
-                  onChange={(cover) => choose({ ...range, cover })}
-                />
-                <div className="flex flex-col gap-4">
-                  <label className="flex flex-col gap-1.5 type-label text-ink-muted">
-                    From
-                    <select
-                      className={inputClasses}
-                      value={range.from}
-                      disabled={making.state === "making"}
-                      onChange={(e) => {
-                        const from = Number(e.target.value);
-                        choose({
-                          ...range,
-                          from,
-                          to: Math.max(from, range.to),
-                        });
-                      }}
-                    >
-                      {pages.map((i) => (
-                        <option key={i} value={i}>
-                          {pageLabel(story, i)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-1.5 type-label text-ink-muted">
-                    To
-                    <select
-                      className={inputClasses}
-                      value={range.to}
-                      disabled={making.state === "making"}
-                      onChange={(e) =>
-                        choose({ ...range, to: Number(e.target.value) })
-                      }
-                    >
-                      {pages
-                        .filter((i) => i >= range.from)
-                        .map((i) => (
-                          <option key={i} value={i}>
-                            {pageLabel(story, i)}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                </div>
-                <Check
-                  label="End page"
-                  checked={range.end}
-                  disabled={making.state === "making"}
-                  onChange={(end) => choose({ ...range, end })}
-                />
-                {director && (
-                  <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-2">
+                <div className="flex items-baseline justify-between">
+                  <h2 className="type-label text-ink-muted">In the video</h2>
+                  {director && (
                     <p className="type-label text-ink">
-                      LENGTH {formatLength(director.duration)}
+                      <span className="sr-only">Length </span>
+                      {formatLength(director.duration)}
                     </p>
-                    {tooLong && (
-                      <p className="type-ui-small text-ink">
-                        Videos here are up to 3 minutes. Choose a shorter
-                        stretch.
-                      </p>
-                    )}
-                  </div>
+                  )}
+                </div>
+                <fieldset
+                  disabled={making.state === "making"}
+                  className="flex flex-col gap-1 disabled:opacity-60"
+                >
+                  <legend className="sr-only">What the video shows</legend>
+                  <PageSwitch
+                    label="Title page"
+                    photo={coverPhoto}
+                    on={range.cover}
+                    onChange={(cover) => choose({ ...range, cover })}
+                  />
+                  <PagePick
+                    label="From"
+                    story={story}
+                    pages={pages}
+                    value={range.from}
+                    onChange={(from) =>
+                      choose({ ...range, from, to: Math.max(from, range.to) })
+                    }
+                  />
+                  <PagePick
+                    label="To"
+                    story={story}
+                    pages={pages.filter((i) => i >= range.from)}
+                    value={range.to}
+                    onChange={(to) => choose({ ...range, to })}
+                  />
+                  <PageSwitch
+                    label="End page"
+                    photo={photoOf(story, range.to)}
+                    on={range.end}
+                    onChange={(end) => choose({ ...range, end })}
+                  />
+                </fieldset>
+                {tooLong && (
+                  <p className="type-ui-small text-ink">
+                    Videos here are up to 3 minutes. Choose a shorter stretch.
+                  </p>
                 )}
               </div>
             )}
@@ -423,29 +408,108 @@ export function ReelMaker({ story }: { story: Story }) {
   );
 }
 
-/** A setting that's on or off: a box in the accent colour, its words
- * beside it. */
-function Check({
+const SWITCH_OPTIONS: SegmentedOption<"on" | "off">[] = [
+  { value: "on", label: "On" },
+  { value: "off", label: "Off" },
+];
+
+/** A page's photo, as a thumbnail shows it. */
+function photoOf(story: Story, index: number): Media | null {
+  const scene = story.scenes[index];
+  return scene ? getMedia(story, scene.mediaId) : null;
+}
+
+/** A page in miniature, as the script's rows show one (`SceneRow`). */
+function Thumb({ photo, dim }: { photo: Media | null; dim?: boolean }) {
+  const src = photo ? mediaUrl(photo.storagePath) : null;
+  return (
+    <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-sm bg-bg-sunken">
+      {src && photo && (
+        <Image
+          src={src}
+          alt=""
+          fill
+          sizes="56px"
+          unoptimized={isLocalPhoto(src)}
+          className={`object-cover transition-opacity ${dim ? "opacity-30" : ""}`}
+          style={{ objectPosition: focalPosition(photo.focal) }}
+        />
+      )}
+    </span>
+  );
+}
+
+/** The title page or the end page, in the video or not: a row like the
+ * script's, its photo dimmed when it's out, On · Off on the right. */
+function PageSwitch({
   label,
-  checked,
-  disabled,
+  photo,
+  on,
   onChange,
 }: {
   label: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (checked: boolean) => void;
+  photo: Media | null;
+  on: boolean;
+  onChange: (on: boolean) => void;
 }) {
   return (
-    <label className="flex w-fit cursor-pointer items-center gap-3 type-ui-body text-ink has-disabled:cursor-default has-disabled:text-ink-faint">
-      <input
-        type="checkbox"
-        className="size-5 cursor-pointer accent-accent disabled:cursor-default"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
+    <div className="flex min-h-[50px] items-center gap-2.5 rounded-sm bg-surface p-[5px] pr-3">
+      <Thumb photo={photo} dim={!on} />
+      <span
+        className={`min-w-0 flex-1 truncate type-label ${on ? "text-ink" : "text-ink-muted"}`}
+      >
+        {label}
+      </span>
+      <Segmented<"on" | "off">
+        label={label}
+        quiet
+        options={SWITCH_OPTIONS}
+        value={on ? "on" : "off"}
+        onChange={(v) => onChange(v === "on")}
       />
-      {label}
+    </div>
+  );
+}
+
+/** Where the scenes start or stop: the page's photo and name, the
+ * phone's own picker under the whole row. */
+function PagePick({
+  label,
+  story,
+  pages,
+  value,
+  onChange,
+}: {
+  label: string;
+  story: Story;
+  pages: number[];
+  value: number;
+  onChange: (page: number) => void;
+}) {
+  return (
+    <label className="relative flex min-h-[50px] cursor-pointer items-center gap-2.5 rounded-sm bg-surface p-[5px] pr-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent has-disabled:cursor-default">
+      <Thumb photo={photoOf(story, value)} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="type-label text-ink-muted">{label}</span>
+        <span className="truncate type-ui-body text-ink">
+          {pageLabel(story, value)}
+        </span>
+      </span>
+      <span className="text-ink-muted">
+        <ChevronDownIcon />
+      </span>
+      <select
+        aria-label={label}
+        className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-default"
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      >
+        {pages.map((i) => (
+          <option key={i} value={i}>
+            {pageLabel(story, i)}
+          </option>
+        ))}
+      </select>
     </label>
   );
 }

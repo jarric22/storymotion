@@ -29,6 +29,12 @@ export const ChevronLeftIcon = () => (
   </Icon>
 );
 
+export const ChevronDownIcon = () => (
+  <Icon>
+    <path d="M6 9l6 6 6-6" />
+  </Icon>
+);
+
 export const HeadingIcon = () => (
   <Icon>
     <path d="M6 5v14M18 5v14M6 12h12" />
