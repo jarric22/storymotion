@@ -57,7 +57,7 @@ type Layouts = Record<ReelFormat, ReelLayout>;
  */
 export function ReelMaker({ story }: { story: Story }) {
   const probes = useRef<Partial<Record<ReelFormat, HTMLDivElement | null>>>({});
-  const [format, setFormat] = useState<ReelFormat>("reel");
+  const [format, setFormat] = useState<ReelFormat>("story");
   const [layouts, setLayouts] = useState<Layouts | null>(null);
   const layout = layouts?.[format] ?? null;
   const [supported, setSupported] = useState<boolean | null>(null);
