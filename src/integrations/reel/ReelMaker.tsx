@@ -35,9 +35,9 @@ function directorFor(story: Story, range: ReelRange, layout: ReelLayout) {
 }
 
 const FORMAT_OPTIONS: SegmentedOption<ReelFormat>[] = [
-  { value: "original", label: "Original" },
   { value: "story", label: "Story" },
   { value: "reel", label: "Reel" },
+  { value: "original", label: "Original" },
 ];
 
 const ALL_FORMATS = FORMAT_OPTIONS.map((o) => o.value);
@@ -46,7 +46,7 @@ type Layouts = Record<ReelFormat, ReelLayout>;
 
 /**
  * Share as video (DESIGN-SYSTEM.md → Share as video): which video
- * (Original, Instagram Story, Instagram Reel), the story playing as it,
+ * (Instagram Story, Instagram Reel, Original), the story playing as it,
  * which part to show (from the title page or a page, to a page) and how
  * long that runs, then Make video, made on this device, and Share (the
  * phone's share sheet: Instagram, or Save Video) or Download.
