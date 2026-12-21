@@ -265,8 +265,8 @@ function Essay({ story, format }: { story: Story; format: FrameFormat }) {
 }
 
 /**
- * Read on Antenna, the video's last page, over the darkened last photo:
- * the title and author, and "Read it on" the Antenna mark (white). Not
+ * Read with Antenna, the video's last page, over the darkened last photo:
+ * the title and author, and "Read with" the Antenna mark (white). Not
  * "The end": the video is often a taste, sending people on to read. No
  * link: the writer adds their own where they post it.
  */
@@ -283,7 +283,7 @@ function EndPage({ story, format }: { story: Story; format: FrameFormat }) {
       >
         <h2 className="type-display-cover text-ink">{story.title}</h2>
         <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
-        <p className="mt-10 type-ui-small text-ink-soft">Read it on</p>
+        <p className="mt-10 type-ui-small text-ink-soft">Read with</p>
         <Wordmark className="mt-3 type-display-header text-ink" />
       </div>
     </div>
@@ -318,7 +318,7 @@ export interface ReelLayout {
   format: FrameFormat;
   /** Slide pages and the title page, in screen px. */
   blocks: Map<string, TextBlock>;
-  /** Read on Antenna, the last page. */
+  /** Read with Antenna, the last page. */
   end: { block: TextBlock; logo: PlacedImage | null };
   essay: EssayLayout | null;
 }

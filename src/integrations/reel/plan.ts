@@ -2,7 +2,7 @@ import { sceneKind, type Story } from "@/lib/story/types";
 
 /**
  * What a video shows: the title page or not, the pages from `from` to
- * `to` (indexes into `story.scenes`, inclusive), and the Read it on
+ * `to` (indexes into `story.scenes`, inclusive), and the Read with
  * Antenna page or not (`end`).
  */
 export interface ReelRange {

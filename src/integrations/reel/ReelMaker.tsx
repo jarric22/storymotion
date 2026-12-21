@@ -288,7 +288,7 @@ export function ReelMaker({ story }: { story: Story }) {
                     onChange={(to) => choose({ ...range, to })}
                   />
                   <PageSwitch
-                    label="Read on Antenna"
+                    label="Read with Antenna"
                     photo={photoOf(story, range.to)}
                     on={range.end}
                     onChange={(end) => choose({ ...range, end })}
