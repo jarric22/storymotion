@@ -127,18 +127,23 @@ export function PhotoSheet({
     }
     if (result.signedOut) {
       setAddNote("You're signed out. Sign in again to add photos.");
-    } else if (result.full || leftOut > 0) {
-      setAddNote(
+      return;
+    }
+    // Both can happen at once: some over the limit, some unreadable.
+    const notes: string[] = [];
+    if (result.full || leftOut > 0) {
+      notes.push(
         `A story can have up to ${MAX_PHOTOS_PER_STORY} photos, so ${
           leftOut + (files.length - result.added.length - result.skipped.length)
         } didn't come in. Remove some under Not in a scene yet to add more.`
       );
-    } else if (result.skipped.length) {
-      const names = result.skipped.join(", ");
-      setAddNote(
-        `Couldn't add ${names}. Try a JPEG or PNG, or pick it on your phone.`
+    }
+    if (result.skipped.length) {
+      notes.push(
+        `Couldn't add ${result.skipped.join(", ")}. Try a JPEG or PNG, or pick it on your phone.`
       );
     }
+    if (notes.length) setAddNote(notes.join(" "));
   };
   /** As many photos as a story can hold: Upload is off, and says why. */
   const full = media.length >= MAX_PHOTOS_PER_STORY;

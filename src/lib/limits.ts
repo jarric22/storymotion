@@ -9,11 +9,18 @@
 
 /** Photos in one story: its scenes', the title page's and the ones in no
  * scene yet. A sharper original swapped in on the editor still comes in at
- * the limit (the old copy stays among the photos, to be removed). */
+ * the limit (the old copy stays among the photos, to be removed), up to
+ * twice it. */
 export const MAX_PHOTOS_PER_STORY = 50;
 
 /** Photos taken from one drop, folder or pick. */
 export const MAX_PHOTOS_PER_DROP = 50;
+
+/** Photos read from a drop that's matched against the story's own
+ * (sharper originals on the editor, Photo Check): a whole camera folder,
+ * read on the device. What comes in is still held to
+ * `MAX_PHOTOS_PER_STORY`. */
+export const MAX_PHOTOS_PER_MATCH = 300;
 
 /** Stories one writer can have, drafts and Live alike, during the beta. */
 export const MAX_STORIES_PER_WRITER = 20;

@@ -80,7 +80,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 ### Lib
 | File | Purpose |
 |------|---------|
-| `src/lib/limits.ts` | Beta limits for the free Supabase and Vercel plans: 50 photos a story (scenes, title page and spares; a sharper original swapped in on the editor still comes in), 50 photos a drop or pick, 20 stories a writer. Enforced on the server (`addPhoto`: `full`; `createDraftStory`: `limit`) and said before a writer runs into them (Your stories, the photo sheet, Bring it all in, the import's check before uploading) |
+| `src/lib/limits.ts` | Beta limits for the free Supabase and Vercel plans: 50 photos a story (scenes, title page and spares; a sharper original swapped in on the editor still comes in, up to 100), 50 photos a drop or pick (300 read from a drop matched against the story: originals on the editor, Photo Check), 20 stories a writer. Enforced on the server (`addPhoto`: `full`; `createDraftStory`: `limit`) and said before a writer runs into them (Your stories, the photo sheet, Bring it all in, the import's check before uploading) |
 | `src/lib/auth.ts` | `getSignedIn()`: who's asking, from the session token checked on our server against Supabase's published keys (`getClaims`, no call to Supabase); `getUser()`: the account as Supabase has it now, only where the account itself matters (Riff's confirmed email, deleting the account, sign-in flows); `requireUser()` (pages) and `requireAuth()` (API routes) use `getSignedIn()`. Both are React-`cache`d per request |
 | `src/lib/passwordReset.ts` | `sendResetLink()` (Supabase's `resetPasswordForEmail`, landing on Set a new password then `next`), the reset messages, and the reset marker (`RESET_COOKIE`, `cameFromResetLink()`) |
 | `src/lib/prisma.ts` | Shared Prisma client |
@@ -150,7 +150,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/import/PhotoPreview.tsx` | Photo Check's full-screen preview: phone (and desktop on computers) at real size, Keep · Swap · Remove, a full-size swap's reveal and Old · New |
 | `src/components/import/ScratchPhotos.tsx` | Bring it all in's Photos step (a single dropped folder's name becomes the title): Add photos, or photos and folders dropped anywhere (a dashed zone on computers) |
 | `src/components/import/ScratchText.tsx` · `ScratchPlace.tsx` | Bring it all in's Text step (the title, then pasted text read by `textToBlocks`, `src/lib/import/text.ts`) and Place step (the photos placed among the beats, from a tray; more can be added there, newest first) |
-| `src/lib/import/drop.ts` · `src/hooks/useFileDrop.ts` | Dropped files and folders (images only, up to 300, `more` when cut) and the drop handling both photo steps share (overlay, no flicker, waits while a folder is read, notes) |
+| `src/lib/import/drop.ts` · `src/hooks/useFileDrop.ts` | Dropped files and folders (images only, up to 50, or 300 for a drop matched against the story, `more` when cut) and the drop handling both photo steps share (overlay, no flicker, waits while a folder is read, notes) |
 | `src/components/import/ImportWords.tsx` | Import step Text Match: Before photo · After photo, every scene as a card (photo beside its words) |
 | `src/components/import/ImportScreen.tsx` | The import's full-screen frame: the editor's header (colour bars, back, eyebrow and title, actions) |
 | `src/lib/import/plan.ts` | `PhotoEntry`, `Removed` and `planScenes()`: the one place each scene's words are worked out (pairing, removed photos) |

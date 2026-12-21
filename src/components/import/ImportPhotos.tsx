@@ -7,6 +7,7 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { ChevronLeftIcon, CloseIcon, UploadIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { imagesIn } from "@/lib/import/drop";
+import { MAX_PHOTOS_PER_MATCH } from "@/lib/limits";
 import { type DropNote, useFileDrop } from "@/hooks/useFileDrop";
 import type { ImportOrigin, ImportPhoto } from "@/lib/import/source";
 import { type PhotoEntry, type PlannedScene, isSmall } from "@/lib/import/plan";
@@ -221,7 +222,7 @@ export function ImportPhotos({
     }
   };
   const take = (files: File[]) => {
-    const images = imagesIn(files);
+    const images = imagesIn(files, 0, MAX_PHOTOS_PER_MATCH);
     if (images.length && !busy) onAdd(images);
   };
 
@@ -232,6 +233,7 @@ export function ImportPhotos({
   // screen (Swap replaces that one).
   const drop = useFileDrop({
     accepting: !openKey && !adding,
+    max: MAX_PHOTOS_PER_MATCH,
     onFiles: (files, note) => {
       setDropNote(note);
       take(files);
