@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_PHOTOS_PER_STORY, STORIES_FULL_NOTE } from "@/lib/limits";
 import { imageSize } from "@/lib/story/decode";
 import {
   useCallback,
@@ -369,9 +370,12 @@ export function useImport(byline: string) {
     applyScratch([], [], []);
   };
 
-  /** Add picked photos after the others. Resolves to how many couldn't be
-   * read. */
-  const addScratchPhotos = async (files: File[]): Promise<number> => {
+  /** Add picked photos after the others (Bring it all in's), up to the
+   * story's limit. Resolves to how many couldn't be read and how many
+   * were left out (no room). */
+  const addScratchPhotos = async (
+    files: File[]
+  ): Promise<{ unread: number; over: number }> => {
     setAdding(true);
     try {
       const picked = keep(await Promise.all(files.map(measured))).filter(
@@ -379,12 +383,16 @@ export function useImport(byline: string) {
       );
       // Built on the state now: placing goes on while they're read.
       const now = scratchNow.current;
+      const room = Math.max(0, MAX_PHOTOS_PER_STORY - now.scratchPhotos.length);
       applyScratch(
-        [...now.scratchPhotos, ...picked],
+        [...now.scratchPhotos, ...picked.slice(0, room)],
         now.scratchWords,
         now.placed
       );
-      return files.length - picked.length;
+      return {
+        unread: files.length - picked.length,
+        over: Math.max(0, picked.length - room),
+      };
     } finally {
       setAdding(false);
     }
@@ -634,6 +642,20 @@ export function useImport(byline: string) {
       });
       return null;
     }
+    // The story's photo limit, also checked before anything is uploaded:
+    // the scenes' photos, the ones in no scene, and a source's own cover.
+    const photoCount = planned.length + spares.length + (source.cover ? 1 : 0);
+    if (photoCount > MAX_PHOTOS_PER_STORY) {
+      setProgress({
+        kind: "failed",
+        message:
+          source.kind === "scratch"
+            ? `This story has ${photoCount} photos; a story can have up to ${MAX_PHOTOS_PER_STORY}. Remove some, then try again.`
+            : `This story has ${photoCount} photos; a story can have up to ${MAX_PHOTOS_PER_STORY}. Remove some in Photo Check, then import again.`,
+        review: true,
+      });
+      return null;
+    }
     // A title left empty: "New Story" for Bring it all in (as Write it here
     // starts), "Untitled" for an import (as the editor names it).
     const storyTitle =
@@ -662,7 +684,9 @@ export function useImport(byline: string) {
         message:
           created?.reason === "signed-out"
             ? "You're signed out. Sign in again, then import."
-            : "The story couldn't be started. Try again.",
+            : created?.reason === "limit"
+              ? STORIES_FULL_NOTE
+              : "The story couldn't be started. Try again.",
       });
       return null;
     }

@@ -22,6 +22,7 @@ import {
   findAppleSong,
   resolveSong,
 } from "@/lib/music/resolve";
+import { MAX_PHOTOS_PER_STORY } from "@/lib/limits";
 import { prisma } from "@/lib/prisma";
 import { getEditableStory, refreshStoryLinks } from "@/lib/story/db";
 import { firstFree, isValidSlug, slugFrom } from "@/lib/story/slug";
@@ -359,7 +360,13 @@ export type AddPhotoResult =
   | { ok: true; media: Media }
   | {
       ok: false;
-      reason: "signed-out" | "not-found" | "unreadable" | "too-big" | "failed";
+      reason:
+        | "signed-out"
+        | "not-found"
+        | "unreadable"
+        | "too-big"
+        | "full"
+        | "failed";
     };
 
 /**
@@ -379,6 +386,20 @@ export async function addPhoto(
   if (!user) return { ok: false, reason: "signed-out" };
   if (!(await owns(user.id, storyId))) {
     return { ok: false, reason: "not-found" };
+  }
+
+  // A story holds at most MAX_PHOTOS_PER_STORY photos. A sharper copy of
+  // one it has (`replaces`) still comes in, the old copy staying to be
+  // removed, but never past twice the limit: room to swap every photo
+  // once, and no way round the limit by naming a photo it already has.
+  const replacing = formData.get("replaces");
+  const swapping =
+    typeof replacing === "string" &&
+    UUID.test(replacing) &&
+    (await prisma.media.count({ where: { id: replacing, storyId } })) > 0;
+  const count = await prisma.media.count({ where: { storyId } });
+  if (count >= MAX_PHOTOS_PER_STORY * (swapping ? 2 : 1)) {
+    return { ok: false, reason: "full" };
   }
 
   const file = formData.get("photo");

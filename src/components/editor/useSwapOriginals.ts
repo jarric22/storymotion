@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { fingerprint, matchPhotos } from "@/lib/import/match";
 import { getImageProps } from "next/image";
+import { MAX_PHOTOS_PER_STORY } from "@/lib/limits";
 import { imageSize } from "@/lib/story/decode";
 import { isLocalPhoto, mediaUrl } from "@/lib/story/media";
 import { MAX_PX } from "@/lib/story/resize-photo";
@@ -186,12 +187,18 @@ export function useSwapOriginals({
       // the first as its cover).
       const fresh = files.filter((_, i) => unmatchedAt.has(i));
       let added = 0;
+      /** New photos left out: the story holds as many as it can. */
+      let overLimit = 0;
       for (const [i, file] of fresh.entries()) {
         if (signedOut) break;
         setStatus(`ADDING ${i + 1} OF ${fresh.length}…`);
         const result = await addPhotos([file], () => {});
         if (result.signedOut) {
           signedOut = true;
+          break;
+        }
+        if (result.full) {
+          overLimit = fresh.length - i;
           break;
         }
         const photo = result.added[0];
@@ -219,6 +226,7 @@ export function useSwapOriginals({
           // Nothing swapped is only worth saying when nothing else is.
           ...(swapped ||
           !(
+            overLimit ||
             sharpAlready ||
             added ||
             inLibrary ||
@@ -243,6 +251,11 @@ export function useSwapOriginals({
             : []),
           ...(unreadable ? [`${unreadable} COULDN'T BE READ`] : []),
           ...(failed ? [`${failed} COULDN'T BE ADDED`] : []),
+          ...(overLimit
+            ? [
+                `${overLimit} LEFT OUT · UP TO ${MAX_PHOTOS_PER_STORY} PHOTOS A STORY`,
+              ]
+            : []),
           ...(dropNote ? [dropNote] : []),
           ...(signedOut ? ["SIGNED OUT · SIGN IN AGAIN FOR THE REST"] : []),
         ].join(" · ")

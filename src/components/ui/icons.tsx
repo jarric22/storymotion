@@ -29,6 +29,12 @@ export const ChevronLeftIcon = () => (
   </Icon>
 );
 
+export const ChevronDownIcon = () => (
+  <Icon>
+    <path d="M6 9l6 6 6-6" />
+  </Icon>
+);
+
 export const HeadingIcon = () => (
   <Icon>
     <path d="M6 5v14M18 5v14M6 12h12" />
@@ -264,5 +270,14 @@ export const PublishIcon = () => (
   <Icon>
     <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" />
     <path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6" />
+  </Icon>
+);
+
+/** Instagram's camera glyph, in line: for what's made for Instagram. */
+export const InstagramIcon = () => (
+  <Icon width="16" height="16">
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
   </Icon>
 );

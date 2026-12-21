@@ -134,6 +134,7 @@ import { type StoryPlace, StoryView } from "./StoryView";
 import { DeviceFrame } from "./DeviceFrame";
 import { useSwapOriginals } from "./useSwapOriginals";
 import { useFileDrop } from "@/hooks/useFileDrop";
+import { MAX_PHOTOS_PER_MATCH } from "@/lib/limits";
 import { PublishSheet } from "./PublishSheet";
 import { Segmented } from "@/components/ui/Segmented";
 import { SheetPanel } from "@/components/ui/Sheet";
@@ -358,12 +359,15 @@ export function StoryEditor({
           added.push(result.media);
           setStory((s) => ({ ...s, media: [...s.media, result.media] }));
         } else if (result?.reason === "signed-out") {
-          return { added, skipped, signedOut: true };
+          return { added, skipped, signedOut: true, full: false };
+        } else if (result?.reason === "full") {
+          // The story holds as many photos as it can: the rest wait.
+          return { added, skipped, signedOut: false, full: true };
         } else {
           skipped.push(file.name);
         }
       }
-      return { added, skipped, signedOut: false };
+      return { added, skipped, signedOut: false, full: false };
     },
     [story.id]
   );
@@ -636,6 +640,7 @@ export function StoryEditor({
   });
   const originalsDrop = useFileDrop({
     accepting: isWide && !originals.status,
+    max: MAX_PHOTOS_PER_MATCH,
     onFiles: (files, note) => {
       if (note && !files.length) return originals.showNote(note);
       void originals.swap(files, note);
