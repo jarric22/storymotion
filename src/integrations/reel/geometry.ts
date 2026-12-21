@@ -55,8 +55,6 @@ export interface FrameFormat {
    * begin"). */
   coverSpacer: boolean;
   scroll: { band: ReelBand; line: number; start: number };
-  /** The length the first range offered fits in; past it, a note. */
-  shortMs: number;
 }
 
 /**
@@ -78,7 +76,6 @@ export const FORMATS: Record<ReelFormat, FrameFormat> = {
       line: 0.7,
       start: 0.8,
     },
-    shortMs: 90_000,
   },
   story: {
     margin: { top: 72, bottom: 48, left: 24, right: 24 },
@@ -89,7 +86,6 @@ export const FORMATS: Record<ReelFormat, FrameFormat> = {
       line: 0.68,
       start: 0.78,
     },
-    shortMs: 60_000,
   },
   reel: {
     margin: { top: 64, bottom: 104, left: 24, right: 56 },
@@ -100,7 +96,6 @@ export const FORMATS: Record<ReelFormat, FrameFormat> = {
       line: 0.64,
       start: 0.74,
     },
-    shortMs: 90_000,
   },
 };
 

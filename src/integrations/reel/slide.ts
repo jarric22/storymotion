@@ -21,7 +21,7 @@ import { EASE, progress } from "./easing";
 import type { GradientShape, Op, TextBlock } from "./frame";
 import { REEL } from "./geometry";
 import type { ReelLayout } from "./layout";
-import { reachesEnd, type ReelRange, reelScenes } from "./plan";
+import { type ReelRange, reelScenes } from "./plan";
 import { Track } from "./track";
 
 /** What a director gives the painter and the photo loader. */
@@ -138,7 +138,7 @@ export function slideDirector(
     shape = next.shape;
   };
   /** The stage's darkening hides under a title page or a section page. */
-  const fromTitle = range.from === "title";
+  const fromTitle = range.cover;
   const firstIsSection = sceneKind(story.scenes[first]) === "section";
   const stageScrim = new Track(fromTitle || firstIsSection ? 0 : 1);
 
@@ -267,11 +267,13 @@ export function slideDirector(
     }
   });
 
-  const complete = reachesEnd(story, range);
-  const endCard = complete ? layout.end : layout.endPartial;
+  // The end page, or (without it) the last line out and the photo alone
+  // a moment, as a lead-in would open.
   const endOpacity = new Track(0);
-  endOpacity.set(endAt, 1, REEL.endInMs);
-  const duration = endAt + REEL.endInMs + REEL.endHoldMs;
+  if (range.end) endOpacity.set(endAt, 1, REEL.endInMs);
+  const duration = range.end
+    ? endAt + REEL.endInMs + REEL.endHoldMs
+    : endAt + MOTION.beatOutMs + REEL.leadInMs;
 
   const gradientsAt = (t: number, strength: number) => {
     let change = shapes[0];
@@ -372,18 +374,18 @@ export function slideDirector(
     }
     const end = endOpacity.value(t);
     if (end > 0) {
-      const endOps: Op[] = [
-        { kind: "dim", opacity: 0.6 },
-        {
-          kind: "text",
-          opacity: 1,
-          blocks: [{ block: endCard.block, opacity: 1, dy: 0 }],
-        },
-      ];
-      if (endCard.logo) {
-        endOps.push({ kind: "image", image: endCard.logo, opacity: 1 });
-      }
-      ops.push({ kind: "group", opacity: end, ops: endOps });
+      ops.push({
+        kind: "group",
+        opacity: end,
+        ops: [
+          { kind: "dim", opacity: 0.6 },
+          {
+            kind: "text",
+            opacity: 1,
+            blocks: [{ block: layout.end, opacity: 1, dy: 0 }],
+          },
+        ],
+      });
     }
     return ops;
   };

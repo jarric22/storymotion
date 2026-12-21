@@ -6,10 +6,9 @@
  * (DESIGN-SYSTEM.md → Share as video).
  *
  * The story plays as its readers see it with auto-play on (Slide line by
- * line, Scroll gliding up), from its title page or any scene to the end
- * or any scene, without its song pages (the writer adds music in
- * Instagram), and ends on a closing card with the Antenna mark and the
- * writer's link. A canvas draws each frame: the text is laid out by the
+ * line, Scroll gliding up): its title page if the writer wants it, any
+ * page to any page, without its song pages (the writer adds music in
+ * Instagram), and its end page if they want it. A canvas draws each frame: the text is laid out by the
  * browser first (`ReelLayout`), exactly as the readers lay it out, and
  * the photos, darkening and motion follow the readers' own numbers
  * (`MOTION`, `sceneScrim`). Mediabunny encodes the frames as an MP4

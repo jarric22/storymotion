@@ -14,14 +14,7 @@ import { canMakeReels, makeReel } from "./encode";
 import { Painter } from "./frame";
 import { FORMATS, REEL, type ReelFormat } from "./geometry";
 import { InstagramChrome, StoryReplyBar } from "./InstagramChrome";
-import {
-  cleanLink,
-  measureEndCards,
-  measureLayout,
-  type ReelLayout,
-  ReelLayoutProbe,
-  shownLink,
-} from "./layout";
+import { measureLayout, type ReelLayout, ReelLayoutProbe } from "./layout";
 import { ReelPhotos } from "./photos";
 import { formatLength, type ReelRange, reelPages, wholeStory } from "./plan";
 import { scrollDirector } from "./scroll";
@@ -83,30 +76,15 @@ function pageLabel(story: Story, index: number): string {
  * long that runs, then Make video, made on this device, and Share (the
  * phone's share sheet: Instagram, or Save Video) or Download.
  */
-export function ReelMaker({
-  story,
-  username,
-  siteUrl,
-}: {
-  story: Story;
-  username: string;
-  siteUrl: string;
-}) {
-  const antennaLink = shownLink(siteUrl, username, story.slug);
-  const originalPost = story.sourceUrl ? cleanLink(story.sourceUrl) : null;
+export function ReelMaker({ story }: { story: Story }) {
   const probes = useRef<Partial<Record<ReelFormat, HTMLDivElement | null>>>({});
   const [format, setFormat] = useState<ReelFormat>("reel");
   const [layouts, setLayouts] = useState<Layouts | null>(null);
   const layout = layouts?.[format] ?? null;
-  const spec = FORMATS[format];
   const [supported, setSupported] = useState<boolean | null>(null);
   const [chosen, setChosen] = useState<ReelRange | null>(null);
   const [making, setMaking] = useState<Making>({ state: "idle" });
   const stop = useRef<AbortController | null>(null);
-  /** The closing card's link, as typed (the story on Antenna to start). */
-  const [linkInput, setLinkInput] = useState(antennaLink);
-  /** As the card shows it, once typing pauses. */
-  const [endLink, setEndLink] = useState(antennaLink);
 
   // Lay the text out for each video (fonts first), and see whether this
   // browser can make video at all.
@@ -131,16 +109,16 @@ export function ReelMaker({
 
   const pages = useMemo(() => reelPages(story), [story]);
 
-  // The first range offered: from the title page, as far as fits in the
-  // video's short length (at least the first page), or the whole story.
+  // The first range offered: the whole story, title page to end page, or
+  // as much of it as fits in the longest video made here.
   const offered = useMemo<ReelRange | null>(() => {
     if (!layout) return null;
     const whole = wholeStory(story);
-    let pick: ReelRange = { from: "title", to: pages[0] };
+    let pick: ReelRange = { ...whole, to: pages[0] };
     for (const to of pages) {
-      const candidate: ReelRange = { from: "title", to };
+      const candidate: ReelRange = { ...whole, to };
       try {
-        if (directorFor(story, candidate, layout).duration > spec.shortMs) {
+        if (directorFor(story, candidate, layout).duration > REEL.maxMs) {
           break;
         }
       } catch {
@@ -148,8 +126,8 @@ export function ReelMaker({
       }
       pick = candidate;
     }
-    return pick.to === whole.to ? whole : pick;
-  }, [layout, story, pages, spec]);
+    return pick;
+  }, [layout, story, pages]);
   const range = chosen ?? offered;
 
   const director = useMemo<Director | null>(() => {
@@ -163,7 +141,7 @@ export function ReelMaker({
 
   const tooLong = !!director && director.duration > REEL.maxMs;
 
-  // A finished reel is for the range and link it was made with.
+  // A finished video is for the version and range it was made with.
   const startOver = () => {
     stop.current?.abort();
     if (making.state === "ready") URL.revokeObjectURL(making.url);
@@ -177,47 +155,6 @@ export function ReelMaker({
     if (making.state !== "idle") startOver();
     setFormat(next);
   };
-  const changeLink = (next: string) => {
-    if (making.state !== "idle") startOver();
-    setLinkInput(next);
-  };
-
-  // The closing card follows the link a moment after typing stops.
-  useEffect(() => {
-    const next = cleanLink(linkInput);
-    if (next === endLink) return;
-    const timer = setTimeout(() => setEndLink(next), 300);
-    return () => clearTimeout(timer);
-  }, [linkInput, endLink]);
-  // Then it's laid out again (the rest of the story stays as it was).
-  const measuredLink = useRef(antennaLink);
-  useEffect(() => {
-    if (!layouts || measuredLink.current === endLink) return;
-    measuredLink.current = endLink;
-    let cancelled = false;
-    void (async () => {
-      const cards: Partial<
-        Record<ReelFormat, Awaited<ReturnType<typeof measureEndCards>>>
-      > = {};
-      for (const f of ALL_FORMATS) {
-        const root = probes.current[f];
-        if (root) cards[f] = await measureEndCards(root);
-      }
-      if (cancelled) return;
-      setLayouts((current) => {
-        if (!current) return current;
-        const next = { ...current };
-        for (const f of ALL_FORMATS) {
-          const card = cards[f];
-          if (card) next[f] = { ...current[f], ...card };
-        }
-        return next;
-      });
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [endLink, layouts]);
 
   useEffect(
     () => () => {
@@ -284,8 +221,6 @@ export function ReelMaker({
     });
   };
 
-  const fromValue = range?.from === "title" ? "title" : String(range?.from);
-
   return (
     <div className="flex min-h-dvh flex-col">
       <ColorBars />
@@ -297,7 +232,6 @@ export function ReelMaker({
           }}
           story={story}
           format={FORMATS[f]}
-          link={endLink}
         />
       ))}
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 pt-6 pb-16 md:px-6 md:pt-10">
@@ -341,120 +275,74 @@ export function ReelMaker({
 
             {range && layout && (
               <div className="flex flex-col gap-4">
-                <label className="flex flex-col gap-1.5 type-label text-ink-muted">
-                  From
-                  <select
-                    className={inputClasses}
-                    value={fromValue}
-                    disabled={making.state === "making"}
-                    onChange={(e) => {
-                      const from =
-                        e.target.value === "title"
-                          ? ("title" as const)
-                          : Number(e.target.value);
-                      const start = from === "title" ? pages[0] : from;
-                      choose({ from, to: Math.max(start, range.to) });
-                    }}
-                  >
-                    <option value="title">Title page</option>
-                    {pages.map((i) => (
-                      <option key={i} value={i}>
-                        {pageLabel(story, i)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1.5 type-label text-ink-muted">
-                  To
-                  <select
-                    className={inputClasses}
-                    value={range.to}
-                    disabled={making.state === "making"}
-                    onChange={(e) =>
-                      choose({ ...range, to: Number(e.target.value) })
-                    }
-                  >
-                    {pages
-                      .filter(
-                        (i) => i >= (range.from === "title" ? 0 : range.from)
-                      )
-                      .map((i) => (
+                <Check
+                  label="Title page"
+                  checked={range.cover}
+                  disabled={making.state === "making"}
+                  onChange={(cover) => choose({ ...range, cover })}
+                />
+                <div className="flex flex-col gap-4">
+                  <label className="flex flex-col gap-1.5 type-label text-ink-muted">
+                    From
+                    <select
+                      className={inputClasses}
+                      value={range.from}
+                      disabled={making.state === "making"}
+                      onChange={(e) => {
+                        const from = Number(e.target.value);
+                        choose({
+                          ...range,
+                          from,
+                          to: Math.max(from, range.to),
+                        });
+                      }}
+                    >
+                      {pages.map((i) => (
                         <option key={i} value={i}>
-                          {i === pages[pages.length - 1]
-                            ? `${pageLabel(story, i)} (the end)`
-                            : pageLabel(story, i)}
+                          {pageLabel(story, i)}
                         </option>
                       ))}
-                  </select>
-                </label>
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1.5 type-label text-ink-muted">
+                    To
+                    <select
+                      className={inputClasses}
+                      value={range.to}
+                      disabled={making.state === "making"}
+                      onChange={(e) =>
+                        choose({ ...range, to: Number(e.target.value) })
+                      }
+                    >
+                      {pages
+                        .filter((i) => i >= range.from)
+                        .map((i) => (
+                          <option key={i} value={i}>
+                            {pageLabel(story, i)}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                </div>
+                <Check
+                  label="End page"
+                  checked={range.end}
+                  disabled={making.state === "making"}
+                  onChange={(end) => choose({ ...range, end })}
+                />
                 {director && (
                   <div className="flex flex-col gap-1">
                     <p className="type-label text-ink">
                       LENGTH {formatLength(director.duration)}
                     </p>
-                    {tooLong ? (
+                    {tooLong && (
                       <p className="type-ui-small text-ink">
                         Videos here are up to 3 minutes. Choose a shorter
                         stretch.
                       </p>
-                    ) : director.duration > spec.shortMs &&
-                      format === "reel" ? (
-                      <p className="type-ui-small text-ink-muted">
-                        Short reels travel furthest: 90 seconds or less is best.
-                      </p>
-                    ) : director.duration > spec.shortMs &&
-                      format === "story" ? (
-                      <p className="type-ui-small text-ink-muted">
-                        A story plays up to 60 seconds: Instagram splits a
-                        longer video into parts.
-                      </p>
-                    ) : null}
+                    )}
                   </div>
                 )}
-                <div className="flex flex-col gap-1.5">
-                  <label className="flex flex-col gap-1.5 type-label text-ink-muted">
-                    Link at the end
-                    <input
-                      className={inputClasses}
-                      value={linkInput}
-                      inputMode="url"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      maxLength={120}
-                      placeholder="No link"
-                      disabled={making.state === "making"}
-                      onChange={(e) => changeLink(e.target.value)}
-                    />
-                  </label>
-                  <p className="type-ui-small text-ink-muted">
-                    Where people can read the whole story: here on Antenna, your
-                    newsletter, anywhere. Leave it empty for none.
-                  </p>
-                  {making.state !== "making" && (
-                    <div className="flex flex-wrap gap-x-4 gap-y-1">
-                      {originalPost &&
-                        cleanLink(linkInput) !== originalPost && (
-                          <button
-                            type="button"
-                            onClick={() => changeLink(originalPost)}
-                            className="w-fit cursor-pointer type-ui-small text-ink-muted underline underline-offset-4 hover:text-ink"
-                          >
-                            Use the original post
-                          </button>
-                        )}
-                      {cleanLink(linkInput) !== antennaLink && (
-                        <button
-                          type="button"
-                          onClick={() => changeLink(antennaLink)}
-                          className="w-fit cursor-pointer type-ui-small text-ink-muted underline underline-offset-4 hover:text-ink"
-                        >
-                          Use the Antenna link
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
               </div>
             )}
 
@@ -532,6 +420,33 @@ export function ReelMaker({
         </div>
       </main>
     </div>
+  );
+}
+
+/** A setting that's on or off: a box in the accent colour, its words
+ * beside it. */
+function Check({
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex w-fit cursor-pointer items-center gap-3 type-ui-body text-ink has-disabled:cursor-default has-disabled:text-ink-faint">
+      <input
+        type="checkbox"
+        className="size-5 cursor-pointer accent-accent disabled:cursor-default"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      {label}
+    </label>
   );
 }
 

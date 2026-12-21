@@ -21,7 +21,7 @@ import { clamp01, EASE, mix } from "./easing";
 import type { GradientShape, Op, TextBlock } from "./frame";
 import { REEL } from "./geometry";
 import type { ReelLayout } from "./layout";
-import { reachesEnd, type ReelRange, reelScenes } from "./plan";
+import { type ReelRange, reelScenes } from "./plan";
 import { type Director, slideDrift } from "./slide";
 import { Track } from "./track";
 
@@ -142,7 +142,10 @@ export function scrollDirector(
   const firstSection = essay.sections.get(pages[0]);
   if (!lastSection || !firstSection) throw new Error("No sections laid out");
   const readEnd = lastSection.top + lastSection.height - line;
-  const end = readEnd + TAIL * VH;
+  // With the end page, a little past the last line (the card fades in
+  // over it); without, until the last line has risen out of the band.
+  const tail = range.end ? TAIL : spec.line - spec.band.top + 0.02;
+  const end = readEnd + tail * VH;
 
   // Opening: the first lines start low (the format's `start`) and rise to
   // the reading line at the first paragraph's pace; a photo-only first
@@ -161,7 +164,7 @@ export function scrollDirector(
     vh: VH,
   });
   const firstRead = segments.find((s) => !s.glide);
-  const fromTitle = range.from === "title";
+  const fromTitle = range.cover;
   /** When the essay starts to move: after the title page, or at once. */
   const begin = fromTitle ? REEL.coverMs : 0;
   const run = simulate(
@@ -181,7 +184,11 @@ export function scrollDirector(
     return origin + mix(p[i], p[i + 1], k - i);
   };
   const endAt = begin + run.reachedAt;
-  const duration = endAt + REEL.endInMs + REEL.endHoldMs;
+  // The end page, or (without it) the essay gliding on until its last
+  // lines have gone.
+  const duration = range.end
+    ? endAt + REEL.endInMs + REEL.endHoldMs
+    : begin + (run.positions.length - 1) * STEP * 1000;
 
   // The title page and the essay's arrival.
   const coverMedia = story.coverMediaId
@@ -200,7 +207,7 @@ export function scrollDirector(
   const essayOpacity = new Track(0);
   essayOpacity.set(begin, 1, MOTION.essayInMs, EASE.out);
   const endOpacity = new Track(0);
-  endOpacity.set(endAt, 1, REEL.endInMs);
+  if (range.end) endOpacity.set(endAt, 1, REEL.endInMs);
 
   const strengthOf = (i: number) => {
     const scene = story.scenes[i];
@@ -361,18 +368,18 @@ export function scrollDirector(
 
     const endIn = endOpacity.value(t);
     if (endIn > 0) {
-      const card = reachesEnd(story, range) ? layout.end : layout.endPartial;
-      const endOps: Op[] = [
-        { kind: "dim", opacity: 0.6 },
-        {
-          kind: "text",
-          opacity: 1,
-          blocks: [{ block: card.block, opacity: 1, dy: 0 }],
-        },
-      ];
-      if (card.logo)
-        endOps.push({ kind: "image", image: card.logo, opacity: 1 });
-      ops.push({ kind: "group", opacity: endIn, ops: endOps });
+      ops.push({
+        kind: "group",
+        opacity: endIn,
+        ops: [
+          { kind: "dim", opacity: 0.6 },
+          {
+            kind: "text",
+            opacity: 1,
+            blocks: [{ block: layout.end, opacity: 1, dy: 0 }],
+          },
+        ],
+      });
     }
     return ops;
   };

@@ -2,7 +2,6 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { InlineText } from "@/components/story/InlineText";
-import { Wordmark } from "@/components/landing/Wordmark";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { graphemes, JOINED } from "@/lib/story/graphemes";
 import { breatherMs } from "@/lib/story/motion";
@@ -18,7 +17,7 @@ import {
   type TextPosition,
 } from "@/lib/story/types";
 import type { MarkKind } from "@/lib/story/scroll-autoplay";
-import type { Glyph, PlacedImage, TextBlock } from "./frame";
+import type { Glyph, TextBlock } from "./frame";
 import { type FrameFormat, REEL, WIDE_SIDE } from "./geometry";
 
 /**
@@ -80,21 +79,6 @@ function Page({
   );
 }
 
-/** The story's link as shown: "antenna.page/jarric/baseball". */
-export function shownLink(siteUrl: string, username: string, slug: string) {
-  return cleanLink(`${siteUrl}/${username}/${slug}`);
-}
-
-/** A link as the closing card shows it: no "https://", "www." or
- * trailing slash. */
-export function cleanLink(link: string): string {
-  return link
-    .trim()
-    .replace(/^https?:\/\//i, "")
-    .replace(/^www\./i, "")
-    .replace(/\/+$/, "");
-}
-
 /**
  * Out of sight, at the reel's size: every page's text (Slide), or the
  * essay (Scroll), then the title page and the closing cards.
@@ -102,13 +86,10 @@ export function cleanLink(link: string): string {
 export function ReelLayoutProbe({
   story,
   format,
-  link,
   ref,
 }: {
   story: Story;
   format: FrameFormat;
-  /** The closing card's link, as shown; empty for none. */
-  link: string;
   ref: React.Ref<HTMLDivElement>;
 }) {
   const font = BEAT_FONTS[story.settings.beatFont];
@@ -141,8 +122,7 @@ export function ReelLayoutProbe({
       ) : (
         <Essay story={story} format={format} />
       )}
-      <EndCard story={story} format={format} link={link} complete />
-      <EndCard story={story} format={format} link={link} complete={false} />
+      <EndPage story={story} format={format} />
     </div>
   );
 }
@@ -278,55 +258,31 @@ function Essay({ story, format }: { story: Story; format: FrameFormat }) {
 }
 
 /**
- * The reel's closing card, over the darkened last photo: "The end" when
- * it reaches it, the title and author, the writer's link if they gave
- * one (the story on Antenna, their newsletter…), and the Antenna mark
- * (white, over a photo).
+ * The reader's end page (`StoryEndContent`): "The end", the title and
+ * author, on the frame's true middle. Not its button (a video can't be
+ * tapped), nor its song credits (the songs aren't in the video).
  */
-function EndCard({
-  story,
-  format,
-  link,
-  complete,
-}: {
-  story: Story;
-  format: FrameFormat;
-  link: string;
-  complete: boolean;
-}) {
+function EndPage({ story, format }: { story: Story; format: FrameFormat }) {
+  const { margin } = format;
+  const edge = Math.max(margin.top, margin.bottom);
   return (
     <div
       data-reel-frame
       className="absolute inset-0 flex items-center justify-center"
-      style={frameStyle(format, true, true)}
+      style={{
+        paddingTop: edge,
+        paddingBottom: edge,
+        paddingLeft: margin.left,
+        paddingRight: margin.right,
+      }}
     >
       <div
-        data-reel-key={complete ? "end" : "end-partial"}
+        data-reel-key="end"
         className="flex w-full flex-col items-center text-center"
       >
-        {complete && <p className="type-label text-ink-soft">The end</p>}
-        <h2 className={`${complete ? "mt-4" : ""} type-display-cover text-ink`}>
-          {story.title}
-        </h2>
+        <p className="type-label text-ink-soft">The end</p>
+        <h2 className="mt-4 type-display-cover text-ink">{story.title}</h2>
         <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
-        {link && (
-          <>
-            <p className="mt-10 type-ui-small text-ink-soft">
-              {complete ? "Read it here" : "Read the full story"}
-            </p>
-            <p className="mt-1 type-ui-body break-words text-ink">
-              {/* A long link wraps at its slashes, never mid-word. */}
-              {link.split("/").map((part, i) => (
-                <span key={i}>
-                  {i > 0 && "/"}
-                  {i > 0 && <wbr />}
-                  {part}
-                </span>
-              ))}
-            </p>
-          </>
-        )}
-        <Wordmark className="mt-10 type-display-header text-ink" />
       </div>
     </div>
   );
@@ -360,8 +316,8 @@ export interface ReelLayout {
   format: FrameFormat;
   /** Slide pages and the title page, in screen px. */
   blocks: Map<string, TextBlock>;
-  end: { block: TextBlock; logo: PlacedImage | null };
-  endPartial: { block: TextBlock; logo: PlacedImage | null };
+  /** The end page. */
+  end: TextBlock;
   essay: EssayLayout | null;
 }
 
@@ -464,85 +420,6 @@ function readBlock(
   return { glyphs, top: box.top - origin.y, bottom: box.bottom - origin.y };
 }
 
-/** The Antenna mark in an element, as a picture to draw. */
-async function readLogo(
-  el: HTMLElement,
-  origin: { x: number; y: number }
-): Promise<PlacedImage | null> {
-  const svg = el.querySelector("svg");
-  if (!svg) return null;
-  const rect = svg.getBoundingClientRect();
-  const copy = svg.cloneNode(true) as SVGSVGElement;
-  // Standalone, it has no page styles: give each part its colours.
-  const parts = [svg, ...svg.querySelectorAll("*")];
-  const copies = [copy, ...copy.querySelectorAll("*")];
-  parts.forEach((part, i) => {
-    const style = getComputedStyle(part);
-    const target = copies[i];
-    target.removeAttribute("class");
-    if (style.fill && style.fill !== "none") {
-      target.setAttribute("fill", style.fill);
-    } else if (part.getAttribute("fill") === "none") {
-      target.setAttribute("fill", "none");
-    }
-    if (style.stroke && style.stroke !== "none") {
-      target.setAttribute("stroke", style.stroke);
-    }
-  });
-  copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  // Drawn at the reel's pixels, so the mark stays sharp.
-  copy.setAttribute("width", String(rect.width * REEL.scale));
-  copy.setAttribute("height", String(rect.height * REEL.scale));
-  copy.setAttribute("overflow", "visible");
-  const url = URL.createObjectURL(
-    new Blob([new XMLSerializer().serializeToString(copy)], {
-      type: "image/svg+xml",
-    })
-  );
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    return {
-      image,
-      x: rect.left - origin.x,
-      y: rect.top - origin.y,
-      width: rect.width,
-      height: rect.height,
-    };
-  } catch {
-    return null;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-/** The closing cards, as laid out now. */
-async function readEndCards(
-  root: HTMLElement,
-  screen: { x: number; y: number },
-  cache: Map<string, number>
-): Promise<Pick<ReelLayout, "end" | "endPartial">> {
-  const card = async (key: string) => {
-    const el = root.querySelector<HTMLElement>(`[data-reel-key="${key}"]`);
-    return {
-      block: el
-        ? readBlock(el, screen, cache)
-        : { glyphs: [], top: 0, bottom: 0 },
-      logo: el ? await readLogo(el, screen) : null,
-    };
-  };
-  return { end: await card("end"), endPartial: await card("end-partial") };
-}
-
-/** Reads the closing cards again (their link changed). */
-export async function measureEndCards(
-  root: HTMLElement
-): Promise<Pick<ReelLayout, "end" | "endPartial">> {
-  const rect = root.getBoundingClientRect();
-  return readEndCards(root, { x: rect.left, y: rect.top }, new Map());
-}
-
 /** Reads the probe once its fonts are in. */
 export async function measureLayout(
   root: HTMLElement,
@@ -560,7 +437,7 @@ export async function measureLayout(
     const key = frame.dataset.reelKey;
     if (key) blocks.set(key, readBlock(frame, screen, cache));
   }
-  const { end, endPartial } = await readEndCards(root, screen, cache);
+  const end = blocks.get("end") ?? { glyphs: [], top: 0, bottom: 0 };
 
   const essayEl = root.querySelector<HTMLElement>("[data-reel-essay]");
   let essay: EssayLayout | null = null;
@@ -610,5 +487,5 @@ export async function measureLayout(
       height: r.height,
     };
   }
-  return { format, blocks, end, endPartial, essay };
+  return { format, blocks, end, essay };
 }

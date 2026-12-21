@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { requireUser } from "@/lib/auth";
-import { siteUrl } from "@/lib/site";
 import { getEditableStory } from "@/lib/story/db";
 import { hasSomethingToRead } from "@/lib/story/types";
 // integration: reel (src/integrations/reel)
@@ -26,9 +25,9 @@ export default async function ReelPage({
   if (!UUID.test(storyId)) notFound();
   const editable = await getEditableStory(user.id, storyId);
   if (!editable) notFound();
-  const { story, username } = editable;
+  const { story } = editable;
 
-  // The reel ends on the story's link: it has to be Live.
+  // A video is for sharing the story: it has to be Live.
   if (
     story.status !== "published" ||
     !hasSomethingToRead(story.coverMediaId, story.scenes)
@@ -53,5 +52,5 @@ export default async function ReelPage({
     );
   }
 
-  return <ReelMaker story={story} username={username} siteUrl={siteUrl()} />;
+  return <ReelMaker story={story} />;
 }
