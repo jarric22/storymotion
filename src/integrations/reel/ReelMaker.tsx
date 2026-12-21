@@ -552,11 +552,6 @@ function ReelPreview({
         {format !== "original" && <InstagramChrome format={format} />}
       </div>
       {format === "story" && <StoryReplyBar />}
-      {format !== "original" && (
-        <p className="mt-2 text-center type-ui-small text-ink-faint">
-          Instagram&apos;s buttons are only in the preview.
-        </p>
-      )}
     </div>
   );
 }

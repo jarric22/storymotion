@@ -21,7 +21,7 @@ import { clamp01, EASE, mix } from "./easing";
 import type { GradientShape, Op, TextBlock } from "./frame";
 import { REEL } from "./geometry";
 import type { ReelLayout } from "./layout";
-import { reachesEnd, type ReelRange, reelScenes } from "./plan";
+import { type ReelRange, reelScenes } from "./plan";
 import { type Director, slideDrift } from "./slide";
 import { Track } from "./track";
 
@@ -368,7 +368,7 @@ export function scrollDirector(
 
     const endIn = endOpacity.value(t);
     if (endIn > 0) {
-      const card = reachesEnd(story, range) ? layout.end : layout.endPartial;
+      const card = layout.end;
       ops.push({
         kind: "group",
         opacity: endIn,

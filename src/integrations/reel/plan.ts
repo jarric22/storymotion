@@ -38,12 +38,6 @@ export function wholeStory(story: Story): ReelRange {
   };
 }
 
-/** It reaches the story's last page (its last page says "The end"). */
-export function reachesEnd(story: Story, range: ReelRange): boolean {
-  const pages = reelPages(story);
-  return range.to >= (pages[pages.length - 1] ?? 0);
-}
-
 /** "0:47", "2:05". */
 export function formatLength(ms: number): string {
   const s = Math.round(ms / 1000);

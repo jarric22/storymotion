@@ -129,8 +129,7 @@ export function ReelLayoutProbe({
       ) : (
         <Essay story={story} format={format} />
       )}
-      <EndPage story={story} format={format} complete />
-      <EndPage story={story} format={format} complete={false} />
+      <EndPage story={story} format={format} />
     </div>
   );
 }
@@ -266,20 +265,12 @@ function Essay({ story, format }: { story: Story; format: FrameFormat }) {
 }
 
 /**
- * The video's last page, over the darkened last photo: "The end" when
- * the video reaches it (as the reader's end page), the title and author,
- * and "Read it on" the Antenna mark (white). No link: the writer adds
- * their own where they post it.
+ * Read on Antenna, the video's last page, over the darkened last photo:
+ * the title and author, and "Read it on" the Antenna mark (white). Not
+ * "The end": the video is often a taste, sending people on to read. No
+ * link: the writer adds their own where they post it.
  */
-function EndPage({
-  story,
-  format,
-  complete,
-}: {
-  story: Story;
-  format: FrameFormat;
-  complete: boolean;
-}) {
+function EndPage({ story, format }: { story: Story; format: FrameFormat }) {
   return (
     <div
       data-reel-frame
@@ -287,10 +278,9 @@ function EndPage({
       style={frameStyle(format, true, true)}
     >
       <div
-        data-reel-key={complete ? "end" : "end-partial"}
+        data-reel-key="end"
         className="flex w-full flex-col items-center text-center"
       >
-        {complete && <p className="mb-4 type-label text-ink-soft">The end</p>}
         <h2 className="type-display-cover text-ink">{story.title}</h2>
         <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
         <p className="mt-10 type-ui-small text-ink-soft">Read it on</p>
@@ -328,9 +318,8 @@ export interface ReelLayout {
   format: FrameFormat;
   /** Slide pages and the title page, in screen px. */
   blocks: Map<string, TextBlock>;
-  /** The last page: reaching the story's end, or not. */
+  /** Read on Antenna, the last page. */
   end: { block: TextBlock; logo: PlacedImage | null };
-  endPartial: { block: TextBlock; logo: PlacedImage | null };
   essay: EssayLayout | null;
 }
 
@@ -521,7 +510,6 @@ export async function measureLayout(
     };
   };
   const end = await card("end");
-  const endPartial = await card("end-partial");
 
   const essayEl = root.querySelector<HTMLElement>("[data-reel-essay]");
   let essay: EssayLayout | null = null;
@@ -571,5 +559,5 @@ export async function measureLayout(
       height: r.height,
     };
   }
-  return { format, blocks, end, endPartial, essay };
+  return { format, blocks, end, essay };
 }
