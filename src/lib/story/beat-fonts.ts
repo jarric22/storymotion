@@ -95,7 +95,8 @@ interface BeatFontStyle {
   family: string;
   /** Type style utility for phone (from globals.css). */
   className: string;
-  /** Desktop (`desktop:`) type style, if it differs from the phone one. */
+  /** Desktop (`desktop:`) type style: the phone's is 22px for every
+   * font, the desktop's tuned per font. */
   wideClassName: string;
   /** Suits short beats only: the editor warns on long ones (none today). */
   shortBeatsOnly: boolean;
@@ -116,7 +117,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     label: "Newsreader",
     variable: newsreader.variable,
     className: "type-option-newsreader",
-    wideClassName: "",
+    wideClassName: "desktop:type-option-newsreader-wide",
     shortBeatsOnly: false,
     italic: true,
     bold: true,
@@ -126,7 +127,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     label: "Lora",
     variable: lora.variable,
     className: "type-option-lora",
-    wideClassName: "",
+    wideClassName: "desktop:type-option-lora-wide",
     shortBeatsOnly: false,
     italic: true,
     bold: true,
@@ -136,7 +137,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     label: "Playfair Display",
     variable: playfair.variable,
     className: "type-option-playfair",
-    wideClassName: "",
+    wideClassName: "desktop:type-option-playfair-wide",
     shortBeatsOnly: false,
     italic: true,
     bold: true,
@@ -146,7 +147,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     label: "Cormorant Garamond",
     variable: cormorant.variable,
     className: "type-option-cormorant",
-    wideClassName: "",
+    wideClassName: "desktop:type-option-cormorant-wide",
     shortBeatsOnly: false,
     italic: true,
     bold: true,
@@ -156,7 +157,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     label: "Courier Prime",
     variable: courier.variable,
     className: "type-option-courier",
-    wideClassName: "",
+    wideClassName: "desktop:type-option-courier-wide",
     shortBeatsOnly: false,
     italic: true,
     bold: true,
@@ -167,7 +168,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     label: "IBM Plex Sans",
     variable: "",
     className: "type-beat",
-    wideClassName: "",
+    wideClassName: "desktop:type-beat-wide",
     shortBeatsOnly: false,
     italic: true,
     bold: true,
@@ -177,7 +178,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     label: "Josefin Sans",
     variable: josefin.variable,
     className: "type-option-josefin",
-    wideClassName: "",
+    wideClassName: "desktop:type-option-josefin-wide",
     shortBeatsOnly: false,
     italic: true,
     bold: true,
@@ -187,7 +188,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     label: "Helvetica",
     variable: "",
     className: "type-option-helvetica",
-    wideClassName: "",
+    wideClassName: "desktop:type-option-helvetica-wide",
     shortBeatsOnly: false,
     italic: true,
     bold: true,
@@ -198,7 +199,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     label: "Playpen Sans",
     variable: playpen.variable,
     className: "type-option-playpen",
-    wideClassName: "",
+    wideClassName: "desktop:type-option-playpen-wide",
     shortBeatsOnly: false,
     // Handwritten: no italic.
     italic: false,
@@ -209,7 +210,7 @@ export const BEAT_FONTS: Record<BeatFont, BeatFontStyle> = {
     label: "Klee One",
     variable: klee.variable,
     className: "type-option-klee",
-    wideClassName: "",
+    wideClassName: "desktop:type-option-klee-wide",
     shortBeatsOnly: false,
     // Handwritten, already 600 (its heaviest): neither.
     italic: false,
