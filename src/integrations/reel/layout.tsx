@@ -266,8 +266,8 @@ function Essay({ story, format }: { story: Story; format: FrameFormat }) {
 
 /**
  * Read with Antenna, the video's last page, over the darkened last photo:
- * the title and author, then "Read with", "antenna" and the Antenna
- * mark (white), stacked. Not
+ * the title and author, then the Antenna mark, "Read with" and
+ * "antenna" (white), stacked. Not
  * "The end": the video is often a taste, sending people on to read. No
  * link: the writer adds their own where they post it.
  */
@@ -284,12 +284,12 @@ function EndPage({ story, format }: { story: Story; format: FrameFormat }) {
       >
         <h2 className="type-display-cover text-ink">{story.title}</h2>
         <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
-        {/* Stacked and centred: "Read with", the word, then the TV. */}
-        <p className="mt-10 type-ui-small text-ink-soft">Read with</p>
-        <p className="mt-1 type-display-page text-ink">antenna</p>
-        <span className="mt-3 flex type-display-header text-ink">
+        {/* Stacked and centred: the TV, "Read with", then the word. */}
+        <span className="mt-10 flex type-display-header text-ink">
           <AntennaMark />
         </span>
+        <p className="mt-3 type-ui-small text-ink-soft">Read with</p>
+        <p className="mt-1 type-display-page text-ink">antenna</p>
       </div>
     </div>
   );
