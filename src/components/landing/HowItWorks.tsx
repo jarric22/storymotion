@@ -228,16 +228,16 @@ function Dot({
 }
 
 /** Below lg: the signal, standing up. The sources glide by in a ticker
- * (logo and name), a wire drops a dot into the TV (no label on phones), another carries one
+ * (logo and name), a signal pours into the TV (no label on phones), another spreads
  * down to the places, gliding by the other way. Reduced motion: still. */
 function Signal() {
   return (
     <div className="flex flex-col items-center">
       <Label>Receive</Label>
       <Ticker items={RECEIVE} />
-      <Drop />
+      <Waves into />
       <TvMark px={64} />
-      <Drop late />
+      <Waves />
       <Ticker items={BROADCAST} reverse />
       <p className="mt-5 text-center type-label text-ink-muted">Broadcast</p>
     </div>
@@ -279,25 +279,36 @@ function Ticker({
   );
 }
 
-/** A short wire down, a dot riding it again and again. */
-function Drop({ late = false }: { late?: boolean }) {
-  const path = "M8 0 L8 40";
+/** The signal between a ticker and the TV: three arcs, like radio waves,
+ * lighting one after another, top to bottom. Into the TV (`in`) they
+ * narrow, as if gathering into it; out of it they widen, spreading out.
+ * Reduced motion: still, half lit. */
+function Waves({ into = false }: { into?: boolean }) {
+  // Half-widths, top to bottom.
+  const widths = into ? [22, 15, 8] : [8, 15, 22];
   return (
     <svg
       aria-hidden
-      width="16"
-      height="40"
-      viewBox="0 0 16 40"
-      className="my-2"
+      width="56"
+      height="44"
+      viewBox="0 0 56 44"
+      fill="none"
+      className="my-2 text-ink"
     >
-      <path d={path} className="stroke-border-strong" strokeWidth="2" />
-      <g className="motion-reduce:hidden">
-        <Dot
-          path={path}
-          color={late ? DOTS[1] : DOTS[0]}
-          begin={late ? 0.9 : 0.2}
-        />
-      </g>
+      {widths.map((w, i) => {
+        const y = 8 + i * 13;
+        return (
+          <path
+            key={i}
+            d={`M${28 - w} ${y} Q28 ${y + 9} ${28 + w} ${y}`}
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            className="signal-wave"
+            style={{ animationDelay: `${i * 0.22 + (into ? 0 : 0.66)}s` }}
+          />
+        );
+      })}
     </svg>
   );
 }

@@ -699,9 +699,30 @@ body {
 .signal-ticker-reverse {
   animation-direction: reverse;
 }
+/* Its signal: each arc lights up in turn, then dims, again and again. */
+.signal-wave {
+  opacity: 0.15;
+  animation: signal-wave 1.6s ease-in-out infinite;
+}
+@keyframes signal-wave {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  30% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.15;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .signal-ticker-track {
+  .signal-ticker-track,
+  .signal-wave {
     animation: none;
+  }
+  .signal-wave {
+    opacity: 0.5;
   }
 }
 
