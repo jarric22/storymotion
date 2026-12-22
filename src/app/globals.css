@@ -458,7 +458,8 @@ body {
 
 /* The loading mark (TuningMark): the Antenna mark's ears turn on the joint
    at the top of the TV, each out of step with the other, like rabbit ears
-   being tuned. Still with reduced motion. */
+   being tuned, and its screen's lines type out (below). Still with
+   reduced motion. */
 .antenna-ear {
   transform-box: fill-box;
 }
@@ -490,8 +491,101 @@ body {
     transform: rotate(-5deg);
   }
 }
+/* …and the screen's lines type out, one after another, left to right,
+   then the dot comes on; it holds, clears and goes again (2.8s). */
+.antenna-line,
+.antenna-dot {
+  transform-box: fill-box;
+}
+.antenna-line {
+  transform-origin: 0% 50%;
+}
+.antenna-dot {
+  transform-origin: 50% 50%;
+}
+.antenna-tuning .antenna-line-1 {
+  animation: antenna-line-1 2.8s ease-out infinite;
+}
+.antenna-tuning .antenna-line-2 {
+  animation: antenna-line-2 2.8s ease-out infinite;
+}
+.antenna-tuning .antenna-line-3 {
+  animation: antenna-line-3 2.8s ease-out infinite;
+}
+.antenna-tuning .antenna-dot {
+  animation: antenna-dot 2.8s ease-out infinite;
+}
+@keyframes antenna-line-1 {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  16%,
+  86% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  96%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+@keyframes antenna-line-2 {
+  0%,
+  16% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  32%,
+  86% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  96%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+@keyframes antenna-line-3 {
+  0%,
+  32% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  44%,
+  86% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  96%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+@keyframes antenna-dot {
+  0%,
+  46% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  52%,
+  86% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  96%,
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .antenna-tuning .antenna-ear {
+  .antenna-tuning .antenna-ear,
+  .antenna-tuning .antenna-line,
+  .antenna-tuning .antenna-dot {
     animation: none;
   }
 }
