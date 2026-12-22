@@ -65,7 +65,7 @@ export function HowItWorks() {
   return (
     <section
       aria-labelledby="how-it-works"
-      className="flex min-h-svh items-center py-24"
+      className="flex min-h-svh snap-start items-center py-24"
     >
       <div className="scrolly-through mx-auto w-full max-w-[1200px] px-6 md:px-8">
         <p className="type-label text-ink-faint">How it works</p>

@@ -33,7 +33,7 @@ export function MadeToMove({ story }: { story: FeaturedStory | null }) {
   return (
     <section
       aria-labelledby="made-to-move"
-      className="flex min-h-svh items-center py-24"
+      className="flex min-h-svh snap-start items-center py-24"
     >
       <div className="scrolly-through mx-auto w-full max-w-[1200px] px-6 md:px-8">
         <h2

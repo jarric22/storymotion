@@ -30,7 +30,10 @@ export default async function Home() {
   const start = user ? "/stories" : SIGN_UP;
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-x-clip">
+    <div
+      data-snap-page
+      className="relative flex min-h-dvh flex-col overflow-x-clip"
+    >
       {/* The whole page is a screen: scanlines and a slow rolling band, as
           on No signal, fixed behind everything. */}
       <div
@@ -43,7 +46,8 @@ export default async function Home() {
       >
         <div className="no-signal-roll absolute inset-x-0 top-0 h-1/3" />
       </div>
-      <div className="h-1">
+      {/* Snapping (`data-snap-page`): the hero is the page's top. */}
+      <div className="h-1 snap-start">
         <ColorBars className="h-1" />
       </div>
 
@@ -109,7 +113,7 @@ export default async function Home() {
       <MadeToMove story={phone} />
       <HowItWorks />
 
-      <footer className="border-t border-border">
+      <footer className="snap-end border-t border-border">
         <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-6 md:px-8">
           <span className="flex items-center gap-2 type-label text-ink-faint">
             © 2026 ANTENNA.PAGE

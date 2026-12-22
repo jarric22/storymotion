@@ -80,7 +80,7 @@ export function WriterStatement() {
     <section
       ref={ref}
       aria-label="You're not a content creator. You're a writer."
-      className="flex min-h-svh p-3 md:p-6"
+      className="flex min-h-svh snap-start p-3 md:p-6"
     >
       {/* A TV's screen: soft corners, a quiet edge and the tube's dark
           vignette; the channel change plays inside it. */}
