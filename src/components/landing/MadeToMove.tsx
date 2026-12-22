@@ -1,139 +1,62 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
 import { MusicIcon } from "@/components/ui/icons";
+import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import type { FeaturedScene, FeaturedStory } from "@/lib/story/featured";
 import { focalPosition } from "@/lib/story/focal";
 import { mediaUrl } from "@/lib/story/media";
 
 /** Photos on the contact sheet. */
 const SHEET = 6;
-/** Scenes the script shows becoming scenes. */
-const SCRIPT = 3;
-/** The script's photos slot in one after another, this far apart. */
-const SLOT_MS = 450;
+
+/** A beat's opening sentence: a line short enough to read at a glance. */
+function firstSentence(text: string) {
+  const match = text.match(/^.+?[.!?](?=\s|$)/);
+  return (match ? match[0] : text).trim();
+}
 
 /**
- * "Some stories were made to move." (DESIGN-SYSTEM.md → Landing → Made to
- * move): the landing page's third part, one screen: what a story made for
- * Antenna has, pictured with the phone story's own photos, words and song.
- * Its line, then the three side by side (stacked on phones): Shot in
- * photos (a contact sheet), Told in scenes (its paragraphs, their photos
- * slotting in one after another as the row comes into view), Scored with
- * a song (its song, playing).
+ * The landing page's third part (DESIGN-SYSTEM.md → Landing → Made to
+ * move), one screen: what a story made for Antenna has, pictured with the
+ * phone story's own photos, words and song, side by side (stacked on
+ * phones): Shot in photos (a contact sheet), Told in scenes (one scene, its
+ * line over its photo), Scored with a song (its song, playing).
  */
 export function MadeToMove({ story }: { story: FeaturedStory | null }) {
   const scenes = story?.scenes ?? [];
-  const row = useRef<HTMLDivElement | null>(null);
-  /** How many of the script's paragraphs have taken their photo. */
-  const [lit, setLit] = useState(0);
-
-  // Once the row is in view, the script's photos slot in, one by one.
-  useEffect(() => {
-    const el = row.current;
-    if (!el) return;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        io.disconnect();
-        for (let i = 1; i <= SCRIPT; i++) {
-          timers.push(setTimeout(() => setLit(i), i * SLOT_MS));
-        }
-      },
-      { threshold: 0.4 }
-    );
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      timers.forEach(clearTimeout);
-    };
-  }, []);
-
   if (!scenes.length) return null;
-  const sheet = scenes.slice(0, SHEET);
-  const script = scenes.slice(0, SCRIPT);
+  const font = BEAT_FONTS[story?.beatFont ?? "newsreader"];
 
   return (
     <section
-      aria-labelledby="made-to-move"
+      aria-label="What a story made to move has"
       className="flex min-h-svh items-center py-24"
     >
-      <div className="scrolly-through mx-auto w-full max-w-[1200px] px-6 md:px-8">
-        <h2
-          id="made-to-move"
-          className="max-w-[16ch] type-display-cover text-ink lg:type-display-cover-wide"
+      <div className="scrolly-through mx-auto grid w-full max-w-[1200px] grid-cols-1 gap-12 px-6 md:grid-cols-3 md:gap-8 md:px-8">
+        <Element
+          number="01"
+          title="Shot in photos."
+          body="Your own photos, taken where it happened. One for every moment worth stopping on."
         >
-          Some stories were made to <em>move.</em>
-        </h2>
+          <ContactSheet scenes={scenes.slice(0, SHEET)} />
+        </Element>
 
-        <div
-          ref={row}
-          className="mt-14 grid grid-cols-1 gap-12 md:grid-cols-3 md:gap-8"
+        <Element
+          number="02"
+          title="Told in scenes."
+          body="Short paragraphs, each about one moment, so every photo gets its own lines."
         >
-          <Element
-            number="01"
-            title="Shot in photos."
-            body="Your own photos, taken where it happened. One for every moment worth stopping on."
-          >
-            <ContactSheet scenes={sheet} />
-          </Element>
+          <SceneCard scene={scenes[0]} font={font} />
+        </Element>
 
-          <Element
-            number="02"
-            title="Told in scenes."
-            body="Short paragraphs, each about one moment, so every photo gets its own lines."
-          >
-            <ol className="flex flex-col gap-2">
-              {script.map((s, i) => {
-                const on = i < lit;
-                return (
-                  <li
-                    key={`${s.storagePath}-${i}`}
-                    className="flex items-start gap-3 rounded-md bg-surface p-2.5"
-                  >
-                    <span className="relative aspect-[3/4] w-10 shrink-0 overflow-hidden rounded-sm border border-dashed border-border-strong">
-                      <Image
-                        src={mediaUrl(s.storagePath)}
-                        alt=""
-                        fill
-                        sizes="40px"
-                        className="object-cover transition-[opacity,scale] duration-500 ease-out motion-reduce:transition-none"
-                        style={{
-                          objectPosition: focalPosition({
-                            x: s.focalX,
-                            y: s.focalY,
-                          }),
-                          opacity: on ? 1 : 0,
-                          scale: on ? "1" : "1.15",
-                        }}
-                      />
-                    </span>
-                    <div className="min-w-0">
-                      <p
-                        className={`type-label-small transition-colors duration-500 ${on ? "text-accent" : "text-ink-faint"}`}
-                      >
-                        SC {String(i + 1).padStart(2, "0")}
-                      </p>
-                      <p className="mt-0.5 line-clamp-2 type-ui-small text-ink-soft">
-                        {s.lines[0]}
-                      </p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </Element>
-
-          <Element
-            number="03"
-            title="Scored with a song."
-            body="One song that belongs to it: the one you’d put on to read it again."
-          >
-            <SongCard story={story} />
-          </Element>
-        </div>
+        <Element
+          number="03"
+          title="Scored with a song."
+          body="One song that belongs to it: the one you’d put on to read it again."
+        >
+          <SongCard story={story} />
+        </Element>
       </div>
     </section>
   );
@@ -154,7 +77,7 @@ function Element({
   return (
     <div className="flex flex-col">
       {/* The pictures share a height, so the words below line up. */}
-      <div className="flex items-center md:h-[248px]">
+      <div className="flex items-center md:h-[272px]">
         <div className="w-full">{children}</div>
       </div>
       <p className="mt-8 type-label text-ink-faint">{number}</p>
@@ -188,6 +111,40 @@ function ContactSheet({ scenes }: { scenes: FeaturedScene[] }) {
           </figcaption>
         </figure>
       ))}
+    </div>
+  );
+}
+
+/** One scene as a reader sees it: its photo, darkened at the foot, its
+ * opening line over it in the story's beat type. */
+function SceneCard({
+  scene,
+  font,
+}: {
+  scene: FeaturedScene;
+  font: (typeof BEAT_FONTS)[keyof typeof BEAT_FONTS];
+}) {
+  return (
+    <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-bg-sunken">
+      <Image
+        src={mediaUrl(scene.storagePath)}
+        alt=""
+        fill
+        sizes="(min-width: 768px) 380px, 90vw"
+        className="object-cover"
+        style={{
+          objectPosition: focalPosition({ x: scene.focalX, y: scene.focalY }),
+        }}
+      />
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-linear-to-t from-scrim/85 via-scrim/30 to-transparent"
+      />
+      <p
+        className={`absolute inset-x-5 bottom-5 ${font.variable} ${font.family} type-beat-preview text-ink text-shadow-beat`}
+      >
+        {firstSentence(scene.lines[0] ?? "")}
+      </p>
     </div>
   );
 }
