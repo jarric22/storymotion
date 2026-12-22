@@ -40,8 +40,21 @@ export function AuthSplit({
           <ColorBars className="absolute inset-x-0 top-0" />
         </div>
       ) : (
-        // A plain page: only the colour bars, along its top.
-        <ColorBars className="fixed inset-x-0 top-0 z-10" />
+        // A plain page: the colour bars along its top, over the landing
+        // page's screen (scanlines and a slow rolling band, fixed).
+        <>
+          <div
+            aria-hidden
+            className="no-signal-scanlines pointer-events-none fixed inset-0 -z-10"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+          >
+            <div className="no-signal-roll absolute inset-x-0 top-0 h-1/3" />
+          </div>
+          <ColorBars className="fixed inset-x-0 top-0 z-10" />
+        </>
       )}
 
       {/* relative: a page can pin a control to the column's corner (the
