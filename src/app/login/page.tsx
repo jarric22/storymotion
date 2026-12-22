@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { inputClasses } from "@/components/editor/field";
 import { AuthSplit } from "@/components/landing/AuthSplit";
-import { Wordmark } from "@/components/landing/Wordmark";
+import { AntennaMark } from "@/components/landing/Wordmark";
 import { Button } from "@/components/ui/Button";
 import { getUser } from "@/lib/auth";
 import { cameFromResetLink, RESET_EXPIRED } from "@/lib/passwordReset";
@@ -57,7 +57,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (mode === "reset" || mode === "new") {
     const reset = mode === "reset";
     return (
-      <AuthSplit logo={<Wordmark />}>
+      <AuthSplit logo={<AntennaMark />} logoLabel="Antenna">
         <h1 className="type-display-page text-ink">
           {reset ? "Reset your password" : "Set a new password"}
         </h1>
@@ -119,7 +119,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   }
 
   return (
-    <AuthSplit logo={<Wordmark />}>
+    <AuthSplit logo={<AntennaMark />} logoLabel="Antenna">
       <h1 className="type-display-page text-ink">
         {isSignup ? "Create your account" : "Welcome back"}
       </h1>
