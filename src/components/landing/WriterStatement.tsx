@@ -84,7 +84,7 @@ export function WriterStatement() {
     >
       {/* Rises into place as it scrolls in, and on up as it leaves
           (`scrolly-through`). */}
-      <div className="scrolly-through relative mx-auto w-full max-w-[1200px] px-6 py-24 md:px-8">
+      <div className="scrolly-through relative mx-auto w-fit max-w-[1200px] px-6 py-24 md:px-8">
         <p
           className={`type-statement-lead text-ink-muted transition-[opacity,translate] duration-700 ease-out motion-reduce:transition-none ${past("said") ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
         >
