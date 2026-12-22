@@ -77,13 +77,18 @@ export function WriterStatement() {
     reduced || ORDER.indexOf(stage) >= ORDER.indexOf(s);
 
   return (
-    <section ref={ref} className="flex min-h-svh snap-start p-3 md:p-6">
+    <section
+      ref={ref}
+      className="flex min-h-svh snap-start items-center p-3 md:items-stretch md:p-6"
+    >
       {/* A TV's screen: soft corners, a quiet edge and the tube's dark
           vignette; the channel change plays inside it. */}
-      <div className="relative flex flex-1 items-center overflow-hidden rounded-[clamp(28px,4.5vw,64px)] border border-border-strong shadow-[inset_0_0_160px_var(--color-scrim)]">
+      {/* On phones a landscape screen (4:3), centred; from md, the whole
+          window. */}
+      <div className="relative flex aspect-[4/3] w-full items-center overflow-hidden rounded-[clamp(24px,4.5vw,64px)] border border-border-strong shadow-[inset_0_0_80px_var(--color-scrim)] md:aspect-auto md:flex-1 md:shadow-[inset_0_0_160px_var(--color-scrim)]">
         {/* Rises into place as it scrolls in, and on up as it leaves
             (`scrolly-through`). */}
-        <div className="scrolly-through relative mx-auto w-fit max-w-[1200px] px-6 py-24 md:px-8">
+        <div className="scrolly-through relative mx-auto w-fit max-w-[1200px] px-6 py-8 md:px-8 md:py-24">
           <p
             className={`type-statement-lead text-ink-muted transition-[opacity,translate] duration-700 ease-out motion-reduce:transition-none ${past("said") ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
           >
