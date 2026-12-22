@@ -80,34 +80,38 @@ export function WriterStatement() {
     <section
       ref={ref}
       aria-label="You're not a content creator. You're a writer."
-      className="relative flex min-h-svh items-center overflow-hidden"
+      className="flex min-h-svh p-3 md:p-6"
     >
-      {/* Rises into place as it scrolls in, and on up as it leaves
-          (`scrolly-through`). */}
-      <div className="scrolly-through relative mx-auto w-fit max-w-[1200px] px-6 py-24 md:px-8">
-        <p
-          className={`type-statement-lead text-ink-muted transition-[opacity,translate] duration-700 ease-out motion-reduce:transition-none ${past("said") ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
-        >
-          You&rsquo;re not a content creator.
-        </p>
-        <p
-          className={`mt-3 type-display-statement text-ink md:mt-5 ${past("writer") ? "opacity-100" : "opacity-0"}`}
-        >
-          You&rsquo;re a <em>writer.</em>
-        </p>
-      </div>
+      {/* A TV's screen: soft corners, a quiet edge and the tube's dark
+          vignette; the channel change plays inside it. */}
+      <div className="relative flex flex-1 items-center overflow-hidden rounded-[clamp(28px,4.5vw,64px)] border border-border-strong shadow-[inset_0_0_160px_var(--color-scrim)]">
+        {/* Rises into place as it scrolls in, and on up as it leaves
+            (`scrolly-through`). */}
+        <div className="scrolly-through relative mx-auto w-fit max-w-[1200px] px-6 py-24 md:px-8">
+          <p
+            className={`type-statement-lead text-ink-muted transition-[opacity,translate] duration-700 ease-out motion-reduce:transition-none ${past("said") ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
+          >
+            You&rsquo;re not a content creator.
+          </p>
+          <p
+            className={`mt-3 type-display-statement text-ink md:mt-5 ${past("writer") ? "opacity-100" : "opacity-0"}`}
+          >
+            You&rsquo;re a <em>writer.</em>
+          </p>
+        </div>
 
-      {/* The channel change, over the whole screen. */}
-      {!reduced && (
-        <>
-          <TvStatic on={stage === "static"} />
-          {stage === "bars" && (
-            <div aria-hidden className="absolute inset-0 flex">
-              <ColorBars className="h-full!" />
-            </div>
-          )}
-        </>
-      )}
+        {/* The channel change, over the whole screen. */}
+        {!reduced && (
+          <>
+            <TvStatic on={stage === "static"} />
+            {stage === "bars" && (
+              <div aria-hidden className="absolute inset-0 flex">
+                <ColorBars className="h-full!" />
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </section>
   );
 }
