@@ -107,20 +107,9 @@ export function HowItWorks() {
           <Tiles items={BROADCAST} />
         </div>
 
-        {/* Below lg: stacked, the mark between. */}
-        <div className="mt-12 flex flex-col gap-10 lg:hidden">
-          <div>
-            <Label>Receive</Label>
-            <Tiles items={RECEIVE} grid />
-          </div>
-          <div className="flex flex-col items-center gap-3 text-ink">
-            <Label>Transform</Label>
-            <AntennaMark className="text-[56px]" />
-          </div>
-          <div>
-            <Label>Broadcast</Label>
-            <Tiles items={BROADCAST} grid />
-          </div>
+        {/* Below lg: the same, standing up, logos only. */}
+        <div className="mt-12 flex justify-center lg:hidden">
+          <VerticalDiagram />
         </div>
       </div>
     </section>
@@ -136,13 +125,11 @@ function Label({ children }: { children: React.ReactNode }) {
 /** A column of service tiles (`grid`: two by two, below lg). */
 function Tiles({
   items,
-  grid = false,
 }: {
   items: { name: string; mark: React.ReactNode }[];
-  grid?: boolean;
 }) {
   return (
-    <ul className={grid ? "grid grid-cols-2 gap-3" : "flex flex-col gap-6"}>
+    <ul className="flex flex-col gap-6">
       {items.map(({ name, mark }) => (
         <li
           key={name}
@@ -220,5 +207,126 @@ function Dot({
         path={path}
       />
     </circle>
+  );
+}
+
+/* Below lg, the diagram standing up (px): three logos a row, 64 square
+   with 36 between, the mark (64px type) between the rows, wires from the
+   top row into the TV's centre and out of it to the bottom row. */
+const V = { w: 264, tile: 64, gap: 56, markPx: 64 };
+const V_XS = [0, 1, 2].map((i) => V.tile / 2 + i * (V.tile + 36));
+const V_MID = V.w / 2;
+const V_MARK_H = 1.87 * V.markPx;
+const V_MARK_W = 1.49 * V.markPx;
+const V_MARK_TOP = V.tile + V.gap;
+/** The TV body's centre (y 82 of -26 to 125 in the mark's viewBox). */
+const V_TV_Y = V_MARK_TOP + ((82 + 26) / 151) * V_MARK_H;
+const V_BOTTOM = V_MARK_TOP + V_MARK_H + V.gap;
+const V_H = V_BOTTOM + V.tile;
+
+const vIn = (x: number) =>
+  `M${x} ${V.tile} C${x} ${V.tile + 70} ${V_MID} ${V.tile + 70} ${V_MID} ${V_TV_Y}`;
+const vOut = (x: number) =>
+  `M${V_MID} ${V_TV_Y} C${V_MID} ${V_BOTTOM - 50} ${x} ${V_BOTTOM - 70} ${x} ${V_BOTTOM}`;
+
+/** How it works on phones: the sources' logos, wired down into the TV,
+ * wired on down to the places' logos; Receive above, Broadcast below,
+ * Transform beside the mark. Each logo named for screen readers. */
+function VerticalDiagram() {
+  return (
+    <div className="flex flex-col items-center">
+      <Label>Receive</Label>
+      <div className="relative" style={{ width: V.w, height: V_H }}>
+        <svg
+          aria-hidden
+          width={V.w}
+          height={V_H}
+          viewBox={`0 0 ${V.w} ${V_H}`}
+          className="absolute inset-0 overflow-visible"
+        >
+          {V_XS.map((x) => (
+            <g key={x}>
+              <path
+                d={vIn(x)}
+                fill="none"
+                className="stroke-border-strong"
+                strokeWidth="2"
+              />
+              <path
+                d={vOut(x)}
+                fill="none"
+                className="stroke-border-strong"
+                strokeWidth="2"
+              />
+            </g>
+          ))}
+          {V_XS.map((x, i) => (
+            <g key={`dots-${x}`} className="motion-reduce:hidden">
+              <Dot path={vIn(x)} color={DOTS[i]} begin={0.3 + i * 0.3} />
+              <Dot
+                path={vOut(x)}
+                color={DOTS[(i + 1) % DOTS.length]}
+                begin={1.5 + i * 0.3}
+              />
+            </g>
+          ))}
+        </svg>
+
+        <LogoRow items={RECEIVE} top={0} />
+        <span
+          className="absolute flex text-ink"
+          style={{
+            left: V_MID - V_MARK_W / 2,
+            top: V_MARK_TOP,
+            fontSize: V.markPx,
+          }}
+        >
+          <span
+            aria-hidden
+            className="absolute bg-bg"
+            style={{
+              left: "0.05em",
+              top: "0.84em",
+              width: "1.39em",
+              height: "0.99em",
+              borderRadius: "0.22em",
+            }}
+          />
+          <AntennaMark className="relative" />
+        </span>
+        <p
+          className="absolute type-label text-ink-muted"
+          style={{ left: V_MID + V_MARK_W / 2 + 12, top: V_TV_Y - 8 }}
+        >
+          Transform
+        </p>
+        <LogoRow items={BROADCAST} top={V_BOTTOM} />
+      </div>
+      <p className="mt-5 text-center type-label text-ink-muted">Broadcast</p>
+    </div>
+  );
+}
+
+/** A row of logo tiles, each named for screen readers. */
+function LogoRow({
+  items,
+  top,
+}: {
+  items: { name: string; mark: React.ReactNode }[];
+  top: number;
+}) {
+  return (
+    <ul className="absolute flex" style={{ top, left: 0, gap: 36 }}>
+      {items.map(({ name, mark }) => (
+        <li
+          key={name}
+          className="flex items-center justify-center rounded-md border border-border bg-surface text-[32px] text-ink"
+          style={{ width: V.tile, height: V.tile }}
+        >
+          {mark}
+          <span className="sr-only">{name}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

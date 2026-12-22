@@ -560,9 +560,13 @@ body {
 
 /* The landing page snaps each screen into place (`snap-start` on each
    section): gently, only when the scroll stops near one, so a section
-   taller than the window still scrolls freely. */
-html:has([data-snap-page]) {
-  scroll-snap-type: y proximity;
+   taller than the window still scrolls freely. From md only: on phones
+   the hero and some sections are taller than the screen, and snapping
+   between them felt jumpy. */
+@media (min-width: 768px) {
+  html:has([data-snap-page]) {
+    scroll-snap-type: y proximity;
+  }
 }
 
 /* The landing page's scrolly action (DESIGN-SYSTEM.md → Landing), as
@@ -573,18 +577,21 @@ html:has([data-snap-page]) {
   @media (prefers-reduced-motion: no-preference) {
     /* The hero's words and button: rise and fade from the first pixel
        of scrolling (the hero is always the top of the page), gone by
-       60% of a screen. */
-    .scrolly-out {
-      animation: scrolly-out linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 60vh;
-    }
-    /* The phone: the same, slower and less, over most of a screen, so the
-       page has depth. */
-    .scrolly-out-slow {
-      animation: scrolly-out-slow linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 85vh;
+       60% of a screen. The phone: the same, slower and less, over most of
+       a screen, so the page has depth. From md only: on phones the hero
+       is taller than the screen, its button under the phone, and it would
+       be gone before it could be pressed. */
+    @media (min-width: 768px) {
+      .scrolly-out {
+        animation: scrolly-out linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 60vh;
+      }
+      .scrolly-out-slow {
+        animation: scrolly-out-slow linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 85vh;
+      }
     }
     /* The statement: rises into place coming in, on up going out. */
     .scrolly-through {

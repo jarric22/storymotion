@@ -35,47 +35,44 @@ export function SubstackMark({ className = "" }: { className?: string }) {
   );
 }
 
-/** Instagram: its rounded camera on the sunset gradient. */
+/** Instagram: its rounded camera on the sunset gradient (a CSS gradient,
+ * not an SVG one: a page may show the mark twice, one copy hidden, and a
+ * shared SVG gradient id then paints nothing). */
 export function InstagramMark({ className = "" }: { className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 24 24" className={`size-[1em] ${className}`}>
-      <defs>
-        <radialGradient id="instagram-mark" cx="30%" cy="107%" r="150%">
-          <stop offset="0" stopColor="#FDF497" />
-          <stop offset="0.05" stopColor="#FDF497" />
-          <stop offset="0.45" stopColor="#FD5949" />
-          <stop offset="0.6" stopColor="#D6249F" />
-          <stop offset="0.9" stopColor="#285AEB" />
-        </radialGradient>
-      </defs>
-      <rect
-        x="2"
-        y="2"
-        width="20"
-        height="20"
-        rx="6"
-        fill="url(#instagram-mark)"
+    <span
+      aria-hidden
+      className={`relative inline-flex size-[1em] ${className}`}
+    >
+      <span
+        className="absolute inset-[8.3%] rounded-[25%]"
+        style={{
+          background:
+            "radial-gradient(circle at 30% 107%, #FDF497 0%, #FDF497 5%, #FD5949 45%, #D6249F 60%, #285AEB 90%)",
+        }}
       />
-      <rect
-        x="6"
-        y="6"
-        width="12"
-        height="12"
-        rx="3.5"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="1.8"
-      />
-      <circle
-        cx="12"
-        cy="12"
-        r="2.9"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="1.8"
-      />
-      <circle cx="16.1" cy="7.9" r="1" fill="#fff" />
-    </svg>
+      <svg viewBox="0 0 24 24" className="relative size-full">
+        <rect
+          x="6"
+          y="6"
+          width="12"
+          height="12"
+          rx="3.5"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="1.8"
+        />
+        <circle
+          cx="12"
+          cy="12"
+          r="2.9"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="1.8"
+        />
+        <circle cx="16.1" cy="7.9" r="1" fill="#fff" />
+      </svg>
+    </span>
   );
 }
 
