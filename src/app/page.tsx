@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { HeroPhone } from "@/components/landing/HeroPhone";
 import { Wordmark } from "@/components/landing/Wordmark";
+import { WriterStatement } from "@/components/landing/WriterStatement";
 import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { getSignedIn } from "@/lib/auth";
@@ -54,7 +55,7 @@ export default async function Home() {
         )}
       </header>
 
-      <main className="flex flex-1 items-center">
+      <main className="flex min-h-[calc(100dvh-84px)] flex-1 items-center">
         {/* Two columns from md: the words above the call to action, beside
             the phone. On phones: the words, the phone, then the call to
             action. */}
@@ -79,6 +80,8 @@ export default async function Home() {
           </div>
         </section>
       </main>
+
+      <WriterStatement />
 
       <footer className="border-t border-border">
         <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-6 md:px-8">
