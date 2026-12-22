@@ -347,7 +347,13 @@ export function StoryScreen({
               <Scrim strength={s.scrim} position={s.position} screen={layout} />
 
               {s.play !== "scroll" ? (
-                <div className={textFrameClasses(s.position)}>
+                <div
+                  className={textFrameClasses(s.position)}
+                  // Clear of the song bar, when there is one.
+                  style={
+                    chrome && story?.song ? { top: SONG_BAR_ROOM } : undefined
+                  }
+                >
                   <p
                     className={`${textBlockClasses(s.position)} ${font.className} ${font.wideClassName} whitespace-pre-line text-ink text-shadow-beat`}
                     style={(() => {
@@ -449,7 +455,16 @@ export function StoryScreen({
  * the story looks like it's playing with its song. Still with reduced
  * motion (the line truncated).
  */
-function SongBar({ song, below }: { song: FeaturedSong; below: boolean }) {
+/** How far a scene's words move down to clear the song bar. */
+export const SONG_BAR_ROOM = 28;
+
+export function SongBar({
+  song,
+  below,
+}: {
+  song: FeaturedSong;
+  below: boolean;
+}) {
   const line = `${song.title} · ${song.artist}`;
   return (
     <div
