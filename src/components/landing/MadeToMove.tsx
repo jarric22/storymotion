@@ -23,7 +23,7 @@ const SHEET = 6;
  * move), one screen: "Some stories were made to move.", then what such
  * a story has, pictured with the
  * phone story's own photos, words and song, side by side (stacked on
- * phones): Shot in photos (a contact sheet), Told in scenes (one scene, its
+ * phones): Stories with photos (a contact sheet), Told in scenes (one scene, its
  * line over its photo), Scored with music (its song, playing).
  */
 export function MadeToMove({ story }: { story: FeaturedStory | null }) {
@@ -44,7 +44,7 @@ export function MadeToMove({ story }: { story: FeaturedStory | null }) {
           Some stories were made to <em>move.</em>
         </h2>
         <div className="mt-14 grid grid-cols-1 gap-12 md:grid-cols-3 md:gap-8">
-          <Element number="01" title="Shot in photos.">
+          <Element number="01" title="Stories with photos.">
             <ContactSheet scenes={scenes.slice(0, SHEET)} />
           </Element>
 
