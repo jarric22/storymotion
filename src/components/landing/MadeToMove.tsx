@@ -1,12 +1,19 @@
 "use client";
 
 import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import { InlineText } from "@/components/story/InlineText";
 import { MusicIcon } from "@/components/ui/icons";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { useTyper } from "@/hooks/useTyper";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import type { FeaturedScene, FeaturedStory } from "@/lib/story/featured";
 import { focalPosition } from "@/lib/story/focal";
 import { mediaUrl } from "@/lib/story/media";
+import { MOTION } from "@/lib/story/motion";
 
+/** The scene holds its typed paragraph this long before typing it again. */
+const HOLD_MS = 3200;
 /** Photos on the contact sheet. */
 const SHEET = 6;
 
@@ -109,7 +116,9 @@ function ContactSheet({ scenes }: { scenes: FeaturedScene[] }) {
 
 /** One scene as a reader sees it: its photo, darkened, its first beat over
  * it as a paragraph, centred top to bottom and set left, in the story's
- * beat type. */
+ * beat type, typed out at the reader's typer pace, held, faded and typed
+ * again, on a loop, while it's in view. Reduced motion: the paragraph,
+ * still. */
 function SceneCard({
   scene,
   font,
@@ -117,8 +126,45 @@ function SceneCard({
   scene: FeaturedScene;
   font: (typeof BEAT_FONTS)[keyof typeof BEAT_FONTS];
 }) {
+  const reduced = usePrefersReducedMotion();
+  const box = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(false);
+  /** Each time round the loop: a new key types it from nothing. */
+  const [round, setRound] = useState(0);
+  const [fading, setFading] = useState(false);
+  const text = scene.lines[0] ?? "";
+  const typing = inView && !reduced;
+  const typer = useTyper(text, `round-${round}`, typing);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) =>
+      setInView(entry.isIntersecting)
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Typed out: hold, fade it out, then type it again.
+  useEffect(() => {
+    if (!typing || !typer.done) return;
+    const fade = setTimeout(() => setFading(true), HOLD_MS);
+    const again = setTimeout(() => {
+      setFading(false);
+      setRound((n) => n + 1);
+    }, HOLD_MS + MOTION.beatOutMs);
+    return () => {
+      clearTimeout(fade);
+      clearTimeout(again);
+    };
+  }, [typing, typer.done]);
+
   return (
-    <div className="relative size-full overflow-hidden rounded-md bg-bg-sunken">
+    <div
+      ref={box}
+      className="relative size-full overflow-hidden rounded-md bg-bg-sunken"
+    >
       <Image
         src={mediaUrl(scene.storagePath)}
         alt=""
@@ -133,8 +179,20 @@ function SceneCard({
       <div className="absolute inset-0 flex items-center px-6">
         <p
           className={`max-w-[30ch] ${font.variable} ${font.family} type-beat-preview text-ink text-shadow-beat`}
+          style={{
+            opacity: fading ? 0 : 1,
+            transition: fading
+              ? `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.in}`
+              : "none",
+          }}
         >
-          {scene.lines[0]}
+          {/* The rest invisible while it types, so the lines never reflow. */}
+          <InlineText
+            text={text}
+            revealed={typing ? typer.revealed : undefined}
+            italic={font.italic}
+            bold={font.bold}
+          />
         </p>
       </div>
     </div>
