@@ -4,6 +4,8 @@ import {
   SubstackMark,
 } from "@/components/import/LinkSources";
 import { PlusIcon } from "@/components/ui/icons";
+import type { FeaturedStory } from "@/lib/story/featured";
+import { StillLaptop, TvToLaptop } from "./TvToLaptop";
 import { AntennaMark } from "./Wordmark";
 
 /** Where a writer's words already are, or a new story from nothing. */
@@ -61,55 +63,73 @@ const outPath = (y: number) =>
  * out to each place, colour-bar dots travelling along them; below lg, the
  * three stack. Reduced motion: the wires, no dots.
  */
-export function HowItWorks() {
+export function HowItWorks({ story }: { story: FeaturedStory | null }) {
+  const heading = (id?: string) => (
+    <>
+      <p className="type-label text-ink-faint">How it works</p>
+      <h2
+        id={id}
+        className="mt-4 type-display-cover text-balance text-ink lg:type-display-cover-wide"
+      >
+        From where you write to where they read.
+      </h2>
+    </>
+  );
   return (
-    <section
-      aria-labelledby="how-it-works"
-      className="flex min-h-svh snap-start items-center py-24"
-    >
-      <div className="scrolly-through mx-auto w-full max-w-[1200px] px-6 md:px-8">
-        <p className="type-label text-ink-faint">How it works</p>
-        <h2
-          id="how-it-works"
-          className="mt-4 type-display-cover text-balance text-ink lg:type-display-cover-wide"
-        >
-          From where you write to where they read.
-        </h2>
-
-        {/* From lg: the three side by side, wired together. */}
-        <div className="mt-16 hidden grid-cols-[260px_minmax(0,1fr)_260px] gap-x-0 lg:grid">
-          <Label>Receive</Label>
-          <Label>Transform</Label>
-          <Label>Broadcast</Label>
-          <Tiles items={RECEIVE} />
-          <div className="relative">
-            <Wires />
-            <div className="absolute inset-0 flex items-center justify-center text-ink">
-              {/* The TV's screen filled, so the wires run into the set
-                  and the dots vanish inside it (sized in the mark's em:
-                  its body, x 14 to 126, y 42 to 122, of the viewBox). */}
-              <span className="relative flex" style={{ fontSize: MARK_PX }}>
-                <span
-                  aria-hidden
-                  className="absolute bg-bg"
-                  style={{
-                    left: "0.05em",
-                    top: "0.84em",
-                    width: "1.39em",
-                    height: "0.99em",
-                    borderRadius: "0.22em",
-                  }}
-                />
-                <AntennaMark className="relative" />
-              </span>
+    <section aria-labelledby="how-it-works" className="snap-start">
+      {/* From lg: the three side by side, wired together, then (part 2)
+          the TV becoming a laptop with the editor on it. */}
+      <div className="hidden lg:block">
+        <TvToLaptop story={story}>
+          <div>
+            {heading("how-it-works")}
+            <div className="mt-16 grid grid-cols-[260px_minmax(0,1fr)_260px] gap-x-0">
+              <Label>Receive</Label>
+              <Label>Transform</Label>
+              <Label>Broadcast</Label>
+              <Tiles items={RECEIVE} />
+              <div className="relative">
+                <Wires />
+                <div className="absolute inset-0 flex items-center justify-center text-ink">
+                  {/* The TV's screen filled, so the wires run into the
+                      set and the dots vanish inside it (sized in the
+                      mark's em: its body, x 14 to 126, y 42 to 122, of
+                      the viewBox). */}
+                  <span
+                    data-tv-mark
+                    className="relative flex"
+                    style={{ fontSize: MARK_PX }}
+                  >
+                    <span
+                      aria-hidden
+                      data-tv-screen
+                      className="absolute bg-bg"
+                      style={{
+                        left: "0.05em",
+                        top: "0.84em",
+                        width: "1.39em",
+                        height: "0.99em",
+                        borderRadius: "0.22em",
+                      }}
+                    />
+                    <AntennaMark className="relative" />
+                  </span>
+                </div>
+              </div>
+              <Tiles items={BROADCAST} />
             </div>
           </div>
-          <Tiles items={BROADCAST} />
-        </div>
+        </TvToLaptop>
+      </div>
 
-        {/* Below lg: the same, standing up, logos only. */}
-        <div className="mt-12 flex justify-center lg:hidden">
-          <VerticalDiagram />
+      {/* Below lg: the same, standing up, logos only; then the laptop. */}
+      <div className="flex min-h-svh items-center py-24 lg:hidden">
+        <div className="scrolly-through mx-auto w-full max-w-[1200px] px-6 md:px-8">
+          {heading()}
+          <div className="mt-12 flex justify-center">
+            <VerticalDiagram />
+          </div>
+          {story && <StillLaptop story={story} />}
         </div>
       </div>
     </section>
