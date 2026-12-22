@@ -35,19 +35,6 @@ export function SubstackMark({ className = "" }: { className?: string }) {
   );
 }
 
-/** Word: a blue tile with a white W. */
-export function WordMark({ className = "" }: { className?: string }) {
-  return (
-    <svg aria-hidden viewBox="0 0 24 24" className={`size-[1em] ${className}`}>
-      <rect x="2" y="2" width="20" height="20" rx="4" fill="#185ABD" />
-      <path
-        d="m6 7.5 2.1 9h1.7L12 10l2.2 6.5h1.7l2.1-9h-1.8l-1.3 6.2L12.8 7.5h-1.6l-2.1 6.2-1.3-6.2Z"
-        fill="#fff"
-      />
-    </svg>
-  );
-}
-
 /** Instagram: its rounded camera on the sunset gradient. */
 export function InstagramMark({ className = "" }: { className?: string }) {
   return (

@@ -1,34 +1,38 @@
 import {
   GoogleDocsMark,
   InstagramMark,
-  RiffMark,
   SubstackMark,
-  WordMark,
 } from "@/components/import/LinkSources";
+import { PlusIcon } from "@/components/ui/icons";
 import { AntennaMark } from "./Wordmark";
 
-/** Where writers' words already are. */
+/** Where a writer's words already are, or a new story from nothing. */
 const RECEIVE = [
   { name: "Substack", mark: <SubstackMark /> },
   { name: "Google Docs", mark: <GoogleDocsMark /> },
-  { name: "Word", mark: <WordMark /> },
-  { name: "Riff", mark: <RiffMark /> },
+  {
+    name: "New",
+    mark: (
+      <span className="flex text-ink-soft [&_svg]:size-[0.8em]">
+        <PlusIcon />
+      </span>
+    ),
+  },
 ];
 
 /** Where their readers already are. */
 const TRANSMIT = [
   { name: "Substack", mark: <SubstackMark /> },
-  { name: "Riff", mark: <RiffMark /> },
   { name: "Instagram", mark: <InstagramMark /> },
   { name: "antenna.page", mark: <AntennaMark className="text-[0.62em]" /> },
 ];
 
-/** The wires' drawing, in its own units: four tiles a side, 80 tall with
+/** The wires' drawing, in its own units: three tiles a side, 80 tall with
  * 24 between (their centres), all meeting Antenna in the middle. */
 const W = 600;
-const H = 392;
+const H = 288;
 const MID = H / 2;
-const ROWS = [40, 144, 248, 352];
+const ROWS = [40, 144, 248];
 /** Where the wires meet the mark, either side of it. */
 const IN_X = 230;
 const OUT_X = W - IN_X;
@@ -37,7 +41,6 @@ const DOTS = [
   "var(--color-bar-yellow)",
   "var(--color-bar-cyan)",
   "var(--color-bar-green)",
-  "var(--color-bar-magenta)",
 ];
 
 const inPath = (y: number) =>
@@ -47,9 +50,9 @@ const outPath = (y: number) =>
 
 /**
  * How it works (DESIGN-SYSTEM.md → Landing → How it works), from the brand
- * deck's slide: Receive (where writers already write: Substack, Google
- * Docs, Word, Riff), Transform (Antenna, in the middle, and nothing more),
- * Transmit (where readers already are: Substack, Riff, Instagram,
+ * deck's slide: Receive (where writers already write, Substack and
+ * Google Docs, or New, a story started here), Transform (Antenna, in the middle, and nothing more),
+ * Transmit (where readers already are: Substack, Instagram,
  * antenna.page). From lg, wires run from each source into the mark and
  * out to each place, colour-bar dots travelling along them; below lg, the
  * three stack. Reduced motion: the wires, no dots.
@@ -64,9 +67,10 @@ export function HowItWorks() {
         <p className="type-label text-ink-faint">How it works</p>
         <h2
           id="how-it-works"
-          className="mt-4 max-w-[22ch] type-display-cover text-ink lg:type-display-cover-wide"
+          className="mt-4 type-display-cover text-ink lg:type-display-cover-wide"
         >
-          Import from where writers are. Share to where readers are.
+          <span className="block">Bring it in from where you write.</span>{" "}
+          <span className="block">Send it where your readers are.</span>
         </h2>
 
         {/* From lg: the three side by side, wired together. */}
@@ -178,7 +182,7 @@ function Wires() {
           <Dot path={inPath(y)} color={DOTS[i]} begin={0.3 + i * 0.3} />
           <Dot
             path={outPath(y)}
-            color={DOTS[(i + 2) % DOTS.length]}
+            color={DOTS[(i + 1) % DOTS.length]}
             begin={1.5 + i * 0.3}
           />
         </g>
