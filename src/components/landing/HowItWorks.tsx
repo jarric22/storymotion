@@ -21,7 +21,7 @@ const RECEIVE = [
 ];
 
 /** Where their readers already are. */
-const TRANSMIT = [
+const BROADCAST = [
   { name: "Substack", mark: <SubstackMark /> },
   { name: "Instagram", mark: <InstagramMark /> },
   { name: "antenna.page", mark: <AntennaMark className="text-[0.62em]" /> },
@@ -56,7 +56,7 @@ const outPath = (y: number) =>
  * How it works (DESIGN-SYSTEM.md → Landing → How it works), from the brand
  * deck's slide: Receive (where writers already write, Substack and
  * Google Docs, or New, a story started here), Transform (Antenna, in the middle, and nothing more),
- * Transmit (where readers already are: Substack, Instagram,
+ * Broadcast (where readers already are: Substack, Instagram,
  * antenna.page). From lg, wires run from each source into the mark and
  * out to each place, colour-bar dots travelling along them; below lg, the
  * three stack. Reduced motion: the wires, no dots.
@@ -79,8 +79,8 @@ export function HowItWorks() {
         {/* From lg: the three side by side, wired together. */}
         <div className="mt-16 hidden grid-cols-[260px_minmax(0,1fr)_260px] gap-x-0 lg:grid">
           <Label>Receive</Label>
-          <Label center>Transform</Label>
-          <Label>Transmit</Label>
+          <Label>Transform</Label>
+          <Label>Broadcast</Label>
           <Tiles items={RECEIVE} />
           <div className="relative">
             <Wires />
@@ -104,7 +104,7 @@ export function HowItWorks() {
               </span>
             </div>
           </div>
-          <Tiles items={TRANSMIT} />
+          <Tiles items={BROADCAST} />
         </div>
 
         {/* Below lg: stacked, the mark between. */}
@@ -114,12 +114,12 @@ export function HowItWorks() {
             <Tiles items={RECEIVE} grid />
           </div>
           <div className="flex flex-col items-center gap-3 text-ink">
-            <Label center>Transform</Label>
+            <Label>Transform</Label>
             <AntennaMark className="text-[56px]" />
           </div>
           <div>
-            <Label>Transmit</Label>
-            <Tiles items={TRANSMIT} grid />
+            <Label>Broadcast</Label>
+            <Tiles items={BROADCAST} grid />
           </div>
         </div>
       </div>
@@ -127,19 +127,9 @@ export function HowItWorks() {
   );
 }
 
-function Label({
-  children,
-  center = false,
-}: {
-  children: React.ReactNode;
-  center?: boolean;
-}) {
+function Label({ children }: { children: React.ReactNode }) {
   return (
-    <p
-      className={`mb-5 type-label text-ink-muted ${center ? "text-center" : ""}`}
-    >
-      {children}
-    </p>
+    <p className="mb-5 text-center type-label text-ink-muted">{children}</p>
   );
 }
 
