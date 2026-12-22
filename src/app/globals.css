@@ -652,6 +652,12 @@ body {
   }
 }
 
+/* The landing's scenes (SceneChain): an unseen scene's animations wait. */
+[data-scene-hidden],
+[data-scene-hidden] * {
+  animation-play-state: paused !important;
+}
+
 /* How it works on phones (HowItWorks' Signal): the sources and places
    glide sideways forever, the places the other way, faded at the edges;
    still with reduced motion. */

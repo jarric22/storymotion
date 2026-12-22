@@ -398,6 +398,8 @@ export function StoryScreen({
                   className="absolute inset-x-0 top-0"
                   style={{
                     transform: `translateY(${scrollFrom(screen.h)}px)`,
+                    // Clear of the song bar, when there is one.
+                    marginTop: chrome && story?.song ? SONG_BAR_ROOM : 0,
                   }}
                 >
                   <div className={scrollColumnClasses(s.position)}>

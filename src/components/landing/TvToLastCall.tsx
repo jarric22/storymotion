@@ -4,15 +4,13 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { buttonClasses } from "@/components/ui/Button";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { TV_TO_LAST_CALL_SVH } from "./constants";
 import { useSceneChain } from "./SceneChain";
 import { AntennaMark } from "./Wordmark";
 
 /** The pinned stretch, in screens: the diagram, then the TV gliding to
  * the centre over the last call. */
-const LENGTH_SVH = 220;
-/** In a scene chain: the scrolling its motion takes, in screens (the
- * pinned stretch less the screen it shows on). */
-export const TV_TO_LAST_CALL_LENGTH = LENGTH_SVH / 100 - 1;
+const LENGTH_SVH = TV_TO_LAST_CALL_SVH;
 /** The TV at the end, this much bigger than in the diagram. */
 const END_SCALE = 1.3;
 
@@ -78,18 +76,35 @@ export function TvToLastCall({
   /** Relative to the stage: the mark in the diagram, and at the end. */
   const [geo, setGeo] = useState<{ mark: Box; end: Box } | null>(null);
   /** The diagram and the last call fit a screen (pinned). A screen too
-   * short for them (a phone on its side) gets the still layout; a resize
-   * tries again. */
-  const [fits, setFits] = useState(true);
+   * short for them (a phone on its side) gets the still layout, and the
+   * window's size then: it tries again only once the window is bigger
+   * (not on every resize: a phone's toolbar coming and going is one). */
+  const [tooSmall, setTooSmall] = useState<{ w: number; h: number } | null>(
+    null
+  );
+  const fits = !tooSmall;
   const still = reduced || !fits;
 
-  // Still: try pinning again when the window changes size.
+  // Still: try pinning again when the window has grown past where it
+  // didn't fit (40px either way).
   useEffect(() => {
-    if (fits) return;
-    const retry = () => setFits(true);
+    if (!tooSmall) return;
+    const retry = () => {
+      if (
+        window.innerHeight > tooSmall.h + 40 ||
+        Math.abs(window.innerWidth - tooSmall.w) > 40
+      ) {
+        setTooSmall(null);
+      }
+    };
     window.addEventListener("resize", retry);
     return () => window.removeEventListener("resize", retry);
-  }, [fits]);
+  }, [tooSmall]);
+
+  // In a chain: no scrolling of its own while it's still.
+  useEffect(() => {
+    chain?.setMoving(!still);
+  }, [chain, still]);
 
   // Where things are: on load, once the fonts are in, and whenever the
   // window or the diagram or the last call changes size.
@@ -115,7 +130,7 @@ export function TvToLastCall({
       const room = s.height - 24 - callH - 32 - h;
       const y = Math.min(s.height * 0.34 - h / 2, room);
       if (content.offsetHeight > s.height || y < 16) {
-        setFits(false);
+        setTooSmall({ w: window.innerWidth, h: window.innerHeight });
         return;
       }
       setGeo({ mark, end: { w, h, x: (s.width - w) / 2, y } });
@@ -165,8 +180,9 @@ export function TvToLastCall({
       }
     };
     if (chain) {
-      draw(0);
-      const stop = chain.subscribe(draw);
+      // Hears the scene's progress, the latest at once: a re-measure
+      // never snaps it back to the start.
+      const stop = chain.onProgress(draw);
       return () => {
         stop();
         if (markEl) markEl.style.visibility = "";

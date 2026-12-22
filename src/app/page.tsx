@@ -5,7 +5,7 @@ import { HowItWorks } from "@/components/landing/HowItWorks";
 import { MadeToMove } from "@/components/landing/MadeToMove";
 import { Wordmark } from "@/components/landing/Wordmark";
 import { SceneChain } from "@/components/landing/SceneChain";
-import { TV_TO_LAST_CALL_LENGTH } from "@/components/landing/TvToLastCall";
+import { TV_TO_LAST_CALL_LENGTH } from "@/components/landing/constants";
 import { WriterStatement } from "@/components/landing/WriterStatement";
 import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
@@ -135,7 +135,11 @@ export default async function Home() {
             ),
           },
           { node: <WriterStatement />, cue: "statement" },
-          { node: <MadeToMove story={phone} /> },
+          // Made to move is the phone story's: none, no scene (not an
+          // empty screen).
+          ...(phone?.scenes.length
+            ? [{ node: <MadeToMove story={phone} /> }]
+            : []),
           {
             node: (
               <HowItWorks

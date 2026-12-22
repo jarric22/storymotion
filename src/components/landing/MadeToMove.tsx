@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { InlineText } from "@/components/story/InlineText";
 import { MusicIcon } from "@/components/ui/icons";
+import { useSceneChain } from "./SceneChain";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useTyper } from "@/hooks/useTyper";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
@@ -139,21 +140,28 @@ function SceneCard({
   const typing = inView && !reduced;
   const typer = useTyper(text, `round-${round}`, typing);
 
+  // In view: in a scene chain, while its scene shows (every scene is on
+  // the stage, unseen ones too); else, as it comes into view.
+  const chain = useSceneChain();
   useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([entry]) => {
-      setInView(entry.isIntersecting);
-      // Gone from view mid-fade: back in view, it types afresh rather than
-      // staying faded out until the next round.
-      if (!entry.isIntersecting) {
+    const seen = (on: boolean) => {
+      setInView(on);
+      // Gone mid-fade: back in view, it types afresh rather than staying
+      // faded out until the next round.
+      if (!on) {
         setFading(false);
         setRound((n) => n + 1);
       }
-    });
+    };
+    if (chain) return chain.onShown(seen);
+    const el = box.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) =>
+      seen(entry.isIntersecting)
+    );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [chain]);
 
   // Typed out: hold, fade it out, then type it again.
   useEffect(() => {

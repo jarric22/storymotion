@@ -25,53 +25,94 @@ export interface Scene {
    * while the scene is in, so it can play something then. */
   cue?: string;
   /** More scrolling the scene takes while pinned, in screens, handed to it
-   * as progress (`useSceneProgress`): a scene with its own motion. */
+   * as progress (`useSceneChain().onProgress`): a scene with its own
+   * motion. */
   length?: number;
 }
 
-type Listener = (progress: number) => void;
-/** A scene's progress through its pinned stretch (0 to 1), for a scene
- * with its own motion (`length`). Null outside a scene chain. */
-export const SceneProgress = createContext<{
-  subscribe: (listener: Listener) => () => void;
-} | null>(null);
+/** What a scene can hear from its chain, each replaying the latest value
+ * to a new listener, and tell it. */
+interface SceneLink {
+  /** Progress through the scene's own motion (0 to 1). */
+  onProgress: (listener: (progress: number) => void) => () => void;
+  /** Whether the scene is the one showing. */
+  onShown: (listener: (shown: boolean) => void) => () => void;
+  /** The scene's own motion is (or isn't) running: when it isn't (a
+   * still layout), the chain gives it no scrolling of its own. */
+  setMoving: (moving: boolean) => void;
+}
+
+const SceneContext = createContext<SceneLink | null>(null);
+
+/** This scene's link to its chain, or null outside one. */
+export function useSceneChain() {
+  return useContext(SceneContext);
+}
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
+
+/** A value a scene listens to: the latest kept, replayed to newcomers. */
+function feed<T>(initial: T) {
+  let value = initial;
+  const listeners = new Set<(value: T) => void>();
+  return {
+    set(next: T) {
+      if (next === value) return;
+      value = next;
+      listeners.forEach((listener) => listener(next));
+    },
+    listen(listener: (value: T) => void) {
+      listeners.add(listener);
+      listener(value);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
 
 /**
  * The landing page as a chain of scenes on one pinned stage
  * (DESIGN-SYSTEM.md → Landing → Scenes): each scene, once in, scrolls
  * through if it's taller than the window, holds, then crossfades with the
  * next in the same place, like changing channel. Driven by the scroll,
- * written straight to the elements a frame at a time. The scene that
- * shows is the only one that can be pressed or tabbed to. Reduced motion:
- * the scenes one after the other.
+ * written straight to the elements a frame at a time. Only the scene that
+ * shows can be pressed or tabbed to, and only its animations run.
+ * Reduced motion, or no script: the scenes one after the other.
  */
 export function SceneChain({ scenes }: { scenes: Scene[] }) {
   const reduced = usePrefersReducedMotion();
   const wrap = useRef<HTMLDivElement | null>(null);
+  const stage = useRef<HTMLDivElement | null>(null);
   const layers = useRef<(HTMLDivElement | null)[]>([]);
   const cues = useRef<(HTMLDivElement | null)[]>([]);
-  const listeners = useRef(scenes.map(() => new Set<Listener>()));
-  /** Each scene's height, and the window's, in px. */
+  const feeds = useRef(
+    scenes.map(() => ({ progress: feed(0), shown: feed(false) }))
+  );
+  /** Each scene's height, and the stage's (a window less its bars: steady
+   * while a phone's toolbar comes and goes), in px. */
   const [size, setSize] = useState<{ heights: number[]; vh: number } | null>(
     null
   );
+  /** Scenes whose own motion isn't running (a still layout). */
+  const [still, setStill] = useState<boolean[]>(() => scenes.map(() => false));
 
   useLayoutEffect(() => {
     if (reduced) return;
     const measure = () => {
+      const vh = stage.current?.clientHeight ?? window.innerHeight;
       const heights = layers.current.map((el) => el?.offsetHeight ?? 0);
-      setSize({ heights, vh: window.innerHeight });
+      setSize((was) =>
+        was && was.vh === vh && was.heights.every((h, i) => h === heights[i])
+          ? was
+          : { heights, vh }
+      );
     };
     measure();
     const observer = new ResizeObserver(measure);
+    if (stage.current) observer.observe(stage.current);
     for (const el of layers.current) if (el) observer.observe(el);
-    window.addEventListener("resize", measure);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
-    };
+    return () => observer.disconnect();
   }, [reduced]);
 
   /** Where each scene is fully in (`at`), how far it scrolls through
@@ -83,7 +124,7 @@ export function SceneChain({ scenes }: { scenes: Scene[] }) {
     let at = 0;
     const steps = scenes.map((scene, i) => {
       const through = Math.max(0, heights[i] - vh);
-      const own = (scene.length ?? 0) * vh;
+      const own = still[i] ? 0 : (scene.length ?? 0) * vh;
       const step = { at, through, own };
       at += through + own + HOLD * vh + FADE * vh;
       return step;
@@ -91,7 +132,7 @@ export function SceneChain({ scenes }: { scenes: Scene[] }) {
     const last = steps[steps.length - 1];
     const total = last.at + last.through + last.own + TAIL * vh;
     return { steps, total, vh };
-  }, [size, scenes]);
+  }, [size, scenes, still]);
 
   useLayoutEffect(() => {
     if (reduced || !plan) return;
@@ -107,8 +148,7 @@ export function SceneChain({ scenes }: { scenes: Scene[] }) {
     let raf = 0;
     const apply = () => {
       raf = 0;
-      const top = wrap.current?.getBoundingClientRect().top ?? 0;
-      const y = -top;
+      const y = -(wrap.current?.getBoundingClientRect().top ?? 0);
       steps.forEach(({ at, through, own }, i) => {
         const el = layers.current[i];
         if (!el) return;
@@ -121,13 +161,15 @@ export function SceneChain({ scenes }: { scenes: Scene[] }) {
         el.style.opacity = String(shown);
         // Taller than the window: scrolled through once it's in.
         el.style.transform = `translateY(${-Math.min(through, Math.max(0, y - at))}px)`;
-        // Only the scene that shows can be pressed or tabbed to.
+        // Only the scene that shows can be pressed or tabbed to, and only
+        // its animations run (`data-scene-hidden` pauses the rest).
         const live = shown > 0.5;
-        el.style.pointerEvents = live ? "" : "none";
+        el.style.pointerEvents = live ? "auto" : "none";
         el.inert = !live;
+        el.toggleAttribute("data-scene-hidden", shown === 0);
+        feeds.current[i].shown.set(shown > 0);
         if (own) {
-          const p = clamp((y - at - through) / own);
-          listeners.current[i].forEach((listener) => listener(p));
+          feeds.current[i].progress.set(clamp((y - at - through) / own));
         }
       });
     };
@@ -142,13 +184,17 @@ export function SceneChain({ scenes }: { scenes: Scene[] }) {
     };
   }, [reduced, plan]);
 
-  const contexts = useMemo(
+  const links = useMemo<SceneLink[]>(
     () =>
       scenes.map((_, i) => ({
-        subscribe: (listener: Listener) => {
-          listeners.current[i].add(listener);
-          return () => listeners.current[i].delete(listener);
-        },
+        onProgress: (listener) => feeds.current[i].progress.listen(listener),
+        onShown: (listener) => feeds.current[i].shown.listen(listener),
+        setMoving: (moving) =>
+          setStill((was) =>
+            was[i] === !moving
+              ? was
+              : was.map((s, k) => (k === i ? !moving : s))
+          ),
       })),
     [scenes]
   );
@@ -177,7 +223,15 @@ export function SceneChain({ scenes }: { scenes: Scene[] }) {
   }
 
   return (
-    <div ref={wrap} className="relative">
+    <div ref={wrap} className="scene-chain relative">
+      {/* No script: the scenes one after the other, all there. */}
+      <noscript>
+        <style>
+          {
+            ".scene-stage{position:static!important;height:auto!important;overflow:visible!important}.scene-layer{position:relative!important;opacity:1!important;pointer-events:auto!important}"
+          }
+        </style>
+      </noscript>
       {scenes.map((scene, i) =>
         scene.cue ? (
           <div
@@ -189,26 +243,24 @@ export function SceneChain({ scenes }: { scenes: Scene[] }) {
           />
         ) : null
       )}
-      <div className="sticky top-0 h-svh overflow-hidden">
+      <div
+        ref={stage}
+        className="scene-stage sticky top-0 h-svh overflow-hidden"
+      >
         {scenes.map((scene, i) => (
           <div
             key={i}
             ref={setLayer(i)}
-            className="absolute inset-x-0 top-0 min-h-svh"
+            // Before the script runs, only the first can be pressed.
+            className={`scene-layer absolute inset-x-0 top-0 min-h-svh ${i === 0 ? "" : "pointer-events-none"}`}
             style={{ opacity: i === 0 ? 1 : 0 }}
           >
-            <SceneProgress.Provider value={scene.length ? contexts[i] : null}>
+            <SceneContext.Provider value={links[i]}>
               {scene.node}
-            </SceneProgress.Provider>
+            </SceneContext.Provider>
           </div>
         ))}
       </div>
     </div>
   );
-}
-
-/** The scene chain's progress feed for this scene (its own motion), or
- * null outside a chain. */
-export function useSceneChain() {
-  return useContext(SceneProgress);
 }
