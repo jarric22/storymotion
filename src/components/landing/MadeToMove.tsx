@@ -37,9 +37,11 @@ export function MadeToMove({ story }: { story: FeaturedStory | null }) {
       className="flex min-h-svh items-center py-24"
     >
       <div className="mx-auto w-full max-w-[1200px] px-6 md:px-8">
+        {/* Its label, as How it works has. */}
+        <p className="type-label text-ink-faint">What it is</p>
         <h2
           id="made-to-move"
-          className="max-w-[16ch] type-display-cover text-ink lg:type-display-cover-wide"
+          className="mt-4 max-w-[16ch] type-display-cover text-ink lg:type-display-cover-wide"
         >
           Some stories were made to <em>move.</em>
         </h2>
