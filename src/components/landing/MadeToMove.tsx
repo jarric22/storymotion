@@ -142,9 +142,15 @@ function SceneCard({
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const io = new IntersectionObserver(([entry]) =>
-      setInView(entry.isIntersecting)
-    );
+    const io = new IntersectionObserver(([entry]) => {
+      setInView(entry.isIntersecting);
+      // Gone from view mid-fade: back in view, it types afresh rather than
+      // staying faded out until the next round.
+      if (!entry.isIntersecting) {
+        setFading(false);
+        setRound((n) => n + 1);
+      }
+    });
     io.observe(el);
     return () => io.disconnect();
   }, []);

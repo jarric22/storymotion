@@ -77,11 +77,7 @@ export function WriterStatement() {
     reduced || ORDER.indexOf(stage) >= ORDER.indexOf(s);
 
   return (
-    <section
-      ref={ref}
-      aria-label="You're not a content creator. You're a writer."
-      className="flex min-h-svh snap-start p-3 md:p-6"
-    >
+    <section ref={ref} className="flex min-h-svh snap-start p-3 md:p-6">
       {/* A TV's screen: soft corners, a quiet edge and the tube's dark
           vignette; the channel change plays inside it. */}
       <div className="relative flex flex-1 items-center overflow-hidden rounded-[clamp(28px,4.5vw,64px)] border border-border-strong shadow-[inset_0_0_160px_var(--color-scrim)]">

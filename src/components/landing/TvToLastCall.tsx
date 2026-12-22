@@ -70,14 +70,30 @@ export function TvToLastCall({
   const last = useRef<HTMLDivElement | null>(null);
   /** Relative to the stage: the mark in the diagram, and at the end. */
   const [geo, setGeo] = useState<{ mark: Box; end: Box } | null>(null);
+  /** The diagram and the last call fit a screen (pinned). A screen too
+   * short for them (a phone on its side) gets the still layout; a resize
+   * tries again. */
+  const [fits, setFits] = useState(true);
+  const still = reduced || !fits;
 
-  // Where things are, on load and whenever the window changes size.
+  // Still: try pinning again when the window changes size.
+  useEffect(() => {
+    if (fits) return;
+    const retry = () => setFits(true);
+    window.addEventListener("resize", retry);
+    return () => window.removeEventListener("resize", retry);
+  }, [fits]);
+
+  // Where things are: on load, once the fonts are in, and whenever the
+  // window or the diagram or the last call changes size.
   useLayoutEffect(() => {
-    if (reduced) return;
+    if (still) return;
     const measure = () => {
       const s = stage.current?.getBoundingClientRect();
       const markEl = visibleMark(stage.current);
-      if (!s || !markEl) return;
+      const content = layer.current?.firstElementChild as HTMLElement | null;
+      const callH = last.current?.offsetHeight ?? 0;
+      if (!s || !markEl || !content) return;
       const r = markEl.getBoundingClientRect();
       const mark = {
         x: r.left - s.left,
@@ -87,21 +103,38 @@ export function TvToLastCall({
       };
       const w = mark.w * END_SCALE;
       const h = mark.h * END_SCALE;
-      setGeo({
-        mark,
-        end: { w, h, x: (s.width - w) / 2, y: s.height * 0.34 - h / 2 },
-      });
+      // The TV a third of the way down, pulled up if the last call (32px
+      // under it, 24px clear of the foot) wouldn't fit under it.
+      const room = s.height - 24 - callH - 32 - h;
+      const y = Math.min(s.height * 0.34 - h / 2, room);
+      if (content.offsetHeight > s.height || y < 16) {
+        setFits(false);
+        return;
+      }
+      setGeo({ mark, end: { w, h, x: (s.width - w) / 2, y } });
     };
     measure();
+    let live = true;
+    void document.fonts?.ready.then(() => live && measure());
     const observer = new ResizeObserver(measure);
-    if (stage.current) observer.observe(stage.current);
-    return () => observer.disconnect();
-  }, [reduced]);
+    for (const el of [
+      stage.current,
+      layer.current?.firstElementChild,
+      last.current,
+    ]) {
+      if (el) observer.observe(el);
+    }
+    return () => {
+      live = false;
+      observer.disconnect();
+    };
+  }, [still]);
 
   // The scroll moves it along: written straight to the elements, a frame
-  // at a time, with no re-render.
-  useEffect(() => {
-    if (reduced || !geo) return;
+  // at a time, with no re-render. Placed before the first paint, so the
+  // TV never shows twice or out of place.
+  useLayoutEffect(() => {
+    if (still || !geo) return;
     const markEl = visibleMark(stage.current);
     if (markEl) markEl.style.visibility = "hidden";
     let raf = 0;
@@ -141,10 +174,11 @@ export function TvToLastCall({
       cancelAnimationFrame(raf);
       if (markEl) markEl.style.visibility = "";
     };
-  }, [reduced, geo]);
+  }, [still, geo]);
 
-  // Reduced motion: the diagram, then the mark and the last call, still.
-  if (reduced) {
+  // Reduced motion, or a screen too short: the diagram, then the mark and
+  // the last call, still.
+  if (still) {
     return (
       <div className="mx-auto w-full max-w-[1200px] px-6 py-24 md:px-8">
         {children}
@@ -168,40 +202,45 @@ export function TvToLastCall({
           </div>
 
           {geo && (
-            <>
-              {/* The mark, gliding from the diagram to the centre; its
-                  screen filled, as in the diagram, so the wires run into
-                  the set. */}
-              <div
-                ref={copy}
-                aria-hidden
-                className="pointer-events-none absolute flex text-ink"
-              >
-                <span
-                  className="absolute bg-bg"
-                  style={{
-                    left: "0.05em",
-                    top: "0.84em",
-                    width: "1.39em",
-                    height: "0.99em",
-                    borderRadius: "0.22em",
-                  }}
-                />
-                <AntennaMark className="relative" />
-              </div>
-              <div
-                ref={last}
-                className="absolute inset-x-6 flex justify-center md:inset-x-8"
+            // The mark, gliding from the diagram to the centre; its screen
+            // filled, as in the diagram, so the wires run into the set.
+            // Starts where the diagram's mark is.
+            <div
+              ref={copy}
+              aria-hidden
+              className="pointer-events-none absolute flex text-ink"
+              style={{
+                left: geo.mark.x,
+                top: geo.mark.y,
+                fontSize: geo.mark.h / 1.87,
+              }}
+            >
+              <span
+                className="absolute bg-bg"
                 style={{
-                  top: geo.end.y + geo.end.h + 32,
-                  opacity: 0,
-                  visibility: "hidden",
+                  left: "0.05em",
+                  top: "0.84em",
+                  width: "1.39em",
+                  height: "0.99em",
+                  borderRadius: "0.22em",
                 }}
-              >
-                <LastCall cta={cta} />
-              </div>
-            </>
+              />
+              <AntennaMark className="relative" />
+            </div>
           )}
+          {/* The last call: always there (hidden until its turn), so its
+              height is known before the TV's end is placed. */}
+          <div
+            ref={last}
+            className="absolute inset-x-6 flex justify-center md:inset-x-8"
+            style={{
+              top: geo ? geo.end.y + geo.end.h + 32 : 0,
+              opacity: 0,
+              visibility: "hidden",
+            }}
+          >
+            <LastCall cta={cta} />
+          </div>
         </div>
       </div>
     </div>

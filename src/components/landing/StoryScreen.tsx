@@ -448,6 +448,9 @@ export function StoryScreen({
   );
 }
 
+/** How far a scene's words move down to clear the song bar. */
+const SONG_BAR_ROOM = 28;
+
 /**
  * The phone's song bar, as Instagram shows a story's music: under the
  * progress bars, the song's cover art, its title and artist sliding along
@@ -455,8 +458,6 @@ export function StoryScreen({
  * the story looks like it's playing with its song. Still with reduced
  * motion (the line truncated).
  */
-/** How far a scene's words move down to clear the song bar. */
-const SONG_BAR_ROOM = 28;
 
 function SongBar({ song, below }: { song: FeaturedSong; below: boolean }) {
   const line = `${song.title} · ${song.artist}`;
