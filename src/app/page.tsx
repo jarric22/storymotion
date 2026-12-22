@@ -63,13 +63,23 @@ export default async function Home() {
             Your stories
           </Link>
         ) : (
-          // Sign-up is the hero's Try it now; up here, only Log in.
-          <Link
-            href="/login"
-            className="rounded-sm type-ui-body text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            Log in
-          </Link>
+          <>
+            {/* Phones: room for the logo and one button, so it's sign-up
+                (the sign-up page switches to sign in). From md, Log in;
+                sign-up is the hero's Try it now. */}
+            <Link
+              href={SIGN_UP}
+              className={`md:hidden ${buttonClasses("accent", "tool")}`}
+            >
+              Try it now
+            </Link>
+            <Link
+              href="/login"
+              className="hidden rounded-sm type-ui-body text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent md:inline"
+            >
+              Log in
+            </Link>
+          </>
         )}
       </header>
 
@@ -93,7 +103,9 @@ export default async function Home() {
           <div className="scrolly-out-slow justify-self-center md:col-start-2 md:row-span-2 md:row-start-1">
             <HeroPhone story={phone} />
           </div>
-          <div className="scrolly-out scrolly-late justify-self-center md:mt-8 md:self-start md:justify-self-start">
+          {/* From md only: on phones the header's button and the last call
+              are enough. */}
+          <div className="scrolly-out scrolly-late hidden justify-self-center md:mt-8 md:block md:self-start md:justify-self-start">
             <Link href={start} className={buttonClasses("accent", "page")}>
               {user ? "Your stories" : "Try it now"}
             </Link>
