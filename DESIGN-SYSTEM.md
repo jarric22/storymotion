@@ -467,9 +467,7 @@ Built: `src/app/page.tsx` (its own title, "Antenna · Pages worth watching."), f
 
 ### Logo
 
-From Claude Design's "Antenna · thicker TV border" (`AntennaMark`, `src/components/landing/Wordmark.tsx`): the TV page with bent rabbit ears and three lines ending in a dot, its border 9 units thick. Two versions:
-- **White** (the default): the whole mark in the text colour, the dot too. Use it **next to colour bars** (Home, Terms, the error and not-found pages, the landing phone's first screen, the share image), **over a photo** (the cover player, the end card), **in a menu or any small space**, and for the **favicon** (white on `bg`).
-- **Colour** (`color` on `AntennaMark` and `Wordmark`): the TV's border is the seven colour bars, clockwise from the bottom centre (`bar-white`, `bar-yellow`, `bar-cyan`, `bar-green` at the top, `bar-magenta`, `bar-red`, `bar-blue`), the dot `accent`, ears and word lines in the text colour. Only where **no colour bar is beside it** (Sign in, the Riff receive page) and on the **app icons**. Never over a photo, in a menu or anywhere small.
+From Claude Design's "Antenna · thicker TV border" (`AntennaMark`, `src/components/landing/Wordmark.tsx`): the TV page with bent rabbit ears and three lines ending in a dot, its border 9 units thick. One version, **white**: the whole mark in the text colour, the dot too, everywhere: next to colour bars, over a photo, in a menu, on Sign in and the Riff receive page, and on the favicon and app icons (white on `bg`). (A colour version, its border the seven colour bars, was retired: the plain mark reads better.)
 
 ### TuningMark
 
@@ -489,11 +487,11 @@ Built: **`Bone`** (`src/components/ui/Bone.tsx`) — `className`. A grey stand-i
 
 Rendered to files from the board, once:
 - **Favicon:** `src/app/icon.svg` (32 grid, rounded, the white mark on `bg`, centred) and `src/app/favicon.ico` (16, 32 and 48px, from the same drawing).
-- **Apple touch icon:** `src/app/apple-icon.png`, 180px, square (iOS rounds it): the colour mark on `bg`, big (the TV 64% of the width), the TV centred across and 61.5% down (its ear tips about 6% clear of the top edge), so its ears reach up toward the top edge and the TV itself reads as centred; no strip.
-- **Web app manifest:** `src/app/manifest.ts` (Antenna, standalone, `bg` as background and theme colour) with `public/icon-192.png` and `icon-512.png` (rounded, 22% corners; the colour mark as the Apple icon: the TV 64% wide, 61.5% down, its ears toward the top edge; no strip) and `icon-maskable-512.png` (full bleed, the TV 45% wide, 55% down, the whole mark inside Android's safe circle).
+- **Apple touch icon:** `src/app/apple-icon.png`, 180px, square (iOS rounds it): the white mark on `bg`, big (the TV 64% of the width), the TV centred across and 61.5% down (its ear tips about 6% clear of the top edge), so its ears reach up toward the top edge and the TV itself reads as centred; no strip.
+- **Web app manifest:** `src/app/manifest.ts` (Antenna, standalone, `bg` as background and theme colour) with `public/icon-192.png` and `icon-512.png` (rounded, 22% corners; the white mark as the Apple icon: the TV 64% wide, 61.5% down, its ears toward the top edge; no strip) and `icon-maskable-512.png` (full bleed, the TV 45% wide, 55% down, the whole mark inside Android's safe circle).
 - **Share image:** `src/app/opengraph-image.png`, 1200 × 630: the colour bars along the top (16px), the white mark big and centred (the TV 266px wide; the whole picture, ear tips to the line below, centred in the space under the bars), and under it, smaller, "Music videos for essays" in Gloock (44px, `ink`, 36px below the TV). Under it the title is simply **Antenna**, with the tagline as the description (`layout.tsx`: Open Graph and a large Twitter card). A Live story's own preview replaces it on its page.
 
-To change one, redraw it on the board and render it again (the icons rendered with `sharp` from the mark's geometry, the colour border's seven dashes in real lengths; the share image with headless Chrome, which reads the app's Gloock web font); nothing draws them at runtime.
+To change one, redraw it on the board and render it again (the icons rendered with `sharp` from the mark's geometry; the share image with headless Chrome, which reads the app's Gloock web font); nothing draws them at runtime.
 
 ### Terms & Privacy
 

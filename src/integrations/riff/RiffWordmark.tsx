@@ -48,7 +48,7 @@ export function AntennaRiffWordmark({
       aria-label="Antenna × Riff"
       className={`inline-flex items-center gap-[0.45em] whitespace-nowrap ${className}`}
     >
-      <Wordmark color className="" />
+      <Wordmark className="" />
       <span aria-hidden className="type-ui-body text-ink-muted">
         ×
       </span>
