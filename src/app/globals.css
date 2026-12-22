@@ -472,6 +472,68 @@ body {
   }
 }
 
+/* The landing phone's song bar (StoryScreen's SongBar): the song's line
+   slides left forever (two copies, so it loops seamlessly), faded at the
+   edges; the equalizer's bars bounce, out of step. Both still with reduced
+   motion (the line truncated). */
+.song-marquee {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 6%,
+    black 88%,
+    transparent
+  );
+}
+.song-marquee-track {
+  animation: song-marquee 11s linear infinite;
+}
+@keyframes song-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.song-eq {
+  transform-origin: bottom;
+  animation: song-eq 0.9s ease-in-out infinite alternate;
+}
+@keyframes song-eq {
+  0% {
+    transform: scaleY(0.25);
+  }
+  40% {
+    transform: scaleY(1);
+  }
+  70% {
+    transform: scaleY(0.45);
+  }
+  100% {
+    transform: scaleY(0.8);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .song-marquee-track,
+  .song-eq {
+    animation: none;
+  }
+  .song-marquee-track {
+    width: auto;
+  }
+  .song-marquee-track > :last-child {
+    display: none;
+  }
+  .song-marquee-track > :first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .song-eq {
+    transform: scaleY(0.6);
+  }
+}
+
 /* No signal (NoSignal): the not-found and error pages' scanlines (a faint
    ink line every 3px) and a lighter band rolling down every 7s, as the
    cover player's, quieter; the band stops with reduced motion. */
