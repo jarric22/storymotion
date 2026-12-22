@@ -190,6 +190,9 @@ export function TvToLaptop({
         f.height = `${box.h}px`;
         f.borderWidth = `${lerp(9 * unit, BEZEL, t)}px`;
         f.borderRadius = `${lerp(22.5 * unit, 14, t)}px`;
+        // At rest it's the mark alone (its own outline): the frame shows
+        // only while the screen is growing or shrinking.
+        f.opacity = t > 0.002 ? "1" : "0";
       }
       if (copy.current) {
         // The mark's ears and lines: fading out as the screen grows; back
@@ -285,7 +288,19 @@ export function TvToLaptop({
               </div>
               {/* The mark itself over the screen: its ears and lines. */}
               <div ref={copy} className="absolute flex text-ink">
-                <AntennaMark />
+                {/* Its screen filled, as in the diagram: the wires run
+                    into the set. */}
+                <span
+                  className="absolute bg-bg"
+                  style={{
+                    left: "0.05em",
+                    top: "0.84em",
+                    width: "1.39em",
+                    height: "0.99em",
+                    borderRadius: "0.22em",
+                  }}
+                />
+                <AntennaMark className="relative" />
               </div>
               {/* The laptop's base. */}
               <div

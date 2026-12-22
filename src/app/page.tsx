@@ -84,7 +84,7 @@ export default async function Home() {
             <h1 className="type-display-cover text-ink lg:type-display-hero xl:type-display-hero-wide">
               Music videos
               <br />
-              for <em>essays.</em>
+              for essays.
             </h1>
             <p className="mt-6 max-w-[520px] type-essay text-ink-soft">
               Turn static words and photos into moving stories.
