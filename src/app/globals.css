@@ -564,17 +564,20 @@ body {
    today) or with reduced motion, everything simply stays put. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    /* The hero's words and button: rise and fade as they leave. */
+    /* The hero's words and button: rise and fade from the first pixel
+       of scrolling (the hero is always the top of the page), gone by
+       60% of a screen. */
     .scrolly-out {
       animation: scrolly-out linear both;
-      animation-timeline: view();
-      animation-range: exit 0% exit 100%;
+      animation-timeline: scroll(root);
+      animation-range: 0 60vh;
     }
-    /* The phone: the same, slower and less, so the page has depth. */
+    /* The phone: the same, slower and less, over most of a screen, so the
+       page has depth. */
     .scrolly-out-slow {
       animation: scrolly-out-slow linear both;
-      animation-timeline: view();
-      animation-range: exit 0% exit 100%;
+      animation-timeline: scroll(root);
+      animation-range: 0 85vh;
     }
     /* The statement: rises into place coming in, on up going out. */
     .scrolly-through {
@@ -592,13 +595,13 @@ body {
 }
 @keyframes scrolly-out {
   to {
-    transform: translateY(-96px);
+    transform: translateY(-140px);
     opacity: 0;
   }
 }
 @keyframes scrolly-out-slow {
   to {
-    transform: translateY(-32px) scale(0.97);
+    transform: translateY(-48px) scale(0.96);
     opacity: 0.35;
   }
 }
