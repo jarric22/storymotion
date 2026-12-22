@@ -1,0 +1,211 @@
+import {
+  GoogleDocsMark,
+  InstagramMark,
+  RiffMark,
+  SubstackMark,
+  WordMark,
+} from "@/components/import/LinkSources";
+import { AntennaMark } from "./Wordmark";
+
+/** Where writers' words already are. */
+const RECEIVE = [
+  { name: "Substack", mark: <SubstackMark /> },
+  { name: "Google Docs", mark: <GoogleDocsMark /> },
+  { name: "Word", mark: <WordMark /> },
+  { name: "Riff", mark: <RiffMark /> },
+];
+
+/** Where their readers already are. */
+const TRANSMIT = [
+  { name: "Substack", mark: <SubstackMark /> },
+  { name: "Riff", mark: <RiffMark /> },
+  { name: "Instagram", mark: <InstagramMark /> },
+  { name: "antenna.page", mark: <AntennaMark className="text-[0.62em]" /> },
+];
+
+/** The wires' drawing, in its own units: four tiles a side, 80 tall with
+ * 24 between (their centres), all meeting Antenna in the middle. */
+const W = 600;
+const H = 392;
+const MID = H / 2;
+const ROWS = [40, 144, 248, 352];
+/** Where the wires meet the mark, either side of it. */
+const IN_X = 230;
+const OUT_X = W - IN_X;
+/** A dot a wire, in the colour bars' colours, in then out. */
+const DOTS = [
+  "var(--color-bar-yellow)",
+  "var(--color-bar-cyan)",
+  "var(--color-bar-green)",
+  "var(--color-bar-magenta)",
+];
+
+const inPath = (y: number) =>
+  `M0 ${y} C${IN_X / 2} ${y} ${IN_X / 2} ${MID} ${IN_X} ${MID}`;
+const outPath = (y: number) =>
+  `M${OUT_X} ${MID} C${OUT_X + IN_X / 2} ${MID} ${OUT_X + IN_X / 2} ${y} ${W} ${y}`;
+
+/**
+ * How it works (DESIGN-SYSTEM.md → Landing → How it works), from the brand
+ * deck's slide: Receive (where writers already write: Substack, Google
+ * Docs, Word, Riff), Transform (Antenna, in the middle, and nothing more),
+ * Transmit (where readers already are: Substack, Riff, Instagram,
+ * antenna.page). From lg, wires run from each source into the mark and
+ * out to each place, colour-bar dots travelling along them; below lg, the
+ * three stack. Reduced motion: the wires, no dots.
+ */
+export function HowItWorks() {
+  return (
+    <section
+      aria-labelledby="how-it-works"
+      className="flex min-h-svh items-center py-24"
+    >
+      <div className="scrolly-through mx-auto w-full max-w-[1200px] px-6 md:px-8">
+        <p className="type-label text-ink-faint">How it works</p>
+        <h2
+          id="how-it-works"
+          className="mt-4 max-w-[22ch] type-display-cover text-ink lg:type-display-cover-wide"
+        >
+          Import from where writers are. Share to where readers are.
+        </h2>
+
+        {/* From lg: the three side by side, wired together. */}
+        <div className="mt-16 hidden grid-cols-[260px_minmax(0,1fr)_260px] gap-x-0 lg:grid">
+          <Label>Receive</Label>
+          <Label center>Transform</Label>
+          <Label>Transmit</Label>
+          <Tiles items={RECEIVE} />
+          <div className="relative">
+            <Wires />
+            <div className="absolute inset-0 flex items-center justify-center text-ink">
+              <AntennaMark className="text-[88px]" />
+            </div>
+          </div>
+          <Tiles items={TRANSMIT} />
+        </div>
+
+        {/* Below lg: stacked, the mark between. */}
+        <div className="mt-12 flex flex-col gap-10 lg:hidden">
+          <div>
+            <Label>Receive</Label>
+            <Tiles items={RECEIVE} grid />
+          </div>
+          <div className="flex flex-col items-center gap-3 text-ink">
+            <Label center>Transform</Label>
+            <AntennaMark className="text-[56px]" />
+          </div>
+          <div>
+            <Label>Transmit</Label>
+            <Tiles items={TRANSMIT} grid />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Label({
+  children,
+  center = false,
+}: {
+  children: React.ReactNode;
+  center?: boolean;
+}) {
+  return (
+    <p
+      className={`mb-5 type-label text-ink-muted ${center ? "text-center" : ""}`}
+    >
+      {children}
+    </p>
+  );
+}
+
+/** A column of service tiles (`grid`: two by two, below lg). */
+function Tiles({
+  items,
+  grid = false,
+}: {
+  items: { name: string; mark: React.ReactNode }[];
+  grid?: boolean;
+}) {
+  return (
+    <ul className={grid ? "grid grid-cols-2 gap-3" : "flex flex-col gap-6"}>
+      {items.map(({ name, mark }) => (
+        <li
+          key={name}
+          className="flex h-20 items-center gap-4 rounded-md border border-border bg-surface px-4"
+        >
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-sm bg-control text-[28px] text-ink">
+            {mark}
+          </span>
+          <span className="truncate type-ui-heading text-ink">{name}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The wires: each source curving into the mark, the mark curving out to
+ * each place, a dot riding each, one after another. */
+function Wires() {
+  return (
+    <svg
+      aria-hidden
+      viewBox={`0 0 ${W} ${H}`}
+      preserveAspectRatio="none"
+      className="absolute inset-0 size-full"
+    >
+      {ROWS.map((y) => (
+        <g key={y}>
+          <path
+            d={inPath(y)}
+            fill="none"
+            className="stroke-border-strong"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            d={outPath(y)}
+            fill="none"
+            className="stroke-border-strong"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+          />
+        </g>
+      ))}
+      {ROWS.map((y, i) => (
+        <g key={`dots-${y}`} className="motion-reduce:hidden">
+          <Dot path={inPath(y)} color={DOTS[i]} begin={0.3 + i * 0.3} />
+          <Dot
+            path={outPath(y)}
+            color={DOTS[(i + 2) % DOTS.length]}
+            begin={1.5 + i * 0.3}
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** A dot riding a wire, again and again; unseen until its first ride. */
+function Dot({
+  path,
+  color,
+  begin,
+}: {
+  path: string;
+  color: string;
+  begin: number;
+}) {
+  return (
+    <circle r="5" fill={color} opacity="0">
+      <set attributeName="opacity" to="1" begin={`${begin}s`} />
+      <animateMotion
+        dur="2.4s"
+        begin={`${begin}s`}
+        repeatCount="indefinite"
+        path={path}
+      />
+    </circle>
+  );
+}

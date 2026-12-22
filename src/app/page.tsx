@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HeroPhone } from "@/components/landing/HeroPhone";
+import { HowItWorks } from "@/components/landing/HowItWorks";
 import { MadeToMove } from "@/components/landing/MadeToMove";
 import { Wordmark } from "@/components/landing/Wordmark";
 import { WriterStatement } from "@/components/landing/WriterStatement";
@@ -106,6 +107,7 @@ export default async function Home() {
 
       <WriterStatement />
       <MadeToMove story={phone} />
+      <HowItWorks />
 
       <footer className="border-t border-border">
         <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-6 md:px-8">
