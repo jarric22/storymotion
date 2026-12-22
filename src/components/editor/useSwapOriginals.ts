@@ -55,10 +55,13 @@ async function longSideOf(file: File): Promise<number> {
  *   scene yet. A match no sharper is left (ALREADY SHARP).
  * - A match among the story's photos that no scene shows (under Not in a
  *   scene yet): already there, left (ALREADY IN YOUR PHOTOS).
- * - No match: a new photo, uploaded as a new scene at the end, in the order
- *   dropped (the first is the cover of a story with none yet). A Live
- *   story's readers would see a new scene at once, so there it only joins
- *   the story's photos, under Not in a scene yet, to be placed by hand.
+ * - No match: a new photo. While the story has at most one scene (it's
+ *   still being filled), it's uploaded as a new scene at the end, in the
+ *   order dropped (the first is the cover of a story with none yet). Once
+ *   it has more (`newPhotosAsScenes`), new scenes at the end would land
+ *   after the story's ending, so it only joins the story's photos, under
+ *   Not in a scene yet, to be placed by hand; and on a Live story always,
+ *   since readers would see a new scene at once.
  */
 export function useSwapOriginals({
   media,
@@ -67,10 +70,14 @@ export function useSwapOriginals({
   addPhotos,
   setDraft,
   live,
+  sceneCount,
 }: {
   media: Media[];
   /** The story is Live: new photos wait under Not in a scene yet. */
   live: boolean;
+  /** The story's scenes (not sections or songs): past one, new photos
+   * wait under Not in a scene yet. */
+  sceneCount: number;
   usedMediaIds: ReadonlySet<string>;
   focalOf: (m: Media) => FocalPoint;
   addPhotos: (
@@ -89,6 +96,9 @@ export function useSwapOriginals({
    * in), kept in the summary. */
   const swap = async (files: File[], dropNote?: string | null) => {
     if (status || !files.length) return;
+    // Decided once, as the drop lands: a drop into an empty story is all
+    // scenes, not two scenes and then the rest set aside.
+    const asScenes = newPhotosAsScenes(live, sceneCount);
     setNote(null);
     setStatus("MATCHING…");
     try {
@@ -207,8 +217,9 @@ export function useSwapOriginals({
           continue;
         }
         added++;
-        // A Live story: it waits among the story's photos.
-        if (live) continue;
+        // A Live story, or one with scenes already: it waits among the
+        // story's photos.
+        if (!asScenes) continue;
         setDraft((d) => {
           const next = insertPageAfter(d, d.scenes.at(-1)?.id ?? null, {
             mediaId: photo.id,
@@ -239,7 +250,7 @@ export function useSwapOriginals({
             : []),
           ...(added
             ? [
-                live
+                !asScenes
                   ? `${added} ADDED TO NOT IN A SCENE YET`
                   : `${added} NEW ${added === 1 ? "SCENE" : "SCENES"} AT THE END`,
               ]
@@ -275,4 +286,15 @@ export function useSwapOriginals({
     showNote: (text: string) => setNote(text),
     clearNote: () => setNote(null),
   };
+}
+
+/** Past this many scenes, dropped photos that are new wait under Not in a
+ * scene yet: the story is being shaped, not filled. */
+const MAX_SCENES_FOR_NEW = 1;
+
+/** Whether new photos dropped on the Script become scenes at the end
+ * (a story still being filled, never Live) or wait under Not in a scene
+ * yet. */
+export function newPhotosAsScenes(live: boolean, sceneCount: number) {
+  return !live && sceneCount <= MAX_SCENES_FOR_NEW;
 }
