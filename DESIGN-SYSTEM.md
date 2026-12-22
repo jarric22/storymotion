@@ -489,11 +489,11 @@ Built: **`Bone`** (`src/components/ui/Bone.tsx`) — `className`. A grey stand-i
 
 Rendered to files from the board, once:
 - **Favicon:** `src/app/icon.svg` (32 grid, rounded, the white mark on `bg`, centred) and `src/app/favicon.ico` (16, 32 and 48px, from the same drawing).
-- **Apple touch icon:** `src/app/apple-icon.png`, 180px, square (iOS rounds it): the colour mark on `bg`, centred, no strip.
-- **Web app manifest:** `src/app/manifest.ts` (Antenna, standalone, `bg` as background and theme colour) with `public/icon-192.png` and `icon-512.png` (rounded, the colour mark centred, no strip) and `icon-maskable-512.png` (the colour mark smaller, full bleed, for Android's circle).
-- **Share image:** `src/app/opengraph-image.png`, 1200 × 630: the colour bars along the top, the white mark, "Pages worth *watching.*" in Gloock (as outlines). Under it the title is simply **Antenna**, with the tagline as the description (`layout.tsx`: Open Graph and a large Twitter card). A Live story's own preview replaces it on its page.
+- **Apple touch icon:** `src/app/apple-icon.png`, 180px, square (iOS rounds it): the colour mark on `bg`, big (the TV 61% of the width), the TV centred across and 57% down, so its ears reach up toward the top edge and the TV itself reads as centred; no strip.
+- **Web app manifest:** `src/app/manifest.ts` (Antenna, standalone, `bg` as background and theme colour) with `public/icon-192.png` and `icon-512.png` (rounded, 22% corners; the colour mark as the Apple icon: the TV 61% wide, 57% down, its ears toward the top edge; no strip) and `icon-maskable-512.png` (full bleed, the TV 45% wide, 55% down, the whole mark inside Android's safe circle).
+- **Share image:** `src/app/opengraph-image.png`, 1200 × 630: the colour bars along the top (16px), the white mark big and centred (the TV 266px wide; the TV and the line below centred as a block, the ears reaching up toward the bars), and under it, smaller, "Music videos for essays" in Gloock (44px, `ink`, 36px below the TV). Under it the title is simply **Antenna**, with the tagline as the description (`layout.tsx`: Open Graph and a large Twitter card). A Live story's own preview replaces it on its page.
 
-To change one, redraw it on the board and render it again (the SVGs rendered with headless Chrome, which draws the colour border's dashes; the share image's mark composited with `sharp`); nothing draws them at runtime.
+To change one, redraw it on the board and render it again (the icons rendered with `sharp` from the mark's geometry, the colour border's seven dashes in real lengths; the share image with headless Chrome, which reads the app's Gloock web font); nothing draws them at runtime.
 
 ### Terms & Privacy
 
