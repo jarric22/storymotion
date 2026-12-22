@@ -175,7 +175,10 @@ function SceneCard({
           objectPosition: focalPosition({ x: scene.focalX, y: scene.focalY }),
         }}
       />
-      <div aria-hidden className="absolute inset-0 bg-scrim/55" />
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-linear-to-t from-scrim/90 via-scrim/35 via-45% to-scrim/5"
+      />
       <div className="absolute inset-0 flex items-end px-6 pb-6">
         <p
           className={`max-w-[30ch] ${font.variable} ${font.family} type-beat-preview text-ink text-shadow-beat`}
