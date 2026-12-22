@@ -228,7 +228,7 @@ function Dot({
 }
 
 /** Below lg: the signal, standing up. The sources glide by in a ticker
- * (logo and name), a wire drops a dot into the TV, another carries one
+ * (logo and name), a wire drops a dot into the TV (no label on phones), another carries one
  * down to the places, gliding by the other way. Reduced motion: still. */
 function Signal() {
   return (
@@ -236,12 +236,7 @@ function Signal() {
       <Label>Receive</Label>
       <Ticker items={RECEIVE} />
       <Drop />
-      <span className="relative flex">
-        <TvMark px={64} />
-        <span className="absolute top-[58%] left-full ml-4 -translate-y-1/2 type-label text-ink-muted">
-          Transform
-        </span>
-      </span>
+      <TvMark px={64} />
       <Drop late />
       <Ticker items={BROADCAST} reverse />
       <p className="mt-5 text-center type-label text-ink-muted">Broadcast</p>
