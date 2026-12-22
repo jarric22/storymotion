@@ -176,7 +176,7 @@ function SceneCard({
         }}
       />
       <div aria-hidden className="absolute inset-0 bg-scrim/55" />
-      <div className="absolute inset-0 flex items-center px-6">
+      <div className="absolute inset-0 flex items-end px-6 pb-6">
         <p
           className={`max-w-[30ch] ${font.variable} ${font.family} type-beat-preview text-ink text-shadow-beat`}
           style={{
