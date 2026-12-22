@@ -111,7 +111,10 @@ export default async function Home() {
 
       <WriterStatement />
       <MadeToMove story={phone} />
-      <HowItWorks story={phone} />
+      <HowItWorks
+        story={phone}
+        cta={{ href: start, label: user ? "Your stories" : "Try it now" }}
+      />
 
       <footer className="snap-end border-t border-border">
         <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-6 md:px-8">

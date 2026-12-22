@@ -5,7 +5,7 @@ import {
 } from "@/components/import/LinkSources";
 import { PlusIcon } from "@/components/ui/icons";
 import type { FeaturedStory } from "@/lib/story/featured";
-import { StillLaptop, TvToLaptop } from "./TvToLaptop";
+import { type Cta, LastCall, StillLaptop, TvToLaptop } from "./TvToLaptop";
 import { AntennaMark } from "./Wordmark";
 
 /** Where a writer's words already are, or a new story from nothing. */
@@ -63,7 +63,14 @@ const outPath = (y: number) =>
  * out to each place, colour-bar dots travelling along them; below lg, the
  * three stack. Reduced motion: the wires, no dots.
  */
-export function HowItWorks({ story }: { story: FeaturedStory | null }) {
+export function HowItWorks({
+  story,
+  cta,
+}: {
+  story: FeaturedStory | null;
+  /** The last call's button: sign up, or Your stories once signed in. */
+  cta: Cta;
+}) {
   const heading = (id?: string) => (
     <>
       <p className="type-label text-ink-faint">How it works</p>
@@ -80,7 +87,7 @@ export function HowItWorks({ story }: { story: FeaturedStory | null }) {
       {/* From lg: the three side by side, wired together, then (part 2)
           the TV becoming a laptop with the editor on it. */}
       <div className="hidden lg:block">
-        <TvToLaptop story={story}>
+        <TvToLaptop story={story} cta={cta}>
           <div>
             {heading("how-it-works")}
             <div className="mt-16 grid grid-cols-[260px_minmax(0,1fr)_260px] gap-x-0">
@@ -130,6 +137,10 @@ export function HowItWorks({ story }: { story: FeaturedStory | null }) {
             <VerticalDiagram />
           </div>
           {story && <StillLaptop story={story} />}
+          <div className="mt-24 flex flex-col items-center gap-8 text-ink">
+            <AntennaMark className="text-[64px]" />
+            <LastCall cta={cta} />
+          </div>
         </div>
       </div>
     </section>
