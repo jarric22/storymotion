@@ -4,11 +4,15 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { buttonClasses } from "@/components/ui/Button";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { useSceneChain } from "./SceneChain";
 import { AntennaMark } from "./Wordmark";
 
 /** The pinned stretch, in screens: the diagram, then the TV gliding to
  * the centre over the last call. */
 const LENGTH_SVH = 220;
+/** In a scene chain: the scrolling its motion takes, in screens (the
+ * pinned stretch less the screen it shows on). */
+export const TV_TO_LAST_CALL_LENGTH = LENGTH_SVH / 100 - 1;
 /** The TV at the end, this much bigger than in the diagram. */
 const END_SCALE = 1.3;
 
@@ -63,6 +67,9 @@ export function TvToLastCall({
   children: React.ReactNode;
 }) {
   const reduced = usePrefersReducedMotion();
+  /** In a scene chain (`SceneChain`), which pins it and hands it its
+   * progress; else it pins itself. */
+  const chain = useSceneChain();
   const wrap = useRef<HTMLDivElement | null>(null);
   const stage = useRef<HTMLDivElement | null>(null);
   const layer = useRef<HTMLDivElement | null>(null);
@@ -137,12 +144,7 @@ export function TvToLastCall({
     if (still || !geo) return;
     const markEl = visibleMark(stage.current);
     if (markEl) markEl.style.visibility = "hidden";
-    let raf = 0;
-    const apply = () => {
-      raf = 0;
-      const r = wrap.current?.getBoundingClientRect();
-      if (!r) return;
-      const p = clamp(-r.top / (r.height - window.innerHeight));
+    const draw = (p: number) => {
       const m = ease(span(p, AT.move));
       if (layer.current) {
         layer.current.style.opacity = String(1 - span(p, AT.fade));
@@ -162,6 +164,21 @@ export function TvToLastCall({
         s.visibility = l > 0 ? "visible" : "hidden";
       }
     };
+    if (chain) {
+      draw(0);
+      const stop = chain.subscribe(draw);
+      return () => {
+        stop();
+        if (markEl) markEl.style.visibility = "";
+      };
+    }
+    let raf = 0;
+    const apply = () => {
+      raf = 0;
+      const r = wrap.current?.getBoundingClientRect();
+      if (!r) return;
+      draw(clamp(-r.top / (r.height - window.innerHeight)));
+    };
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(apply);
     };
@@ -174,7 +191,7 @@ export function TvToLastCall({
       cancelAnimationFrame(raf);
       if (markEl) markEl.style.visibility = "";
     };
-  }, [still, geo]);
+  }, [still, geo, chain]);
 
   // Reduced motion, or a screen too short: the diagram, then the mark and
   // the last call, still.
@@ -191,8 +208,10 @@ export function TvToLastCall({
   }
 
   return (
-    <div ref={wrap} style={{ height: `${LENGTH_SVH}svh` }}>
-      <div className="sticky top-0 h-svh overflow-hidden">
+    <div ref={wrap} style={chain ? undefined : { height: `${LENGTH_SVH}svh` }}>
+      <div
+        className={`h-svh overflow-hidden ${chain ? "relative" : "sticky top-0"}`}
+      >
         <div
           ref={stage}
           className="relative mx-auto h-full max-w-[1200px] px-6 md:px-8"

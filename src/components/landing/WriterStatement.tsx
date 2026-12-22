@@ -64,7 +64,7 @@ export function WriterStatement() {
       ];
     };
 
-    // Over the pinned hero (`HeroToStatement`) it's always "in view", so
+    // In a scene chain (`SceneChain`) it's always "in view", so
     // it plays while the page's cue (the stretch where it's faded in)
     // covers the top of the window: checked on scroll.
     const cue = document.querySelector("[data-statement-cue]");
@@ -114,9 +114,7 @@ export function WriterStatement() {
           vignette; the channel change plays inside it. */}
       {/* The whole window, a TV's screen. */}
       <div className="relative flex flex-1 items-center overflow-hidden rounded-[clamp(24px,4.5vw,64px)] border border-border-strong shadow-[inset_0_0_120px_var(--color-scrim)] md:shadow-[inset_0_0_160px_var(--color-scrim)]">
-        {/* Rises into place as it scrolls in, and on up as it leaves
-            (`scrolly-through`). */}
-        <div className="scrolly-through relative mx-auto w-fit max-w-[1200px] px-6 py-8 md:px-8 md:py-24">
+        <div className="relative mx-auto w-fit max-w-[1200px] px-6 py-8 md:px-8 md:py-24">
           <p
             className={`type-statement-lead text-ink-muted transition-[opacity,translate] duration-700 ease-out motion-reduce:transition-none ${past("said") ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
           >

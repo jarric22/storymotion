@@ -572,21 +572,14 @@ body {
        a screen, so the page has depth. From md only: on phones the hero
        is taller than the screen, its button under the phone, and it would
        be gone before it could be pressed. */
-    /* On phones the hero stacks taller than the screen: the words rise
-       and fade over the first 45% of a screen of scrolling; the phone and
-       the button (`scrolly-late`) only as each leaves the top of the
-       screen, so the button is there to press while it shows. */
+    /* On phones the words rise and fade over the first 45% of a screen
+       of scrolling; the rest of the hero goes with its scene's crossfade
+       (`SceneChain`). */
     @media (max-width: 767px) {
       .scrolly-out {
         animation: scrolly-out linear both;
         animation-timeline: scroll(root);
         animation-range: 0 45vh;
-      }
-      .scrolly-out-slow,
-      .scrolly-late {
-        animation: scrolly-out linear both;
-        animation-timeline: view();
-        animation-range: exit 0% exit 100%;
       }
     }
     @media (min-width: 768px) {
@@ -609,20 +602,6 @@ body {
       }
     }
     /* The statement: rises into place coming in, on up going out. */
-    /* A section: rises in over its first 300px into the screen, fades
-       up and away over its last 320px out of it, and is still in
-       between, however tall it is (two animations on two properties
-       each, so they never fight: opacity and translate in; filter and
-       transform out). */
-    .scrolly-through {
-      animation:
-        scrolly-in linear both,
-        scrolly-leave linear both;
-      animation-timeline: view(), view();
-      animation-range:
-        entry 0% entry 300px,
-        exit calc(100% - 320px) exit 100%;
-    }
     /* The scroll cue: gone within the first 120px of scrolling. */
     .scroll-cue {
       animation: scroll-cue-out linear both;
@@ -641,26 +620,6 @@ body {
   to {
     transform: translateY(-48px) scale(0.96);
     opacity: 0;
-  }
-}
-@keyframes scrolly-in {
-  from {
-    opacity: 0;
-    translate: 0 120px;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-@keyframes scrolly-leave {
-  from {
-    filter: opacity(1);
-    transform: translateY(0);
-  }
-  to {
-    filter: opacity(0);
-    transform: translateY(-120px);
   }
 }
 @keyframes scroll-cue-out {

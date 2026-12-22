@@ -35,7 +35,7 @@ export function MadeToMove({ story }: { story: FeaturedStory | null }) {
       aria-labelledby="made-to-move"
       className="flex min-h-svh items-center py-24"
     >
-      <div className="scrolly-through mx-auto w-full max-w-[1200px] px-6 md:px-8">
+      <div className="mx-auto w-full max-w-[1200px] px-6 md:px-8">
         <h2
           id="made-to-move"
           className="max-w-[16ch] type-display-cover text-ink lg:type-display-cover-wide"
