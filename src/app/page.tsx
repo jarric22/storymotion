@@ -67,13 +67,15 @@ export default async function Home() {
         )}
       </header>
 
-      <main className="flex min-h-[calc(100dvh-84px)] flex-1 items-center">
+      <main className="relative flex min-h-[calc(100dvh-84px)] flex-1 items-center">
         {/* Two columns from md: the words above the call to action, beside
             the phone. On phones: the words, the phone, then the call to
             action. */}
         <section className="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-y-12 px-6 py-12 md:grid-cols-[minmax(0,auto)_auto] md:justify-center md:gap-x-20 md:gap-y-0 md:px-8">
-          <div className="min-w-0 max-w-[520px] md:self-end">
-            <h1 className="type-display-cover text-ink lg:type-display-hero">
+          {/* Scrolling on, the words rise and fade faster than the phone
+              (`scrolly-out`, `scrolly-out-slow`), as lines rise in Scroll. */}
+          <div className="scrolly-out min-w-0 max-w-[520px] md:self-end xl:max-w-[600px]">
+            <h1 className="type-display-cover text-ink lg:type-display-hero xl:type-display-hero-wide">
               Pages worth
               <br />
               <em>watching.</em>
@@ -82,15 +84,23 @@ export default async function Home() {
               Turn static words and photos into moving stories.
             </p>
           </div>
-          <div className="justify-self-center md:col-start-2 md:row-span-2 md:row-start-1">
+          <div className="scrolly-out-slow justify-self-center md:col-start-2 md:row-span-2 md:row-start-1">
             <HeroPhone story={phone} />
           </div>
-          <div className="justify-self-center md:mt-8 md:self-start md:justify-self-start">
+          <div className="scrolly-out justify-self-center md:mt-8 md:self-start md:justify-self-start">
             <Link href={start} className={buttonClasses("accent", "page")}>
               {user ? "Your stories" : "Try it now"}
             </Link>
           </div>
         </section>
+        {/* There's more below: a quiet cue, gone once the page scrolls. */}
+        <div
+          aria-hidden
+          className="scroll-cue pointer-events-none absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 type-label-small text-ink-faint md:flex"
+        >
+          Scroll
+          <span className="scroll-cue-line block h-8 w-px bg-ink-faint" />
+        </div>
       </main>
 
       <WriterStatement />

@@ -169,6 +169,14 @@
   line-height: 1.25;
   font-weight: 500;
 }
+/* The landing hero's headline on wide windows (xl), so it holds its own
+   beside the statement below. */
+@utility type-display-hero-wide {
+  font-family: var(--font-display);
+  font-size: 96px;
+  line-height: 96px;
+  font-weight: 400;
+}
 @utility type-display-statement {
   font-family: var(--font-display);
   font-size: clamp(56px, 11vw, 156px);
@@ -547,6 +555,95 @@ body {
   }
   .song-eq {
     transform: scaleY(0.6);
+  }
+}
+
+/* The landing page's scrolly action (DESIGN-SYSTEM.md → Landing), as
+   lines rise in a Scroll story: driven by the scroll itself (CSS
+   scroll-driven animations), no script. Where a browser can't (Firefox
+   today) or with reduced motion, everything simply stays put. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* The hero's words and button: rise and fade as they leave. */
+    .scrolly-out {
+      animation: scrolly-out linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+    /* The phone: the same, slower and less, so the page has depth. */
+    .scrolly-out-slow {
+      animation: scrolly-out-slow linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+    /* The statement: rises into place coming in, on up going out. */
+    .scrolly-through {
+      animation: scrolly-through linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    /* The scroll cue: gone within the first 120px of scrolling. */
+    .scroll-cue {
+      animation: scroll-cue-out linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 120px;
+    }
+  }
+}
+@keyframes scrolly-out {
+  to {
+    transform: translateY(-96px);
+    opacity: 0;
+  }
+}
+@keyframes scrolly-out-slow {
+  to {
+    transform: translateY(-32px) scale(0.97);
+    opacity: 0.35;
+  }
+}
+@keyframes scrolly-through {
+  0% {
+    transform: translateY(120px);
+    opacity: 0;
+  }
+  35%,
+  65% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-120px);
+    opacity: 0;
+  }
+}
+@keyframes scroll-cue-out {
+  to {
+    opacity: 0;
+  }
+}
+/* The cue's line draws down, again and again. */
+.scroll-cue-line {
+  transform-origin: top;
+  animation: scroll-cue-line 1.8s ease-in-out infinite;
+}
+@keyframes scroll-cue-line {
+  0% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+  60% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-cue-line {
+    animation: none;
   }
 }
 
