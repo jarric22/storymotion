@@ -337,9 +337,7 @@ export function LastCall({ cta }: { cta: Cta }) {
       <h2 className="type-display-cover text-balance text-ink lg:type-display-cover-wide">
         Pages worth <em>watching.</em>
       </h2>
-      <p className="mt-4 type-essay text-ink-soft">
-        Free while we&rsquo;re in beta.
-      </p>
+      <p className="mt-4 type-essay text-ink-soft">Free during beta.</p>
       <Link
         href={cta.href}
         className={`mt-8 ${buttonClasses("accent", "page")}`}
