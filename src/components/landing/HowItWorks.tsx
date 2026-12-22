@@ -51,12 +51,12 @@ export function HowItWorks({
         id={id}
         className="mt-4 type-display-cover text-balance text-ink lg:type-display-cover-wide"
       >
-        From where you write, to where your readers are.
+        Broadcast to where your readers are.
       </h2>
     </>
   );
   return (
-    <section aria-labelledby="how-it-works" className="snap-start">
+    <section aria-labelledby="how-it-works">
       {/* The diagram (side by side from lg, standing up below), then the
           TV becoming a laptop with the editor on it, then folding back
           into the TV over the last call (`TvToLastCall` finds whichever

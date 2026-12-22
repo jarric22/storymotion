@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { InlineText } from "@/components/story/InlineText";
 import { MusicIcon } from "@/components/ui/icons";
+import { useSceneChain } from "./SceneChain";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useTyper } from "@/hooks/useTyper";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
@@ -22,8 +23,8 @@ const SHEET = 6;
  * move), one screen: "Some stories were made to move.", then what such
  * a story has, pictured with the
  * phone story's own photos, words and song, side by side (stacked on
- * phones): Shot in photos (a contact sheet), Told in scenes (one scene, its
- * line over its photo), Scored with music (its song, playing).
+ * phones): Stories with photos (a contact sheet), Told in scenes (one scene, its
+ * line over its photo), Scored to music (its song, playing).
  */
 export function MadeToMove({ story }: { story: FeaturedStory | null }) {
   const scenes = story?.scenes ?? [];
@@ -33,17 +34,19 @@ export function MadeToMove({ story }: { story: FeaturedStory | null }) {
   return (
     <section
       aria-labelledby="made-to-move"
-      className="flex min-h-svh snap-start items-center py-24"
+      className="flex min-h-svh items-center py-24"
     >
-      <div className="scrolly-through mx-auto w-full max-w-[1200px] px-6 md:px-8">
+      <div className="mx-auto w-full max-w-[1200px] px-6 md:px-8">
+        {/* Its label, as How it works has. */}
+        <p className="type-label text-ink-faint">What it is</p>
         <h2
           id="made-to-move"
-          className="max-w-[16ch] type-display-cover text-ink lg:type-display-cover-wide"
+          className="mt-4 max-w-[16ch] type-display-cover text-ink lg:type-display-cover-wide"
         >
           Some stories were made to <em>move.</em>
         </h2>
         <div className="mt-14 grid grid-cols-1 gap-12 md:grid-cols-3 md:gap-8">
-          <Element number="01" title="Shot in photos.">
+          <Element number="01" title="Stories with photos.">
             <ContactSheet scenes={scenes.slice(0, SHEET)} />
           </Element>
 
@@ -51,7 +54,7 @@ export function MadeToMove({ story }: { story: FeaturedStory | null }) {
             <SceneCard scene={scenes[0]} font={font} />
           </Element>
 
-          <Element number="03" title="Scored with music.">
+          <Element number="03" title="Scored to music.">
             <SongCard story={story} />
           </Element>
         </div>
@@ -139,21 +142,28 @@ function SceneCard({
   const typing = inView && !reduced;
   const typer = useTyper(text, `round-${round}`, typing);
 
+  // In view: in a scene chain, while its scene shows (every scene is on
+  // the stage, unseen ones too); else, as it comes into view.
+  const chain = useSceneChain();
   useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([entry]) => {
-      setInView(entry.isIntersecting);
-      // Gone from view mid-fade: back in view, it types afresh rather than
-      // staying faded out until the next round.
-      if (!entry.isIntersecting) {
+    const seen = (on: boolean) => {
+      setInView(on);
+      // Gone mid-fade: back in view, it types afresh rather than staying
+      // faded out until the next round.
+      if (!on) {
         setFading(false);
         setRound((n) => n + 1);
       }
-    });
+    };
+    if (chain) return chain.onShown(seen);
+    const el = box.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) =>
+      seen(entry.isIntersecting)
+    );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [chain]);
 
   // Typed out: hold, fade it out, then type it again.
   useEffect(() => {
