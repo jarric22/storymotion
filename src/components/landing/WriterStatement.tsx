@@ -15,6 +15,9 @@ const AT = {
   writer: 1400,
 };
 
+/** How much of the section shows before it plays. */
+const SHOWING = 0.45;
+
 type Stage = "waiting" | "said" | "static" | "bars" | "writer";
 const ORDER: Stage[] = ["waiting", "said", "static", "bars", "writer"];
 
@@ -22,7 +25,8 @@ const ORDER: Stage[] = ["waiting", "said", "static", "bars", "writer"];
  * The landing page's second screen (DESIGN-SYSTEM.md → Landing → The
  * statement): "You're not a content creator." fades in, the channel
  * changes (static, then the bars, as on the phone) and "You're a writer."
- * cuts in, huge. Once, as it comes into view. Reduced motion: all of it at
+ * cuts in, huge. Each time it comes into view (reset once it's
+ * wholly out of view). Reduced motion: all of it at
  * once, no static.
  */
 export function WriterStatement() {
@@ -33,24 +37,39 @@ export function WriterStatement() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const timers: ReturnType<typeof setTimeout>[] = [];
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    let played = false;
+    const clear = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+    };
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
+        // Gone from view entirely: reset, so it plays again next time.
+        if (!entry.isIntersecting) {
+          if (played) {
+            clear();
+            played = false;
+            setStage("waiting");
+          }
+          return;
+        }
+        // Mostly in view, and not already playing: play it.
+        if (played || entry.intersectionRatio < SHOWING) return;
+        played = true;
         setStage("said");
-        timers.push(
+        timers = [
           setTimeout(() => setStage("static"), AT.static),
           setTimeout(() => setStage("bars"), AT.bars),
-          setTimeout(() => setStage("writer"), AT.writer)
-        );
+          setTimeout(() => setStage("writer"), AT.writer),
+        ];
       },
-      { threshold: 0.45 }
+      { threshold: [0, SHOWING] }
     );
     observer.observe(el);
     return () => {
       observer.disconnect();
-      timers.forEach(clearTimeout);
+      clear();
     };
   }, []);
 
