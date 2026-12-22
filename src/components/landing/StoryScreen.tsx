@@ -456,15 +456,9 @@ export function StoryScreen({
  * motion (the line truncated).
  */
 /** How far a scene's words move down to clear the song bar. */
-export const SONG_BAR_ROOM = 28;
+const SONG_BAR_ROOM = 28;
 
-export function SongBar({
-  song,
-  below,
-}: {
-  song: FeaturedSong;
-  below: boolean;
-}) {
+function SongBar({ song, below }: { song: FeaturedSong; below: boolean }) {
   const line = `${song.title} · ${song.artist}`;
   return (
     <div
