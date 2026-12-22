@@ -581,6 +581,23 @@ body {
        a screen, so the page has depth. From md only: on phones the hero
        is taller than the screen, its button under the phone, and it would
        be gone before it could be pressed. */
+    /* On phones the hero stacks taller than the screen: the words rise
+       and fade over the first 45% of a screen of scrolling; the phone and
+       the button (`scrolly-late`) only as each leaves the top of the
+       screen, so the button is there to press while it shows. */
+    @media (max-width: 767px) {
+      .scrolly-out {
+        animation: scrolly-out linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 45vh;
+      }
+      .scrolly-out-slow,
+      .scrolly-late {
+        animation: scrolly-out linear both;
+        animation-timeline: view();
+        animation-range: exit 0% exit 100%;
+      }
+    }
     @media (min-width: 768px) {
       .scrolly-out {
         animation: scrolly-out linear both;

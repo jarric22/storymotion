@@ -5,7 +5,7 @@ import {
 } from "@/components/import/LinkSources";
 import { PlusIcon } from "@/components/ui/icons";
 import type { FeaturedStory } from "@/lib/story/featured";
-import { type Cta, LastCall, StillLaptop, TvToLaptop } from "./TvToLaptop";
+import { type Cta, TvToLaptop } from "./TvToLaptop";
 import { AntennaMark } from "./Wordmark";
 
 /** Where a writer's words already are, or a new story from nothing. */
@@ -84,66 +84,55 @@ export function HowItWorks({
   );
   return (
     <section aria-labelledby="how-it-works" className="snap-start">
-      {/* From lg: the three side by side, wired together, then (part 2)
-          the TV becoming a laptop with the editor on it. */}
-      <div className="hidden lg:block">
-        <TvToLaptop story={story} cta={cta}>
-          <div>
-            {heading("how-it-works")}
-            <div className="mt-16 grid grid-cols-[260px_minmax(0,1fr)_260px] gap-x-0">
-              <Label>Receive</Label>
-              <Label>Transform</Label>
-              <Label>Broadcast</Label>
-              <Tiles items={RECEIVE} />
-              <div className="relative">
-                <Wires />
-                <div className="absolute inset-0 flex items-center justify-center text-ink">
-                  {/* The TV's screen filled, so the wires run into the
-                      set and the dots vanish inside it (sized in the
-                      mark's em: its body, x 14 to 126, y 42 to 122, of
-                      the viewBox). */}
-                  <span
-                    data-tv-mark
-                    className="relative flex"
-                    style={{ fontSize: MARK_PX }}
-                  >
-                    <span
-                      aria-hidden
-                      data-tv-screen
-                      className="absolute bg-bg"
-                      style={{
-                        left: "0.05em",
-                        top: "0.84em",
-                        width: "1.39em",
-                        height: "0.99em",
-                        borderRadius: "0.22em",
-                      }}
-                    />
-                    <AntennaMark className="relative" />
-                  </span>
-                </div>
+      {/* The diagram (side by side from lg, standing up below), then the
+          TV becoming a laptop with the editor on it, then folding back
+          into the TV over the last call (`TvToLaptop` finds whichever
+          mark shows). */}
+      <TvToLaptop story={story} cta={cta}>
+        <div>
+          {heading("how-it-works")}
+          <div className="mt-16 hidden grid-cols-[260px_minmax(0,1fr)_260px] gap-x-0 lg:grid">
+            <Label>Receive</Label>
+            <Label>Transform</Label>
+            <Label>Broadcast</Label>
+            <Tiles items={RECEIVE} />
+            <div className="relative">
+              <Wires />
+              <div className="absolute inset-0 flex items-center justify-center text-ink">
+                <TvMark px={MARK_PX} />
               </div>
-              <Tiles items={BROADCAST} />
             </div>
+            <Tiles items={BROADCAST} />
           </div>
-        </TvToLaptop>
-      </div>
-
-      {/* Below lg: the same, standing up, logos only; then the laptop. */}
-      <div className="flex min-h-svh items-center py-24 lg:hidden">
-        <div className="scrolly-through mx-auto w-full max-w-[1200px] px-6 md:px-8">
-          {heading()}
-          <div className="mt-12 flex justify-center">
+          <div className="mt-8 flex justify-center lg:hidden">
             <VerticalDiagram />
           </div>
-          {story && <StillLaptop story={story} />}
-          <div className="mt-24 flex flex-col items-center gap-8 text-ink">
-            <AntennaMark className="text-[64px]" />
-            <LastCall cta={cta} />
-          </div>
         </div>
-      </div>
+      </TvToLaptop>
     </section>
+  );
+}
+
+/** The mark with its TV's screen filled, so the wires run into the set
+ * and the dots vanish inside it (sized in the mark's em: its body, x 14 to
+ * 126, y 42 to 122, of the viewBox). `TvToLaptop` grows it from here. */
+function TvMark({ px }: { px: number }) {
+  return (
+    <span data-tv-mark className="relative flex" style={{ fontSize: px }}>
+      <span
+        aria-hidden
+        data-tv-screen
+        className="absolute bg-bg"
+        style={{
+          left: "0.05em",
+          top: "0.84em",
+          width: "1.39em",
+          height: "0.99em",
+          borderRadius: "0.22em",
+        }}
+      />
+      <AntennaMark className="relative" />
+    </span>
   );
 }
 
@@ -244,7 +233,7 @@ function Dot({
 /* Below lg, the diagram standing up (px): three logos a row, 64 square
    with 36 between, the mark (64px type) between the rows, wires from the
    top row into the TV's centre and out of it to the bottom row. */
-const V = { w: 264, tile: 64, gap: 56, markPx: 64 };
+const V = { w: 264, tile: 64, gap: 40, markPx: 64 };
 const V_XS = [0, 1, 2].map((i) => V.tile / 2 + i * (V.tile + 36));
 const V_MID = V.w / 2;
 const V_MARK_H = 1.87 * V.markPx;
@@ -306,24 +295,9 @@ function VerticalDiagram() {
         <LogoRow items={RECEIVE} top={0} />
         <span
           className="absolute flex text-ink"
-          style={{
-            left: V_MID - V_MARK_W / 2,
-            top: V_MARK_TOP,
-            fontSize: V.markPx,
-          }}
+          style={{ left: V_MID - V_MARK_W / 2, top: V_MARK_TOP }}
         >
-          <span
-            aria-hidden
-            className="absolute bg-bg"
-            style={{
-              left: "0.05em",
-              top: "0.84em",
-              width: "1.39em",
-              height: "0.99em",
-              borderRadius: "0.22em",
-            }}
-          />
-          <AntennaMark className="relative" />
+          <TvMark px={V.markPx} />
         </span>
         <p
           className="absolute type-label text-ink-muted"

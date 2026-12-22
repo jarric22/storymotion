@@ -93,7 +93,7 @@ export default async function Home() {
           <div className="scrolly-out-slow justify-self-center md:col-start-2 md:row-span-2 md:row-start-1">
             <HeroPhone story={phone} />
           </div>
-          <div className="scrolly-out justify-self-center md:mt-8 md:self-start md:justify-self-start">
+          <div className="scrolly-out scrolly-late justify-self-center md:mt-8 md:self-start md:justify-self-start">
             <Link href={start} className={buttonClasses("accent", "page")}>
               {user ? "Your stories" : "Try it now"}
             </Link>

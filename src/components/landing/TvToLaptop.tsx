@@ -33,6 +33,12 @@ const AT = {
   cta: [0.8, 0.9],
 };
 
+/** The diagram's mark that shows: there's one per layout, one hidden. */
+function visibleMark(root: HTMLElement | null): HTMLElement | null {
+  const marks = root?.querySelectorAll<HTMLElement>("[data-tv-mark]") ?? [];
+  return [...marks].find((m) => m.getClientRects().length > 0) ?? null;
+}
+
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const span = (p: number, [a, b]: number[]) => clamp((p - a) / (b - a));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -96,6 +102,9 @@ export function TvToLaptop({
     laptop: Box;
     endTv: Box;
     endMark: Box;
+    /** The base's width, against the screen's: narrower on phones, to
+     * stay inside the window. */
+    baseScale: number;
   } | null>(null);
 
   // Where things are, on load and whenever the window changes size.
@@ -103,8 +112,9 @@ export function TvToLaptop({
     if (reduced) return;
     const measure = () => {
       const s = stage.current?.getBoundingClientRect();
-      const markEl = stage.current?.querySelector("[data-tv-mark]");
-      const tvEl = stage.current?.querySelector("[data-tv-screen]");
+      // The mark that shows (the diagram's side-by-side or standing one).
+      const markEl = visibleMark(stage.current);
+      const tvEl = markEl?.querySelector("[data-tv-screen]");
       if (!s || !markEl || !tvEl) return;
       const rel = (r: DOMRect): Box => ({
         x: r.left - s.left,
@@ -126,7 +136,7 @@ export function TvToLaptop({
       };
       const innerW = Math.min(
         1000 - 2 * BEZEL,
-        s.width * 0.84,
+        s.width * (s.width < 640 ? 0.86 : 0.84),
         (s.height * 0.72 - 2 * BEZEL) * (EDITOR.w / EDITOR.h)
       );
       const w = innerW + 2 * BEZEL;
@@ -144,6 +154,7 @@ export function TvToLaptop({
         mark,
         laptop: { x: (s.width - w) / 2, y: (s.height - h - BASE_H) / 2, w, h },
         endMark,
+        baseScale: s.width < 640 ? 1.06 : 1.16,
         endTv: {
           x: endMark.x + (tv.x - mark.x) * END_SCALE,
           y: endMark.y + (tv.y - mark.y) * END_SCALE,
@@ -162,7 +173,7 @@ export function TvToLaptop({
   // at a time, with no re-render.
   useEffect(() => {
     if (reduced || !geo) return;
-    const markEl = stage.current?.querySelector<HTMLElement>("[data-tv-mark]");
+    const markEl = visibleMark(stage.current);
     if (markEl) markEl.style.visibility = "hidden";
     let raf = 0;
     const apply = () => {
@@ -217,7 +228,7 @@ export function TvToLaptop({
         s.opacity = String(b);
         s.transform = `translateX(-50%) scaleX(${lerp(0.6, 1, b)})`;
         s.top = `${box.y + box.h}px`;
-        s.width = `${box.w * 1.16}px`;
+        s.width = `${box.w * geo.baseScale}px`;
       }
       if (last.current) {
         const l = span(p, AT.cta);
@@ -245,7 +256,7 @@ export function TvToLaptop({
   // Reduced motion: the diagram, the laptop, then the last call, still.
   if (reduced) {
     return (
-      <div className="mx-auto w-full max-w-[1200px] px-8 py-24">
+      <div className="mx-auto w-full max-w-[1200px] px-6 py-24 md:px-8">
         {children}
         {story && <StillLaptop story={story} />}
         <div className="mt-24 flex flex-col items-center gap-8 text-ink">
@@ -262,7 +273,7 @@ export function TvToLaptop({
       <div className="sticky top-0 h-svh overflow-hidden">
         <div
           ref={stage}
-          className="relative mx-auto h-full max-w-[1200px] px-8"
+          className="relative mx-auto h-full max-w-[1200px] px-6 md:px-8"
         >
           <div ref={layer} className="flex h-full flex-col justify-center">
             {children}
@@ -314,7 +325,7 @@ export function TvToLaptop({
           {geo && (
             <div
               ref={last}
-              className="absolute inset-x-8 flex justify-center"
+              className="absolute inset-x-6 flex justify-center md:inset-x-8"
               style={{
                 top: geo.endMark.y + geo.endMark.h + 32,
                 opacity: 0,
