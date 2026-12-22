@@ -31,10 +31,7 @@ export default async function Home() {
   const start = user ? "/stories" : SIGN_UP;
 
   return (
-    <div
-      data-snap-page
-      className="relative flex min-h-dvh flex-col overflow-x-clip"
-    >
+    <div className="relative flex min-h-dvh flex-col overflow-x-clip">
       {/* The whole page is a screen: scanlines and a slow rolling band, as
           on No signal, fixed behind everything. */}
       <div
@@ -52,8 +49,7 @@ export default async function Home() {
       <HeroToStatement
         hero={
           <div className="flex flex-col">
-            {/* Snapping (`data-snap-page`): the hero is the page's top. */}
-            <div className="h-1 snap-start">
+            <div className="h-1">
               <ColorBars className="h-1" />
             </div>
 
@@ -141,7 +137,7 @@ export default async function Home() {
         cta={{ href: start, label: user ? "Your stories" : "Try it now" }}
       />
 
-      <footer className="snap-end border-t border-border">
+      <footer className="border-t border-border">
         <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-6 md:px-8">
           <span className="flex items-center gap-2 type-label text-ink-faint">
             © 2026 ANTENNA.PAGE

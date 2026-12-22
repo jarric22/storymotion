@@ -560,17 +560,6 @@ body {
   }
 }
 
-/* The landing page snaps each screen into place (`snap-start` on each
-   section): gently, only when the scroll stops near one, so a section
-   taller than the window still scrolls freely. From md only: on phones
-   the hero and some sections are taller than the screen, and snapping
-   between them felt jumpy. */
-@media (min-width: 768px) {
-  html:has([data-snap-page]) {
-    scroll-snap-type: y proximity;
-  }
-}
-
 /* The landing page's scrolly action (DESIGN-SYSTEM.md → Landing), as
    lines rise in a Scroll story: driven by the scroll itself (CSS
    scroll-driven animations), no script. Where a browser can't (Firefox

@@ -38,7 +38,6 @@ export function HeroToStatement({
   const heroLayer = useRef<HTMLDivElement | null>(null);
   const over = useRef<HTMLDivElement | null>(null);
   const cue = useRef<HTMLDivElement | null>(null);
-  const snap = useRef<HTMLDivElement | null>(null);
   /** The hero's height and the window's, in px. */
   const [size, setSize] = useState<{ hero: number; vh: number } | null>(null);
 
@@ -66,7 +65,6 @@ export function HeroToStatement({
     if (wrap.current) wrap.current.style.height = `${hero + LENGTH * vh}px`;
     if (pin.current) pin.current.style.top = `${Math.min(0, vh - hero)}px`;
     if (cue.current) cue.current.style.top = `${pinAt + CUE_AT * vh}px`;
-    if (snap.current) snap.current.style.top = `${pinAt + vh}px`;
     let raf = 0;
     const apply = () => {
       raf = 0;
@@ -107,12 +105,6 @@ export function HeroToStatement({
         aria-hidden
         data-statement-cue
         className="pointer-events-none absolute inset-x-0 bottom-0"
-      />
-      {/* Snaps (from md) to the statement, faded in. */}
-      <div
-        ref={snap}
-        aria-hidden
-        className="pointer-events-none absolute left-0 hidden h-px w-px snap-start md:block"
       />
       <div ref={pin} className="sticky">
         <div ref={heroLayer}>{hero}</div>

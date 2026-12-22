@@ -56,7 +56,7 @@ export function HowItWorks({
     </>
   );
   return (
-    <section aria-labelledby="how-it-works" className="snap-start">
+    <section aria-labelledby="how-it-works">
       {/* The diagram (side by side from lg, standing up below), then the
           TV becoming a laptop with the editor on it, then folding back
           into the TV over the last call (`TvToLastCall` finds whichever
