@@ -24,7 +24,7 @@ const SHEET = 6;
  * a story has, pictured with the
  * phone story's own photos, words and song, side by side (stacked on
  * phones): Stories with photos (a contact sheet), Told in scenes (one scene, its
- * line over its photo), Scored with music (its song, playing).
+ * line over its photo), Scored to music (its song, playing).
  */
 export function MadeToMove({ story }: { story: FeaturedStory | null }) {
   const scenes = story?.scenes ?? [];
@@ -52,7 +52,7 @@ export function MadeToMove({ story }: { story: FeaturedStory | null }) {
             <SceneCard scene={scenes[0]} font={font} />
           </Element>
 
-          <Element number="03" title="Scored with music.">
+          <Element number="03" title="Scored to music.">
             <SongCard story={story} />
           </Element>
         </div>
