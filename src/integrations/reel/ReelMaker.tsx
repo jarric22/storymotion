@@ -514,7 +514,7 @@ function PagePick({
   onChange: (page: number) => void;
 }) {
   return (
-    <label className="relative flex min-h-[50px] cursor-pointer items-center gap-2.5 rounded-sm bg-surface p-[5px] pr-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent has-disabled:cursor-default">
+    <label className="relative flex min-h-[50px] min-w-0 cursor-pointer items-center gap-2.5 overflow-hidden rounded-sm bg-surface p-[5px] pr-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent has-disabled:cursor-default">
       <Thumb photo={photoOf(story, value)} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="type-label text-ink-muted">{label}</span>
@@ -523,9 +523,12 @@ function PagePick({
       <span className="text-ink-muted">
         <ChevronDownIcon />
       </span>
+      {/* The row's exact size (Safari would size it to its longest
+          option, widening the page) and 16px type (smaller, iOS zooms the
+          page in when it's tapped, and stays zoomed). */}
       <select
         aria-label={label}
-        className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-default"
+        className="absolute inset-0 size-full max-w-full cursor-pointer appearance-none text-[16px] opacity-0 disabled:cursor-default"
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
       >
