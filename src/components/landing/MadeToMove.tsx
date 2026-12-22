@@ -23,7 +23,7 @@ const SHEET = 6;
  * a story has, pictured with the
  * phone story's own photos, words and song, side by side (stacked on
  * phones): Shot in photos (a contact sheet), Told in scenes (one scene, its
- * line over its photo), Scored with a song (its song, playing).
+ * line over its photo), Scored with music (its song, playing).
  */
 export function MadeToMove({ story }: { story: FeaturedStory | null }) {
   const scenes = story?.scenes ?? [];
@@ -51,7 +51,7 @@ export function MadeToMove({ story }: { story: FeaturedStory | null }) {
             <SceneCard scene={scenes[0]} font={font} />
           </Element>
 
-          <Element number="03" title="Scored with a song.">
+          <Element number="03" title="Scored with music.">
             <SongCard story={story} />
           </Element>
         </div>
@@ -229,12 +229,15 @@ function SongCard({ story }: { story: FeaturedStory | null }) {
             {song?.artist ?? "From Spotify or Apple Music"}
           </p>
         </div>
-        <span aria-hidden className="flex h-8 shrink-0 items-end gap-1">
-          {[0, 1, 2, 3, 4].map((i) => (
+        <span
+          aria-hidden
+          className="mb-1 flex h-3.5 shrink-0 items-end gap-[2px]"
+        >
+          {[0, 1, 2, 3].map((i) => (
             <span
               key={i}
-              className="song-eq h-full w-1.5 rounded-full bg-accent"
-              style={{ animationDelay: `${-i * 0.23}s` }}
+              className="song-eq h-full w-[3px] rounded-full bg-accent"
+              style={{ animationDelay: `${-i * 0.27}s` }}
             />
           ))}
         </span>
