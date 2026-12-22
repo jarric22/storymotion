@@ -18,7 +18,8 @@ function firstSentence(text: string) {
 
 /**
  * The landing page's third part (DESIGN-SYSTEM.md → Landing → Made to
- * move), one screen: what a story made for Antenna has, pictured with the
+ * move), one screen: "Some stories were made to move.", then what such
+ * a story has, pictured with the
  * phone story's own photos, words and song, side by side (stacked on
  * phones): Shot in photos (a contact sheet), Told in scenes (one scene, its
  * line over its photo), Scored with a song (its song, playing).
@@ -30,48 +31,42 @@ export function MadeToMove({ story }: { story: FeaturedStory | null }) {
 
   return (
     <section
-      aria-label="What a story made to move has"
+      aria-labelledby="made-to-move"
       className="flex min-h-svh items-center py-24"
     >
-      <div className="scrolly-through mx-auto grid w-full max-w-[1200px] grid-cols-1 gap-12 px-6 md:grid-cols-3 md:gap-8 md:px-8">
-        <Element
-          number="01"
-          title="Shot in photos."
-          body="Your own photos, taken where it happened. One for every moment worth stopping on."
+      <div className="scrolly-through mx-auto w-full max-w-[1200px] px-6 md:px-8">
+        <h2
+          id="made-to-move"
+          className="max-w-[16ch] type-display-cover text-ink lg:type-display-cover-wide"
         >
-          <ContactSheet scenes={scenes.slice(0, SHEET)} />
-        </Element>
+          Some stories were made to <em>move.</em>
+        </h2>
+        <div className="mt-14 grid grid-cols-1 gap-12 md:grid-cols-3 md:gap-8">
+          <Element number="01" title="Shot in photos.">
+            <ContactSheet scenes={scenes.slice(0, SHEET)} />
+          </Element>
 
-        <Element
-          number="02"
-          title="Told in scenes."
-          body="Short paragraphs, each about one moment, so every photo gets its own lines."
-        >
-          <SceneCard scene={scenes[0]} font={font} />
-        </Element>
+          <Element number="02" title="Told in scenes.">
+            <SceneCard scene={scenes[0]} font={font} />
+          </Element>
 
-        <Element
-          number="03"
-          title="Scored with a song."
-          body="One song that belongs to it: the one you’d put on to read it again."
-        >
-          <SongCard story={story} />
-        </Element>
+          <Element number="03" title="Scored with a song.">
+            <SongCard story={story} />
+          </Element>
+        </div>
       </div>
     </section>
   );
 }
 
-/** One of the three: its picture, then its number, title and line. */
+/** One of the three: its picture, then its number and title. */
 function Element({
   number,
   title,
-  body,
   children,
 }: {
   number: string;
   title: string;
-  body: string;
   children: React.ReactNode;
 }) {
   return (
@@ -82,7 +77,6 @@ function Element({
       </div>
       <p className="mt-8 type-label text-ink-faint">{number}</p>
       <h3 className="mt-2 type-display-page text-ink">{title}</h3>
-      <p className="mt-2 type-ui-body text-ink-soft">{body}</p>
     </div>
   );
 }
