@@ -161,17 +161,17 @@
   font-weight: 400;
 }
 
-/* The landing page's statement (WriterStatement): the lead line, then the
-   biggest type in the product, growing with the window. */
-@utility type-display-statement-lead {
-  font-family: var(--font-display);
-  font-size: clamp(30px, 5.2vw, 64px);
-  line-height: 1.1;
-  font-weight: 400;
+/* The landing page's statement (WriterStatement): the lead line (the UI
+   face), then the biggest type in the product, growing with the window. */
+@utility type-statement-lead {
+  font-family: var(--font-ui);
+  font-size: clamp(20px, 2.4vw, 30px);
+  line-height: 1.25;
+  font-weight: 500;
 }
 @utility type-display-statement {
   font-family: var(--font-display);
-  font-size: clamp(64px, 13vw, 184px);
+  font-size: clamp(56px, 11vw, 156px);
   line-height: 0.95;
   font-weight: 400;
   letter-spacing: -0.01em;
