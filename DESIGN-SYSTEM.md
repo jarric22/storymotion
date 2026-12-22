@@ -473,7 +473,7 @@ From Claude Design's "Antenna · thicker TV border" (`AntennaMark`, `src/compone
 
 ### TuningMark
 
-Built: `src/components/ui/TuningMark.tsx` — `size` (`inline` | `md`), `className`. The loading mark: the **white** Antenna mark (`AntennaMark` `tuning`) with its rabbit ears tuning, each turning on the joint at the top of the TV, out of step with the other (left −9° ↔ +5°, right +9° ↔ −5°, 1.1 s a swing, ease-in-out, alternating, the right ear 0.45 s behind; `antenna-tune-*` in `globals.css`). Only the ears move. Still with reduced motion. Decorative (`aria-hidden`): the words beside it say what's happening, and they stay.
+Built: `src/components/ui/TuningMark.tsx` — `size` (`inline` | `md`), `className`. The loading mark: the **white** Antenna mark (`AntennaMark` `tuning`) with its rabbit ears tuning, each turning on the joint at the top of the TV, out of step with the other (left −9° ↔ +5°, right +9° ↔ −5°, 1.1 s a swing, ease-in-out, alternating, the right ear 0.45 s behind; `antenna-tune-*` in `globals.css`). The screen's lines type out too: one after another, left to right (each growing from its left end), then the dot comes on; it holds, fades and goes again, 2.8s a loop (`antenna-line-*`, `antenna-dot` in `globals.css`). Still with reduced motion. Decorative (`aria-hidden`): the words beside it say what's happening, and they stay.
 
 - **Beside words** (`inline`, the default): the **TV is centred on the line of text, about a capital letter's height (0.75em), and the ears stick up above it**. Never centre the whole mark (ears and all) on the line: the TV would sit low. The component does this itself (1.42em tall, raised 0.3em), so it lines up the same in any text style; put it first in an `items-center` row with `gap-2`, in the text's colour. In a button it takes the place of the button's icon while it waits.
 - **Above words** (`md`, 36px wide): centred over them, as on the import's intro while it imports.
@@ -489,11 +489,11 @@ Built: **`Bone`** (`src/components/ui/Bone.tsx`) — `className`. A grey stand-i
 
 Rendered to files from the board, once:
 - **Favicon:** `src/app/icon.svg` (32 grid, rounded, the white mark on `bg`, centred) and `src/app/favicon.ico` (16, 32 and 48px, from the same drawing).
-- **Apple touch icon:** `src/app/apple-icon.png`, 180px, square (iOS rounds it): the colour mark on `bg`, centred, no strip.
-- **Web app manifest:** `src/app/manifest.ts` (Antenna, standalone, `bg` as background and theme colour) with `public/icon-192.png` and `icon-512.png` (rounded, the colour mark centred, no strip) and `icon-maskable-512.png` (the colour mark smaller, full bleed, for Android's circle).
-- **Share image:** `src/app/opengraph-image.png`, 1200 × 630: the colour bars along the top, the white mark, "Pages worth *watching.*" in Gloock (as outlines). Under it the title is simply **Antenna**, with the tagline as the description (`layout.tsx`: Open Graph and a large Twitter card). A Live story's own preview replaces it on its page.
+- **Apple touch icon:** `src/app/apple-icon.png`, 180px, square (iOS rounds it): the colour mark on `bg`, big (the TV 67% of the width), the TV centred across and 60.5% down, so its ears reach up toward the top edge and the TV itself reads as centred; no strip.
+- **Web app manifest:** `src/app/manifest.ts` (Antenna, standalone, `bg` as background and theme colour) with `public/icon-192.png` and `icon-512.png` (rounded, 22% corners; the colour mark as the Apple icon: the TV 67% wide, 60.5% down, its ears toward the top edge; no strip) and `icon-maskable-512.png` (full bleed, the TV 45% wide, 55% down, the whole mark inside Android's safe circle).
+- **Share image:** `src/app/opengraph-image.png`, 1200 × 630: the colour bars along the top (16px), the white mark big and centred (the TV 266px wide; the whole picture, ear tips to the line below, centred in the space under the bars), and under it, smaller, "Music videos for essays" in Gloock (44px, `ink`, 36px below the TV). Under it the title is simply **Antenna**, with the tagline as the description (`layout.tsx`: Open Graph and a large Twitter card). A Live story's own preview replaces it on its page.
 
-To change one, redraw it on the board and render it again (the SVGs rendered with headless Chrome, which draws the colour border's dashes; the share image's mark composited with `sharp`); nothing draws them at runtime.
+To change one, redraw it on the board and render it again (the icons rendered with `sharp` from the mark's geometry, the colour border's seven dashes in real lengths; the share image with headless Chrome, which reads the app's Gloock web font); nothing draws them at runtime.
 
 ### Terms & Privacy
 

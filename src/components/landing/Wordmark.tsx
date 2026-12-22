@@ -65,15 +65,38 @@ export function AntennaMark({
       ) : (
         <rect x="14" y="42" width="112" height="80" rx="18" strokeWidth="9" />
       )}
-      <line x1="32" y1="64" x2="108" y2="64" strokeWidth="5" />
-      <line x1="32" y1="82" x2="108" y2="82" strokeWidth="5" />
-      <line x1="32" y1="100" x2="76" y2="100" strokeWidth="5" />
+      {/* The screen's lines and dot: while tuning, typed out one after
+          another, on a loop (`antenna-line-*`, `antenna-dot`). */}
+      <line
+        x1="32"
+        y1="64"
+        x2="108"
+        y2="64"
+        strokeWidth="5"
+        className="antenna-line antenna-line-1"
+      />
+      <line
+        x1="32"
+        y1="82"
+        x2="108"
+        y2="82"
+        strokeWidth="5"
+        className="antenna-line antenna-line-2"
+      />
+      <line
+        x1="32"
+        y1="100"
+        x2="76"
+        y2="100"
+        strokeWidth="5"
+        className="antenna-line antenna-line-3"
+      />
       <circle
         cx="87"
         cy="96.5"
         r="6"
         stroke="none"
-        className={color ? "fill-accent" : "fill-current"}
+        className={`antenna-dot ${color ? "fill-accent" : "fill-current"}`}
       />
       {/* The ears, each its own group so it can turn on the joint at the
           top of the TV (the loading mark's tuning). */}
