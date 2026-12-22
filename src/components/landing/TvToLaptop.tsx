@@ -320,7 +320,7 @@ export function LastCall({ cta }: { cta: Cta }) {
   return (
     <div className="flex flex-col items-center text-center">
       <h2 className="type-display-cover text-balance text-ink lg:type-display-cover-wide">
-        Put your story on <em>air.</em>
+        Pages worth <em>watching.</em>
       </h2>
       <p className="mt-4 type-essay text-ink-soft">
         Free while we&rsquo;re in beta.

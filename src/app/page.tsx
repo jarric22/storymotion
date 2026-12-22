@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 /**
  * The landing page (DESIGN-SYSTEM.md → Landing), from the Claude Design
  * "Antenna · home page hero": the wordmark and Log in (Your stories once
- * signed in); the hero, "Pages worth watching.", beside
+ * signed in); the hero, "Music videos for essays.", beside
  * a phone playing the phone story (PHONE_STORY, else FEATURED_STORY while
  * it's Live), with the call to action below the words (below the phone on
  * phones); the footer between the colour bars.
@@ -82,9 +82,9 @@ export default async function Home() {
               (`scrolly-out`, `scrolly-out-slow`), as lines rise in Scroll. */}
           <div className="scrolly-out min-w-0 max-w-[520px] md:self-end xl:max-w-[600px]">
             <h1 className="type-display-cover text-ink lg:type-display-hero xl:type-display-hero-wide">
-              Pages worth
+              Music videos
               <br />
-              <em>watching.</em>
+              for <em>essays.</em>
             </h1>
             <p className="mt-6 max-w-[520px] type-essay text-ink-soft">
               Turn static words and photos into moving stories.
