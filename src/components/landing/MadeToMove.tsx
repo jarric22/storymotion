@@ -60,7 +60,8 @@ export function MadeToMove({ story }: { story: FeaturedStory | null }) {
   );
 }
 
-/** One of the three: its picture, then its number and title. */
+/** One of the three: its number and title over its picture on phones,
+ * under it from md. */
 function Element({
   number,
   title,
@@ -72,13 +73,17 @@ function Element({
 }) {
   return (
     <div className="flex flex-col">
+      {/* On phones, stacked, the title comes first, over its picture; from
+          md, side by side, under it, so the three titles line up. */}
+      <div className="order-1 mb-4 md:order-2 md:mt-6 md:mb-0">
+        <p className="type-label text-ink-faint">{number}</p>
+        <h3 className="mt-2 type-display-page text-ink">{title}</h3>
+      </div>
       {/* The three pictures share a 4:3 frame, the column's width. */}
-      <div className="relative aspect-[4/3] w-full">
+      <div className="relative order-2 aspect-[4/3] w-full md:order-1">
         {/* Pinned to the frame, so heights inside it resolve. */}
         <div className="absolute inset-0">{children}</div>
       </div>
-      <p className="mt-6 type-label text-ink-faint">{number}</p>
-      <h3 className="mt-2 type-display-page text-ink">{title}</h3>
     </div>
   );
 }
