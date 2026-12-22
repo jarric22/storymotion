@@ -7,7 +7,11 @@ import { Scrim } from "@/components/scene/Scrim";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { MusicIcon } from "@/components/ui/icons";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
-import type { FeaturedScene, FeaturedStory } from "@/lib/story/featured";
+import type {
+  FeaturedScene,
+  FeaturedSong,
+  FeaturedStory,
+} from "@/lib/story/featured";
 import { focalPosition } from "@/lib/story/focal";
 import { mediaUrl } from "@/lib/story/media";
 import {
@@ -343,7 +347,13 @@ export function StoryScreen({
               <Scrim strength={s.scrim} position={s.position} screen={layout} />
 
               {s.play !== "scroll" ? (
-                <div className={textFrameClasses(s.position)}>
+                <div
+                  className={textFrameClasses(s.position)}
+                  // Clear of the song bar, when there is one.
+                  style={
+                    chrome && story?.song ? { top: SONG_BAR_ROOM } : undefined
+                  }
+                >
                   <p
                     className={`${textBlockClasses(s.position)} ${font.className} ${font.wideClassName} whitespace-pre-line text-ink text-shadow-beat`}
                     style={(() => {
@@ -425,16 +435,8 @@ export function StoryScreen({
           </div>
         )}
 
-        {chrome && story?.scored && count > 0 && (
-          <p
-            aria-hidden
-            className="absolute bottom-7 left-6 flex items-center gap-2 type-label-small text-ink-soft"
-          >
-            <span className="text-accent">
-              <MusicIcon />
-            </span>
-            SCORED · SONG FROM YOUR MUSIC APP
-          </p>
+        {chrome && story?.song && count > 0 && (
+          <SongBar song={story.song} below={count > 1} />
         )}
         {/* Over everything, as a channel change would be. */}
         <TvStatic on={shown === "tune" || shown === "static"} />
@@ -442,6 +444,62 @@ export function StoryScreen({
           <ColorBars className="absolute inset-0 h-full!" />
         )}
       </div>
+    </div>
+  );
+}
+
+/** How far a scene's words move down to clear the song bar. */
+const SONG_BAR_ROOM = 28;
+
+/**
+ * The phone's song bar, as Instagram shows a story's music: under the
+ * progress bars, the song's cover art, its title and artist sliding along
+ * in a line (a marquee, faded at the edges), and an equalizer bouncing, so
+ * the story looks like it's playing with its song. Still with reduced
+ * motion (the line truncated).
+ */
+
+function SongBar({ song, below }: { song: FeaturedSong; below: boolean }) {
+  const line = `${song.title} · ${song.artist}`;
+  return (
+    <div
+      aria-hidden
+      className={`absolute right-4 left-4 flex items-center gap-2.5 text-shadow-beat ${below ? "top-9" : "top-5"}`}
+    >
+      {song.artworkPath ? (
+        <Image
+          src={mediaUrl(song.artworkPath)}
+          alt=""
+          width={32}
+          height={32}
+          sizes="32px"
+          className="size-8 shrink-0 rounded-sm shadow-float"
+        />
+      ) : (
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-scrim/60 text-ink [&_svg]:size-4">
+          <MusicIcon />
+        </span>
+      )}
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 type-ui-small text-ink">
+        <span className="shrink-0 [&_svg]:size-3.5">
+          <MusicIcon />
+        </span>
+        <div className="song-marquee min-w-0 flex-1 overflow-hidden">
+          <div className="song-marquee-track flex w-max">
+            <span className="pr-8 whitespace-nowrap">{line}</span>
+            <span className="pr-8 whitespace-nowrap">{line}</span>
+          </div>
+        </div>
+      </div>
+      <span className="flex h-3.5 shrink-0 items-end gap-[2px]">
+        {[0, 1, 2, 3].map((i) => (
+          <span
+            key={i}
+            className="song-eq h-full w-[3px] rounded-full bg-ink"
+            style={{ animationDelay: `${-i * 0.27}s` }}
+          />
+        ))}
+      </span>
     </div>
   );
 }

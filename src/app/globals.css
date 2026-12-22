@@ -161,6 +161,30 @@
   font-weight: 400;
 }
 
+/* The landing page's statement (WriterStatement): the lead line (the UI
+   face), then the biggest type in the product, growing with the window. */
+@utility type-statement-lead {
+  font-family: var(--font-ui);
+  font-size: clamp(20px, 2.4vw, 30px);
+  line-height: 1.25;
+  font-weight: 500;
+}
+/* The landing hero's headline on wide windows (xl), so it holds its own
+   beside the statement below. */
+@utility type-display-hero-wide {
+  font-family: var(--font-display);
+  font-size: 96px;
+  line-height: 96px;
+  font-weight: 400;
+}
+@utility type-display-statement {
+  font-family: var(--font-display);
+  font-size: clamp(48px, 8vw, 112px);
+  line-height: 0.95;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
 @utility type-display-section {
   font-family: var(--font-display);
   font-size: 30px;
@@ -469,6 +493,238 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .antenna-tuning .antenna-ear {
     animation: none;
+  }
+}
+
+/* The landing phone's song bar (StoryScreen's SongBar): the song's line
+   slides left forever (two copies, so it loops seamlessly), faded at the
+   edges; the equalizer's bars bounce, out of step. Both still with reduced
+   motion (the line truncated). */
+.song-marquee {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 6%,
+    black 88%,
+    transparent
+  );
+}
+.song-marquee-track {
+  animation: song-marquee 11s linear infinite;
+}
+@keyframes song-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.song-eq {
+  transform-origin: bottom;
+  animation: song-eq 0.9s ease-in-out infinite alternate;
+}
+@keyframes song-eq {
+  0% {
+    transform: scaleY(0.25);
+  }
+  40% {
+    transform: scaleY(1);
+  }
+  70% {
+    transform: scaleY(0.45);
+  }
+  100% {
+    transform: scaleY(0.8);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .song-marquee-track,
+  .song-eq {
+    animation: none;
+  }
+  .song-marquee-track {
+    width: auto;
+  }
+  .song-marquee-track > :last-child {
+    display: none;
+  }
+  .song-marquee-track > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .song-eq {
+    transform: scaleY(0.6);
+  }
+}
+
+/* The landing page snaps each screen into place (`snap-start` on each
+   section): gently, only when the scroll stops near one, so a section
+   taller than the window still scrolls freely. From md only: on phones
+   the hero and some sections are taller than the screen, and snapping
+   between them felt jumpy. */
+@media (min-width: 768px) {
+  html:has([data-snap-page]) {
+    scroll-snap-type: y proximity;
+  }
+}
+
+/* The landing page's scrolly action (DESIGN-SYSTEM.md → Landing), as
+   lines rise in a Scroll story: driven by the scroll itself (CSS
+   scroll-driven animations), no script. Where a browser can't (Firefox
+   today) or with reduced motion, everything simply stays put. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* The hero's words and button: rise and fade from the first pixel
+       of scrolling (the hero is always the top of the page), gone by
+       60% of a screen. The phone: the same, slower and less, over most of
+       a screen, so the page has depth. From md only: on phones the hero
+       is taller than the screen, its button under the phone, and it would
+       be gone before it could be pressed. */
+    /* On phones the hero stacks taller than the screen: the words rise
+       and fade over the first 45% of a screen of scrolling; the phone and
+       the button (`scrolly-late`) only as each leaves the top of the
+       screen, so the button is there to press while it shows. */
+    @media (max-width: 767px) {
+      .scrolly-out {
+        animation: scrolly-out linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 45vh;
+      }
+      .scrolly-out-slow,
+      .scrolly-late {
+        animation: scrolly-out linear both;
+        animation-timeline: view();
+        animation-range: exit 0% exit 100%;
+      }
+    }
+    @media (min-width: 768px) {
+      .scrolly-out {
+        animation: scrolly-out linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 60vh;
+      }
+      .scrolly-out-slow {
+        animation: scrolly-out-slow linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 85vh;
+      }
+    }
+    /* The statement: rises into place coming in, on up going out. */
+    .scrolly-through {
+      animation: scrolly-through linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    /* The scroll cue: gone within the first 120px of scrolling. */
+    .scroll-cue {
+      animation: scroll-cue-out linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 120px;
+    }
+  }
+}
+@keyframes scrolly-out {
+  to {
+    transform: translateY(-140px);
+    opacity: 0;
+  }
+}
+@keyframes scrolly-out-slow {
+  to {
+    transform: translateY(-48px) scale(0.96);
+    opacity: 0.35;
+  }
+}
+@keyframes scrolly-through {
+  0% {
+    transform: translateY(120px);
+    opacity: 0;
+  }
+  35%,
+  65% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-120px);
+    opacity: 0;
+  }
+}
+@keyframes scroll-cue-out {
+  to {
+    opacity: 0;
+  }
+}
+/* The cue's line draws down, again and again. */
+.scroll-cue-line {
+  transform-origin: top;
+  animation: scroll-cue-line 1.8s ease-in-out infinite;
+}
+@keyframes scroll-cue-line {
+  0% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+  60% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-cue-line {
+    animation: none;
+  }
+}
+
+/* How it works on phones (HowItWorks' Signal): the sources and places
+   glide sideways forever, the places the other way, faded at the edges;
+   still with reduced motion. */
+.signal-ticker {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 12%,
+    black 88%,
+    transparent
+  );
+}
+.signal-ticker-track {
+  animation: song-marquee 16s linear infinite;
+}
+.signal-ticker-reverse {
+  animation-direction: reverse;
+}
+/* Its signal: each arc lights up in turn, then dims, again and again. */
+.signal-wave {
+  opacity: 0.15;
+  animation: signal-wave 1.6s ease-in-out infinite;
+}
+@keyframes signal-wave {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  30% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signal-ticker-track,
+  .signal-wave {
+    animation: none;
+  }
+  .signal-wave {
+    opacity: 0.5;
   }
 }
 

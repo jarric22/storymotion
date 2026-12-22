@@ -38,10 +38,18 @@ export interface FeaturedScene {
   scrim: ScrimStrength;
 }
 
+/** The story's first song, for the phone's song bar. */
+export interface FeaturedSong {
+  title: string;
+  artist: string;
+  artworkPath?: string;
+}
+
 export interface FeaturedStory {
   title: string;
   beatFont: Story["settings"]["beatFont"];
-  scored: boolean;
+  /** Its first song, or null when it isn't scored. */
+  song: FeaturedSong | null;
   scenes: FeaturedScene[];
 }
 
@@ -130,10 +138,17 @@ async function featuredFrom(
         scrim: sceneScrim(media, s),
       };
     });
+  const [first] = storySongs(story);
   return {
     title: story.title,
     beatFont: story.settings.beatFont,
-    scored: storySongs(story).length > 0,
+    song: first
+      ? {
+          title: first.title,
+          artist: first.artist,
+          artworkPath: first.artworkPath,
+        }
+      : null,
     scenes,
   };
 }

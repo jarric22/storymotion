@@ -132,7 +132,7 @@ import { ScriptScene } from "./ScriptScene";
 import { StorySettingsSheet } from "./StorySettingsSheet";
 import { type StoryPlace, StoryView } from "./StoryView";
 import { DeviceFrame } from "./DeviceFrame";
-import { useSwapOriginals } from "./useSwapOriginals";
+import { newPhotosAsScenes, useSwapOriginals } from "./useSwapOriginals";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { MAX_PHOTOS_PER_MATCH } from "@/lib/limits";
 import { PublishSheet } from "./PublishSheet";
@@ -629,7 +629,10 @@ export function StoryEditor({
   const focalOf = (m: Media): FocalPoint => focalById.get(m.id) ?? m.focal;
 
   /** Originals dropped on the desktop editor's Script swap in, as in
-   * Photo Check. */
+   * Photo Check; new photos become scenes while there's at most one. */
+  const sceneCount = draft.scenes.filter(
+    (s) => sceneKind(s) === "scene"
+  ).length;
   const originals = useSwapOriginals({
     media: story.media,
     usedMediaIds,
@@ -637,6 +640,7 @@ export function StoryEditor({
     addPhotos,
     setDraft,
     live: published.live,
+    sceneCount,
   });
   const originalsDrop = useFileDrop({
     accepting: isWide && !originals.status,
@@ -1130,7 +1134,6 @@ export function StoryEditor({
       sceneNumbers.set(scene.id, sceneNumbers.size + 1);
     }
   }
-  const sceneCount = sceneNumbers.size;
 
   // The drag list's ids, the same array until scenes are added, removed or
   // moved: a new one each keystroke re-renders every scene (dnd-kit's
@@ -2149,9 +2152,9 @@ export function StoryEditor({
                   <p className="type-ui-heading text-ink">Drop photos</p>
                   <p className="type-ui-small text-ink-muted">
                     Sharper copies of your photos swap in.{" "}
-                    {published.live
-                      ? "New ones wait under Not in a scene yet."
-                      : "New ones become scenes at the end."}
+                    {newPhotosAsScenes(published.live, sceneCount)
+                      ? "New ones become scenes at the end."
+                      : "New ones wait under Not in a scene yet."}
                   </p>
                 </div>
               </div>
@@ -2163,7 +2166,9 @@ export function StoryEditor({
               {(originals.status || originals.note) && (
                 <p
                   aria-live="polite"
-                  className="mb-3 flex items-center justify-between gap-2 type-label-small text-ink-muted"
+                  // Pinned to the top of the Script, so what a drop did is
+                  // seen wherever it's scrolled to.
+                  className="sticky -top-3 z-10 -mx-4 -mt-3 mb-3 flex items-center justify-between gap-2 border-b border-border bg-bg px-4 py-2 type-label-small text-ink-muted"
                 >
                   <span className="flex items-center gap-2">
                     {originals.status && <TuningMark />}
