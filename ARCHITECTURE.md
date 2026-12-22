@@ -130,11 +130,17 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/editor/StoryEditor.tsx` | The script editor: scenes and beats, drag to reorder (`@dnd-kit`), toolbar, sheets, autosave; at 1024px and up the desktop editor (Script, framed Story view, inline page settings) |
 | `src/components/editor/MarkedField.tsx` | A beat field showing its bold and italic markers faintly (a textarea over a copy of its text); Cmd/Ctrl+B and I |
 | `src/components/editor/ScriptScene.tsx` | One scene in the script: SceneRow header and its beats (auto-growing text boxes, drag handles), the "+" under the selected beat |
-| `src/components/editor/useSwapOriginals.ts` | Photos dropped on the desktop Script: matched by fingerprint to the story's photos; sharper ones swap in (keeping crop and details), new ones become scenes at the end |
+| `src/components/editor/useSwapOriginals.ts` | Photos dropped on the desktop Script: matched by fingerprint to the story's photos; sharper ones swap in (keeping crop and details), new ones become scenes at the end while the story has 0 or 1 scenes; with 2 or more, or on a Live story, they wait under Not in a scene yet (`newPhotosAsScenes`) |
 | `src/components/editor/StoryView.tsx` | The editor's Story view: the real stage page by page, beats editable in place, Preview from here |
 | `src/components/editor/DeviceFrame.tsx` | The desktop editor's preview frame: a phone or desktop screen at real size, scaled to fit; `data-screen` picks the story's layout |
 | `src/components/import/NewStory.tsx` | Bringing a story in, right on Your stories: the link field, Word, and **New** (a sheet: Write it here, a blank draft straight to the editor; or Bring it all in); then the import's intro and full-screen steps |
-| `src/components/landing/HeroPhone.tsx` | The landing page's phone: the example story's first scenes dissolving, lines fading in |
+| `src/components/import/LinkSources.tsx` | Other services' marks in their own colours (`GoogleDocsMark`, `SubstackMark`, `InstagramMark`, `RiffMark`) and the link bar's "works with" row |
+| `src/components/landing/HeroPhone.tsx` | The landing page's phone: the phone story playing in `StoryScreen` (scenes dissolving, lines typing, fading in or rising), with an Instagram-like song bar when it's scored |
+| `src/components/landing/WriterStatement.tsx` | The landing page's second screen, framed as a TV: "You're not a content creator. You're a writer.", a channel change (static, then colour bars) each time it comes into view |
+| `src/components/landing/MadeToMove.tsx` | "Some stories were made to move.": Shot in photos (a contact sheet), Told in scenes (a scene typing its beat on a loop), Scored with music (its song playing), from the phone story |
+| `src/components/landing/HowItWorks.tsx` | How it works: Receive (Substack, Google Docs, New) → Antenna → Broadcast (Substack, Instagram, antenna.page); side by side with wires from lg, tickers and an animated signal on phones |
+| `src/components/landing/Wires.tsx` | How it works' wires: drawn at the column's measured width, colour-bar dots riding them |
+| `src/components/landing/TvToLastCall.tsx` | How it works pinned while the page scrolls: the diagram fades and its TV glides to the centre over the last call ("Pages worth watching.", Try it now); still with reduced motion or on a screen too short |
 | `src/components/landing/Wordmark.tsx` | `AntennaMark` (the thicker TV: white by default, `color` for the colour-bar border) and `Wordmark` (the mark and "antenna" in Gloock) |
 | `src/lib/story/featured.ts` | `getPhoneStory()`: what the landing phone and sign-in TV play: `PHONE_STORY` (Live or a draft), else the example story (`FEATURED_STORY`), only while Live |
 | `src/components/editor/PublishSheet.tsx` | Publish: the link (editable until it locks), Publish, then Copy link, Unpublish |
