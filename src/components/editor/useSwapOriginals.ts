@@ -192,9 +192,10 @@ export function useSwapOriginals({
         swapped++;
       }
 
-      // The rest match nothing in the story: new photos, each a new scene
-      // at the end, in the order dropped (a story with no photos yet takes
-      // the first as its cover).
+      // The rest match nothing in the story: new photos. While it's still
+      // being filled (`asScenes`), each a new scene at the end, in the
+      // order dropped (a story with no photos yet takes the first as its
+      // cover); otherwise they wait under Not in a scene yet.
       const fresh = files.filter((_, i) => unmatchedAt.has(i));
       let added = 0;
       /** New photos left out: the story holds as many as it can. */
