@@ -560,17 +560,6 @@ body {
   }
 }
 
-/* The landing page snaps each screen into place (`snap-start` on each
-   section): gently, only when the scroll stops near one, so a section
-   taller than the window still scrolls freely. From md only: on phones
-   the hero and some sections are taller than the screen, and snapping
-   between them felt jumpy. */
-@media (min-width: 768px) {
-  html:has([data-snap-page]) {
-    scroll-snap-type: y proximity;
-  }
-}
-
 /* The landing page's scrolly action (DESIGN-SYSTEM.md → Landing), as
    lines rise in a Scroll story: driven by the scroll itself (CSS
    scroll-driven animations), no script. Where a browser can't (Firefox
@@ -583,24 +572,24 @@ body {
        a screen, so the page has depth. From md only: on phones the hero
        is taller than the screen, its button under the phone, and it would
        be gone before it could be pressed. */
-    /* On phones the hero stacks taller than the screen: the words rise
-       and fade over the first 45% of a screen of scrolling; the phone and
-       the button (`scrolly-late`) only as each leaves the top of the
-       screen, so the button is there to press while it shows. */
+    /* On phones the words rise and fade over the first 45% of a screen
+       of scrolling; the rest of the hero goes with its scene's crossfade
+       (`SceneChain`). */
     @media (max-width: 767px) {
       .scrolly-out {
         animation: scrolly-out linear both;
         animation-timeline: scroll(root);
         animation-range: 0 45vh;
       }
-      .scrolly-out-slow,
-      .scrolly-late {
-        animation: scrolly-out linear both;
-        animation-timeline: view();
-        animation-range: exit 0% exit 100%;
-      }
     }
     @media (min-width: 768px) {
+      /* The header goes with the hero, so nothing shows through the
+         statement's screen. */
+      .scrolly-header {
+        animation: scrolly-out linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 50vh;
+      }
       .scrolly-out {
         animation: scrolly-out linear both;
         animation-timeline: scroll(root);
@@ -613,11 +602,6 @@ body {
       }
     }
     /* The statement: rises into place coming in, on up going out. */
-    .scrolly-through {
-      animation: scrolly-through linear both;
-      animation-timeline: view();
-      animation-range: entry 0% exit 100%;
-    }
     /* The scroll cue: gone within the first 120px of scrolling. */
     .scroll-cue {
       animation: scroll-cue-out linear both;
@@ -635,21 +619,6 @@ body {
 @keyframes scrolly-out-slow {
   to {
     transform: translateY(-48px) scale(0.96);
-    opacity: 0.35;
-  }
-}
-@keyframes scrolly-through {
-  0% {
-    transform: translateY(120px);
-    opacity: 0;
-  }
-  35%,
-  65% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-120px);
     opacity: 0;
   }
 }
@@ -681,6 +650,12 @@ body {
   .scroll-cue-line {
     animation: none;
   }
+}
+
+/* The landing's scenes (SceneChain): an unseen scene's animations wait. */
+[data-scene-hidden],
+[data-scene-hidden] * {
+  animation-play-state: paused !important;
 }
 
 /* How it works on phones (HowItWorks' Signal): the sources and places

@@ -47,7 +47,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
         // height left after the header, footer and padding (about 280px),
         // between 440 and 720px, so the page fits one screen. The screen
         // inside scales to fit; the corners scale with it.
-        className="relative aspect-[390/844] h-[523px] overflow-hidden rounded-[9.9%/4.6%] bg-bg-sunken shadow-stage ring-6 ring-control outline-1 outline-offset-6 outline-border-strong md:h-[clamp(440px,calc(100svh-280px),720px)]"
+        className="relative aspect-[390/844] h-[523px] overflow-hidden rounded-[9.9%/4.6%] bg-bg-sunken shadow-stage ring-6 ring-control outline-1 outline-offset-6 outline-border-strong md:h-[clamp(440px,calc(100svh-200px),800px)]"
       >
         <StoryScreen story={story} screen={SCREEN} chrome onScene={setAt} />
       </div>
