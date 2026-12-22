@@ -681,6 +681,30 @@ body {
   }
 }
 
+/* How it works on phones (HowItWorks' Signal): the sources and places
+   glide sideways forever, the places the other way, faded at the edges;
+   still with reduced motion. */
+.signal-ticker {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 12%,
+    black 88%,
+    transparent
+  );
+}
+.signal-ticker-track {
+  animation: song-marquee 16s linear infinite;
+}
+.signal-ticker-reverse {
+  animation-direction: reverse;
+}
+@media (prefers-reduced-motion: reduce) {
+  .signal-ticker-track {
+    animation: none;
+  }
+}
+
 /* No signal (NoSignal): the not-found and error pages' scanlines (a faint
    ink line every 3px) and a lighter band rolling down every 7s, as the
    cover player's, quieter; the band stops with reduced motion. */

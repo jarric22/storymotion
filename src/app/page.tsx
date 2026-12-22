@@ -112,7 +112,6 @@ export default async function Home() {
       <WriterStatement />
       <MadeToMove story={phone} />
       <HowItWorks
-        story={phone}
         cta={{ href: start, label: user ? "Your stories" : "Try it now" }}
       />
 

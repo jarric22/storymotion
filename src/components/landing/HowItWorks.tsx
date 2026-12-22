@@ -4,8 +4,7 @@ import {
   SubstackMark,
 } from "@/components/import/LinkSources";
 import { PlusIcon } from "@/components/ui/icons";
-import type { FeaturedStory } from "@/lib/story/featured";
-import { type Cta, TvToLaptop } from "./TvToLaptop";
+import { type Cta, TvToLastCall } from "./TvToLastCall";
 import { AntennaMark } from "./Wordmark";
 
 /** Where a writer's words already are, or a new story from nothing. */
@@ -64,10 +63,8 @@ const outPath = (y: number) =>
  * three stack. Reduced motion: the wires, no dots.
  */
 export function HowItWorks({
-  story,
   cta,
 }: {
-  story: FeaturedStory | null;
   /** The last call's button: sign up, or Your stories once signed in. */
   cta: Cta;
 }) {
@@ -78,7 +75,7 @@ export function HowItWorks({
         id={id}
         className="mt-4 type-display-cover text-balance text-ink lg:type-display-cover-wide"
       >
-        From where you write to where they read.
+        From where you write, to where your readers are.
       </h2>
     </>
   );
@@ -86,9 +83,9 @@ export function HowItWorks({
     <section aria-labelledby="how-it-works" className="snap-start">
       {/* The diagram (side by side from lg, standing up below), then the
           TV becoming a laptop with the editor on it, then folding back
-          into the TV over the last call (`TvToLaptop` finds whichever
+          into the TV over the last call (`TvToLastCall` finds whichever
           mark shows). */}
-      <TvToLaptop story={story} cta={cta}>
+      <TvToLastCall cta={cta}>
         <div>
           {heading("how-it-works")}
           <div className="mt-16 hidden grid-cols-[260px_minmax(0,1fr)_260px] gap-x-0 lg:grid">
@@ -104,18 +101,18 @@ export function HowItWorks({
             </div>
             <Tiles items={BROADCAST} />
           </div>
-          <div className="mt-8 flex justify-center lg:hidden">
-            <VerticalDiagram />
+          <div className="mt-10 lg:hidden">
+            <Signal />
           </div>
         </div>
-      </TvToLaptop>
+      </TvToLastCall>
     </section>
   );
 }
 
 /** The mark with its TV's screen filled, so the wires run into the set
  * and the dots vanish inside it (sized in the mark's em: its body, x 14 to
- * 126, y 42 to 122, of the viewBox). `TvToLaptop` grows it from here. */
+ * 126, y 42 to 122, of the viewBox). `TvToLastCall` moves it from here. */
 function TvMark({ px }: { px: number }) {
   return (
     <span data-tv-mark className="relative flex" style={{ fontSize: px }}>
@@ -230,108 +227,82 @@ function Dot({
   );
 }
 
-/* Below lg, the diagram standing up (px): three logos a row, 64 square
-   with 36 between, the mark (64px type) between the rows, wires from the
-   top row into the TV's centre and out of it to the bottom row. */
-const V = { w: 264, tile: 64, gap: 40, markPx: 64 };
-const V_XS = [0, 1, 2].map((i) => V.tile / 2 + i * (V.tile + 36));
-const V_MID = V.w / 2;
-const V_MARK_H = 1.87 * V.markPx;
-const V_MARK_W = 1.49 * V.markPx;
-const V_MARK_TOP = V.tile + V.gap;
-/** The TV body's centre (y 82 of -26 to 125 in the mark's viewBox). */
-const V_TV_Y = V_MARK_TOP + ((82 + 26) / 151) * V_MARK_H;
-const V_BOTTOM = V_MARK_TOP + V_MARK_H + V.gap;
-const V_H = V_BOTTOM + V.tile;
-
-const vIn = (x: number) =>
-  `M${x} ${V.tile} C${x} ${V.tile + 70} ${V_MID} ${V.tile + 70} ${V_MID} ${V_TV_Y}`;
-const vOut = (x: number) =>
-  `M${V_MID} ${V_TV_Y} C${V_MID} ${V_BOTTOM - 50} ${x} ${V_BOTTOM - 70} ${x} ${V_BOTTOM}`;
-
-/** How it works on phones: the sources' logos, wired down into the TV,
- * wired on down to the places' logos; Receive above, Broadcast below,
- * Transform beside the mark. Each logo named for screen readers. */
-function VerticalDiagram() {
+/** Below lg: the signal, standing up. The sources glide by in a ticker
+ * (logo and name), a wire drops a dot into the TV, another carries one
+ * down to the places, gliding by the other way. Reduced motion: still. */
+function Signal() {
   return (
     <div className="flex flex-col items-center">
       <Label>Receive</Label>
-      <div className="relative" style={{ width: V.w, height: V_H }}>
-        <svg
-          aria-hidden
-          width={V.w}
-          height={V_H}
-          viewBox={`0 0 ${V.w} ${V_H}`}
-          className="absolute inset-0 overflow-visible"
-        >
-          {V_XS.map((x) => (
-            <g key={x}>
-              <path
-                d={vIn(x)}
-                fill="none"
-                className="stroke-border-strong"
-                strokeWidth="2"
-              />
-              <path
-                d={vOut(x)}
-                fill="none"
-                className="stroke-border-strong"
-                strokeWidth="2"
-              />
-            </g>
-          ))}
-          {V_XS.map((x, i) => (
-            <g key={`dots-${x}`} className="motion-reduce:hidden">
-              <Dot path={vIn(x)} color={DOTS[i]} begin={0.3 + i * 0.3} />
-              <Dot
-                path={vOut(x)}
-                color={DOTS[(i + 1) % DOTS.length]}
-                begin={1.5 + i * 0.3}
-              />
-            </g>
-          ))}
-        </svg>
-
-        <LogoRow items={RECEIVE} top={0} />
-        <span
-          className="absolute flex text-ink"
-          style={{ left: V_MID - V_MARK_W / 2, top: V_MARK_TOP }}
-        >
-          <TvMark px={V.markPx} />
-        </span>
-        <p
-          className="absolute type-label text-ink-muted"
-          style={{ left: V_MID + V_MARK_W / 2 + 12, top: V_TV_Y - 8 }}
-        >
+      <Ticker items={RECEIVE} />
+      <Drop />
+      <span className="relative flex">
+        <TvMark px={64} />
+        <span className="absolute top-[58%] left-full ml-4 -translate-y-1/2 type-label text-ink-muted">
           Transform
-        </p>
-        <LogoRow items={BROADCAST} top={V_BOTTOM} />
-      </div>
+        </span>
+      </span>
+      <Drop late />
+      <Ticker items={BROADCAST} reverse />
       <p className="mt-5 text-center type-label text-ink-muted">Broadcast</p>
     </div>
   );
 }
 
-/** A row of logo tiles, each named for screen readers. */
-function LogoRow({
+/** A row of services gliding sideways forever (four copies, so it never
+ * runs out), faded at both edges, full bleed. */
+function Ticker({
   items,
-  top,
+  reverse = false,
 }: {
   items: { name: string; mark: React.ReactNode }[];
-  top: number;
+  reverse?: boolean;
 }) {
+  const loop = [...items, ...items, ...items, ...items];
   return (
-    <ul className="absolute flex" style={{ top, left: 0, gap: 36 }}>
-      {items.map(({ name, mark }) => (
-        <li
-          key={name}
-          className="flex items-center justify-center rounded-md border border-border bg-surface text-[32px] text-ink"
-          style={{ width: V.tile, height: V.tile }}
-        >
-          {mark}
-          <span className="sr-only">{name}</span>
-        </li>
-      ))}
-    </ul>
+    <div className="signal-ticker -mx-6 w-[calc(100%+3rem)] self-stretch overflow-hidden md:-mx-8 md:w-[calc(100%+4rem)]">
+      <ul
+        className={`signal-ticker-track flex w-max gap-3 ${reverse ? "signal-ticker-reverse" : ""}`}
+      >
+        {loop.map(({ name, mark }, i) => (
+          <li
+            key={`${name}-${i}`}
+            // The repeats are for the eye only.
+            aria-hidden={i >= items.length || undefined}
+            className="flex h-14 shrink-0 items-center gap-3 rounded-md border border-border bg-surface pr-5 pl-3"
+          >
+            <span className="flex size-9 items-center justify-center rounded-sm bg-control text-[22px] text-ink">
+              {mark}
+            </span>
+            <span className="type-ui-body whitespace-nowrap text-ink">
+              {name}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** A short wire down, a dot riding it again and again. */
+function Drop({ late = false }: { late?: boolean }) {
+  const path = "M8 0 L8 40";
+  return (
+    <svg
+      aria-hidden
+      width="16"
+      height="40"
+      viewBox="0 0 16 40"
+      className="my-2"
+    >
+      <path d={path} className="stroke-border-strong" strokeWidth="2" />
+      <g className="motion-reduce:hidden">
+        <Dot
+          path={path}
+          color={late ? DOTS[1] : DOTS[0]}
+          begin={late ? 0.9 : 0.2}
+        />
+      </g>
+    </svg>
   );
 }
