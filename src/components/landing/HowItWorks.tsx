@@ -32,10 +32,14 @@ const TRANSMIT = [
 const W = 600;
 const H = 288;
 const MID = H / 2;
+/** The mark's size (its type size, px), and where its TV's screen sits:
+ * the mark (viewBox 151 tall, 1.87em) is centred on the wires' middle, and
+ * its TV body (y 42 to 122 of -26 to 125) is lower than its middle. */
+const MARK_PX = 88;
+const TV_Y = MID + ((82 - 49.5) * (1.87 * MARK_PX)) / 151;
 const ROWS = [40, 144, 248];
-/** Where the wires meet the mark, either side of it. */
-const IN_X = 230;
-const OUT_X = W - IN_X;
+/** The wires meet in the TV's centre. */
+const CENTRE = W / 2;
 /** A dot a wire, in the colour bars' colours, in then out. */
 const DOTS = [
   "var(--color-bar-yellow)",
@@ -44,9 +48,9 @@ const DOTS = [
 ];
 
 const inPath = (y: number) =>
-  `M0 ${y} C${IN_X / 2} ${y} ${IN_X / 2} ${MID} ${IN_X} ${MID}`;
+  `M0 ${y} C${CENTRE / 2} ${y} ${CENTRE / 2} ${TV_Y} ${CENTRE} ${TV_Y}`;
 const outPath = (y: number) =>
-  `M${OUT_X} ${MID} C${OUT_X + IN_X / 2} ${MID} ${OUT_X + IN_X / 2} ${y} ${W} ${y}`;
+  `M${CENTRE} ${TV_Y} C${CENTRE * 1.5} ${TV_Y} ${CENTRE * 1.5} ${y} ${W} ${y}`;
 
 /**
  * How it works (DESIGN-SYSTEM.md → Landing → How it works), from the brand
@@ -67,10 +71,9 @@ export function HowItWorks() {
         <p className="type-label text-ink-faint">How it works</p>
         <h2
           id="how-it-works"
-          className="mt-4 type-display-cover text-ink lg:type-display-cover-wide"
+          className="mt-4 type-display-cover text-balance text-ink lg:type-display-cover-wide"
         >
-          <span className="block">Bring it in from where you write.</span>{" "}
-          <span className="block">Send it where your readers are.</span>
+          From where you write to where they read.
         </h2>
 
         {/* From lg: the three side by side, wired together. */}
@@ -82,7 +85,23 @@ export function HowItWorks() {
           <div className="relative">
             <Wires />
             <div className="absolute inset-0 flex items-center justify-center text-ink">
-              <AntennaMark className="text-[88px]" />
+              {/* The TV's screen filled, so the wires run into the set
+                  and the dots vanish inside it (sized in the mark's em:
+                  its body, x 14 to 126, y 42 to 122, of the viewBox). */}
+              <span className="relative flex" style={{ fontSize: MARK_PX }}>
+                <span
+                  aria-hidden
+                  className="absolute bg-bg"
+                  style={{
+                    left: "0.05em",
+                    top: "0.84em",
+                    width: "1.39em",
+                    height: "0.99em",
+                    borderRadius: "0.22em",
+                  }}
+                />
+                <AntennaMark className="relative" />
+              </span>
             </div>
           </div>
           <Tiles items={TRANSMIT} />
