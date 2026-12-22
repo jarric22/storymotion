@@ -608,12 +608,6 @@ body {
         animation-timeline: scroll(root);
         animation-range: 0 50vh;
       }
-      /* The statement fades in over the pinned hero, in its place. */
-      .statement-in {
-        animation: statement-in linear both;
-        animation-timeline: scroll(root);
-        animation-range: 35vh 90vh;
-      }
       .scrolly-out {
         animation: scrolly-out linear both;
         animation-timeline: scroll(root);
@@ -646,14 +640,6 @@ body {
       animation-timeline: scroll(root);
       animation-range: 0 120px;
     }
-  }
-}
-@keyframes statement-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
   }
 }
 @keyframes scrolly-out {

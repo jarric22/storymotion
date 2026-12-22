@@ -37,45 +37,68 @@ export function WriterStatement() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    // From md the statement fades in over the pinned hero: it's always "in
-    // view" there, so it plays when the page's cue (the stretch where it's
-    // faded in) reaches the top of the window. Else, as it comes into view.
-    const cue = window.matchMedia("(min-width: 768px)").matches
-      ? document.querySelector("[data-statement-cue]")
-      : null;
-    const needs = cue ? 0 : SHOWING;
     let timers: ReturnType<typeof setTimeout>[] = [];
     let played = false;
     const clear = () => {
       timers.forEach(clearTimeout);
       timers = [];
     };
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        // Gone from view entirely: reset, so it plays again next time.
-        if (!entry.isIntersecting) {
-          if (played) {
-            clear();
-            played = false;
-            setStage("waiting");
-          }
-          return;
+    /** In view (play it, unless it's playing) or not (reset, so it plays
+     * again next time). */
+    const show = (on: boolean) => {
+      if (!on) {
+        if (played) {
+          clear();
+          played = false;
+          setStage("waiting");
         }
-        // Mostly in view, and not already playing: play it.
-        if (played || entry.intersectionRatio < needs) return;
-        played = true;
-        setStage("said");
-        timers = [
-          setTimeout(() => setStage("static"), AT.static),
-          setTimeout(() => setStage("bars"), AT.bars),
-          setTimeout(() => setStage("writer"), AT.writer),
-        ];
-      },
-      cue
-        ? { rootMargin: "0px 0px -99% 0px", threshold: 0 }
-        : { threshold: [0, SHOWING] }
+        return;
+      }
+      if (played) return;
+      played = true;
+      setStage("said");
+      timers = [
+        setTimeout(() => setStage("static"), AT.static),
+        setTimeout(() => setStage("bars"), AT.bars),
+        setTimeout(() => setStage("writer"), AT.writer),
+      ];
+    };
+
+    // Over the pinned hero (`HeroToStatement`) it's always "in view", so
+    // it plays while the page's cue (the stretch where it's faded in)
+    // covers the top of the window: checked on scroll.
+    const cue = document.querySelector("[data-statement-cue]");
+    if (cue) {
+      let raf = 0;
+      const check = () => {
+        raf = 0;
+        const r = cue.getBoundingClientRect();
+        show(r.top <= 0 && r.bottom > 0);
+      };
+      const schedule = () => {
+        if (!raf) raf = requestAnimationFrame(check);
+      };
+      // The cue is placed once the hero is measured: check after that.
+      schedule();
+      window.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("resize", schedule);
+      return () => {
+        window.removeEventListener("scroll", schedule);
+        window.removeEventListener("resize", schedule);
+        cancelAnimationFrame(raf);
+        clear();
+      };
+    }
+
+    // Else, as it comes into view (mostly showing), reset once it's gone.
+    const observer = new IntersectionObserver(
+      ([entry]) =>
+        show(
+          entry.isIntersecting && (played || entry.intersectionRatio >= SHOWING)
+        ),
+      { threshold: [0, SHOWING] }
     );
-    observer.observe(cue ?? el);
+    observer.observe(el);
     return () => {
       observer.disconnect();
       clear();
@@ -86,15 +109,11 @@ export function WriterStatement() {
     reduced || ORDER.indexOf(stage) >= ORDER.indexOf(s);
 
   return (
-    <section
-      ref={ref}
-      className="flex min-h-svh snap-start items-center p-3 md:snap-align-none md:items-stretch md:p-6"
-    >
+    <section ref={ref} className="flex h-svh p-3 md:p-6">
       {/* A TV's screen: soft corners, a quiet edge and the tube's dark
           vignette; the channel change plays inside it. */}
-      {/* On phones a landscape screen (4:3), centred; from md, the whole
-          window. */}
-      <div className="relative flex aspect-[4/3] w-full items-center overflow-hidden rounded-[clamp(24px,4.5vw,64px)] border border-border-strong shadow-[inset_0_0_80px_var(--color-scrim)] md:aspect-auto md:flex-1 md:shadow-[inset_0_0_160px_var(--color-scrim)]">
+      {/* The whole window, a TV's screen. */}
+      <div className="relative flex flex-1 items-center overflow-hidden rounded-[clamp(24px,4.5vw,64px)] border border-border-strong shadow-[inset_0_0_120px_var(--color-scrim)] md:shadow-[inset_0_0_160px_var(--color-scrim)]">
         {/* Rises into place as it scrolls in, and on up as it leaves
             (`scrolly-through`). */}
         <div className="scrolly-through relative mx-auto w-fit max-w-[1200px] px-6 py-8 md:px-8 md:py-24">
