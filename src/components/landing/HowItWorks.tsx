@@ -51,7 +51,7 @@ export function HowItWorks({
         id={id}
         className="mt-4 type-display-cover text-balance text-ink lg:type-display-cover-wide"
       >
-        From where you write, to where your readers are.
+        Broadcast to where your readers are.
       </h2>
     </>
   );
