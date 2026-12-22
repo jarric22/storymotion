@@ -37,6 +37,13 @@ export function WriterStatement() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // From md the statement fades in over the pinned hero: it's always "in
+    // view" there, so it plays when the page's cue (the stretch where it's
+    // faded in) reaches the top of the window. Else, as it comes into view.
+    const cue = window.matchMedia("(min-width: 768px)").matches
+      ? document.querySelector("[data-statement-cue]")
+      : null;
+    const needs = cue ? 0 : SHOWING;
     let timers: ReturnType<typeof setTimeout>[] = [];
     let played = false;
     const clear = () => {
@@ -55,7 +62,7 @@ export function WriterStatement() {
           return;
         }
         // Mostly in view, and not already playing: play it.
-        if (played || entry.intersectionRatio < SHOWING) return;
+        if (played || entry.intersectionRatio < needs) return;
         played = true;
         setStage("said");
         timers = [
@@ -64,9 +71,11 @@ export function WriterStatement() {
           setTimeout(() => setStage("writer"), AT.writer),
         ];
       },
-      { threshold: [0, SHOWING] }
+      cue
+        ? { rootMargin: "0px 0px -99% 0px", threshold: 0 }
+        : { threshold: [0, SHOWING] }
     );
-    observer.observe(el);
+    observer.observe(cue ?? el);
     return () => {
       observer.disconnect();
       clear();
@@ -79,7 +88,7 @@ export function WriterStatement() {
   return (
     <section
       ref={ref}
-      className="flex min-h-svh snap-start items-center p-3 md:items-stretch md:p-6"
+      className="flex min-h-svh snap-start items-center p-3 md:snap-align-none md:items-stretch md:p-6"
     >
       {/* A TV's screen: soft corners, a quiet edge and the tube's dark
           vignette; the channel change plays inside it. */}

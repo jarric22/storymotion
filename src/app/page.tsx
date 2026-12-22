@@ -46,82 +46,104 @@ export default async function Home() {
       >
         <div className="no-signal-roll absolute inset-x-0 top-0 h-1/3" />
       </div>
-      {/* Snapping (`data-snap-page`): the hero is the page's top. */}
-      <div className="h-1 snap-start">
-        <ColorBars className="h-1" />
-      </div>
-
-      <header className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center gap-4 px-6 py-5 md:px-8">
-        <Link
-          href="/"
-          className="flex-1 rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <Wordmark className="type-display-section" />
-        </Link>
-        {user ? (
-          <Link href="/stories" className={buttonClasses("primary", "tool")}>
-            Your stories
-          </Link>
-        ) : (
-          <>
-            {/* Phones: room for the logo and one button, so it's sign-up
-                (the sign-up page switches to sign in). From md, Log in;
-                sign-up is the hero's Try it now. */}
-            <Link
-              href={SIGN_UP}
-              className={`md:hidden ${buttonClasses("accent", "tool")}`}
-            >
-              Try it now
-            </Link>
-            <Link
-              href="/login"
-              className="hidden rounded-sm type-ui-body text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent md:inline"
-            >
-              Log in
-            </Link>
-          </>
-        )}
-      </header>
-
-      <main className="relative flex min-h-[calc(100dvh-84px)] flex-1 items-center">
-        {/* Two columns from md: the words above the call to action, beside
-            the phone. On phones: the words, the phone, then the call to
-            action. */}
-        <section className="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-y-12 px-6 py-12 md:grid-cols-[minmax(0,auto)_auto] md:justify-center md:gap-x-20 md:gap-y-0 md:px-8">
-          {/* Scrolling on, the words rise and fade faster than the phone
-              (`scrolly-out`, `scrolly-out-slow`), as lines rise in Scroll. */}
-          <div className="scrolly-out min-w-0 max-w-[520px] md:self-end xl:max-w-[600px]">
-            <h1 className="type-display-cover text-ink lg:type-display-hero xl:type-display-hero-wide">
-              Music videos
-              <br />
-              for essays.
-            </h1>
-            <p className="mt-6 max-w-[520px] type-essay text-ink-soft">
-              Turn static words and photos into moving stories.
-            </p>
-          </div>
-          <div className="scrolly-out-slow justify-self-center md:col-start-2 md:row-span-2 md:row-start-1">
-            <HeroPhone story={phone} />
-          </div>
-          {/* From md only: on phones the header's button and the last call
-              are enough. */}
-          <div className="scrolly-out scrolly-late hidden justify-self-center md:mt-8 md:block md:self-start md:justify-self-start">
-            <Link href={start} className={buttonClasses("accent", "page")}>
-              {user ? "Your stories" : "Try it now"}
-            </Link>
-          </div>
-        </section>
-        {/* There's more below: a quiet cue, gone once the page scrolls. */}
+      {/* From md, the hero pinned while the page scrolls on, the
+          statement's TV fading in over it in the same place (its channel
+          change cued once it has: `data-statement-cue`), held a while, then
+          scrolled on. On phones, one after the other. */}
+      <div className="relative md:h-[240svh]">
         <div
           aria-hidden
-          className="scroll-cue pointer-events-none absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 type-label-small text-ink-faint md:flex"
-        >
-          Scroll
-          <span className="scroll-cue-line block h-8 w-px bg-ink-faint" />
-        </div>
-      </main>
+          data-statement-cue
+          className="pointer-events-none absolute inset-x-0 top-[85svh] bottom-0 hidden md:block"
+        />
+        {/* Snaps to the statement, faded in. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-[100svh] left-0 hidden h-px w-px snap-start md:block"
+        />
+        <div className="md:sticky md:top-0 md:flex md:h-svh md:flex-col md:overflow-hidden">
+          {/* Snapping (`data-snap-page`): the hero is the page's top. */}
+          <div className="h-1 snap-start">
+            <ColorBars className="h-1" />
+          </div>
 
-      <WriterStatement />
+          <header className="scrolly-header mx-auto flex w-full max-w-[1200px] flex-wrap items-center gap-4 px-6 py-5 md:px-8">
+            <Link
+              href="/"
+              className="flex-1 rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <Wordmark className="type-display-section" />
+            </Link>
+            {user ? (
+              <Link
+                href="/stories"
+                className={buttonClasses("primary", "tool")}
+              >
+                Your stories
+              </Link>
+            ) : (
+              <>
+                {/* Phones: room for the logo and one button, so it's sign-up
+                (the sign-up page switches to sign in). From md, Log in;
+                sign-up is the hero's Try it now. */}
+                <Link
+                  href={SIGN_UP}
+                  className={`md:hidden ${buttonClasses("accent", "tool")}`}
+                >
+                  Try it now
+                </Link>
+                <Link
+                  href="/login"
+                  className="hidden rounded-sm type-ui-body text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent md:inline"
+                >
+                  Log in
+                </Link>
+              </>
+            )}
+          </header>
+
+          <main className="relative flex min-h-[calc(100dvh-84px)] flex-1 items-center">
+            {/* Two columns from md: the words above the call to action, beside
+            the phone. On phones: the words, the phone, then the call to
+            action. */}
+            <section className="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-y-12 px-6 py-12 md:grid-cols-[minmax(0,auto)_auto] md:justify-center md:gap-x-20 md:gap-y-0 md:px-8">
+              {/* Scrolling on, the words rise and fade faster than the phone
+              (`scrolly-out`, `scrolly-out-slow`), as lines rise in Scroll. */}
+              <div className="scrolly-out min-w-0 max-w-[520px] md:self-end xl:max-w-[600px]">
+                <h1 className="type-display-cover text-ink lg:type-display-hero xl:type-display-hero-wide">
+                  Music videos
+                  <br />
+                  for essays.
+                </h1>
+                <p className="mt-6 max-w-[520px] type-essay text-ink-soft">
+                  Turn static words and photos into moving stories.
+                </p>
+              </div>
+              <div className="scrolly-out-slow justify-self-center md:col-start-2 md:row-span-2 md:row-start-1">
+                <HeroPhone story={phone} />
+              </div>
+              {/* From md only: on phones the header's button and the last call
+              are enough. */}
+              <div className="scrolly-out scrolly-late hidden justify-self-center md:mt-8 md:block md:self-start md:justify-self-start">
+                <Link href={start} className={buttonClasses("accent", "page")}>
+                  {user ? "Your stories" : "Try it now"}
+                </Link>
+              </div>
+            </section>
+            {/* There's more below: a quiet cue, gone once the page scrolls. */}
+            <div
+              aria-hidden
+              className="scroll-cue pointer-events-none absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 type-label-small text-ink-faint md:flex"
+            >
+              Scroll
+              <span className="scroll-cue-line block h-8 w-px bg-ink-faint" />
+            </div>
+          </main>
+          <div className="statement-in md:pointer-events-none md:absolute md:inset-0">
+            <WriterStatement />
+          </div>
+        </div>
+      </div>
       <MadeToMove story={phone} />
       <HowItWorks
         cta={{ href: start, label: user ? "Your stories" : "Try it now" }}
