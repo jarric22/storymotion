@@ -2,12 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { inputClasses } from "@/components/editor/field";
 import { AuthSplit } from "@/components/landing/AuthSplit";
-import { LoginTv } from "@/components/landing/LoginTv";
-import { Wordmark } from "@/components/landing/Wordmark";
+import { AntennaMark } from "@/components/landing/Wordmark";
 import { Button } from "@/components/ui/Button";
 import { getUser } from "@/lib/auth";
 import { cameFromResetLink, RESET_EXPIRED } from "@/lib/passwordReset";
-import { getPhoneStory } from "@/lib/story/featured";
 import { requestReset, setNewPassword, signIn, signUp } from "./actions";
 
 const MODES = [
@@ -16,9 +14,8 @@ const MODES = [
 ] as const;
 
 /**
- * Sign in and sign up (DESIGN-SYSTEM.md → Sign in): split, an old TV
- * playing the landing phone's story on one side (`LoginTv`), the form on
- * the other; on phones a band of it over the form. A Sign in · Create account switch; `?mode=signup`, `?next=`,
+ * Sign in and sign up (DESIGN-SYSTEM.md → Sign in): a plain page, the
+ * colour bars along the top and the form in one centred column. A Sign in · Create account switch; `?mode=signup`, `?next=`,
  * Forgot password (`?mode=reset`: an email for the link) and Set a new
  * password (`?mode=new`, where the link lands, signed in);
  * `?error=` and `?message=` as before.
@@ -33,7 +30,6 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const message = typeof params.message === "string" ? params.message : null;
   const next = typeof params.next === "string" ? params.next : "/stories";
   const isSignup = mode === "signup";
-  const story = await getPhoneStory();
   const keepNext =
     next !== "/stories" ? `&next=${encodeURIComponent(next)}` : "";
   // Set a new password needs the reset link's sign-in, just now.
@@ -61,7 +57,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (mode === "reset" || mode === "new") {
     const reset = mode === "reset";
     return (
-      <AuthSplit side={<LoginTv story={story} />} logo={<Wordmark />}>
+      <AuthSplit logo={<AntennaMark />} logoLabel="Antenna">
         <h1 className="type-display-page text-ink">
           {reset ? "Reset your password" : "Set a new password"}
         </h1>
@@ -123,7 +119,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   }
 
   return (
-    <AuthSplit side={<LoginTv story={story} />} logo={<Wordmark />}>
+    <AuthSplit logo={<AntennaMark />} logoLabel="Antenna">
       <h1 className="type-display-page text-ink">
         {isSignup ? "Create your account" : "Welcome back"}
       </h1>
