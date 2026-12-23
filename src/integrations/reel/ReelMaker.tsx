@@ -274,9 +274,12 @@ export function ReelMaker({ story }: { story: Story }) {
                     </p>
                   )}
                 </div>
+                {/* min-w-0: a fieldset is otherwise at least as wide as its
+                    widest line, so a long scene name, never cut, would
+                    widen the page past a phone's screen. */}
                 <fieldset
                   disabled={making.state === "making"}
-                  className="flex flex-col gap-1 disabled:opacity-60"
+                  className="flex min-w-0 flex-col gap-1 disabled:opacity-60"
                 >
                   <legend className="sr-only">What the video shows</legend>
                   <PageSwitch
