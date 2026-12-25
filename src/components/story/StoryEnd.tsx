@@ -1,7 +1,9 @@
 import { AntennaMark } from "@/components/landing/Wordmark";
-import { Button } from "@/components/ui/Button";
+import { SubstackMark } from "@/components/import/LinkSources";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { MOTION } from "@/lib/story/motion";
 import { storySongs, type Story } from "@/lib/story/types";
+import { substackHref } from "@/lib/substack";
 import { SoundtrackCredit } from "./SoundtrackCard";
 
 interface StoryEndContentProps {
@@ -17,8 +19,8 @@ interface StoryEndContentProps {
 
 /**
  * The closing card's content: "The end", title, author, a credit for each
- * song and one action. Sharing is added here when publishing lands (build
- * step 10). Slide shows it as an overlay; Scroll places it after the last
+ * song, the writer's Substack (when they've added one: it leads, in a new
+ * tab, counted on the way) and one action. Slide shows it as an overlay; Scroll places it after the last
  * scene.
  */
 export function StoryEndContent({
@@ -42,14 +44,30 @@ export function StoryEndContent({
           ))}
         </div>
       )}
-      <Button
-        size="page"
-        className={`mt-10 ${interactive ? "pointer-events-auto" : ""}`}
-        onClick={onAction}
-        tabIndex={interactive ? 0 : -1}
-      >
-        {actionLabel}
-      </Button>
+      <div className="mt-10 flex flex-col gap-3">
+        {story.substackUrl && (
+          <a
+            href={substackHref(story.id)}
+            target="_blank"
+            // The referrer stays, so Substack's own stats name Antenna too.
+            rel="noopener"
+            className={`gap-2 text-shadow-none ${buttonClasses("primary", "page")} ${interactive ? "pointer-events-auto" : ""}`}
+            tabIndex={interactive ? 0 : -1}
+          >
+            <SubstackMark />
+            Read more on Substack
+          </a>
+        )}
+        <Button
+          size="page"
+          variant={story.substackUrl ? "secondary" : "primary"}
+          className={interactive ? "pointer-events-auto" : ""}
+          onClick={onAction}
+          tabIndex={interactive ? 0 : -1}
+        >
+          {actionLabel}
+        </Button>
+      </div>
       {credit && (
         <p className="mt-8 flex items-center gap-2 type-label text-ink-soft">
           <AntennaMark />

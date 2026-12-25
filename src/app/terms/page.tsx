@@ -56,7 +56,7 @@ export default function TermsPage() {
         <div className="flex flex-col gap-2">
           <h1 className="type-display-page text-ink">Terms & Privacy</h1>
           <p className="type-label text-ink-faint">
-            LAST UPDATED DECEMBER 13, 2026
+            LAST UPDATED DECEMBER 25, 2026
           </p>
         </div>
 
@@ -124,6 +124,11 @@ export default function TermsPage() {
               with <strong>Vercel Web Analytics</strong>, which is anonymous: no
               cookies, no following you across other sites. Your browser also
               remembers a few small preferences, like which music app you use.
+            </P>
+            <P>
+              If a writer has added their Substack, their stories end with a
+              link to it. When you follow it, we count the click for the writer:
+              which story and when, nothing about you.
             </P>
           </Section>
 

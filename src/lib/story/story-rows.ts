@@ -23,6 +23,7 @@ function storySettingsOf(json: Prisma.JsonValue): StorySettings {
  */
 
 export const storyInclude = {
+  author: { select: { substackUrl: true } },
   media: { orderBy: { createdAt: "asc" } },
   scenes: {
     orderBy: { position: "asc" },
@@ -55,6 +56,7 @@ export function toStory(row: StoryRow): Story {
     mode: row.mode,
     coverMediaId: row.coverMediaId ?? row.scenes[0]?.mediaId ?? null,
     sourceUrl: row.sourceUrl ?? undefined,
+    substackUrl: row.author.substackUrl ?? undefined,
     publishedAt: row.publishedAt?.toISOString() ?? null,
     settings: storySettingsOf(row.settings),
     scenes: row.scenes.map((scene) => ({

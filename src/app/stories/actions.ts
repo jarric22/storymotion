@@ -19,6 +19,7 @@ import {
   riffPieceId,
 } from "@/integrations/riff/server";
 import { createClient } from "@/lib/supabase/server";
+import { readSubstackAddress } from "@/lib/substack";
 import {
   NEW_STORY_SETTINGS,
   type StoryMode,
@@ -260,6 +261,62 @@ export async function deleteStory(storyId: string): Promise<DeleteStoryResult> {
   await removeStoryFolder(story.id).catch(() => {});
   revalidatePath("/stories");
   return { ok: true };
+}
+
+export type SaveSubstackResult =
+  | { ok: true; url: string | null }
+  | {
+      ok: false;
+      reason: "signed-out" | "not-a-link" | "not-found" | "failed";
+    };
+
+/**
+ * Save the writer's Substack to their account (or remove it: nothing
+ * typed), and show it at the end of every story they have. The page is
+ * looked at first: a publication that isn't there is refused, and a custom
+ * domain must really be a Substack. When Substack can't be reached, an
+ * address on substack.com is taken as typed.
+ */
+export async function saveSubstack(typed: string): Promise<SaveSubstackResult> {
+  const user = await getSignedIn();
+  if (!user) return { ok: false, reason: "signed-out" };
+  if (typeof typed !== "string" || typed.length > 2000) {
+    return { ok: false, reason: "not-a-link" };
+  }
+  let url: string | null = null;
+  if (typed.trim()) {
+    const address = readSubstackAddress(typed);
+    if (!address) return { ok: false, reason: "not-a-link" };
+    const page = await fetchRemote(new URL(address.url), {
+      allow: () => true,
+      maxBytes: MAX_PAGE_BYTES,
+      timeoutMs: 10_000,
+      accept: "text/html",
+    });
+    if (!page.ok && page.status === 404) {
+      return { ok: false, reason: "not-found" };
+    }
+    if (address.customDomain) {
+      if (!page.ok) return { ok: false, reason: "failed" };
+      // Every Substack page loads its files from Substack's own servers.
+      if (!page.bytes.includes("substackcdn.com")) {
+        return { ok: false, reason: "not-a-link" };
+      }
+    }
+    url = address.url;
+  }
+  try {
+    const { username, stories } = await prisma.profile.update({
+      where: { id: user.id },
+      data: { substackUrl: url },
+      select: { username: true, stories: { select: { slug: true } } },
+    });
+    refreshStoryLinks(username, ...stories.map((s) => s.slug));
+  } catch {
+    return { ok: false, reason: "failed" };
+  }
+  revalidatePath("/stories");
+  return { ok: true, url };
 }
 
 export type DeleteAccountResult =

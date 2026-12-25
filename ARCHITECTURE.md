@@ -6,7 +6,7 @@ Keep this file current. `/letsstory` reads it at the start of every session, and
 
 An app that turns finished personal writing — from a few lines that read like a poem to a full essay — into a scored, cinematic story readers move through on their phone. Why it exists, scope and open questions: [`PRD.md`](PRD.md). How it looks and behaves (StoryModes, motion, every screen): [`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md). What's next: [`TODO.md`](TODO.md).
 
-## Current State (December 20, 2026)
+## Current State (December 25, 2026)
 
 ### What's Working
 - Live at antenna.page: landing page, sign up / sign in / sign out (Supabase Auth), password reset (Sign in and the Riff page)
@@ -16,6 +16,7 @@ An app that turns finished personal writing — from a few lines that read like 
 - Slide and Scroll readers; Slide auto-play at either pace with a timed progress bar
 - Publishing: Live links, share previews as a still of the cover player, Copy link (the newsletter snippet is still to come: TODO step 10)
 - Riff × Antenna: the receive page, Riff links in the link bar, the embed and cover player inside Riff pieces, the signed link back to Riff
+- Your Substack: a writer adds it in the account sheet; every story of theirs (the embed too) ends with Read more on Substack, and clicks from Live stories are counted (in the account sheet, and per story in its ⋯)
 - Share as video (`/reel/<storyId>`): a Live story as a 1080 × 1920 MP4, Original (as the reader plays it) or laid out for Instagram Stories or Reels, made on the writer's device (canvas + WebCodecs via Mediabunny), never stored; shared through the phone's share sheet (Instagram, Save Video) or downloaded. Not yet tried on an iPhone (it needs production)
 - The logo: the thicker TV mark, white by colour bars and on photos, colour elsewhere; app icons and favicon
 
@@ -75,6 +76,8 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | sign in / sign up / reset | `src/app/login/actions.ts` | Server actions: `signIn`, `signUp`, `requestReset` (the same message whether or not there's an account), `setNewPassword` (needs the reset marker; 8 characters, checked here) |
 | `GET /auth/callback` | `src/app/auth/callback/route.ts` | The link in Supabase's emails: a `code` (same browser) or a `token_hash` (any device) becomes a session. A reset link sets the 15-minute reset marker and lands on Set a new password; one that ran out goes to Reset your password, keeping `next` |
 | `saveStory` · `loadStoryIfChanged` | `src/app/edit/[storyId]/actions.ts` | Server actions: validate the editor's draft (zod), owner only, refuse if saved elsewhere since (conflict), write only changed rows in one transaction; catch up a window that fell behind. They use `getUser()`, not `requireUser()`: a redirect mid-autosave would lose edits, so signed-out returns a typed `signed-out` result and the editor keeps the edits and says so |
+| `GET /go/substack/<storyId>` | `src/app/go/substack/[storyId]/route.ts` | The end card's link: sends the reader to the Substack saved on the writer's profile (never an address from the request) and, after responding, adds a `substack_clicks` row. Public. Counts Live stories only; not the writer's own clicks, crawlers, prefetches or links on other sites |
+| `saveSubstack` | `src/app/stories/actions.ts` | Server action: checks the address (`readSubstackAddress`) and its page, saves or removes it, and refreshes every story link the writer has |
 | `POST /auth/signout` | `src/app/auth/signout/route.ts` | Signs out, redirects home |
 
 ### Lib
@@ -97,6 +100,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/lib/story/inline.ts` | Bold and italic as markers in a beat's text (`**`, `*`; never both on a word): one reader (`inlineRuns`) and one writer (`write`, `writeImported`); `plainText` (for counts and timing), `toggleMark`, `marksAt`, `splitMarked`, `markerPieces` |
 | `src/lib/story/words.ts` | Word counts for Scroll: `countWords()`, `sceneWords()`, `wordsLabel()` |
 | `src/lib/story/edit.ts` | Pure storyboard edits: split/merge beats, new scene at a beat, split a scene at a beat (`splitSceneAt`), remove a page and rejoin what it split (`removePage`), breather, replace photo, remove scene (keeps its beats), settings, focal |
+| `src/lib/substack.ts` | `readSubstackAddress()`: what a writer typed (a publication, a post, a share link, `@name`, a custom domain) into the one stored address; `substackHref()`, the counted link; labels |
 | `src/lib/username.ts` | Username rules (format, reserved words that are or may become app pages; mirrored by `is_reserved_username()` in the database) |
 | `src/lib/fonts.ts` | Core fonts (Gloock, Space Grotesk, IBM Plex Sans/Mono) loaded in the root layout |
 | `src/lib/story/beat-fonts.ts` | The author's beat font: ten in three groups, Newsreader first (the default, preloaded), and `BEAT_FONTS` (classes per `BeatFont`); retired fonts map through `beatFontOf` in `types.ts` |
@@ -151,7 +155,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/app/[username]/[slug]/opengraph-image.tsx` | A Live story's share preview image: a still of the cover player (cover at its focal point, scanlines and darkening, READ WITH and the mark, play button, the song's art, colour bars), a ~65KB JPEG (`sharp`, the label with `next/og` in IBM Plex Mono from `src/assets/fonts/`) |
 | `src/components/stories/StoryCard.tsx` | A story on Your stories: its title page in miniature (cover at its focal point, title, byline), opening the editor; Live or Draft and when edited |
 | `src/components/stories/StoryActions.tsx` | A story's ⋯ sheet: Edit, Preview, Copy link (once live), Delete story |
-| `src/components/stories/AccountButton.tsx` | The writer's initial chip and account sheet (Sign out) |
+| `src/components/stories/AccountButton.tsx` | The writer's initial chip and account sheet (Your Substack with its clicks, Sign out, Delete account) |
 | `src/lib/import/guess.ts` | `GUESS`: every number the import guesses with (pairing, mode, pace, photo sharpness, the cover), each with its reason; `band()` scores a value on a scale. Read by `guessPairing` / `guessMode` / `guessPace` (`scenes.ts`) and `isSmall` / `coverAt` (`plan.ts`), for import and Bring it all in alike |
 | `src/components/import/ImportIntro.tsx` | The import's intro, once the source is read: the cover full screen, what's worth a look, Review import or Straight to editor |
 | `src/components/import/ImportPhotos.tsx` | Import step Photo Check: WORTH A CHECK (a drop zone: full-size originals swap in, by drop, folder or upload), KEEPERS, NOT IN A SCENE YET (extras, imported as spares) |
@@ -196,13 +200,14 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 
 ## Database Schema (Key Models)
 
-- **Profile** (`profiles`): one per auth user. `id` = `auth.users.id`. `username` (unique; lowercase letters, numbers, hyphens, 3–30, enforced by a database check) is the writer's link name. Created by the `on_auth_user_created` trigger, which takes the username chosen at sign-up from the account's metadata (or makes one from the email).
+- **Profile** (`profiles`): one per auth user. `id` = `auth.users.id`. `username` (unique; lowercase letters, numbers, hyphens, 3–30, enforced by a database check) is the writer's link name. Created by the `on_auth_user_created` trigger, which takes the username chosen at sign-up from the account's metadata (or makes one from the email). `substackUrl`: their Substack, or null.
 - **Story** (`stories`): `authorId → Profile`, `title`, `byline`, `slug` (unique per writer; links are `/<username>/<slug>`), `status` (draft, published), `mode` (slide, scroll), `coverMediaId`, `sourceUrl`, `publishedAt`, `settings` (JSON, `StorySettings`).
 - **Scene** (`scenes`): `storyId → Story`, `position`, `mediaId → Media`, `settings` (JSON, `SceneSettings`). A row is a page in the story's sequence: a scene, or (`settings.kind`) a **section** (`settings.section`: label, title; `titlePosition`) or a **song** (`settings.song`). Sections and songs have no beats. A section shows its own photo; a song page always sits on the photo before it (the cover for one that comes first), set by `withSongPhotos()` on every save. The story's own title page isn't a row: it's the story's title, byline, `coverMediaId` and `settings.cover`. There's no story-wide soundtrack: a story with no song rows is silent.
 - **Beat** (`beats`): `sceneId → Scene`, `position`, `text`, `settings` (JSON, `BeatSettings`).
 - **Media** (`media`): `storyId → Story`, `kind`, `storagePath` (in the `media` bucket: seed files under `seed/`, a writer's photos and copied cover art under `stories/<storyId>/`), `width`, `height`, `alt`, `caption`, `focalX`/`focalY`, `luminance`, `sourceUrl`.
+- **SubstackClick** (`substack_clicks`): `storyId → Story`, `createdAt`. One reader following a Live story's link to its writer's Substack; nothing about the reader is kept.
 
-Deleting a story deletes its scenes, beats and media rows.
+Deleting a story deletes its scenes, beats, media rows and Substack clicks.
 
 **Adding photos and songs.** The editor's server actions (`src/app/edit/[storyId]/actions.ts`) check the signed-in user owns the story, then write to storage with the admin client: `addPhoto` re-encodes each photo with sharp (2048px, JPEG, no GPS or other metadata) and adds its media row; `removePhoto` deletes a photo nothing uses (no scene, not the title page), row and file; `findSong` resolves a Spotify or Apple Music link and copies the cover art from the services' own image hosts, and when a save changes which songs the story's song pages use, `saveStory` removes cover art no song page uses any more (and any copy over an hour old that was never kept). Storage budget: the free tier's 1 GB holds a few thousand photos at ~300–700 KB each. The browser never writes to storage, so the bucket needs no upload policy. Reader-only settings live in the JSON `settings` columns, typed by `src/lib/story/types.ts`, so a new setting needs no migration.
 

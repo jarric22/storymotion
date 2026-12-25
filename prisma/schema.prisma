@@ -22,6 +22,9 @@ model Profile {
   username    String   @unique
   displayName String?  @map("display_name")
   avatarUrl   String?  @map("avatar_url")
+  /// The writer's Substack, shown at the end of their stories. An https
+  /// address checked by src/lib/substack.ts; null when they haven't added one.
+  substackUrl String?  @map("substack_url")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
@@ -72,12 +75,26 @@ model Story {
   createdAt    DateTime    @default(now()) @map("created_at")
   updatedAt    DateTime    @updatedAt @map("updated_at")
 
-  author Profile @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  scenes Scene[]
-  media  Media[]
+  author         Profile         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  scenes         Scene[]
+  media          Media[]
+  substackClicks SubstackClick[]
 
   @@unique([authorId, slug])
   @@map("stories")
+}
+
+/// A reader followed a Live story's link to its writer's Substack. Only the
+/// story and when: nothing about the reader.
+model SubstackClick {
+  id        String   @id @default(uuid()) @db.Uuid
+  storyId   String   @map("story_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@index([storyId, createdAt])
+  @@map("substack_clicks")
 }
 
 /// One photo moment in a story, with its beats. Settings: `SceneSettings`.

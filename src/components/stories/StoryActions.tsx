@@ -9,6 +9,7 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { MoreIcon } from "@/components/ui/icons";
 import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Sheet } from "@/components/ui/Sheet";
+import { clicksLabel } from "@/lib/substack";
 // integration: reel (Share as video)
 import { reelHref } from "@/integrations/reel";
 
@@ -26,6 +27,7 @@ export function StoryActions({
   edited,
   readHref,
   previewable = true,
+  substackClicks,
 }: {
   id: string;
   title: string;
@@ -36,6 +38,9 @@ export function StoryActions({
   /** When it was last edited, e.g. "2H AGO". */
   edited: string;
   readHref: string;
+  /** Readers who went on to the writer's Substack (left out: no Substack
+   * added, so nothing is said). */
+  substackClicks?: number;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -104,6 +109,11 @@ export function StoryActions({
           eyebrow={`${live ? "LIVE" : "DRAFT"} · EDITED ${edited}`}
         >
           <div className="flex flex-col gap-3">
+            {live && substackClicks !== undefined && (
+              <p className="type-ui-body text-ink-muted">
+                {clicksLabel(substackClicks)} to your Substack
+              </p>
+            )}
             <Link
               href={`/edit/${id}`}
               className={`${buttonClasses("primary", "tool")} w-full`}

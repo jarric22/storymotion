@@ -36,10 +36,13 @@ export function editedLabel(at: Date, now = new Date()): string {
 export function StoryCard({
   story,
   readHref,
+  hasSubstack,
 }: {
   story: StorySummary;
   /** The reader route (`/<username>/<slug>`). */
   readHref: string;
+  /** The writer has added their Substack: its clicks are shown. */
+  hasSubstack: boolean;
 }) {
   const live = story.status === "published";
 
@@ -137,6 +140,11 @@ export function StoryCard({
           edited={editedLabel(story.updatedAt)}
           readHref={readHref}
           previewable={!!story.cover && story.hasScenes}
+          substackClicks={
+            hasSubstack || story.substackClicks > 0
+              ? story.substackClicks
+              : undefined
+          }
         />
       </span>
     </li>

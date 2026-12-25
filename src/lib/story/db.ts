@@ -70,7 +70,10 @@ export async function getEditableStory(
 ): Promise<{ story: Story; savedAt: string; username: string } | null> {
   const row = await prisma.story.findFirst({
     where: { id: storyId, authorId: userId },
-    include: { ...storyInclude, author: { select: { username: true } } },
+    include: {
+      ...storyInclude,
+      author: { select: { username: true, substackUrl: true } },
+    },
   });
   if (!row) return null;
   return {
@@ -115,6 +118,8 @@ export interface StorySummary {
   cover: { storagePath: string; focalX: number; focalY: number } | null;
   /** It has a scene: something to read (a draft's Preview needs one). */
   hasScenes: boolean;
+  /** Readers who followed it to the writer's Substack. */
+  substackClicks: number;
 }
 
 /** A writer's stories for Your stories, most recently changed first:
@@ -141,6 +146,7 @@ export async function listStoriesByOwner(
         take: 1,
         select: { mediaId: true },
       },
+      _count: { select: { substackClicks: true } },
     },
   });
   // Then only each card's cover photo, not every photo of every story.
@@ -157,9 +163,18 @@ export async function listStoriesByOwner(
       : []
     ).map(({ id, ...cover }) => [id, cover])
   );
-  return rows.map(({ coverMediaId, scenes, ...story }) => ({
+  return rows.map(({ coverMediaId, scenes, _count, ...story }) => ({
     ...story,
     hasScenes: scenes.length > 0,
+    substackClicks: _count.substackClicks,
     cover: covers.get(coverMediaId ?? scenes[0]?.mediaId ?? "") ?? null,
   }));
+}
+
+/** Clicks from a writer's stories to their Substack in the last 30 days. */
+export function countRecentSubstackClicks(userId: string): Promise<number> {
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  return prisma.substackClick.count({
+    where: { story: { authorId: userId }, createdAt: { gte: since } },
+  });
 }

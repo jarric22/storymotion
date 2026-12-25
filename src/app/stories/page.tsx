@@ -6,7 +6,11 @@ import { ColorBars } from "@/components/ui/ColorBars";
 import { requireUser } from "@/lib/auth";
 import { MAX_STORIES_PER_WRITER, STORIES_FULL_NOTE } from "@/lib/limits";
 import { prisma } from "@/lib/prisma";
-import { listStoriesByOwner, storyPath } from "@/lib/story/db";
+import {
+  countRecentSubstackClicks,
+  listStoriesByOwner,
+  storyPath,
+} from "@/lib/story/db";
 
 /** The tabs, once anything is live: `?show=`. */
 const TABS = [
@@ -24,12 +28,13 @@ export default async function StoriesPage({
   searchParams,
 }: PageProps<"/stories">) {
   const user = await requireUser();
-  const [profile, stories] = await Promise.all([
+  const [profile, stories, recentClicks] = await Promise.all([
     prisma.profile.findUnique({
       where: { id: user.id },
-      select: { username: true, displayName: true },
+      select: { username: true, displayName: true, substackUrl: true },
     }),
     listStoriesByOwner(user.id),
+    countRecentSubstackClicks(user.id),
   ]);
   const name = profile?.displayName?.trim() || profile?.username || "";
   const live = stories.filter((s) => s.status === "published").length;
@@ -67,6 +72,11 @@ export default async function StoriesPage({
               name={name}
               username={profile.username}
               email={user.email ?? ""}
+              substackUrl={profile.substackUrl}
+              clicks={{
+                total: stories.reduce((n, s) => n + s.substackClicks, 0),
+                recent: recentClicks,
+              }}
             />
           )}
         </header>
@@ -136,6 +146,7 @@ export default async function StoriesPage({
                     key={story.id}
                     story={story}
                     readHref={storyPath(profile.username, story.slug)}
+                    hasSubstack={!!profile.substackUrl}
                   />
                 ))}
               </ul>
