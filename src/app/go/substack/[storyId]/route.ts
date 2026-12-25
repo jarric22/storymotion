@@ -1,26 +1,10 @@
-import { after, type NextRequest, NextResponse, userAgent } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
 import { getSignedIn } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { storyPath } from "@/lib/story/db";
+import { isFromReader } from "@/lib/story/readers";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** A reader following the link: not a prefetch, a crawler, or a link to
- * this address on some other site. "none" (no page behind the request)
- * counts: apps' built-in browsers open a new tab as a fresh visit, and
- * that's where many Substack readers are. So does a browser too old to say. */
-function isReaderClick(request: NextRequest): boolean {
-  const { headers } = request;
-  const from = headers.get("sec-fetch-site");
-  return (
-    request.method === "GET" &&
-    (from === null || from === "same-origin" || from === "none") &&
-    !/prefetch|preview/i.test(
-      `${headers.get("sec-purpose") ?? ""} ${headers.get("purpose") ?? ""}`
-    ) &&
-    !userAgent(request).isBot
-  );
-}
 
 /**
  * A story's link to its writer's Substack: counts the click and sends the
@@ -64,7 +48,7 @@ export async function GET(
     );
   }
 
-  if (live && !isOwner && isReaderClick(request)) {
+  if (live && !isOwner && request.method === "GET" && isFromReader(request)) {
     // After the reader is on their way: counting never holds them up.
     after(() =>
       prisma.substackClick.create({ data: { storyId } }).catch((error) => {

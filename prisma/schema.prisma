@@ -78,10 +78,24 @@ model Story {
   author         Profile         @relation(fields: [authorId], references: [id], onDelete: Cascade)
   scenes         Scene[]
   media          Media[]
+  views          StoryView[]
   substackClicks SubstackClick[]
 
   @@unique([authorId, slug])
   @@map("stories")
+}
+
+/// A reader opened a Live story (its page or its embed). Only the story and
+/// when: nothing about the reader.
+model StoryView {
+  id        String   @id @default(uuid()) @db.Uuid
+  storyId   String   @map("story_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@index([storyId, createdAt])
+  @@map("story_views")
 }
 
 /// A reader followed a Live story's link to its writer's Substack. Only the

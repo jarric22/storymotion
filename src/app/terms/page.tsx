@@ -126,9 +126,10 @@ export default function TermsPage() {
               remembers a few small preferences, like which music app you use.
             </P>
             <P>
-              If a writer has added their Substack, their stories end with a
-              link to it. When you follow it, we count the click for the writer:
-              which story and when, nothing about you.
+              Writers can see how many times their stories were opened, and if
+              they&rsquo;ve added their Substack, how many readers followed the
+              link to it at the end. We keep which story and when, nothing about
+              you.
             </P>
           </Section>
 
