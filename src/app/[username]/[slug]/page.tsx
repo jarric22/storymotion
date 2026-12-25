@@ -4,7 +4,12 @@ import { cache } from "react";
 import { ScrollReader } from "@/components/story/ScrollReader";
 import { SlideReader } from "@/components/story/SlideReader";
 import { getSignedIn } from "@/lib/auth";
-import { canRead, getStoryByLinkCached } from "@/lib/story/db";
+import {
+  canRead,
+  getMovedLink,
+  getStoryByLinkCached,
+  storyPath,
+} from "@/lib/story/db";
 
 /** The story, if this visitor may read it: Live, or a draft they own. Kept
  * between visits (`getStoryByLinkCached`); who's reading is asked only for
@@ -61,7 +66,12 @@ export default async function ReadPage({
 }: PageProps<"/[username]/[slug]">) {
   const { username, slug } = await params;
   const story = await readableStory(username, slug);
-  if (!story) notFound();
+  if (!story) {
+    // It may have moved: a writer made a pitched story theirs.
+    const moved = await getMovedLink(username.toLowerCase(), slug);
+    if (moved) redirect(storyPath(moved.username, moved.slug));
+    notFound();
+  }
   // Nothing to show yet (a draft with no photos, or every scene removed):
   // its owner goes to the editor; anyone else finds nothing.
   if (!story.scenes.length || !story.coverMediaId) {

@@ -63,7 +63,11 @@ export async function GET(request: NextRequest) {
       }`
     );
   }
+  // Opened in another browser, the email is confirmed but nobody's signed in
+  // here: signing in still takes them where they were going.
   return NextResponse.redirect(
-    `${origin}/login?error=Could%20not%20confirm%20your%20email`
+    `${origin}/login?error=Could%20not%20confirm%20your%20email${
+      next !== "/stories" ? `&next=${encodeURIComponent(next)}` : ""
+    }`
   );
 }

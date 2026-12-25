@@ -5,6 +5,7 @@ import { NewStory } from "@/components/import/NewStory";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { requireUser } from "@/lib/auth";
 import { MAX_STORIES_PER_WRITER, STORIES_FULL_NOTE } from "@/lib/limits";
+import { canPitch } from "@/lib/pitch";
 import { prisma } from "@/lib/prisma";
 import { listStoriesByOwner, storyPath } from "@/lib/story/db";
 
@@ -136,6 +137,7 @@ export default async function StoriesPage({
                     key={story.id}
                     story={story}
                     readHref={storyPath(profile.username, story.slug)}
+                    pitcher={canPitch(profile.username) ? name : undefined}
                   />
                 ))}
               </ul>

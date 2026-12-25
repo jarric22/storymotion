@@ -50,15 +50,20 @@ export async function signIn(formData: FormData) {
   redirect(next);
 }
 
-function signUpError(message: string): never {
-  redirect(`/login?mode=signup&error=${encodeURIComponent(message)}`);
-}
+/** `&next=…`, to keep where they were going; nothing for Your stories. */
+const keep = (next: string) =>
+  next !== "/stories" ? `&next=${encodeURIComponent(next)}` : "";
 
 export async function signUp(formData: FormData) {
+  const next = safeNext(formData.get("next"));
+  const signUpError = (message: string): never =>
+    redirect(
+      `/login?mode=signup&error=${encodeURIComponent(message)}${keep(next)}`
+    );
   // The database trigger saves the username on the new profile.
   const username = normalizeUsername(String(formData.get("username") ?? ""));
   const problem = usernameProblem(username);
-  if (problem) signUpError(problem);
+  if (problem) return signUpError(problem);
   if (await prisma.profile.findUnique({ where: { username } })) {
     signUpError("That username is taken.");
   }
@@ -70,7 +75,11 @@ export async function signUp(formData: FormData) {
     email: String(formData.get("email") ?? ""),
     password: String(formData.get("password") ?? ""),
     options: {
-      emailRedirectTo: `${origin}/auth/callback`,
+      // The confirmation link brings them back to where they were going
+      // (a pitched story to make theirs, say).
+      emailRedirectTo: `${origin}/auth/callback${
+        next !== "/stories" ? `?next=${encodeURIComponent(next)}` : ""
+      }`,
       data: { username },
     },
   });
@@ -90,10 +99,10 @@ export async function signUp(formData: FormData) {
   // If email confirmation is on, there is no session yet.
   if (!data.session) {
     redirect(
-      "/login?message=Check%20your%20email%20to%20confirm%20your%20account"
+      `/login?message=${encodeURIComponent("Check your email to confirm your account. Open the link on this device.")}${keep(next)}`
     );
   }
-  redirect("/stories");
+  redirect(next);
 }
 
 /** Forgot password: email a link to set a new one. */

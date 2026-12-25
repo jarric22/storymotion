@@ -31,16 +31,21 @@ export function MovingCover({
   title,
   cover: media,
   artwork,
+  inline = false,
 }: {
   title: string;
   /** The story's cover photo (`getCover`). */
   cover: Media;
   /** The first song's cover art, if any. */
   artwork?: string;
+  /** Fills the box around it instead of the window: on one of Antenna's own
+   * pages (the pitch page), not in a frame. */
+  inline?: boolean;
 }) {
+  const Root = inline ? "div" : "main";
   const reduced = usePrefersReducedMotion();
 
-  const root = useRef<HTMLElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const breathe = useRef<HTMLDivElement>(null);
   const roll = useRef<HTMLDivElement>(null);
 
@@ -81,10 +86,10 @@ export function MovingCover({
   }, [reduced]);
 
   return (
-    <main
+    <Root
       ref={root}
-      className="fixed inset-0 overflow-hidden bg-bg-sunken select-none"
-      aria-label={title}
+      className={`${inline ? "absolute" : "fixed"} inset-0 overflow-hidden bg-bg-sunken select-none`}
+      aria-label={inline ? undefined : title}
     >
       <div
         ref={breathe}
@@ -186,6 +191,6 @@ export function MovingCover({
         </div>
       </div>
       <ColorBars className="absolute inset-x-0 bottom-0" />
-    </main>
+    </Root>
   );
 }
