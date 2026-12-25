@@ -1,22 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ReaderLinkForm } from "@/components/stories/ReaderLinkForm";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { toReaderLink } from "@/lib/reader-link";
 import { storyPath } from "@/lib/story/db";
 import { clickRate, getWriterStats, type StatsRange } from "@/lib/story/stats";
 
 export const metadata: Metadata = {
-  title: "Stats · Antenna",
+  title: "Readers · Antenna",
   robots: { index: false },
 };
 
 /** The ranges: `?range=`, so each is a link. */
 const RANGES: { range: StatsRange; label: string; href: string }[] = [
-  { range: "30d", label: "Last 30 days", href: "/stories/stats" },
-  { range: "all", label: "All time", href: "/stories/stats?range=all" },
+  { range: "30d", label: "Last 30 days", href: "/stories/readers" },
+  { range: "all", label: "All time", href: "/stories/readers?range=all" },
 ];
 
 const number = (n: number) => n.toLocaleString("en-US");
@@ -32,25 +34,34 @@ function Total({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * Stats (DESIGN-SYSTEM.md → Stats): how many readers opened the writer's
- * stories and how many went on to their Substack: everything together, then
- * story by story, most viewed first.
+ * Readers (DESIGN-SYSTEM.md → Readers): where the writer sends readers when
+ * a story ends, then how many opened their stories and how many followed
+ * that link: everything together, then story by story, most viewed first.
  */
-export default async function StatsPage({
+export default async function ReadersPage({
   searchParams,
-}: PageProps<"/stories/stats">) {
+}: PageProps<"/stories/readers">) {
   const user = await requireUser();
   const range: StatsRange =
     (await searchParams).range === "all" ? "all" : "30d";
   const [profile, stories] = await Promise.all([
     prisma.profile.findUnique({
       where: { id: user.id },
-      select: { username: true, substackUrl: true },
+      select: {
+        username: true,
+        linkUrl: true,
+        linkKind: true,
+        linkName: true,
+        linkLogo: true,
+      },
     }),
     getWriterStats(user.id, range),
   ]);
   const views = stories.reduce((n, s) => n + s.views, 0);
   const clicks = stories.reduce((n, s) => n + s.clicks, 0);
+
+  // Nothing to follow yet, and nothing followed before.
+  const counting = !!profile?.linkUrl || clicks > 0;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -64,8 +75,10 @@ export default async function StatsPage({
           >
             <ChevronLeftIcon />
           </Link>
-          <h1 className="type-display-page">Stats</h1>
+          <h1 className="type-display-page">Readers</h1>
         </header>
+
+        {profile && <ReaderLinkForm link={toReaderLink(profile)} />}
 
         <nav
           aria-label="Time range"
@@ -86,13 +99,16 @@ export default async function StatsPage({
         <section aria-label="All stories" className="flex flex-col gap-3">
           <dl className="grid grid-cols-3 gap-2 sm:gap-4">
             <Total label="Views" value={number(views)} />
-            <Total label="Clicks" value={number(clicks)} />
-            <Total label="Click rate" value={clickRate(views, clicks)} />
+            <Total label="Clicks" value={counting ? number(clicks) : "–"} />
+            <Total
+              label="Click rate"
+              value={counting ? clickRate(views, clicks) : "–"}
+            />
           </dl>
           <p className="type-ui-small text-ink-muted">
-            {profile?.substackUrl
-              ? "Clicks are readers who went on to your Substack. Your own visits aren't counted."
-              : "Add your Substack in your account (your initial, on Your stories) and clicks to it show here."}
+            {counting
+              ? "Clicks are readers who followed your link. Your own visits aren't counted."
+              : "Add a link above to see how many readers follow it. Your own visits aren't counted."}
           </p>
         </section>
 

@@ -2,16 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { deleteAccount, saveSubstack } from "@/app/stories/actions";
+import { deleteAccount } from "@/app/stories/actions";
 import { inputClasses } from "@/components/editor/field";
 import { Button } from "@/components/ui/Button";
 import { TrashIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/Sheet";
-import { clicksLabel, substackLabel } from "@/lib/substack";
 
 /**
  * The writer's account (DESIGN-SYSTEM.md → Dashboard): a 40px round chip
- * with their initial, opening a sheet with who's signed in, Your Substack, Sign out, and
+ * with their initial, opening a sheet with who's signed in, Sign out, and
  * Delete account: it says what goes, and only goes ahead once the writer
  * types their username (it can't be undone).
  */
@@ -19,16 +18,10 @@ export function AccountButton({
   name,
   username,
   email,
-  substackUrl,
-  clicks,
 }: {
   name: string;
   username: string;
   email: string;
-  substackUrl: string | null;
-  /** Clicks from their stories to their Substack: ever, and in the last
-   * 30 days. */
-  clicks: { total: number; recent: number };
 }) {
   const [open, setOpen] = useState(false);
   const initial = (name.trim()[0] ?? username[0] ?? "?").toUpperCase();
@@ -51,7 +44,6 @@ export function AccountButton({
         >
           <div className="flex flex-col gap-4">
             <p className="type-ui-body text-ink-muted">{email}</p>
-            <YourSubstack url={substackUrl} clicks={clicks} />
             <form action="/auth/signout" method="post">
               <Button type="submit" variant="secondary" className="w-full">
                 Sign out
@@ -62,103 +54,6 @@ export function AccountButton({
         </Sheet>
       )}
     </>
-  );
-}
-
-const SUBSTACK_ERRORS: Record<string, string> = {
-  "signed-out": "You're signed out. Sign in again, then save it.",
-  "not-a-link": "That isn't a Substack. Try yourname.substack.com.",
-  "not-found": "There's no Substack at that address. Check it and try again.",
-  failed: "It couldn't be saved. Try again.",
-};
-
-/**
- * Your Substack: one field (a publication, a profile or its own domain;
- * emptied, it's removed) with Save, then where it shows, or once it's added
- * how many readers have gone there from the writer's stories.
- */
-function YourSubstack({
-  url,
-  clicks,
-}: {
-  url: string | null;
-  clicks: { total: number; recent: number };
-}) {
-  const router = useRouter();
-  const [saved, setSaved] = useState(url);
-  const [typed, setTyped] = useState(url ? substackLabel(url) : "");
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const changed = typed.trim() !== (saved ? substackLabel(saved) : "");
-
-  const save = async () => {
-    if (!changed || busy) return;
-    setBusy(true);
-    setNote(null);
-    setError(null);
-    const result = await saveSubstack(typed).catch(() => null);
-    setBusy(false);
-    if (!result?.ok) {
-      setError(SUBSTACK_ERRORS[result?.reason ?? "failed"]);
-      return;
-    }
-    setSaved(result.url);
-    setTyped(result.url ? substackLabel(result.url) : "");
-    setNote(
-      result.url
-        ? "Saved. It's at the end of your stories."
-        : "Removed from your stories."
-    );
-    router.refresh();
-  };
-
-  return (
-    <form
-      className="flex flex-col gap-1.5 border-y border-border py-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
-      <label htmlFor="your-substack" className="type-label text-ink-muted">
-        Your Substack
-      </label>
-      <div className="flex gap-2">
-        <input
-          id="your-substack"
-          value={typed}
-          onChange={(event) => {
-            setTyped(event.target.value);
-            setNote(null);
-            setError(null);
-          }}
-          placeholder="yourname.substack.com"
-          inputMode="url"
-          autoCapitalize="none"
-          autoComplete="off"
-          spellCheck={false}
-          disabled={busy}
-          aria-invalid={!!error}
-          aria-describedby="your-substack-note"
-          className={`${inputClasses} min-w-0 flex-1`}
-        />
-        <Button type="submit" variant="secondary" disabled={!changed || busy}>
-          {busy ? "Saving…" : "Save"}
-        </Button>
-      </div>
-      <p
-        id="your-substack-note"
-        role={error ? "alert" : "status"}
-        className={`type-ui-small ${error ? "text-ink" : "text-ink-muted"}`}
-      >
-        {error ??
-          note ??
-          (saved
-            ? `${clicksLabel(clicks.total)} from your stories · ${clicks.recent.toLocaleString("en-US")} in the last 30 days`
-            : "Add it, and every story ends with a link to it.")}
-      </p>
-    </form>
   );
 }
 

@@ -9,6 +9,7 @@ import {
   type Story,
   type StorySettings,
 } from "./types.ts";
+import { toReaderLink } from "../reader-link.ts";
 
 /** A story's stored settings, with a font that's no longer offered read as
  * today's nearest (`beatFontOf`). */
@@ -23,7 +24,9 @@ function storySettingsOf(json: Prisma.JsonValue): StorySettings {
  */
 
 export const storyInclude = {
-  author: { select: { substackUrl: true } },
+  author: {
+    select: { linkUrl: true, linkKind: true, linkName: true, linkLogo: true },
+  },
   media: { orderBy: { createdAt: "asc" } },
   scenes: {
     orderBy: { position: "asc" },
@@ -56,7 +59,7 @@ export function toStory(row: StoryRow): Story {
     mode: row.mode,
     coverMediaId: row.coverMediaId ?? row.scenes[0]?.mediaId ?? null,
     sourceUrl: row.sourceUrl ?? undefined,
-    substackUrl: row.author.substackUrl ?? undefined,
+    readerLink: toReaderLink(row.author),
     publishedAt: row.publishedAt?.toISOString() ?? null,
     settings: storySettingsOf(row.settings),
     scenes: row.scenes.map((scene) => ({

@@ -56,6 +56,7 @@ export function PublishSheet({
   lockedSlug,
   ready,
   saved,
+  hasReaderLink,
   onClose,
   onChange,
 }: {
@@ -75,6 +76,8 @@ export function PublishSheet({
   ready: boolean;
   /** Every change is saved (Publish waits for that). */
   saved: boolean;
+  /** The writer has chosen where readers go next (Readers). */
+  hasReaderLink: boolean;
   onClose: () => void;
   /** It went live or back to draft (its link locked once published), or
    * the server says it already had (another window, Your stories). */
@@ -88,6 +91,7 @@ export function PublishSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [justPublished, setJustPublished] = useState(false);
 
   // A new link is checked as it's typed (and the title's own one when the
   // sheet opens: if it's taken, the next free -2, -3… is offered).
@@ -175,6 +179,7 @@ export function PublishSheet({
       return;
     }
     setNote("It's live.");
+    setJustPublished(true);
     onChange({ live: true, lockedSlug: result.slug });
   };
 
@@ -202,6 +207,7 @@ export function PublishSheet({
       return;
     }
     setNote(null);
+    setJustPublished(false);
     onChange({ live: false, lockedSlug: lockedSlug ?? slug });
   };
 
@@ -247,6 +253,19 @@ export function PublishSheet({
             >
               Share as video
             </Link>
+            {/* Said once, as it goes live: the moment it matters. */}
+            {justPublished && !hasReaderLink && (
+              <p className="type-ui-small text-ink-muted">
+                Where should readers go next?{" "}
+                <Link
+                  href="/stories/readers"
+                  className="rounded-sm text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  Add your Substack or site
+                </Link>{" "}
+                and every story ends with a link to it.
+              </p>
+            )}
             <RemoveButton
               label="Unpublish"
               confirmLabel={busy ? "Unpublishing…" : "Unpublish this story"}

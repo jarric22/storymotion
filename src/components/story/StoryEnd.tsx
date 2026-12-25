@@ -1,9 +1,8 @@
 import { AntennaMark } from "@/components/landing/Wordmark";
-import { SubstackMark } from "@/components/import/LinkSources";
-import { Button, buttonClasses } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { MOTION } from "@/lib/story/motion";
 import { storySongs, type Story } from "@/lib/story/types";
-import { substackHref } from "@/lib/substack";
+import { EndLink } from "./EndLink";
 import { SoundtrackCredit } from "./SoundtrackCard";
 
 interface StoryEndContentProps {
@@ -19,9 +18,9 @@ interface StoryEndContentProps {
 
 /**
  * The closing card's content: "The end", title, author, a credit for each
- * song, the writer's Substack (when they've added one: it leads, in a new
- * tab, counted on the way) and one action. Slide shows it as an overlay; Scroll places it after the last
- * scene.
+ * song, where the writer sends readers next (`EndLink`, when they've added
+ * a link: it leads) and one action. Slide shows it as an overlay; Scroll
+ * places it after the last scene.
  */
 export function StoryEndContent({
   story,
@@ -45,22 +44,16 @@ export function StoryEndContent({
         </div>
       )}
       <div className="mt-10 flex flex-col gap-3">
-        {story.substackUrl && (
-          <a
-            href={substackHref(story.id)}
-            target="_blank"
-            // The referrer stays, so Substack's own stats name Antenna too.
-            rel="noopener"
-            className={`gap-2 text-shadow-none ${buttonClasses("primary", "page")} ${interactive ? "pointer-events-auto" : ""}`}
-            tabIndex={interactive ? 0 : -1}
-          >
-            <SubstackMark />
-            Read more on Substack
-          </a>
+        {story.readerLink && (
+          <EndLink
+            storyId={story.id}
+            link={story.readerLink}
+            interactive={interactive}
+          />
         )}
         <Button
           size="page"
-          variant={story.substackUrl ? "secondary" : "primary"}
+          variant={story.readerLink ? "secondary" : "primary"}
           className={interactive ? "pointer-events-auto" : ""}
           onClick={onAction}
           tabIndex={interactive ? 0 : -1}

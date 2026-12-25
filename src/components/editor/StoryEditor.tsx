@@ -2010,6 +2010,7 @@ export function StoryEditor({
           lockedSlug={published.lockedSlug}
           ready={hasSomethingToRead(draft.coverMediaId, draft.scenes)}
           saved={status === "saved" && isClean()}
+          hasReaderLink={!!story.readerLink}
           onClose={() => setSheet(null)}
           onChange={setPublished}
         />

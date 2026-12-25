@@ -13,7 +13,7 @@ export interface StoryStats {
 }
 
 /**
- * A writer's stories with their views and Substack clicks, most viewed
+ * A writer's stories with their views and link clicks, most viewed
  * first. Every Live story, and any other that had readers in this range (a
  * story taken back to Draft keeps its numbers). Server only: pass the
  * signed-in writer's own id.
@@ -39,7 +39,7 @@ export async function getWriterStats(
       where: counted,
       _count: { _all: true },
     }),
-    prisma.substackClick.groupBy({
+    prisma.linkClick.groupBy({
       by: ["storyId"],
       where: counted,
       _count: { _all: true },

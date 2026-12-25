@@ -19,7 +19,13 @@ import {
   riffPieceId,
 } from "@/integrations/riff/server";
 import { createClient } from "@/lib/supabase/server";
-import { readSubstackAddress } from "@/lib/substack";
+import {
+  readLinkAddress,
+  type ReaderLink,
+  subscribeUrl,
+  toReaderLink,
+} from "@/lib/reader-link";
+import { fetchLogo, readPublication } from "@/lib/substack-page";
 import {
   NEW_STORY_SETTINGS,
   type StoryMode,
@@ -263,60 +269,95 @@ export async function deleteStory(storyId: string): Promise<DeleteStoryResult> {
   return { ok: true };
 }
 
-export type SaveSubstackResult =
-  | { ok: true; url: string | null }
+export type SaveReaderLinkResult =
+  | { ok: true; link?: ReaderLink }
   | {
       ok: false;
       reason: "signed-out" | "not-a-link" | "not-found" | "failed";
     };
 
+const NO_LINK = {
+  linkUrl: null,
+  linkKind: null,
+  linkName: null,
+  linkLogo: null,
+};
+
 /**
- * Save the writer's Substack to their account (or remove it: nothing
- * typed), and show it at the end of every story they have. The page is
- * looked at first: a publication that isn't there is refused, and a custom
- * domain must really be a Substack. When Substack can't be reached, an
- * address on substack.com is taken as typed.
+ * Save where the writer sends readers next (or remove it: nothing typed),
+ * and show it at the end of every story they have. The page is looked at
+ * first: one that isn't there is refused. A Substack publication, on its
+ * own domain too, brings its name and logo. When Substack can't be reached,
+ * an address on substack.com is taken as typed, without them.
  */
-export async function saveSubstack(typed: string): Promise<SaveSubstackResult> {
+export async function saveReaderLink(
+  typed: string
+): Promise<SaveReaderLinkResult> {
   const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
   if (typeof typed !== "string" || typed.length > 2000) {
     return { ok: false, reason: "not-a-link" };
   }
-  let url: string | null = null;
+  let data: Parameters<typeof toReaderLink>[0] = NO_LINK;
   if (typed.trim()) {
-    const address = readSubstackAddress(typed);
+    const address = readLinkAddress(typed);
     if (!address) return { ok: false, reason: "not-a-link" };
-    const page = await fetchRemote(new URL(address.url), {
-      allow: () => true,
-      maxBytes: MAX_PAGE_BYTES,
-      timeoutMs: 10_000,
-      accept: "text/html",
-    });
-    if (!page.ok && page.status === 404) {
+    const look = (url: string) =>
+      fetchRemote(new URL(url), {
+        allow: () => true,
+        maxBytes: MAX_PAGE_BYTES,
+        timeoutMs: 10_000,
+        accept: "text/html",
+      });
+    const page = await look(address.url);
+    if (!page.ok && (page.status === 404 || page.status === 410)) {
       return { ok: false, reason: "not-found" };
     }
-    if (address.customDomain) {
-      if (!page.ok) return { ok: false, reason: "failed" };
-      // Every Substack page loads its files from Substack's own servers.
-      if (!page.bytes.includes("substackcdn.com")) {
-        return { ok: false, reason: "not-a-link" };
+    // No such site (or not a public one). A site that answers but turns our
+    // server away is still a site.
+    if (
+      !page.ok &&
+      !address.substack &&
+      (page.status === "failed" || page.status === "blocked")
+    ) {
+      return { ok: false, reason: "not-found" };
+    }
+    data = {
+      ...NO_LINK,
+      linkUrl: address.url,
+      linkKind: address.substack ? "substack" : "site",
+    };
+    let html = page.ok ? page.bytes.toString("utf8") : "";
+    if (subscribeUrl("substack", address.url) && html) {
+      // A page of a Substack on its own domain (a post): its home says more.
+      const { origin } = new URL(address.url);
+      if (address.url !== origin && html.includes("substackcdn.com")) {
+        const home = await look(origin);
+        html = home.ok ? home.bytes.toString("utf8") : "";
+      }
+      const publication = readPublication(html);
+      if (publication) {
+        data = {
+          linkUrl: origin,
+          linkKind: "substack",
+          linkName: publication.name,
+          linkLogo: await fetchLogo(publication.image),
+        };
       }
     }
-    url = address.url;
   }
   try {
     const { username, stories } = await prisma.profile.update({
       where: { id: user.id },
-      data: { substackUrl: url },
+      data,
       select: { username: true, stories: { select: { slug: true } } },
     });
     refreshStoryLinks(username, ...stories.map((s) => s.slug));
   } catch {
     return { ok: false, reason: "failed" };
   }
-  revalidatePath("/stories");
-  return { ok: true, url };
+  revalidatePath("/stories/readers");
+  return { ok: true, link: toReaderLink(data) };
 }
 
 export type DeleteAccountResult =

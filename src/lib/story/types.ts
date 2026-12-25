@@ -13,6 +13,8 @@
  * setting never needs a migration. `src/lib/story/db.ts` maps rows to these.
  */
 
+import type { ReaderLink } from "../reader-link.ts";
+
 /** How the story is rendered. The storyboard is the same for both. */
 export type StoryMode = "slide" | "scroll";
 
@@ -246,9 +248,9 @@ export interface Story {
   coverMediaId: string | null;
   /** The original post, if the story was imported. */
   sourceUrl?: string;
-  /** The writer's Substack (from their profile, not the story): the end
-   * card links to it. Left out when they haven't added one. */
-  substackUrl?: string;
+  /** Where the writer sends readers next (from their profile, not the
+   * story): the end card shows it. Left out when they haven't added one. */
+  readerLink?: ReaderLink;
   /** ISO 8601 timestamp. Null while a draft. */
   publishedAt: string | null;
   settings: StorySettings;

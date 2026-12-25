@@ -127,9 +127,9 @@ export default function TermsPage() {
             </P>
             <P>
               Writers can see how many times their stories were opened, and if
-              they&rsquo;ve added their Substack, how many readers followed the
-              link to it at the end. We keep which story and when, nothing about
-              you.
+              they&rsquo;ve added a link to their Substack or site, how many
+              readers followed it at the end. We keep which story and when,
+              nothing about you.
             </P>
           </Section>
 

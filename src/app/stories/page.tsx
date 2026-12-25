@@ -7,11 +7,7 @@ import { ColorBars } from "@/components/ui/ColorBars";
 import { requireUser } from "@/lib/auth";
 import { MAX_STORIES_PER_WRITER, STORIES_FULL_NOTE } from "@/lib/limits";
 import { prisma } from "@/lib/prisma";
-import {
-  countRecentSubstackClicks,
-  listStoriesByOwner,
-  storyPath,
-} from "@/lib/story/db";
+import { listStoriesByOwner, storyPath } from "@/lib/story/db";
 
 /** The tabs, once anything is live: `?show=`. */
 const TABS = [
@@ -29,13 +25,12 @@ export default async function StoriesPage({
   searchParams,
 }: PageProps<"/stories">) {
   const user = await requireUser();
-  const [profile, stories, recentClicks] = await Promise.all([
+  const [profile, stories] = await Promise.all([
     prisma.profile.findUnique({
       where: { id: user.id },
-      select: { username: true, displayName: true, substackUrl: true },
+      select: { username: true, displayName: true },
     }),
     listStoriesByOwner(user.id),
-    countRecentSubstackClicks(user.id),
   ]);
   const name = profile?.displayName?.trim() || profile?.username || "";
   const live = stories.filter((s) => s.status === "published").length;
@@ -68,12 +63,12 @@ export default async function StoriesPage({
               <p className="type-label text-ink-muted">{counts}</p>
             )}
           </div>
-          {live > 0 && (
+          {stories.length > 0 && (
             <Link
-              href="/stories/stats"
+              href="/stories/readers"
               className={buttonClasses("secondary", "compact")}
             >
-              Stats
+              Readers
             </Link>
           )}
           {profile && (
@@ -81,11 +76,6 @@ export default async function StoriesPage({
               name={name}
               username={profile.username}
               email={user.email ?? ""}
-              substackUrl={profile.substackUrl}
-              clicks={{
-                total: stories.reduce((n, s) => n + s.substackClicks, 0),
-                recent: recentClicks,
-              }}
             />
           )}
         </header>
@@ -155,7 +145,6 @@ export default async function StoriesPage({
                     key={story.id}
                     story={story}
                     readHref={storyPath(profile.username, story.slug)}
-                    hasSubstack={!!profile.substackUrl}
                   />
                 ))}
               </ul>
