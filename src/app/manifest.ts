@@ -2,9 +2,8 @@ import type { MetadataRoute } from "next";
 
 /**
  * The web app manifest: how antenna.page looks when added to a phone's home
- * screen (DESIGN-SYSTEM.md → Site icons). Icons from Claude Design's
- * "Antenna · thicker TV border": the colour mark (its TV the colour bars)
- * on `bg`, rounded (any), and smaller, full bleed, for Android's mask.
+ * screen (DESIGN-SYSTEM.md → Site icons). Icons: the bold icon mark on
+ * `bg`, rounded (any), and smaller, full bleed, for Android's mask.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

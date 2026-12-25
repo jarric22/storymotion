@@ -486,12 +486,13 @@ Built: **`Bone`** (`src/components/ui/Bone.tsx`) — `className`. A grey stand-i
 ### Site icons and share image
 
 Rendered to files from the board, once:
-- **Favicon:** `src/app/icon.svg` (32 grid, rounded, the white mark on `bg`, centred) and `src/app/favicon.ico` (16, 32 and 48px, from the same drawing).
-- **Apple touch icon:** `src/app/apple-icon.png`, 180px, square (iOS rounds it): the white mark on `bg`, big (the TV 64% of the width), the TV centred across and 61.5% down (its ear tips about 6% clear of the top edge), so its ears reach up toward the top edge and the TV itself reads as centred; no strip.
-- **Web app manifest:** `src/app/manifest.ts` (Antenna, standalone, `bg` as background and theme colour) with `public/icon-192.png` and `icon-512.png` (rounded, 22% corners; the white mark as the Apple icon: the TV 64% wide, 61.5% down, its ears toward the top edge; no strip) and `icon-maskable-512.png` (full bleed, the TV 45% wide, 55% down, the whole mark inside Android's safe circle).
+- **The icon mark (bold):** the TV page mark redrawn to hold up at icon size: heavier strokes (outline about 9% of the icon's width, page lines about 4%), shorter straight ears with ball tips, the TV about 60% of the width, the dome under the ears; `ink` on `bg` with the dot in `accent`. It's the icon version only; the logo keeps its finer lines.
+- **Favicon:** `src/app/icon.svg` (rounded, 22% corners, the bold mark on `bg`) and `src/app/favicon.ico` (16, 32 and 48px, from the same drawing).
+- **Apple touch icon:** `src/app/apple-icon.png`, 180px, square and opaque (iOS rounds it): the bold mark, centred.
+- **Web app manifest:** `src/app/manifest.ts` (Antenna, standalone, `bg` as background and theme colour) with `public/icon-192.png` and `icon-512.png` (rounded, 22% corners, the bold mark as the Apple icon) and `icon-maskable-512.png` (full bleed, the bold mark at 72% so it sits inside Android's safe circle).
 - **Share image:** `src/app/opengraph-image.png`, 1200 × 630: the colour bars along the top (16px), the white mark big and centred (the TV 266px wide; the whole picture, ear tips to the line below, centred in the space under the bars), and under it, smaller, "Music videos for essays" in Gloock (44px, `ink`, 36px below the TV). Under it the title is simply **Antenna**, with the tagline as the description (`layout.tsx`: Open Graph and a large Twitter card). A Live story's own preview replaces it on its page.
 
-To change one, redraw it on the board and render it again (the icons rendered with `sharp` from the mark's geometry; the share image with headless Chrome, which reads the app's Gloock web font); nothing draws them at runtime.
+To change one, redraw it and render it again (the icons rendered from an SVG of the bold mark; the share image with headless Chrome, which reads the app's Gloock web font); nothing draws them at runtime.
 
 ### Terms & Privacy
 
