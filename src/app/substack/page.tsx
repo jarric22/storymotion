@@ -15,6 +15,7 @@ import {
   ReadersPicture,
   SharePicture,
   EndPhone,
+  PhoneEnding,
 } from "@/components/landing/SubstackScenes";
 import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
@@ -92,7 +93,7 @@ export default async function SubstackPage() {
             </Link>
           </div>
           <div className="justify-self-center">
-            <HeroPhone story={phone} />
+            <HeroPhone story={phone} ending={<PhoneEnding />} />
           </div>
         </section>
 

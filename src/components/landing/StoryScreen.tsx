@@ -2,7 +2,13 @@
 
 import Image from "next/image";
 import { InlineText } from "@/components/story/InlineText";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Scrim } from "@/components/scene/Scrim";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { MusicIcon } from "@/components/ui/icons";
@@ -33,6 +39,11 @@ const TYPE_AT_MS = MOTION.dissolveMs * MOTION.firstBeatAt;
  * next. A Slide scene's beats share it evenly (`beatSlotMs`).
  */
 const SCENE_MS = 6300;
+/**
+ * With an `ending`: how long it has after each scene, before the static,
+ * the words clearing and the card fading in included.
+ */
+const ENDING_MS = 3000;
 /**
  * Changing channel between scenes: a flash of TV static (`STATIC_MS`),
  * then the colour bars (`BARS_MS`). The next scene cuts in beneath.
@@ -101,7 +112,8 @@ function beatSlotMs(scene: FeaturedScene): number {
  * With `chrome`, progress bars along the top and the song note when it's
  * scored. Waits while the tab is hidden. Reduced motion: no drift, typing
  * or rising, steady holds. With no story, a dark screen with the colour
- * bars and wordmark. `onScene` hears which scene is on.
+ * bars and wordmark. `onScene` hears which scene is on. With an `ending`,
+ * every scene closes on it, over its darkened photo, before the static.
  */
 export function StoryScreen({
   story,
@@ -109,6 +121,7 @@ export function StoryScreen({
   scale,
   layout = "phone",
   chrome = false,
+  ending,
   onScene,
 }: {
   story: FeaturedStory | null;
@@ -118,6 +131,8 @@ export function StoryScreen({
   /** The reader's phone or desktop layout (text place, scrim, type). */
   layout?: "phone" | "desktop";
   chrome?: boolean;
+  /** Shown after each scene (its words clear first): a story's end card. */
+  ending?: ReactNode;
   onScene?: (at: number) => void;
 }) {
   const fillRef = useRef<HTMLDivElement | null>(null);
@@ -143,6 +158,9 @@ export function StoryScreen({
   const at = count ? step % count : -1;
   const [beat, setBeat] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  const hasEnding = !!ending;
+  /** The scene is over and its ending is showing. */
+  const [ended, setEnded] = useState(false);
   /** The channel change showing: tuning in (a few beats of static, then
    * the bars) as a loop opens; a flash of static, then bars, between
    * scenes. */
@@ -193,12 +211,18 @@ export function StoryScreen({
     }
   }, [channel]);
 
-  // Every scene for the same time, then the next: at once if the tab is
-  // showing, else when it's shown again (both cancelled on cleanup, so a
-  // re-run or leaving the page never leaves a second clock going).
+  // Every scene for the same time, then its ending (when there is one), then
+  // the next: at once if the tab is showing, else when it's shown again (both
+  // cancelled on cleanup, so a re-run or leaving the page never leaves a
+  // second clock going).
   useEffect(() => {
     if (!count) return;
     const advance = () => {
+      if (hasEnding && !ended) {
+        setEnded(true);
+        return;
+      }
+      setEnded(false);
       setStep((i) => i + 1);
       setBeat(0);
       setLeaving(false);
@@ -215,13 +239,13 @@ export function StoryScreen({
         if (document.visibilityState === "visible") advance();
         else document.addEventListener("visibilitychange", onShown);
       },
-      SCENE_MS + (tuning ? TUNE_MS : 0)
+      ended ? ENDING_MS : SCENE_MS + (tuning ? TUNE_MS : 0)
     );
     return () => {
       clearTimeout(t);
       document.removeEventListener("visibilitychange", onShown);
     };
-  }, [step, count, reduced, tuning]);
+  }, [step, count, reduced, tuning, hasEnding, ended]);
 
   // Slide: start the beat.
   useEffect(() => {
@@ -260,7 +284,7 @@ export function StoryScreen({
   useEffect(() => {
     const el = riseRef.current;
     if (!scene || isSlide || !el) return;
-    const ms = SCENE_MS + MOTION.dissolveMs * 2;
+    const ms = SCENE_MS + (hasEnding ? ENDING_MS : 0) + MOTION.dissolveMs * 2;
     const from = scrollFrom(screen.h);
     const to = from - (ms * SCROLL_PX_PER_S * (screen.h / PHONE_H)) / 1000;
     el.getAnimations().forEach((a) => a.cancel());
@@ -278,10 +302,10 @@ export function StoryScreen({
         fill: "both",
       }
     );
-  }, [step, scene, isSlide, reduced, screen.h, tuning]);
+  }, [step, scene, isSlide, reduced, screen.h, tuning, hasEnding]);
 
   /** The on scene's drift lasts its whole time on screen. */
-  const driftMs = SCENE_MS + MOTION.dissolveMs;
+  const driftMs = SCENE_MS + (hasEnding ? ENDING_MS : 0) + MOTION.dissolveMs;
 
   const font = BEAT_FONTS[story?.beatFont ?? "newsreader"];
 
@@ -361,15 +385,16 @@ export function StoryScreen({
                       // fades out before the next.
                       const waiting = on && s.play === "fade" && !started;
                       return {
-                        opacity: on && (leaving || waiting) ? 0 : 1,
+                        opacity: on && (leaving || waiting || ended) ? 0 : 1,
                         transform: waiting
                           ? `translateY(${MOTION.beatRisePx}px)`
                           : "none",
-                        transition: leaving
-                          ? `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.in}`
-                          : waiting
-                            ? "none"
-                            : `opacity ${MOTION.beatInMs}ms ${MOTION.ease.out}, transform ${MOTION.beatInMs}ms ${MOTION.ease.out}`,
+                        transition:
+                          leaving || ended
+                            ? `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.in}`
+                            : waiting
+                              ? "none"
+                              : `opacity ${MOTION.beatInMs}ms ${MOTION.ease.out}, transform ${MOTION.beatInMs}ms ${MOTION.ease.out}`,
                       };
                     })()}
                   >
@@ -398,6 +423,12 @@ export function StoryScreen({
                   className="absolute inset-x-0 top-0"
                   style={{
                     transform: `translateY(${scrollFrom(screen.h)}px)`,
+                    // The words clear for the ending.
+                    opacity: on && ended ? 0 : 1,
+                    transition:
+                      on && ended
+                        ? `opacity ${MOTION.beatOutMs}ms ${MOTION.ease.in}`
+                        : "none",
                     // Clear of the song bar, when there is one.
                     marginTop: chrome && story?.song ? SONG_BAR_ROOM : 0,
                   }}
@@ -425,6 +456,33 @@ export function StoryScreen({
             </div>
           );
         })}
+
+        {/* The ending: the photo darkens as the words clear, then the card
+            comes in. Gone at once, under the static. */}
+        {ending && count > 0 && (
+          <div aria-hidden>
+            <div
+              className="absolute inset-0 bg-scrim"
+              style={{
+                opacity: ended ? 0.6 : 0,
+                transition: ended
+                  ? `opacity ${MOTION.beatInMs}ms ${MOTION.ease.out}`
+                  : "none",
+              }}
+            />
+            <div
+              className="absolute inset-0 flex items-center justify-center"
+              style={{
+                opacity: ended ? 1 : 0,
+                transition: ended
+                  ? `opacity ${MOTION.beatInMs}ms ${MOTION.ease.out} ${MOTION.beatOutMs}ms`
+                  : "none",
+              }}
+            >
+              {ending}
+            </div>
+          </div>
+        )}
 
         {chrome && count > 1 && (
           <div aria-hidden className="absolute top-5 right-4 left-4 flex gap-1">

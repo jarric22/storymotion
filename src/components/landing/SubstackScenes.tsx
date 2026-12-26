@@ -12,6 +12,45 @@ import { AntennaMark } from "./Wordmark";
  * numbers. Decorative: the words beside each say what it shows.
  */
 
+/** The end card's words and buttons, laid out for a phone 310px wide. */
+function EndCard() {
+  return (
+    <div
+      aria-hidden
+      className="relative flex flex-col items-center px-5 text-center text-shadow-beat"
+    >
+      <p className="type-label text-ink-soft">The end</p>
+      <p className="mt-3 type-display-page text-ink">The Long Way Home</p>
+      <p className="mt-2 type-ui-small text-ink-soft">by You</p>
+      <span className="mt-9 flex size-14 items-center justify-center rounded-md bg-ink type-display-page text-on-ink text-shadow-none">
+        Y
+      </span>
+      <p className="mt-3 type-ui-body text-ink">Your Publication</p>
+      <span
+        className={`mt-5 gap-2 text-shadow-none ${buttonClasses("primary", "tool")}`}
+      >
+        <SubstackMark />
+        Read on Substack
+      </span>
+      <span
+        className={`mt-3 self-stretch ${buttonClasses("secondary", "tool")}`}
+      >
+        Read again
+      </span>
+    </div>
+  );
+}
+
+/** The end card for the hero's phone, whose screen is laid out 390px wide:
+ * scaled up, so it matches `EndPhone`. */
+export function PhoneEnding() {
+  return (
+    <div className="relative w-[310px] scale-[1.26]">
+      <EndCard />
+    </div>
+  );
+}
+
 /** How a story ends, on a phone: the way back to the original post. */
 export function EndPhone({ scene }: { scene?: FeaturedScene }) {
   return (
@@ -33,29 +72,7 @@ export function EndPhone({ scene }: { scene?: FeaturedScene }) {
         />
       )}
       <div className="absolute inset-0 bg-scrim opacity-60" />
-      <div
-        aria-hidden
-        className="relative flex flex-col items-center px-5 text-center text-shadow-beat"
-      >
-        <p className="type-label text-ink-soft">The end</p>
-        <p className="mt-3 type-display-page text-ink">The Long Way Home</p>
-        <p className="mt-2 type-ui-small text-ink-soft">by You</p>
-        <span className="mt-9 flex size-14 items-center justify-center rounded-md bg-ink type-display-page text-on-ink text-shadow-none">
-          Y
-        </span>
-        <p className="mt-3 type-ui-body text-ink">Your Publication</p>
-        <span
-          className={`mt-5 gap-2 text-shadow-none ${buttonClasses("primary", "tool")}`}
-        >
-          <SubstackMark />
-          Read on Substack
-        </span>
-        <span
-          className={`mt-3 self-stretch ${buttonClasses("secondary", "tool")}`}
-        >
-          Read again
-        </span>
-      </div>
+      <EndCard />
     </div>
   );
 }
