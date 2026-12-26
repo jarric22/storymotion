@@ -19,7 +19,7 @@ export function TheEnd({
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) {
         observer.disconnect();
-        finishVisit(storyId);
+        void finishVisit(storyId);
       }
     });
     observer.observe(line.current);

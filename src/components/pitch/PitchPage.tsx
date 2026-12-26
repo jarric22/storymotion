@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { claimStory, type ClaimResult } from "@/app/p/[token]/actions";
 import { AntennaMark } from "@/components/landing/Wordmark";
 import { MovingCover } from "@/components/story/MovingCover";
@@ -65,6 +65,8 @@ export function PitchPage({
   claiming: boolean;
 }) {
   const [reading, setReading] = useState(false);
+  /** How far down the page was when the story opened. */
+  const place = useRef(0);
 
   // The story opens over the page as its own step, so the phone's back
   // button closes it rather than leaving.
@@ -82,25 +84,28 @@ export function PitchPage({
   }, [token, counted]);
   const read = () => {
     if (counted) tellViewed(token, true);
+    place.current = window.scrollY;
     window.history.pushState(null, "");
     setReading(true);
   };
-
-  if (reading) {
-    const exit = {
-      onExit: () => window.history.back(),
-      exitLabel: "Close story",
-    };
-    return story.mode === "scroll" ? (
-      <ScrollReader story={story} {...exit} />
-    ) : (
-      <SlideReader story={story} {...exit} />
-    );
-  }
+  // Back from the story: where they were on the page.
+  useLayoutEffect(() => {
+    if (!reading && place.current) window.scrollTo(0, place.current);
+  }, [reading]);
 
   const confirming = claiming && viewer.kind === "writer";
-  return (
-    <div className="flex min-h-dvh flex-col">
+  const exit = {
+    onExit: () => window.history.back(),
+    exitLabel: "Close story",
+  };
+  const page = (
+    // Kept while the story is open, only out of sight and out of the way (it
+    // takes no room, so the story has the page's scroll): a video being made,
+    // or made and not shared yet, is still there after reading.
+    <div
+      inert={reading}
+      className={`flex min-h-dvh flex-col ${reading ? "invisible fixed inset-x-0 top-0" : ""}`}
+    >
       <ColorBars />
       <header className="mx-auto flex w-full max-w-4xl items-center justify-between px-4 py-5 md:px-6">
         <Link
@@ -168,6 +173,7 @@ export function PitchPage({
               story={story}
               formats={INSTAGRAM_FORMATS}
               pickContent={false}
+              resting={reading}
             />
           </section>
 
@@ -183,6 +189,17 @@ export function PitchPage({
         </main>
       )}
     </div>
+  );
+  return (
+    <>
+      {page}
+      {reading &&
+        (story.mode === "scroll" ? (
+          <ScrollReader story={story} {...exit} />
+        ) : (
+          <SlideReader story={story} {...exit} />
+        ))}
+    </>
   );
 }
 

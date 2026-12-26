@@ -56,7 +56,7 @@ export default function TermsPage() {
         <div className="flex flex-col gap-2">
           <h1 className="type-display-page text-ink">Terms & Privacy</h1>
           <p className="type-label text-ink-faint">
-            LAST UPDATED DECEMBER 25, 2026
+            LAST UPDATED DECEMBER 26, 2026
           </p>
         </div>
 
@@ -126,10 +126,12 @@ export default function TermsPage() {
               remembers a few small preferences, like which music app you use.
             </P>
             <P>
-              Writers can see how many times their stories were opened, and if
-              they&rsquo;ve added a link to their Substack or site, how many
-              readers followed it at the end. We keep which story and when,
-              nothing about you.
+              When you read a story, we keep which story and when, the kind of
+              place you came from (like Substack or Instagram), whether a shared
+              link brought you, and whether you reached the end. We also count
+              when a story is shared, and when the link at its end is followed.
+              None of it says who you are. We keep this to help writers see how
+              their stories are read and shared.
             </P>
           </Section>
 
