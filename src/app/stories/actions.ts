@@ -14,6 +14,7 @@ import { canPitch, newToken } from "@/lib/pitch";
 import { prisma } from "@/lib/prisma";
 // integration: riff (Riff links in the link bar; a draft keeps its piece's
 // link)
+import { originalPost } from "@/integrations/riff/config";
 import {
   pieceLinkFor,
   readRiffLink,
@@ -71,12 +72,12 @@ export async function createDraftStory(input: {
   const user = await getUser();
   if (!user) return { ok: false, reason: "signed-out" };
   // The piece's link, from the writer's signed place, never the browser;
-  // and only for the piece's author.
+  // and only for the piece's author: a post's address is never a Riff piece.
   const sourceUrl =
     typeof input.riffPiece === "string" // integration: riff
       ? await pieceLinkFor(user.email, input.riffPiece)
       : typeof input.post === "string"
-        ? (readPostAddress(input.post)?.url ?? null)
+        ? originalPost(readPostAddress(input.post)?.url ?? null)
         : null;
   const title = input.title.trim().slice(0, 200) || "Untitled";
   if (input.mode !== "slide" && input.mode !== "scroll") {

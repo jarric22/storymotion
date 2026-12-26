@@ -24,7 +24,8 @@ export interface GrowthStory {
   needsWriter: boolean;
   /** How many other pitches are for the same writer. */
   others: number;
-  /** The piece it was made from. */
+  /** The piece it was made from, until it's claimed: its writer can change
+   * it after that, even while the story is a private draft. */
   post: { url: string; label: string } | null;
   /** Who made it, and whether that's whoever is asking (only they edit). */
   maker: string;
@@ -83,7 +84,7 @@ export async function listGrowthStories(
     const live = story.status === "published";
     // Once claimed the draft is its writer's alone: only what was sent shows.
     const writer = (claimed && pitch.writer) || story.byline;
-    const post = originalPost(story.sourceUrl);
+    const post = claimed ? null : originalPost(story.sourceUrl);
     return {
       id: story.id,
       title: (claimed && pitch.title) || story.title,

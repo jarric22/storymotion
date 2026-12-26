@@ -588,7 +588,7 @@ Built: `src/app/stories/growth/page.tsx` (list in `src/lib/growth.ts`), one page
 - **The table**, newest first, between hairlines: the writer (`ui-heading`) over the title and the post's site, **Made by**, **Sent**, **Viewed**, **Claimed** (a day, or a dash), and **⋯**. Viewed says "Link opened" while they've opened the link but not the story. On phones, one line under the title says the latest and who made it.
 - **In `attention`:** "Add the writer's name" while the byline is still the maker's own, "Another story here is for this writer", and "Published, so its link is off".
 - **⋯** (`GrowthActions`, a `Sheet`): for the team, **Copy pitch link** (primary; the first copy marks it sent today), **See the pitch page** and **Date sent** (a date field, with **Not sent** to clear it). For whoever made it, also **Edit**, **Move to Your stories** and **Delete story** (both `RemoveButton`).
-- **What counts:** the first time someone outside the team opens the link, then the story. Anyone with the link counts, so a forwarded link does too. Once claimed, the row keeps the name and title it was sent with: later edits are the writer's own.
+- **What counts:** the first time someone outside the team opens the link, then the story. Anyone with the link counts, so a forwarded link does too. Once claimed, the row keeps the name and title it was sent with: later edits are the writer's own, and its link to the post goes.
 
 ### Pitch page
 
@@ -596,7 +596,7 @@ Built: `src/app/p/[token]/page.tsx`, `src/components/pitch/PitchPage.tsx` (rules
 - **Copy pitch link:** in Growth stories, on a story's ⋯, once there's something to read ("Pitch link copied" for a moment). While the byline is still the maker's own name, a note says to change it first. The link stays the same each time.
 - **The page:** the colour bars; the Antenna mark, with a quiet **Make it yours** link down to the claim; then one column up to 896px, sections 48px apart:
   - **FOR DANA WHITFIELD** (the byline, `label`), **Your piece, on Antenna** (`display-cover`) and a line saying what was made (`ui-body`, `ink-soft`).
-  - **Read it** (`display-page`): the cover player (`MovingCover` `inline`: 4:5 on phones, 16:9 from `md`). A tap opens the reader over the page; its close button, Escape and the phone's back button all return. Until it's claimed, the end card has no link.
+  - **Read it** (`display-page`): the cover player (`MovingCover` `inline`: 4:5 on phones, 16:9 from `md`). A tap opens the reader over the page; its close button, Escape and the phone's back button all return, to the same place on the page. A video being made (or made) is still there. Until it's claimed, the end card has no link.
   - **Share the video:** Share as video's own preview and controls (`ReelStudio`), Story and Reel only, without the Content rows: the first range offered (the whole story, or as much as fits in 3 minutes).
   - **Make it yours:** what claiming does, and that only people with the link can read it until they publish. Signed out: **Make it yours** goes to Create account (Sign in beside it), which comes back, through the confirmation email too, to this step alone on the page (`?claim=1`), "You're signed in as …", one tap to finish. Then the editor opens.
 - **After claiming:** its writer sees the same page with **It's yours** and Open it in the editor. Anyone else goes to the story once it's Live; a draft says **This story has been claimed**, with Sign in. The founder's own view has the button greyed out ("This is what the writer sees").

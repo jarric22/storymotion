@@ -94,6 +94,7 @@ export function ReelStudio({
   story,
   formats = ALL_FORMATS,
   pickContent = true,
+  resting = false,
 }: {
   story: Story;
   /** The versions offered, the first one chosen (a constant list). */
@@ -101,6 +102,9 @@ export function ReelStudio({
   /** Offer which part to show. Without it, the video is the first range
    * offered (the pitch page, where there's one thing to do). */
   pickContent?: boolean;
+  /** Out of sight for now: the preview stops playing. A video being made
+   * carries on. */
+  resting?: boolean;
 }) {
   const probes = useRef<Partial<Record<ReelFormat, HTMLDivElement | null>>>({});
   const [format, setFormat] = useState<ReelFormat>(formats[0]);
@@ -276,7 +280,7 @@ export function ReelStudio({
           story={story}
           format={format}
           director={director}
-          paused={making.state === "making"}
+          paused={resting || making.state === "making"}
         />
 
         <section className="flex w-full max-w-md flex-col gap-5">
