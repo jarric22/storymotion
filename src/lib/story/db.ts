@@ -125,10 +125,13 @@ export interface StorySummary {
 /** A writer's stories for Your stories, most recently changed first:
  * enough for each card (its cover). */
 export async function listStoriesByOwner(
-  userId: string
+  userId: string,
+  /** For the growth team: leave out what they've made for other writers
+   * (Growth stories). */
+  withoutPitches = false
 ): Promise<StorySummary[]> {
   const rows = await prisma.story.findMany({
-    where: { authorId: userId },
+    where: { authorId: userId, ...(withoutPitches && { pitch: null }) },
     orderBy: { updatedAt: "desc" },
     select: {
       id: true,

@@ -242,6 +242,7 @@ export function StoryEditor({
   savedAt,
   username,
   openPublish = false,
+  home = "/stories",
   siteUrl,
   fromRiff = false,
   post: initialPost,
@@ -252,6 +253,8 @@ export function StoryEditor({
   username: string;
   /** Open with the Publish sheet up (from Your stories' Publish…). */
   openPublish?: boolean;
+  /** The page it was opened from, for the back chevron. */
+  home?: "/stories" | "/stories/growth";
   /** The site's address, for the links writers share. */
   siteUrl: string;
   // integration: riff
@@ -1380,8 +1383,12 @@ export function StoryEditor({
         className={`flex items-center gap-1 py-2 ${isWide ? "px-3" : "mx-auto max-w-md"}`}
       >
         <Link
-          href="/stories"
-          aria-label="Back to your stories"
+          href={home}
+          aria-label={
+            home === "/stories"
+              ? "Back to your stories"
+              : "Back to growth stories"
+          }
           className="-ml-0.5 flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
         >
           <ChevronLeftIcon />

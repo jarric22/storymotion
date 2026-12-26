@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { unpublishStory } from "@/app/edit/[storyId]/actions";
-import { getPitchLink } from "@/app/p/[token]/actions";
 import { deleteStory } from "@/app/stories/actions";
+import { moveToGrowth } from "@/app/stories/growth/actions";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { MoreIcon } from "@/components/ui/icons";
 import { RemoveButton } from "@/components/ui/RemoveButton";
@@ -27,7 +27,7 @@ export function StoryActions({
   edited,
   readHref,
   previewable = true,
-  pitch,
+  growth = false,
 }: {
   id: string;
   title: string;
@@ -38,14 +38,12 @@ export function StoryActions({
   /** When it was last edited, e.g. "2H AGO". */
   edited: string;
   readHref: string;
-  /** Offer Copy pitch link (only to who can pitch: `canPitch`): the
-   * story's byline, and whether it's still their own name. */
-  pitch?: { byline: string; own: boolean };
+  /** Offer Move to Growth stories (the growth team only: `canPitch`). */
+  growth?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [pitchNote, setPitchNote] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,38 +60,16 @@ export function StoryActions({
     }
   };
 
-  // The link is made the first time, on the server. Safari only copies
-  // within the tap itself, so the clipboard is handed the link to come.
-  const copyPitch = async () => {
+  const toGrowth = async () => {
+    setBusy(true);
     setError(null);
-    setPitchNote("Copying…");
-    const link = getPitchLink(id).then((result) => {
-      if (!result.ok) throw new Error(result.reason);
-      return result.url;
-    });
-    try {
-      if (typeof ClipboardItem === "undefined") {
-        await navigator.clipboard.writeText(await link);
-      } else {
-        await navigator.clipboard.write([
-          new ClipboardItem({
-            "text/plain": link.then(
-              (url) => new Blob([url], { type: "text/plain" })
-            ),
-          }),
-        ]);
-      }
-      setPitchNote("Pitch link copied");
-      setTimeout(() => setPitchNote(null), 1500);
-    } catch {
-      setPitchNote(null);
-      const url = await link.catch(() => null);
-      setError(
-        url
-          ? `It couldn't be copied. The link is ${url}`
-          : "The pitch link couldn't be made. Try again."
-      );
+    const result = await moveToGrowth(id).catch(() => null);
+    setBusy(false);
+    if (!result?.ok) {
+      setError("It couldn't be moved. Try again.");
+      return;
     }
+    router.push("/stories/growth");
   };
 
   const unpublish = async () => {
@@ -195,24 +171,16 @@ export function StoryActions({
                 Publish…
               </Link>
             )}
-            {/* A private link to a draft, for the writer it was made for. */}
-            {pitch && !live && previewable && (
-              <div className="flex flex-col gap-2">
-                <Button
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => void copyPitch()}
-                >
-                  <span aria-live="polite">
-                    {pitchNote ?? "Copy pitch link"}
-                  </span>
-                </Button>
-                <p className="type-ui-small text-ink-muted">
-                  {pitch.own
-                    ? `The byline says ${pitch.byline}. Change it to the writer's name before you send this.`
-                    : `For ${pitch.byline}: whoever has the link can read this story, share its video and make it theirs.`}
-                </p>
-              </div>
+            {/* A draft that's for another writer: pitched and tracked there. */}
+            {growth && !live && (
+              <Button
+                variant="secondary"
+                className="w-full"
+                disabled={busy}
+                onClick={() => void toGrowth()}
+              >
+                Move to Growth stories
+              </Button>
             )}
             <RemoveButton
               label="Delete story"

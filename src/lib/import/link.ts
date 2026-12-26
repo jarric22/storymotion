@@ -155,6 +155,10 @@ export async function readLink(
     page.kind === "google-doc" ? googleDoc(doc) : substackPost(doc);
   if (!article) throw new LinkError(PAGE_ERRORS["not-a-link"]);
 
+  const author = doc
+    .querySelector('meta[name="author"]')
+    ?.getAttribute("content")
+    ?.trim();
   const source = await articleSource(
     article,
     onPhotos,
@@ -162,7 +166,12 @@ export async function readLink(
   );
   return page.kind === "google-doc"
     ? { ...source, origin: "google-docs" }
-    : { ...source, origin: "substack", post: page.url };
+    : {
+        ...source,
+        origin: "substack",
+        post: page.url,
+        author: author || undefined,
+      };
 }
 
 /**

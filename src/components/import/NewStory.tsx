@@ -1,6 +1,10 @@
 "use client";
 
-import { MAX_PHOTOS_PER_STORY, STORIES_FULL_NOTE } from "@/lib/limits";
+import {
+  MAX_PHOTOS_PER_STORY,
+  PITCHES_FULL_NOTE,
+  STORIES_FULL_NOTE,
+} from "@/lib/limits";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { TuningMark } from "@/components/ui/TuningMark";
 import { useRouter } from "next/navigation";
@@ -122,11 +126,14 @@ function addedNote({ unread, over }: { unread: number; over: number }) {
 export function NewStory({
   byline,
   first = false,
+  growth = false,
   riff,
 }: {
   byline: string;
   /** The first visit: no stories yet, so this is the page. */
   first?: boolean;
+  /** On Growth stories: made for another writer, by the growth team. */
+  growth?: boolean;
   /**
    * From a Riff piece (the receive page shows this on "Make it"): no link
    * field; the piece is read at once, then its steps as for any source. `onStatus` reports reading and
@@ -171,7 +178,7 @@ export function NewStory({
   const [text, setText] = useState("");
   /** Start from scratch: a line about the last photo upload. */
   const [photoNotice, setPhotoNotice] = useState<string | null>(null);
-  const story = useImport(byline);
+  const story = useImport(byline, growth);
   const reading = step.kind === "reading";
   const scratch = story.source?.kind === "scratch";
   /** Start from scratch: more than one photo, so there's placing to do
@@ -237,6 +244,7 @@ export function NewStory({
     const created = await createDraftStory({
       title: "New Story",
       mode: "slide",
+      growth: growth ? {} : undefined,
     }).catch(() => null);
     if (created?.ok) {
       router.push(`/edit/${created.id}`);
@@ -246,7 +254,9 @@ export function NewStory({
       created?.reason === "signed-out"
         ? "You're signed out. Sign in again, then try again."
         : created?.reason === "limit"
-          ? STORIES_FULL_NOTE
+          ? growth
+            ? PITCHES_FULL_NOTE
+            : STORIES_FULL_NOTE
           : "The story couldn't be started. Try again."
     );
   };

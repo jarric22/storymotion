@@ -1,17 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getSignedIn, getUser } from "@/lib/auth";
+import { getUser } from "@/lib/auth";
 import { MAX_STORIES_PER_WRITER } from "@/lib/limits";
-import {
-  canPitch,
-  getPitch,
-  pitchPath,
-  pitchTokenFor,
-  stillPitched,
-} from "@/lib/pitch";
+import { canPitch, getPitch } from "@/lib/pitch";
 import { prisma } from "@/lib/prisma";
-import { siteUrl } from "@/lib/site";
 import { refreshStoryLinks } from "@/lib/story/db";
 import { firstFree } from "@/lib/story/slug";
 import { takenSlugs } from "@/lib/story/slug-server";
@@ -21,32 +14,6 @@ import { hasSomethingToRead } from "@/lib/story/types";
  * Like the editor's actions, these answer "signed-out" rather than
  * redirecting; ownership is checked on every query.
  */
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export type PitchLinkResult =
-  | { ok: true; url: string }
-  | { ok: false; reason: "signed-out" | "not-found" | "empty" };
-
-/** The pitch link for one of your own drafts (only for who can pitch). */
-export async function getPitchLink(storyId: string): Promise<PitchLinkResult> {
-  const user = await getSignedIn();
-  if (!user) return { ok: false, reason: "signed-out" };
-  if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
-  const story = await prisma.story.findFirst({
-    where: {
-      id: storyId,
-      authorId: user.id,
-      author: stillPitched,
-      status: "draft",
-    },
-    select: { id: true, _count: { select: { scenes: true } } },
-  });
-  if (!story) return { ok: false, reason: "not-found" };
-  if (!story._count.scenes) return { ok: false, reason: "empty" };
-  const token = await pitchTokenFor(story.id);
-  return { ok: true, url: `${siteUrl()}${pitchPath(token)}` };
-}
 
 export type ClaimResult =
   | { ok: true; storyId: string }
@@ -96,9 +63,23 @@ export async function claimStory(token: string): Promise<ClaimResult> {
   for (let attempt = 0; attempt < 5; attempt++) {
     const slug = firstFree(story.slug, taken);
     try {
-      const { count } = await prisma.story.updateMany({
-        where: { id: story.id, authorId: story.authorId, status: "draft" },
-        data: { authorId: user.id, slug },
+      const count = await prisma.$transaction(async (tx) => {
+        const { count } = await tx.story.updateMany({
+          where: { id: story.id, authorId: story.authorId, status: "draft" },
+          data: { authorId: user.id, slug },
+        });
+        if (count) {
+          // For Growth stories: as it was, since it's the writer's now.
+          await tx.storyPitch.update({
+            where: { storyId: story.id },
+            data: {
+              claimedAt: new Date(),
+              writer: story.byline,
+              title: story.title,
+            },
+          });
+        }
+        return count;
       });
       if (!count) return { ok: false, reason: "taken" };
       refreshStoryLinks(from, story.slug);

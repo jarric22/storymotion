@@ -1,6 +1,10 @@
 "use client";
 
-import { MAX_PHOTOS_PER_STORY, STORIES_FULL_NOTE } from "@/lib/limits";
+import {
+  MAX_PHOTOS_PER_STORY,
+  PITCHES_FULL_NOTE,
+  STORIES_FULL_NOTE,
+} from "@/lib/limits";
 import { imageSize } from "@/lib/story/decode";
 import {
   useCallback,
@@ -112,8 +116,10 @@ export function untitled(kind: ImportSource["kind"] | undefined): string {
 /** The preview's id for a source's own cover (`ImportSource.cover`). */
 const COVER_ID = "media-cover";
 
-export function useImport(byline: string) {
+export function useImport(own: string, growth = false) {
   const [source, setSource] = useState<ImportSource | null>(null);
+  /** For Growth stories: the piece's own writer, when it says. */
+  const byline = (growth && source?.author) || own;
   /** The photos the document's words sit on (one the writer picked, when
    * the source had none). Entries point into this. */
   const [docPhotos, setDocPhotos] = useState<ImportPhoto[]>([]);
@@ -678,6 +684,7 @@ export function useImport(byline: string) {
       // integration: riff (the draft keeps its piece's link)
       riffPiece: source?.from === "riff" ? source.riffPiece : undefined,
       post: source.post,
+      growth: growth ? { writer: source.author } : undefined,
     }).catch(() => null);
     if (!created?.ok) {
       setProgress({
@@ -686,7 +693,9 @@ export function useImport(byline: string) {
           created?.reason === "signed-out"
             ? "You're signed out. Sign in again, then import."
             : created?.reason === "limit"
-              ? STORIES_FULL_NOTE
+              ? growth
+                ? PITCHES_FULL_NOTE
+                : STORIES_FULL_NOTE
               : "The story couldn't be started. Try again.",
       });
       return null;

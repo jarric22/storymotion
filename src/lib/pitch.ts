@@ -12,34 +12,22 @@ import type { Story } from "@/lib/story/types";
  * and claiming never changes an address readers have. Server only.
  */
 
-/** Who can pitch, by username (usernames never change, and are unique). */
+/** The growth team: who can pitch, and share Growth stories, by username
+ * (usernames never change, and are unique). Add a teammate here. */
 const PITCHERS = ["jarric"];
 
 export function canPitch(username: string): boolean {
   return PITCHERS.includes(username);
 }
 
-/** The author check for a query: a story still with whoever pitched it. */
-export const stillPitched = { username: { in: PITCHERS } };
-
 /** 128 random bits: a link nobody can guess. */
-const TOKEN = /^[A-Za-z0-9_-]{22}$/;
+export const TOKEN = /^[A-Za-z0-9_-]{22}$/;
 
 export function pitchPath(token: string): string {
   return `/p/${token}`;
 }
 
-/** A pitchable story's token, made the first time it's asked for. The
- * caller checks whose story it is. */
-export async function pitchTokenFor(storyId: string): Promise<string> {
-  const pitch = await prisma.storyPitch.upsert({
-    where: { storyId },
-    create: { storyId, token: randomBytes(16).toString("base64url") },
-    update: {},
-    select: { token: true },
-  });
-  return pitch.token;
-}
+export const newToken = () => randomBytes(16).toString("base64url");
 
 export interface Pitch {
   story: Story;
@@ -58,6 +46,7 @@ export async function getPitch(token: string): Promise<Pitch | null> {
   const pitch = await prisma.storyPitch.findUnique({
     where: { token },
     select: {
+      claimedAt: true,
       story: {
         include: {
           ...storyInclude,
@@ -68,7 +57,7 @@ export async function getPitch(token: string): Promise<Pitch | null> {
   });
   if (!pitch) return null;
   const { username } = pitch.story.author;
-  const claimed = !canPitch(username);
+  const claimed = pitch.claimedAt !== null;
   const story = toStory(pitch.story);
   if (!claimed) {
     if (story.status !== "draft") return null;
