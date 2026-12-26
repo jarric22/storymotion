@@ -11,11 +11,11 @@ import {
 } from "@/components/landing/LandingShell";
 import { SceneCard } from "@/components/landing/MadeToMove";
 import {
-  PastePicture,
   ReadersPicture,
   SharePicture,
-  EndPhone,
   PhoneEnding,
+  PostPicture,
+  SongBar,
 } from "@/components/landing/SubstackScenes";
 import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
@@ -61,7 +61,10 @@ export default async function SubstackPage() {
   const cta = user
     ? { href: "/stories", label: "Your stories" }
     : { href: SIGN_UP, label: "Try it now" };
-  const scenes = phone?.scenes ?? [];
+  // How it works follows one scene: the phone's first Scroll one, whose
+  // lines are whole paragraphs, so it reads as a post too.
+  const essay =
+    phone?.scenes.find((s) => s.play === "scroll") ?? phone?.scenes[0];
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip">
@@ -85,71 +88,63 @@ export default async function SubstackPage() {
             <p className="mt-6 type-essay text-balance text-ink-soft">
               Turn your Substacks into moving stories.
             </p>
-            <Link
-              href={cta.href}
-              className={`mt-8 ${buttonClasses("accent", "page")}`}
-            >
-              {cta.label}
-            </Link>
+            {/* From md only, as on the home page: on phones the header's
+                button and the last call are enough. */}
+            <div className="mt-8 hidden md:block">
+              <Link href={cta.href} className={buttonClasses("accent", "page")}>
+                {cta.label}
+              </Link>
+            </div>
           </div>
           <div className="justify-self-center">
             <HeroPhone story={phone} ending={<PhoneEnding />} />
           </div>
         </section>
 
-        <Split
-          label="The ending"
-          title="Every ending leads back to you."
-          picture={<EndPhone scene={scenes.at(-1)} />}
-        >
-          Import a post and its story ends with a button to read the original on
-          Substack. Add your Substack, and your logo and name close the story
-          too.
-        </Split>
-
         <section aria-labelledby="how" className={`${COLUMN} py-20 md:py-28`}>
           <p className="type-label text-ink-faint">How it works</p>
           <h2
             id="how"
-            className="mt-4 max-w-[16ch] type-display-cover text-balance text-ink lg:type-display-cover-wide"
+            className="mt-4 type-display-cover text-ink lg:type-display-cover-wide"
           >
-            You already wrote it.
+            Paste a post.
+            <br />
+            Get a music video.
           </h2>
-          <ol className="mt-14 grid grid-cols-1 gap-12 md:grid-cols-3 md:gap-8">
+          <ol className="mt-12 grid grid-cols-1 gap-14 md:mt-16 md:grid-cols-3 md:gap-6 lg:gap-8">
             <Step
               number="01"
-              title="Paste your post."
-              line="Your words and photos come in together."
+              title="Paste your link."
+              line="Your words and photos come over from Substack, in order."
             >
-              <PastePicture />
+              {essay && <PostPicture scene={essay} />}
             </Step>
             <Step
               number="02"
-              title="Set it moving."
-              line="Pick the pace, the type and a song."
+              title="Pick a song."
+              line="Choose the music and the pace. Your essay plays over your photos, scene by scene."
             >
-              {scenes[0] ? (
+              {essay && (
                 <SceneCard
-                  scene={scenes[0]}
+                  scene={essay}
                   font={BEAT_FONTS[phone?.beatFont ?? "newsreader"]}
+                  footer={<SongBar song={phone?.song ?? null} />}
                 />
-              ) : (
-                <ColorBars className="h-full! overflow-hidden rounded-md" />
               )}
             </Step>
             <Step
               number="03"
-              title="Send it out."
-              line="Back to Substack, and past it."
+              title="Share it."
+              line="Put it in your next post, make it a Reel, or send the link."
             >
-              <SharePicture />
+              {essay && <SharePicture scene={essay} />}
             </Step>
           </ol>
         </section>
 
         <Split
           label="Readers"
-          title="See what comes back."
+          title="See how many click through."
           picture={<ReadersPicture />}
           flip
         >
@@ -161,7 +156,7 @@ export default async function SubstackPage() {
           className={`${COLUMN} flex flex-col items-center py-24 text-center md:py-36`}
         >
           <h2 className="type-display-cover text-balance text-ink lg:type-display-cover-wide">
-            Your best essay deserves an encore.
+            Turn your next Substack into a moving story.
           </h2>
           <p className="mt-5 max-w-[40ch] type-essay text-ink-soft">
             Everything you bring to Antenna stays yours.
@@ -210,7 +205,8 @@ function Split({
   );
 }
 
-/** One step: its number and title over its picture, a line under it. */
+/** One step: its picture (the colour bars with no story to show), then its
+ * number, title and a line. */
 function Step({
   number,
   title,
@@ -224,12 +220,16 @@ function Step({
 }) {
   return (
     <li className="flex flex-col">
-      <p className="type-label text-ink-faint">{number}</p>
-      <h3 className="mt-2 type-display-page text-ink">{title}</h3>
-      <div className="relative mt-4 aspect-[4/3] w-full">
-        <div className="absolute inset-0">{children}</div>
+      <div className="relative aspect-[4/5] w-full shadow-stage">
+        <div className="absolute inset-0">
+          {children ?? (
+            <ColorBars className="h-full! overflow-hidden rounded-md" />
+          )}
+        </div>
       </div>
-      <p className="mt-4 type-ui-body text-ink-muted">{line}</p>
+      <p className="mt-6 type-label text-ink-faint">{number}</p>
+      <h3 className="mt-2 type-display-page text-ink">{title}</h3>
+      <p className="mt-2 max-w-[36ch] type-ui-body text-ink-soft">{line}</p>
     </li>
   );
 }

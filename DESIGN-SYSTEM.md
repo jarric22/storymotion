@@ -468,11 +468,10 @@ Built: `src/app/page.tsx` (its own title, "Antenna · Pages worth watching."), f
 ### For Substack writers
 
 Built: `src/app/substack/page.tsx` (`/substack`; `/Substack` goes there), a landing page for one kind of writer. It shares the home page's backdrop, header and footer (`src/components/landing/LandingShell.tsx`) and its `HeroPhone`, but scrolls plainly: no scene chain. Its pictures are the product's own parts (`src/components/landing/SubstackScenes.tsx`), with a made-up publication and numbers, marked EXAMPLE.
-- **The hero:** ANTENNA FOR SUBSTACK (`label`, `SubstackMark` after it) over the home page's own headline, **Music videos for essays.**, in the same type and two lines, one line, "Turn your Substacks into moving stories.", **Try it now** (`accent`; on phones too), the phone beside it. Here every scene on the phone closes on the end card (its words clear, the photo darkens, **Read on Substack** shows; 3s in all) before the static and the next scene (`HeroPhone`'s `ending`; the home page's phone has none).
-- **The ending:** "Every ending leads back to you." beside a phone showing a story's end card.
-- **How it works:** "You already wrote it." Three steps, laid out as Made to move: **Paste your post**, **Set it moving** (its `SceneCard`), **Send it out**. Each a 4:3 picture with one `ui-body` line under it.
-- **Readers:** "See what comes back." beside the Readers page in small.
-- **The last call:** "Your best essay deserves an encore." and **Try it now**.
+- **The hero:** ANTENNA FOR SUBSTACK (`label`, `SubstackMark` after it) over the home page's own headline, **Music videos for essays.**, in the same type and two lines, one line, "Turn your Substacks into moving stories.", **Try it now** (`accent`; from `md` only, as on the home page), the phone beside it. Here every scene on the phone closes on the end card (its words clear, the photo darkens, **Read on Substack** shows; 3s in all) before the static and the next scene (`HeroPhone`'s `ending`; the home page's phone has none).
+- **How it works:** "Paste a post. / Get a music video." Three steps following one essay (the phone story's first Scroll scene) through three 4:5 pictures: the post on a pale page (`ink`, `on-ink` text), the story made of it (`SceneCard`, typing), that story in a new post as its cover. Each has a dark bar at its foot (56px, `bg`, `border-strong`, `shadow-float`) with what the writer does there: the link and Import, the song, where to share. Under each picture its number (`label`), title (`display-page`) and one `ui-body` line: **Paste your link**, **Pick a song**, **Share it**. Three columns from `md`, stacked on phones. No story to show: the colour bars.
+- **Readers:** "See how many click through." beside the Readers page in small.
+- **The last call:** "Turn your next Substack into a moving story." and **Try it now**.
 - **The footer** adds that Antenna isn't affiliated with Substack.
 
 ### Logo
