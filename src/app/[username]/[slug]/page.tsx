@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { cache } from "react";
 import { CountView } from "@/components/story/CountView";
 import { ScrollReader } from "@/components/story/ScrollReader";
@@ -31,8 +31,8 @@ export async function generateMetadata({
 }: PageProps<"/[username]/[slug]">): Promise<Metadata> {
   const { username: writer, slug } = await params;
   // Usernames are stored lowercase, so /@Jarric/… finds /@jarric/….
-  const username = readWriter(writer);
-  const story = username && (await readableStory(username, slug));
+  const { username } = readWriter(writer);
+  const story = await readableStory(username, slug);
   if (!story) return { title: "Antenna", robots: { index: false } };
   const title = `${story.title} · Antenna`;
   const description = `A story by ${story.byline}`;
@@ -61,11 +61,23 @@ export async function generateMetadata({
 
 export default async function ReadPage({
   params,
+  searchParams,
 }: PageProps<"/[username]/[slug]">) {
   const { username: writer, slug } = await params;
-  const username = readWriter(writer);
-  const story = username && (await readableStory(username, slug));
+  const { username, at } = readWriter(writer);
+  const story = await readableStory(username, slug);
   if (!story) notFound();
+  // A link from before the "@": on to the new one, with whatever it carried
+  // (`?from=share`).
+  if (!at) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(await searchParams)) {
+      for (const v of [value ?? []].flat()) query.append(key, v);
+    }
+    permanentRedirect(
+      `${storyPath(username, slug)}${query.size ? `?${query}` : ""}`
+    );
+  }
   // Nothing to show yet (a draft with no photos, or every scene removed):
   // its owner goes to the editor; anyone else finds nothing.
   if (!story.scenes.length || !story.coverMediaId) {

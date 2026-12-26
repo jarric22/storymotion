@@ -232,7 +232,7 @@ RLS is on for every public table. The policies are **read-only** (migration `202
 
 Usernames: the database enforces the format and the reserved words too (`is_reserved_username()`, the same list as `RESERVED` in `src/lib/username.ts`: keep them in step), and the sign-up trigger falls back to an email-based name for a reserved one. `scripts/check-usernames.mts` (part of `npm run lint`, so CI too) fails when the two lists differ. Only names that could pass for us are reserved: pages need none, because a story's link starts with "@". A new list in the database doesn't check who's there already: before reserving a word, make sure nobody has it (their profile couldn't be saved again).
 
-**Story links.** `/@<username>/<slug>`, always made by `storyPath()` (`src/lib/story/link.ts`); `readWriter()` reads the first part back. No page of ours may start with "@". A link without it is a 404. The embed (`/embed/<username>/<slug>`) has no "@", and neither does the `<username>/<slug>` signed for Riff (`riffReturnUrl`); the link handed back to Riff does.
+**Story links.** `/@<username>/<slug>`, always made by `storyPath()` (`src/lib/story/link.ts`); `readWriter()` reads the first part back. No page of ours may start with "@". A link without it (from before December 26, 2026) redirects to the one with it, for good, when there's such a story. The embed (`/embed/<username>/<slug>`) has no "@", and neither does the `<username>/<slug>` signed for Riff (`riffReturnUrl`); the link handed back to Riff does.
 
 **Deleted accounts.** The database deletes a writer's stories with them, so their links stop working and their username is free again; whoever takes it starts with nothing of theirs.
 

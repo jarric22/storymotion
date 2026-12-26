@@ -72,9 +72,10 @@ export default async function Image({
   params: Promise<{ username: string; slug: string }>;
 }) {
   const { username: writer, slug } = await params;
-  const username = readWriter(writer);
-  const story = username && (await getStoryByLinkCached(username, slug));
-  const live = story && story.status === "published" ? story : null;
+  // With or without the "@": previews made before it keep their picture.
+  const { username } = readWriter(writer);
+  const story = await getStoryByLinkCached(username, slug);
+  const live = story?.status === "published" ? story : null;
   // A cover whose media row is gone counts as no cover.
   const cover = live?.media.find((m) => m.id === live.coverMediaId) ?? null;
 
