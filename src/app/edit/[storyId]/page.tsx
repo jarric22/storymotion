@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { siteUrl } from "@/lib/site";
 // integration: riff (a story from a Riff piece)
+import { originalPost } from "@/integrations/riff/config";
 import { riffWriteUrl } from "@/integrations/riff/server";
 import { getEditableStory } from "@/lib/story/db";
 
@@ -47,6 +48,12 @@ export default async function EditPage({
       username={profile.username}
       siteUrl={siteUrl()}
       fromRiff={riffWriteUrl(editable.story.sourceUrl) !== null}
+      // integration: riff (a Riff piece isn't a post to send readers to)
+      post={
+        editable.story.sourceUrl && !originalPost(editable.story.sourceUrl)
+          ? null
+          : (editable.story.sourceUrl ?? "")
+      }
       // ?publish: opened from Your stories' Publish…, so the sheet is up.
       openPublish={(await searchParams).publish !== undefined}
     />

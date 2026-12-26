@@ -19,10 +19,10 @@ export function PublicationLogo({
 }
 
 /**
- * Where the writer sends readers when the story ends, in a new tab and
- * counted on the way. A Substack publication is introduced by its own logo
- * and name (they open it) over Subscribe on Substack; a Substack profile,
- * or any other site, is one button.
+ * Where the story's readers can go next, in a new tab and counted on the
+ * way: Read on Substack (the original post), Visit Substack (the writer's
+ * own page), or Read at another site. The writer's publication is named
+ * above it, with its logo; the button never holds a name, however long.
  */
 export function EndLink({
   storyId,
@@ -34,29 +34,21 @@ export function EndLink({
   /** False while hidden, so it isn't reachable by keyboard. */
   interactive: boolean;
 }) {
-  const shared = {
-    target: "_blank",
-    // The referrer stays, so the site's own stats name Antenna too.
-    rel: "noopener",
-    tabIndex: interactive ? 0 : -1,
-  };
-  const tappable = interactive ? "pointer-events-auto" : "";
   return (
     <>
       {link.name && (
-        <a
-          {...shared}
-          href={linkHref(storyId)}
-          className={`mb-3 flex max-w-xs flex-col items-center gap-3 self-center rounded-md type-ui-body text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${tappable}`}
-        >
+        <div className="mb-3 flex max-w-xs flex-col items-center gap-3 self-center type-ui-body text-ink">
           <PublicationLogo logo={link.logo} className="size-14" />
           <span className="line-clamp-2">{link.name}</span>
-        </a>
+        </div>
       )}
       <a
-        {...shared}
-        href={linkHref(storyId, link.subscribe ? "subscribe" : undefined)}
-        className={`max-w-[80vw] gap-2 text-shadow-none ${buttonClasses("primary", "page")} ${tappable}`}
+        href={linkHref(storyId)}
+        target="_blank"
+        // The referrer stays, so the site's own stats name Antenna too.
+        rel="noopener"
+        tabIndex={interactive ? 0 : -1}
+        className={`max-w-[80vw] gap-2 text-shadow-none ${buttonClasses("primary", "page")} ${interactive ? "pointer-events-auto" : ""}`}
       >
         {link.kind === "substack" && <SubstackMark className="shrink-0" />}
         <span className="truncate">{linkAction(link)}</span>

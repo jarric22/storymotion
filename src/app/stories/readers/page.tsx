@@ -34,8 +34,8 @@ function Total({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * Readers (DESIGN-SYSTEM.md → Readers): where the writer sends readers when
- * a story ends, then how many opened their stories and how many followed
+ * Readers (DESIGN-SYSTEM.md → Readers): where the writer writes (what a
+ * story ends with when it has no original post), then how many opened their stories and how many followed
  * that link: everything together, then story by story, most viewed first.
  */
 export default async function ReadersPage({
@@ -44,7 +44,7 @@ export default async function ReadersPage({
   const user = await requireUser();
   const range: StatsRange =
     (await searchParams).range === "all" ? "all" : "30d";
-  const [profile, stories] = await Promise.all([
+  const [profile, stories, posts] = await Promise.all([
     prisma.profile.findUnique({
       where: { id: user.id },
       select: {
@@ -56,12 +56,15 @@ export default async function ReadersPage({
       },
     }),
     getWriterStats(user.id, range),
+    prisma.story.count({
+      where: { authorId: user.id, NOT: { sourceUrl: null } },
+    }),
   ]);
   const views = stories.reduce((n, s) => n + s.views, 0);
   const clicks = stories.reduce((n, s) => n + s.clicks, 0);
 
   // Nothing to follow yet, and nothing followed before.
-  const counting = !!profile?.linkUrl || clicks > 0;
+  const counting = !!profile?.linkUrl || posts > 0 || clicks > 0;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -107,7 +110,7 @@ export default async function ReadersPage({
           </dl>
           <p className="type-ui-small text-ink-muted">
             {counting
-              ? "Clicks are readers who followed your link. Your own visits aren't counted."
+              ? "Clicks are readers who went on to your writing. Your own visits aren't counted."
               : "Add a link above to see how many readers follow it. Your own visits aren't counted."}
           </p>
         </section>

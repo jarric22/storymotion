@@ -9,7 +9,9 @@ import {
   type Story,
   type StorySettings,
 } from "./types.ts";
-import { toReaderLink } from "../reader-link.ts";
+// integration: riff (a Riff piece isn't a post to send readers to)
+import { originalPost } from "../../integrations/riff/config.ts";
+import { toEndLink } from "../reader-link.ts";
 
 /** A story's stored settings, with a font that's no longer offered read as
  * today's nearest (`beatFontOf`). */
@@ -59,7 +61,7 @@ export function toStory(row: StoryRow): Story {
     mode: row.mode,
     coverMediaId: row.coverMediaId ?? row.scenes[0]?.mediaId ?? null,
     sourceUrl: row.sourceUrl ?? undefined,
-    readerLink: toReaderLink(row.author),
+    readerLink: toEndLink(originalPost(row.sourceUrl), row.author),
     publishedAt: row.publishedAt?.toISOString() ?? null,
     settings: storySettingsOf(row.settings),
     scenes: row.scenes.map((scene) => ({

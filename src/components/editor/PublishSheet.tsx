@@ -6,6 +6,7 @@ import {
   isSlugFree,
   type PublishState,
   publishStory,
+  saveOriginalPost,
   unpublishStory,
 } from "@/app/edit/[storyId]/actions";
 // integration: riff (Add to your Riff piece)
@@ -23,6 +24,7 @@ import {
   numberedSlug,
   slugFrom,
 } from "@/lib/story/slug";
+import type { ReaderLink } from "@/lib/reader-link";
 import { inputClasses } from "./field";
 
 /** The link as shown, without the scheme: "antenna.page/jarric/". */
@@ -37,10 +39,19 @@ const PUBLISH_ERRORS: Record<string, string> = {
   failed: "It couldn't be published. Try again.",
 };
 
+const POST_ERRORS: Record<string, string> = {
+  "signed-out": "You're signed out. Sign in again, then save it.",
+  "not-a-post":
+    "Paste the post's own link, like yourname.substack.com/p/your-post.",
+  "not-found": "There's nothing at that address. Check it and try again.",
+  failed: "The original post couldn't be saved. Try again.",
+};
+
 /**
  * Publishing a story (DESIGN-SYSTEM.md → Publish). For a draft: its link
  * (`antenna.page/<username>/` and an editable name, following the title
- * until now, checked as it's typed), "Once it's live, this link won't
+ * until now, checked as it's typed), its original post (optional; saved with
+ * Publish, or on its own), "Once it's live, this link won't
  * change.", and Publish (once the story is saved). Once live: the link,
  * Copy link and Unpublish; a story from a Riff piece leads with Add to
  * your Riff piece (primary), Copy link then secondary. A story published
@@ -56,9 +67,11 @@ export function PublishSheet({
   lockedSlug,
   ready,
   saved,
+  post,
   hasReaderLink,
   onClose,
   onChange,
+  onPost,
 }: {
   /** The site's address (from the server, so both render the same). */
   siteUrl: string;
@@ -76,12 +89,17 @@ export function PublishSheet({
   ready: boolean;
   /** Every change is saved (Publish waits for that). */
   saved: boolean;
-  /** The writer has chosen where readers go next (Readers). */
+  /** The story's original post, "" without one; null for a story from a
+   * Riff piece, which goes back to Riff instead. */
+  post: string | null;
+  /** The writer has said where they write (Readers). */
   hasReaderLink: boolean;
   onClose: () => void;
   /** It went live or back to draft (its link locked once published), or
    * the server says it already had (another window, Your stories). */
   onChange: (next: PublishState) => void;
+  /** The original post was saved ("": removed). */
+  onPost: (url: string, link: ReaderLink | undefined) => void;
 }) {
   const base = `${siteUrl}/${username}/`;
   const [slug, setSlug] = useState(lockedSlug ?? slugFrom(title));
@@ -92,6 +110,26 @@ export function PublishSheet({
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [justPublished, setJustPublished] = useState(false);
+  const [typedPost, setTypedPost] = useState(shown(post ?? ""));
+  const postChanged = post !== null && typedPost.trim() !== shown(post);
+
+  /** Save the original post, if it changed. False when it couldn't be. */
+  const savePost = async (): Promise<boolean> => {
+    if (!postChanged) return true;
+    setBusy(true);
+    setError(null);
+    setNote(null);
+    const result = await saveOriginalPost(storyId, typedPost).catch(() => null);
+    setBusy(false);
+    if (!result?.ok) {
+      setError(POST_ERRORS[result?.reason ?? "failed"]);
+      return false;
+    }
+    setTypedPost(shown(result.url ?? ""));
+    onPost(result.url ?? "", result.link);
+    setNote(result.url ? "Original post saved." : "Original post removed.");
+    return true;
+  };
 
   // A new link is checked as it's typed (and the title's own one when the
   // sheet opens: if it's taken, the next free -2, -3… is offered).
@@ -169,6 +207,8 @@ export function PublishSheet({
   };
 
   const publish = async () => {
+    // Typed and not saved yet: it goes out with the story.
+    if (!(await savePost())) return;
     setBusy(true);
     setError(null);
     const result = await publishStory(storyId, slug).catch(() => null);
@@ -220,6 +260,46 @@ export function PublishSheet({
           ? "The link couldn't be checked. Check your connection."
           : null;
 
+  const postField = post !== null && (
+    <form
+      className="flex flex-col gap-1.5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void savePost();
+      }}
+    >
+      <label htmlFor="original-post" className="type-label text-ink-muted">
+        Original post
+      </label>
+      <div className="flex gap-2">
+        <input
+          id="original-post"
+          className={`${inputClasses} min-w-0 flex-1`}
+          value={typedPost}
+          placeholder="yourname.substack.com/p/your-post"
+          inputMode="url"
+          autoCapitalize="none"
+          autoComplete="off"
+          spellCheck={false}
+          disabled={busy}
+          aria-describedby="original-post-note"
+          onChange={(event) => {
+            setTypedPost(event.target.value);
+            setError(null);
+          }}
+        />
+        {postChanged && (
+          <Button type="submit" variant="secondary" disabled={busy}>
+            Save
+          </Button>
+        )}
+      </div>
+      <p id="original-post-note" className="type-ui-small text-ink-muted">
+        The story ends with a button to it. Optional.
+      </p>
+    </form>
+  );
+
   return (
     <Sheet
       open
@@ -253,17 +333,17 @@ export function PublishSheet({
             >
               Share as video
             </Link>
+            {postField}
             {/* Said once, as it goes live: the moment it matters. */}
-            {justPublished && !hasReaderLink && (
+            {justPublished && !hasReaderLink && !post && (
               <p className="type-ui-small text-ink-muted">
-                Where should readers go next?{" "}
                 <Link
                   href="/stories/readers"
                   className="rounded-sm text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   Add your Substack or site
                 </Link>{" "}
-                and every story ends with a link to it.
+                and your stories end with a link to it.
               </p>
             )}
             <RemoveButton
@@ -307,6 +387,7 @@ export function PublishSheet({
                   ? "It was published before, so it keeps this link."
                   : "Once it's live, this link won't change.")}
             </p>
+            {postField}
             {ready ? (
               <Button
                 onClick={() => void publish()}

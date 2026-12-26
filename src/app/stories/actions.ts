@@ -20,9 +20,10 @@ import {
 } from "@/integrations/riff/server";
 import { createClient } from "@/lib/supabase/server";
 import {
+  isPublication,
   readLinkAddress,
+  readPostAddress,
   type ReaderLink,
-  subscribeUrl,
   toReaderLink,
 } from "@/lib/reader-link";
 import { fetchLogo, readPublication } from "@/lib/substack-page";
@@ -60,6 +61,8 @@ export async function createDraftStory(input: {
   /** From a Riff piece (the receive page or a pasted link): its id, to
    * keep the piece's link when the writer's held place is that piece. */
   riffPiece?: string;
+  /** From a Substack post: its address, kept as the original post. */
+  post?: string;
 }): Promise<CreateStoryResult> {
   const user = await getUser();
   if (!user) return { ok: false, reason: "signed-out" };
@@ -68,7 +71,9 @@ export async function createDraftStory(input: {
   const sourceUrl =
     typeof input.riffPiece === "string" // integration: riff
       ? await pieceLinkFor(user.email, input.riffPiece)
-      : null;
+      : typeof input.post === "string"
+        ? (readPostAddress(input.post)?.url ?? null)
+        : null;
   const title = input.title.trim().slice(0, 200) || "Untitled";
   if (input.mode !== "slide" && input.mode !== "scroll") {
     return { ok: false, reason: "invalid" };
@@ -284,8 +289,8 @@ const NO_LINK = {
 };
 
 /**
- * Save where the writer sends readers next (or remove it: nothing typed),
- * and show it at the end of every story they have. The page is looked at
+ * Save where the writer writes (or remove it: nothing typed),
+ * and show it at the end of their stories that have no original post. The page is looked at
  * first: one that isn't there is refused. A Substack publication, on its
  * own domain too, brings its name and logo. When Substack can't be reached,
  * an address on substack.com is taken as typed, without them.
@@ -328,9 +333,10 @@ export async function saveReaderLink(
       linkKind: address.substack ? "substack" : "site",
     };
     let html = page.ok ? page.bytes.toString("utf8") : "";
-    if (subscribeUrl("substack", address.url) && html) {
+    if (isPublication("substack", address.url) && html) {
       // A page of a Substack on its own domain (a post): its home says more.
-      const { origin } = new URL(address.url);
+      // Where it leads, too: name.substack.com to that domain.
+      const { origin } = page.ok ? page.url : new URL(address.url);
       if (address.url !== origin && html.includes("substackcdn.com")) {
         const home = await look(origin);
         html = home.ok ? home.bytes.toString("utf8") : "";

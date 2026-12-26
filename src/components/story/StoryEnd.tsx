@@ -18,8 +18,8 @@ interface StoryEndContentProps {
 
 /**
  * The closing card's content: "The end", title, author, a credit for each
- * song, where the writer sends readers next (`EndLink`, when they've added
- * a link: it leads) and one action. Slide shows it as an overlay; Scroll
+ * song, the original post or where the writer writes (`EndLink`, when
+ * there's either: it leads) and one action. Slide shows it as an overlay; Scroll
  * places it after the last scene.
  */
 export function StoryEndContent({

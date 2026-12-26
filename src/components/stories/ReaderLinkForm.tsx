@@ -17,9 +17,9 @@ const ERRORS: Record<string, string> = {
 };
 
 /**
- * Where should readers go next? One field (a Substack or any site; emptied,
+ * Where you write: one field (a Substack or any site; emptied,
  * it's removed) with Save, and under it what readers will see at the end of
- * every story.
+ * a story that has no original post.
  */
 export function ReaderLinkForm({ link }: { link?: ReaderLink }) {
   const router = useRouter();
@@ -56,7 +56,7 @@ export function ReaderLinkForm({ link }: { link?: ReaderLink }) {
       }}
     >
       <label htmlFor="reader-link" className="type-display-title text-ink">
-        Where should readers go next?
+        Where you write
       </label>
       <div className="flex gap-2">
         <input
@@ -88,9 +88,9 @@ export function ReaderLinkForm({ link }: { link?: ReaderLink }) {
       >
         {error ??
           (saved
-            ? `${note ? `${note} ` : ""}Every story of yours ends with this:`
+            ? `${note ? `${note} ` : ""}When a story has no original post, it ends with this:`
             : (note ??
-              "Add your Substack, or any site, and every story ends with a link to it."))}
+              "Add your Substack, or any site. Your stories end with a link to it."))}
       </p>
       {saved && !error && (
         <div className="flex items-center gap-3 rounded-md border border-border bg-surface p-3">

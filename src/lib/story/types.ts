@@ -248,8 +248,8 @@ export interface Story {
   coverMediaId: string | null;
   /** The original post, if the story was imported. */
   sourceUrl?: string;
-  /** Where the writer sends readers next (from their profile, not the
-   * story): the end card shows it. Left out when they haven't added one. */
+  /** Where the end card sends readers: the original post, else where the
+   * writer writes (from their profile). Left out when there's neither. */
   readerLink?: ReaderLink;
   /** ISO 8601 timestamp. Null while a draft. */
   publishedAt: string | null;

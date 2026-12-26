@@ -14,7 +14,7 @@ import {
   PastePicture,
   ReadersPicture,
   SharePicture,
-  SubscribePhone,
+  EndPhone,
 } from "@/components/landing/SubstackScenes";
 import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
@@ -24,7 +24,7 @@ import { getPhoneStory } from "@/lib/story/featured";
 
 const title = "Antenna for Substack writers";
 const description =
-  "Turn a Substack post into a moving story that ends with Subscribe.";
+  "Turn a Substack post into a moving story that leads readers back to your Substack.";
 
 export const metadata: Metadata = {
   title,
@@ -53,7 +53,7 @@ const COLUMN = "mx-auto w-full max-w-[1200px] px-6 md:px-8";
  * The landing page for Substack writers (DESIGN-SYSTEM.md → For Substack
  * writers): the home page's screen, header and phone, with what Antenna
  * does for a Substack: a post becomes a story, the story ends with
- * Subscribe, and Readers shows who followed.
+ * a way back to it, and Readers shows what comes back.
  */
 export default async function SubstackPage() {
   const [user, phone] = await Promise.all([getSignedIn(), getPhoneStory()]);
@@ -80,8 +80,8 @@ export default async function SubstackPage() {
               Your Substack, made to <em>move.</em>
             </h1>
             <p className="mt-6 type-essay text-ink-soft">
-              Turn a post you&rsquo;ve already written into a moving story, and
-              its readers into subscribers.
+              Turn a post you&rsquo;ve already written into a moving story that
+              leads readers back to your Substack.
             </p>
             <Link
               href={cta.href}
@@ -97,11 +97,12 @@ export default async function SubstackPage() {
 
         <Split
           label="The ending"
-          title="Every story ends with Subscribe."
-          picture={<SubscribePhone scene={scenes.at(-1)} />}
+          title="Every ending leads back to you."
+          picture={<EndPhone scene={scenes.at(-1)} />}
         >
-          Add your Substack once. Your logo, your name and a Subscribe button
-          close every story you publish, at the moment a reader wants more.
+          Import a post and its story ends with a button to read the original on
+          Substack. Add your Substack, and your logo and name close the story
+          too.
         </Split>
 
         <section aria-labelledby="how" className={`${COLUMN} py-20 md:py-28`}>

@@ -244,6 +244,7 @@ export function StoryEditor({
   openPublish = false,
   siteUrl,
   fromRiff = false,
+  post: initialPost,
 }: {
   story: Story;
   savedAt: string;
@@ -257,7 +258,11 @@ export function StoryEditor({
   /** From a Riff piece (this environment's Riff): once Live, the Publish
    * sheet sends the story back there. */
   fromRiff?: boolean;
+  /** Its original post, "" without one; null for a Riff piece's story. */
+  post: string | null;
 }) {
+  /** The original post, as the Publish sheet last saved it. */
+  const [post, setPost] = useState(initialPost);
   /** Live or draft, and the link once it's locked (published before). */
   const [published, setPublished] = useState({
     live: initialStory.status === "published",
@@ -2010,9 +2015,15 @@ export function StoryEditor({
           lockedSlug={published.lockedSlug}
           ready={hasSomethingToRead(draft.coverMediaId, draft.scenes)}
           saved={status === "saved" && isClean()}
-          hasReaderLink={!!story.readerLink}
+          post={post}
+          hasReaderLink={!!story.readerLink && !story.readerLink.post}
           onClose={() => setSheet(null)}
           onChange={setPublished}
+          onPost={(url, link) => {
+            setPost(url);
+            // Preview ends with it.
+            setStory((s) => ({ ...s, readerLink: link }));
+          }}
         />
       )}
       {sheet?.kind === "story" && (

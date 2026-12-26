@@ -1,7 +1,8 @@
 import { after, type NextRequest, NextResponse } from "next/server";
 import { getSignedIn } from "@/lib/auth";
+// integration: riff (a Riff piece isn't a post to send readers to)
+import { originalPost } from "@/integrations/riff/config";
 import { prisma } from "@/lib/prisma";
-import { subscribeUrl } from "@/lib/reader-link";
 import { storyPath } from "@/lib/story/db";
 import { isFromReader } from "@/lib/story/readers";
 
@@ -9,9 +10,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * The link at the end of a story: counts the click and sends the reader on,
- * to the writer's site, or a publication's subscribe page (`?to=subscribe`).
- * Public on purpose (readers have no account). It only ever goes to the
- * address saved on the writer's profile, never one from the request, and
+ * to the story's original post, or, without one, where the writer writes.
+ * Public on purpose (readers have no account). It only ever goes to an
+ * address the writer saved, never one from the request, and
  * only from Antenna: followed from another site it opens the story, so an
  * Antenna address can't be passed around as cover for somewhere else.
  * Counted for Live stories only, and not the writer's own clicks; what's
@@ -29,7 +30,8 @@ export async function GET(
           slug: true,
           status: true,
           authorId: true,
-          author: { select: { username: true, linkUrl: true, linkKind: true } },
+          sourceUrl: true,
+          author: { select: { username: true, linkUrl: true } },
         },
       })
     : null;
@@ -47,9 +49,10 @@ export async function GET(
   if (!story || (!live && !isOwner)) return go(new URL("/", request.url));
   // Removed since this page was opened, or followed from another site: the
   // story itself.
-  const { username, linkUrl, linkKind } = story.author;
+  const { username, linkUrl } = story.author;
+  const to = originalPost(story.sourceUrl) ?? linkUrl;
   const from = request.headers.get("sec-fetch-site");
-  if (!linkUrl || from === "cross-site" || from === "same-site") {
+  if (!to || from === "cross-site" || from === "same-site") {
     return go(new URL(storyPath(username, story.slug), request.url));
   }
 
@@ -61,8 +64,5 @@ export async function GET(
       })
     );
   }
-  const subscribe =
-    request.nextUrl.searchParams.get("to") === "subscribe" &&
-    subscribeUrl(linkKind, linkUrl);
-  return go(subscribe || linkUrl);
+  return go(to);
 }

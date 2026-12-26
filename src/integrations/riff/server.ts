@@ -7,7 +7,9 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { riffUrl } from "./config";
+import { riffPieceId, riffUrl } from "./config";
+
+export { riffPieceId };
 
 /**
  * The Riff handoff (`.claude/plans/riff-antenna-page.md` → step 3, "The
@@ -241,29 +243,6 @@ export function readHandoffCookie(
   if (!verifies(`cookie2:${piece}|${email}|${exp}`, sig)) return null;
   if (Number(exp) * 1000 < now) return null;
   return { piece: unb64(piece), email: unb64(email) };
-}
-
-/**
- * A Riff piece's id from its link (its public `/read/` or `/p/` page, a
- * story's `sourceUrl`, or its `/write/` page), or null when the link isn't
- * this environment's Riff.
- */
-export function riffPieceId(link: string | undefined): string | null {
-  const base = riffUrl();
-  if (!link || !base) return null;
-  try {
-    const url = new URL(link);
-    // Riff answers on its address with and without `www.` (letsriff.app
-    // sends readers to www.letsriff.app): a link from either is Riff's.
-    const bare = (host: string) => host.replace(/^www\./, "");
-    const riff = new URL(base);
-    if (url.protocol !== riff.protocol || url.port !== riff.port) return null;
-    if (bare(url.hostname) !== bare(riff.hostname)) return null;
-    const match = url.pathname.match(/^\/(?:p|read|write)\/([^/]+)\/?$/);
-    return match ? decodeURIComponent(match[1]) : null;
-  } catch {
-    return null;
-  }
 }
 
 /** A pasted link's piece, from Riff's export: the writer's own only. */

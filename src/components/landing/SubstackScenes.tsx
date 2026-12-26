@@ -12,12 +12,12 @@ import { AntennaMark } from "./Wordmark";
  * numbers. Decorative: the words beside each say what it shows.
  */
 
-/** How a story ends, on a phone: the writer's publication and Subscribe. */
-export function SubscribePhone({ scene }: { scene?: FeaturedScene }) {
+/** How a story ends, on a phone: the way back to the original post. */
+export function EndPhone({ scene }: { scene?: FeaturedScene }) {
   return (
     <div
       role="img"
-      aria-label="The end of a story on a phone: the publication’s logo and name over a Subscribe on Substack button"
+      aria-label="The end of a story on a phone: the publication’s logo and name over a Read on Substack button"
       className="relative flex aspect-[390/844] w-[270px] shrink-0 items-center justify-center overflow-hidden rounded-[9.9%/4.6%] bg-bg-sunken shadow-stage ring-6 ring-control outline-1 outline-offset-6 outline-border-strong md:w-[310px]"
     >
       {scene && (
@@ -48,7 +48,7 @@ export function SubscribePhone({ scene }: { scene?: FeaturedScene }) {
           className={`mt-5 gap-2 text-shadow-none ${buttonClasses("primary", "tool")}`}
         >
           <SubstackMark />
-          Subscribe on Substack
+          Read on Substack
         </span>
         <span
           className={`mt-3 self-stretch ${buttonClasses("secondary", "tool")}`}
@@ -120,7 +120,7 @@ export function ReadersPicture() {
   return (
     <div
       role="img"
-      aria-label="An example of the Readers page: 1,284 views, 171 clicks to Substack, a 13% click rate, then each story’s own numbers"
+      aria-label="An example of the Readers page: 1,284 views, 171 clicks, a 13% click rate, then each story’s own numbers"
       className="w-full rounded-md border border-border bg-bg p-4 shadow-stage md:p-6"
     >
       <div aria-hidden>
