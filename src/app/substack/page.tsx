@@ -75,18 +75,19 @@ export default async function SubstackPage() {
         <section
           className={`${COLUMN} grid grid-cols-1 items-center gap-y-12 py-12 md:min-h-[calc(100dvh-84px)] md:grid-cols-[minmax(0,auto)_auto] md:justify-center md:gap-x-20`}
         >
-          <div className="min-w-0 max-w-[520px] xl:max-w-[600px]">
+          <div className="min-w-0 max-w-[520px] lg:max-w-[580px] xl:max-w-[720px]">
             <p className="flex items-center gap-2 type-label text-ink-muted">
               Antenna for Substack
               <SubstackMark className="text-[16px]" />
             </p>
             <h1 className="mt-5 type-display-cover text-ink lg:type-display-hero xl:type-display-hero-wide">
-              Music videos
+              Your Substack,
               <br />
-              for essays.
+              Worth Watching
             </h1>
-            <p className="mt-6 type-essay text-balance text-ink-soft">
-              Turn your Substacks into moving stories.
+            <p className="mt-6 max-w-[44ch] type-essay text-balance text-ink-soft">
+              Antenna turns any post into a moving story, with your photos, your
+              words and a song, that brings readers back to the whole piece.
             </p>
             {/* From md only, as on the home page: on phones the header's
                 button and the last call are enough. */}
