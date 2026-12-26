@@ -86,8 +86,7 @@ export default async function SubstackPage() {
               Worth Watching
             </h1>
             <p className="mt-6 max-w-[44ch] type-essay text-balance text-ink-soft">
-              Antenna turns any post into a moving story, with your photos, your
-              words and a song, that brings readers back to the whole piece.
+              Turn any post into a moving story that brings readers back.
             </p>
             {/* From md only, as on the home page: on phones the header's
                 button and the last call are enough. */}
