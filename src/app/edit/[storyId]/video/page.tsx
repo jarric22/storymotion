@@ -17,9 +17,9 @@ export const metadata: Metadata = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Share as video, for one of the signed-in writer's own Live stories. */
-export default async function ReelPage({
+export default async function VideoPage({
   params,
-}: PageProps<"/reel/[storyId]">) {
+}: PageProps<"/edit/[storyId]/video">) {
   const user = await requireUser();
   const { storyId } = await params;
   if (!UUID.test(storyId)) notFound();

@@ -84,10 +84,10 @@ export default async function PitchLinkPage({
   else if (user) {
     const profile = await prisma.profile.findUnique({
       where: { id: user.id },
-      select: { username: true },
+      select: { username: true, createdAt: true },
     });
     if (profile) {
-      viewer = canPitch(profile.username)
+      viewer = canPitch(profile)
         ? { kind: "pitcher" }
         : { kind: "writer", username: profile.username };
     }

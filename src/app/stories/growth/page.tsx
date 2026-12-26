@@ -84,9 +84,9 @@ export default async function GrowthPage({
   const user = await requireUser();
   const profile = await prisma.profile.findUnique({
     where: { id: user.id },
-    select: { username: true, displayName: true },
+    select: { username: true, displayName: true, createdAt: true },
   });
-  if (!profile || !canPitch(profile.username)) notFound();
+  if (!profile || !canPitch(profile)) notFound();
   const name = profile.displayName?.trim() || profile.username;
   const stories = await listGrowthStories(user.id);
   const raw = (await searchParams).show;

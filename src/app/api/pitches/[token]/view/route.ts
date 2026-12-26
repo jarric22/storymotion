@@ -43,7 +43,7 @@ async function fromTeam(): Promise<boolean> {
   if (!user) return false;
   const profile = await prisma.profile.findUnique({
     where: { id: user.id },
-    select: { username: true },
+    select: { username: true, createdAt: true },
   });
-  return !!profile && canPitch(profile.username);
+  return !!profile && canPitch(profile);
 }
