@@ -291,10 +291,11 @@ function EndPage({ story, format }: { story: Story; format: FrameFormat }) {
         <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
         {story.readerLink && <WhereItLives link={story.readerLink} />}
         <div className="flex flex-1 flex-col items-center justify-end">
-          <p className="flex items-center gap-2 type-label text-ink-soft">
+          {/* The mark above the words, both centred. */}
+          <span className="flex type-ui-body text-ink">
             <AntennaMark />
-            Made with Antenna
-          </p>
+          </span>
+          <p className="mt-2 type-label text-ink-soft">Made with Antenna</p>
         </div>
       </div>
     </div>
