@@ -24,6 +24,10 @@ import {
 } from "@/lib/music/resolve";
 import { MAX_PHOTOS_PER_STORY } from "@/lib/limits";
 import { prisma } from "@/lib/prisma";
+import { fetchRemote } from "@/lib/import/remote";
+// integration: riff (a story from a Riff piece keeps its piece's link)
+import { originalPost } from "@/integrations/riff/config";
+import { type ReaderLink, readPostAddress, toEndLink } from "@/lib/reader-link";
 import { getEditableStory, refreshStoryLinks } from "@/lib/story/db";
 import { firstFree, isValidSlug, slugFrom } from "@/lib/story/slug";
 import { takenSlugs } from "@/lib/story/slug-server";
@@ -866,4 +870,93 @@ export async function getPublishState(
     live: story.status === "published",
     lockedSlug: story.publishedAt ? story.slug : null,
   };
+}
+
+export type SavePostResult =
+  | {
+      ok: true;
+      url: string | null;
+      /** What the end card shows now. */
+      link: ReaderLink | undefined;
+    }
+  | {
+      ok: false;
+      reason: "signed-out" | "not-a-post" | "not-found" | "failed";
+    };
+
+/**
+ * Save a story's original post (or remove it: nothing typed), where its end
+ * card sends readers. A page that isn't there is refused; one that turns our
+ * server away is taken as typed. Not for a story from a Riff piece: that
+ * link is how it goes back to Riff.
+ */
+export async function saveOriginalPost(
+  storyId: string,
+  typed: string
+): Promise<SavePostResult> {
+  if (!UUID.test(storyId)) return { ok: false, reason: "failed" };
+  const user = await getSignedIn();
+  if (!user) return { ok: false, reason: "signed-out" };
+  if (typeof typed !== "string" || typed.length > 2000) {
+    return { ok: false, reason: "not-a-post" };
+  }
+  const story = await prisma.story.findFirst({
+    where: { id: storyId, authorId: user.id },
+    select: {
+      slug: true,
+      sourceUrl: true,
+      updatedAt: true,
+      author: {
+        select: {
+          username: true,
+          linkUrl: true,
+          linkKind: true,
+          linkName: true,
+          linkLogo: true,
+        },
+      },
+    },
+  });
+  if (!story || (story.sourceUrl && !originalPost(story.sourceUrl))) {
+    return { ok: false, reason: "failed" };
+  }
+
+  let url: string | null = null;
+  if (typed.trim()) {
+    const address = readPostAddress(typed);
+    // A Riff piece's own page isn't one to send readers to.
+    if (!address || !originalPost(address.url)) {
+      return { ok: false, reason: "not-a-post" };
+    }
+    const page = await fetchRemote(new URL(address.url), {
+      allow: () => true,
+      maxBytes: 5 * 1024 * 1024,
+      timeoutMs: 10_000,
+      accept: "text/html",
+    });
+    if (
+      !page.ok &&
+      (page.status === 404 ||
+        page.status === 410 ||
+        (!address.substack &&
+          (page.status === "failed" || page.status === "blocked")))
+    ) {
+      return { ok: false, reason: "not-found" };
+    }
+    // Where a Substack address leads: a publication's own domain.
+    const final =
+      page.ok && address.substack ? readPostAddress(page.url.href) : null;
+    url = final?.url ?? address.url;
+  }
+  try {
+    // Not an edit to the story itself: the next autosave sees no conflict.
+    const changed = await setStatusKeepingSave(storyId, story.updatedAt, {
+      sourceUrl: url,
+    });
+    if (!changed) return { ok: false, reason: "failed" };
+  } catch {
+    return { ok: false, reason: "failed" };
+  }
+  refreshStoryLinks(story.author.username, story.slug);
+  return { ok: true, url, link: toEndLink(url, story.author) };
 }

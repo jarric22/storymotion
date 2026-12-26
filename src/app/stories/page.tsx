@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AccountButton } from "@/components/stories/AccountButton";
 import { StoryCard } from "@/components/stories/StoryCard";
 import { NewStory } from "@/components/import/NewStory";
+import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { requireUser } from "@/lib/auth";
 import { MAX_STORIES_PER_WRITER, STORIES_FULL_NOTE } from "@/lib/limits";
@@ -62,6 +63,14 @@ export default async function StoriesPage({
               <p className="type-label text-ink-muted">{counts}</p>
             )}
           </div>
+          {stories.length > 0 && (
+            <Link
+              href="/stories/readers"
+              className={buttonClasses("secondary", "compact")}
+            >
+              Readers
+            </Link>
+          )}
           {profile && (
             <AccountButton
               name={name}

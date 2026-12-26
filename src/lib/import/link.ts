@@ -160,10 +160,9 @@ export async function readLink(
     onPhotos,
     "No words were found at that link."
   );
-  return {
-    ...source,
-    origin: page.kind === "google-doc" ? "google-docs" : "substack",
-  };
+  return page.kind === "google-doc"
+    ? { ...source, origin: "google-docs" }
+    : { ...source, origin: "substack", post: page.url };
 }
 
 /**

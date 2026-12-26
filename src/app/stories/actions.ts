@@ -20,6 +20,14 @@ import {
 } from "@/integrations/riff/server";
 import { createClient } from "@/lib/supabase/server";
 import {
+  isPublication,
+  readLinkAddress,
+  readPostAddress,
+  type ReaderLink,
+  toReaderLink,
+} from "@/lib/reader-link";
+import { fetchLogo, readPublication } from "@/lib/substack-page";
+import {
   NEW_STORY_SETTINGS,
   type StoryMode,
   type StorySettings,
@@ -53,6 +61,8 @@ export async function createDraftStory(input: {
   /** From a Riff piece (the receive page or a pasted link): its id, to
    * keep the piece's link when the writer's held place is that piece. */
   riffPiece?: string;
+  /** From a Substack post: its address, kept as the original post. */
+  post?: string;
 }): Promise<CreateStoryResult> {
   const user = await getUser();
   if (!user) return { ok: false, reason: "signed-out" };
@@ -61,7 +71,9 @@ export async function createDraftStory(input: {
   const sourceUrl =
     typeof input.riffPiece === "string" // integration: riff
       ? await pieceLinkFor(user.email, input.riffPiece)
-      : null;
+      : typeof input.post === "string"
+        ? (readPostAddress(input.post)?.url ?? null)
+        : null;
   const title = input.title.trim().slice(0, 200) || "Untitled";
   if (input.mode !== "slide" && input.mode !== "scroll") {
     return { ok: false, reason: "invalid" };
@@ -260,6 +272,98 @@ export async function deleteStory(storyId: string): Promise<DeleteStoryResult> {
   await removeStoryFolder(story.id).catch(() => {});
   revalidatePath("/stories");
   return { ok: true };
+}
+
+export type SaveReaderLinkResult =
+  | { ok: true; link?: ReaderLink }
+  | {
+      ok: false;
+      reason: "signed-out" | "not-a-link" | "not-found" | "failed";
+    };
+
+const NO_LINK = {
+  linkUrl: null,
+  linkKind: null,
+  linkName: null,
+  linkLogo: null,
+};
+
+/**
+ * Save where the writer writes (or remove it: nothing typed),
+ * and show it at the end of their stories that have no original post. The page is looked at
+ * first: one that isn't there is refused. A Substack publication, on its
+ * own domain too, brings its name and logo. When Substack can't be reached,
+ * an address on substack.com is taken as typed, without them.
+ */
+export async function saveReaderLink(
+  typed: string
+): Promise<SaveReaderLinkResult> {
+  const user = await getSignedIn();
+  if (!user) return { ok: false, reason: "signed-out" };
+  if (typeof typed !== "string" || typed.length > 2000) {
+    return { ok: false, reason: "not-a-link" };
+  }
+  let data: Parameters<typeof toReaderLink>[0] = NO_LINK;
+  if (typed.trim()) {
+    const address = readLinkAddress(typed);
+    if (!address) return { ok: false, reason: "not-a-link" };
+    const look = (url: string) =>
+      fetchRemote(new URL(url), {
+        allow: () => true,
+        maxBytes: MAX_PAGE_BYTES,
+        timeoutMs: 10_000,
+        accept: "text/html",
+      });
+    const page = await look(address.url);
+    if (!page.ok && (page.status === 404 || page.status === 410)) {
+      return { ok: false, reason: "not-found" };
+    }
+    // No such site (or not a public one). A site that answers but turns our
+    // server away is still a site.
+    if (
+      !page.ok &&
+      !address.substack &&
+      (page.status === "failed" || page.status === "blocked")
+    ) {
+      return { ok: false, reason: "not-found" };
+    }
+    data = {
+      ...NO_LINK,
+      linkUrl: address.url,
+      linkKind: address.substack ? "substack" : "site",
+    };
+    let html = page.ok ? page.bytes.toString("utf8") : "";
+    if (isPublication("substack", address.url) && html) {
+      // A page of a Substack on its own domain (a post): its home says more.
+      // Where it leads, too: name.substack.com to that domain.
+      const { origin } = page.ok ? page.url : new URL(address.url);
+      if (address.url !== origin && html.includes("substackcdn.com")) {
+        const home = await look(origin);
+        html = home.ok ? home.bytes.toString("utf8") : "";
+      }
+      const publication = readPublication(html);
+      if (publication) {
+        data = {
+          linkUrl: origin,
+          linkKind: "substack",
+          linkName: publication.name,
+          linkLogo: await fetchLogo(publication.image),
+        };
+      }
+    }
+  }
+  try {
+    const { username, stories } = await prisma.profile.update({
+      where: { id: user.id },
+      data,
+      select: { username: true, stories: { select: { slug: true } } },
+    });
+    refreshStoryLinks(username, ...stories.map((s) => s.slug));
+  } catch {
+    return { ok: false, reason: "failed" };
+  }
+  revalidatePath("/stories/readers");
+  return { ok: true, link: toReaderLink(data) };
 }
 
 export type DeleteAccountResult =

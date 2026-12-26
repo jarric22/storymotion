@@ -677,6 +677,7 @@ export function useImport(byline: string) {
       mode: storyMode,
       // integration: riff (the draft keeps its piece's link)
       riffPiece: source?.from === "riff" ? source.riffPiece : undefined,
+      post: source.post,
     }).catch(() => null);
     if (!created?.ok) {
       setProgress({

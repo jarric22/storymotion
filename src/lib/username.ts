@@ -42,6 +42,7 @@ const RESERVED = new Set([
   "static",
   "stories",
   "storymotion",
+  "substack",
   "support",
   "terms",
 ]);

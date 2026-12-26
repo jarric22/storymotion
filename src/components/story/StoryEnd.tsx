@@ -2,6 +2,7 @@ import { AntennaMark } from "@/components/landing/Wordmark";
 import { Button } from "@/components/ui/Button";
 import { MOTION } from "@/lib/story/motion";
 import { storySongs, type Story } from "@/lib/story/types";
+import { EndLink } from "./EndLink";
 import { SoundtrackCredit } from "./SoundtrackCard";
 
 interface StoryEndContentProps {
@@ -17,9 +18,9 @@ interface StoryEndContentProps {
 
 /**
  * The closing card's content: "The end", title, author, a credit for each
- * song and one action. Sharing is added here when publishing lands (build
- * step 10). Slide shows it as an overlay; Scroll places it after the last
- * scene.
+ * song, the original post or where the writer writes (`EndLink`, when
+ * there's either: it leads) and one action. Slide shows it as an overlay; Scroll
+ * places it after the last scene.
  */
 export function StoryEndContent({
   story,
@@ -42,14 +43,24 @@ export function StoryEndContent({
           ))}
         </div>
       )}
-      <Button
-        size="page"
-        className={`mt-10 ${interactive ? "pointer-events-auto" : ""}`}
-        onClick={onAction}
-        tabIndex={interactive ? 0 : -1}
-      >
-        {actionLabel}
-      </Button>
+      <div className="mt-10 flex flex-col gap-3">
+        {story.readerLink && (
+          <EndLink
+            storyId={story.id}
+            link={story.readerLink}
+            interactive={interactive}
+          />
+        )}
+        <Button
+          size="page"
+          variant={story.readerLink ? "secondary" : "primary"}
+          className={interactive ? "pointer-events-auto" : ""}
+          onClick={onAction}
+          tabIndex={interactive ? 0 : -1}
+        >
+          {actionLabel}
+        </Button>
+      </div>
       {credit && (
         <p className="mt-8 flex items-center gap-2 type-label text-ink-soft">
           <AntennaMark />
