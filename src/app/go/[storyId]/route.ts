@@ -4,7 +4,7 @@ import { getSignedIn } from "@/lib/auth";
 import { originalPost } from "@/integrations/riff/config";
 import { prisma } from "@/lib/prisma";
 import { storyPath } from "@/lib/story/db";
-import { isFromReader } from "@/lib/story/readers";
+import { isFromReader, isFromShare } from "@/lib/story/readers";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -16,7 +16,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * only from Antenna: followed from another site it opens the story, so an
  * Antenna address can't be passed around as cover for somewhere else.
  * Counted for Live stories only, and not the writer's own clicks; what's
- * kept is the story and the time, nothing about the reader.
+ * kept is the story, the time and whether a share brought them, nothing
+ * about the reader.
  */
 export async function GET(
   request: NextRequest,
@@ -58,10 +59,13 @@ export async function GET(
 
   if (live && !isOwner && request.method === "GET" && isFromReader(request)) {
     // After the reader is on their way: counting never holds them up.
+    const fromShare = isFromShare(request);
     after(() =>
-      prisma.linkClick.create({ data: { storyId } }).catch((error) => {
-        console.error("A click wasn't counted:", error);
-      })
+      prisma.linkClick
+        .create({ data: { storyId, fromShare } })
+        .catch((error) => {
+          console.error("A click wasn't counted:", error);
+        })
     );
   }
   return go(to);

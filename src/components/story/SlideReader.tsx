@@ -70,6 +70,7 @@ export function SlideReader({
   onExit,
   exitLabel = "Close preview",
   credit,
+  sharePath,
 }: {
   story: Story;
   /**
@@ -86,6 +87,9 @@ export function SlideReader({
   exitLabel?: string;
   /** "Made with Antenna" on the end card (the embed, on other sites). */
   credit?: boolean;
+  /** The story's own address, on its own page while Live: the end card
+   * offers Share. */
+  sharePath?: string;
 }) {
   useNoOverscroll();
   const stage = useRef<SceneStageHandle>(null);
@@ -516,6 +520,7 @@ export function SlideReader({
         visible={phase === "end"}
         onReadAgain={readAgain}
         credit={credit}
+        sharePath={sharePath}
       />
     </main>
   );

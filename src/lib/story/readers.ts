@@ -1,4 +1,5 @@
 import { type NextRequest, userAgent } from "next/server";
+import { isSharedAddress } from "./share";
 
 /**
  * A request from a reader's own browser, for counting views and clicks: not
@@ -17,4 +18,13 @@ export function isFromReader(request: NextRequest): boolean {
     ) &&
     !userAgent(request).isBot
   );
+}
+
+/**
+ * Whether the story page this request came from was opened from a reader's
+ * share. Browsers give Antenna its own page's full address; without one,
+ * it's counted as not from a share.
+ */
+export function isFromShare(request: NextRequest): boolean {
+  return isSharedAddress(request.headers.get("referer"));
 }

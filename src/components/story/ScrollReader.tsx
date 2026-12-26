@@ -117,6 +117,7 @@ export function ScrollReader({
   onExit,
   exitLabel = "Close preview",
   credit,
+  sharePath,
   box,
 }: {
   story: Story;
@@ -135,6 +136,9 @@ export function ScrollReader({
   exitLabel?: string;
   /** "Made with Antenna" on the end card (the embed, on other sites). */
   credit?: boolean;
+  /** The story's own address, on its own page while Live: the end card
+   * offers Share. */
+  sharePath?: string;
   /**
    * Inside a `DeviceFrame` (Choose Mode's preview, the editor's phone
    * frame): the reader scrolls a box of its own, not the window, and lays
@@ -622,6 +626,7 @@ export function ScrollReader({
               actionLabel="Back to top"
               onAction={backToTop}
               credit={credit}
+              sharePath={sharePath}
             />
           </section>
         </article>

@@ -38,7 +38,11 @@ export function EndLink({
     <>
       {link.name && (
         <div className="mb-3 flex max-w-xs flex-col items-center gap-3 self-center type-ui-body text-ink">
-          <PublicationLogo logo={link.logo} className="size-14" />
+          {/* A short screen keeps the buttons and leaves out the logo. */}
+          <PublicationLogo
+            logo={link.logo}
+            className="size-14 [@media(max-height:660px)]:hidden"
+          />
           <span className="line-clamp-2">{link.name}</span>
         </div>
       )}

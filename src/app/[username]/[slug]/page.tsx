@@ -5,7 +5,7 @@ import { CountView } from "@/components/story/CountView";
 import { ScrollReader } from "@/components/story/ScrollReader";
 import { SlideReader } from "@/components/story/SlideReader";
 import { getSignedIn } from "@/lib/auth";
-import { canRead, getStoryByLinkCached } from "@/lib/story/db";
+import { canRead, getStoryByLinkCached, storyPath } from "@/lib/story/db";
 
 /** The story, if this visitor may read it: Live, or a draft they own. Kept
  * between visits (`getStoryByLinkCached`); who's reading is asked only for
@@ -70,13 +70,18 @@ export default async function ReadPage({
     if (user?.id === story.authorId) redirect(`/edit/${story.id}`);
     notFound();
   }
+  // A draft's address opens for its writer only: nothing to pass on.
+  const sharePath =
+    story.status === "published"
+      ? storyPath(username.toLowerCase(), story.slug)
+      : undefined;
   return (
     <>
       {story.status === "published" && <CountView storyId={story.id} />}
       {story.mode === "scroll" ? (
-        <ScrollReader story={story} />
+        <ScrollReader story={story} sharePath={sharePath} />
       ) : (
-        <SlideReader story={story} />
+        <SlideReader story={story} sharePath={sharePath} />
       )}
     </>
   );
