@@ -108,7 +108,7 @@ export default async function SubstackPage() {
             id="how"
             className="mt-4 max-w-[16ch] type-display-cover text-balance text-ink lg:type-display-cover-wide"
           >
-            Turn a post into a moving story.
+            Cinematic, no camera or video editing required.
           </h2>
           <ol className="mt-12 grid grid-cols-1 gap-14 md:mt-16 md:grid-cols-3 md:gap-6 lg:gap-8">
             <Step
