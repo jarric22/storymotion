@@ -9,7 +9,8 @@ import { requireUser } from "@/lib/auth";
 import { MAX_STORIES_PER_WRITER, STORIES_FULL_NOTE } from "@/lib/limits";
 import { canPitch } from "@/lib/pitch";
 import { prisma } from "@/lib/prisma";
-import { listStoriesByOwner, storyPath } from "@/lib/story/db";
+import { listStoriesByOwner } from "@/lib/story/db";
+import { storyPath } from "@/lib/story/link";
 
 /** The tabs, once anything is live: `?show=`. */
 const TABS = [

@@ -3,7 +3,7 @@ import { getSignedIn } from "@/lib/auth";
 // integration: riff (a Riff piece isn't a post to send readers to)
 import { originalPost } from "@/integrations/riff/config";
 import { prisma } from "@/lib/prisma";
-import { storyPath } from "@/lib/story/db";
+import { storyPath } from "@/lib/story/link";
 import { isFromReader, isFromShare } from "@/lib/story/readers";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

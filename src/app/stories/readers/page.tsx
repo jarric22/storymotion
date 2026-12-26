@@ -7,7 +7,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { toReaderLink } from "@/lib/reader-link";
-import { storyPath } from "@/lib/story/db";
+import { storyPath } from "@/lib/story/link";
 import {
   addSources,
   getWriterStats,

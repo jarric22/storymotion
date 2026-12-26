@@ -39,7 +39,7 @@ export function StoryCard({
   growth = false,
 }: {
   story: StorySummary;
-  /** The reader route (`/<username>/<slug>`). */
+  /** The reader route (`/@<username>/<slug>`). */
   readHref: string;
   /** The writer is on the growth team: a draft can move to Growth stories. */
   growth?: boolean;

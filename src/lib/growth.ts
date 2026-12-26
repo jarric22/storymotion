@@ -4,7 +4,7 @@ import { originalPost } from "@/integrations/riff/config";
 import { pitchPath } from "@/lib/pitch";
 import { prisma } from "@/lib/prisma";
 import { linkLabel } from "@/lib/reader-link";
-import { storyPath } from "@/lib/story/db";
+import { storyPath } from "@/lib/story/link";
 
 /*
  * Growth stories (DESIGN-SYSTEM.md → Growth stories): every story the

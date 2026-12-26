@@ -24,10 +24,11 @@ import {
   numberedSlug,
   slugFrom,
 } from "@/lib/story/slug";
+import { storyPath } from "@/lib/story/link";
 import type { ReaderLink } from "@/lib/reader-link";
 import { inputClasses } from "./field";
 
-/** The link as shown, without the scheme: "antenna.page/jarric/". */
+/** The link as shown, without the scheme: "antenna.page/@jarric/". */
 const shown = (url: string) => url.replace(/^https?:\/\//, "");
 
 const PUBLISH_ERRORS: Record<string, string> = {
@@ -49,7 +50,7 @@ const POST_ERRORS: Record<string, string> = {
 
 /**
  * Publishing a story (DESIGN-SYSTEM.md → Publish). For a draft: its link
- * (`antenna.page/<username>/` and an editable name, following the title
+ * (`antenna.page/@<username>/` and an editable name, following the title
  * until now, checked as it's typed), its original post (optional; saved with
  * Publish, or on its own), "Once it's live, this link won't
  * change.", and Publish (once the story is saved). Once live: the link,
@@ -101,7 +102,7 @@ export function PublishSheet({
   /** The original post was saved ("": removed). */
   onPost: (url: string, link: ReaderLink | undefined) => void;
 }) {
-  const base = `${siteUrl}/${username}/`;
+  const base = `${siteUrl}${storyPath(username, "")}`;
   const [slug, setSlug] = useState(lockedSlug ?? slugFrom(title));
   const [check, setCheck] = useState<
     "checking" | "free" | "taken" | "bad" | "error"

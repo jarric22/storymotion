@@ -186,7 +186,8 @@ export function riffWriteUrl(sourceUrl: string | undefined): string | null {
  * (the Publish sheet's "Add to your Riff piece"; contract step 3):
  * `<riff>/write/<piece>?antenna=<story link>&sig=<sign("return|<piece>|<username>/<slug>")>`,
  * the piece id bare. Riff adds the story only with a good signature; it
- * doesn't expire. Null when the story didn't come from this environment's
+ * doesn't expire. The link has no "@", as Riff knows story links; it opens
+ * the story all the same. Null when the story didn't come from this environment's
  * Riff. Server only: it signs with the shared secret.
  */
 export function riffReturnUrl(

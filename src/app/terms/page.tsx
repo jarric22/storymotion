@@ -72,7 +72,7 @@ export default function TermsPage() {
             <P>
               When you sign up, we collect your <strong>email address</strong>{" "}
               (to sign you in), a <strong>username</strong> (your stories live
-              at antenna.page/username), and the <strong>name</strong> shown as
+              at antenna.page/@username), and the <strong>name</strong> shown as
               your byline. Everything you bring to a story (its words, photos,
               title and song) is stored so the app works.
             </P>
