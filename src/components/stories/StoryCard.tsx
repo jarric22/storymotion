@@ -36,10 +36,14 @@ export function editedLabel(at: Date, now = new Date()): string {
 export function StoryCard({
   story,
   readHref,
+  pitcher,
 }: {
   story: StorySummary;
   /** The reader route (`/<username>/<slug>`). */
   readHref: string;
+  /** The writer can pitch stories to others: their own name, as a new
+   * story's byline has it. */
+  pitcher?: string;
 }) {
   const live = story.status === "published";
 
@@ -137,6 +141,11 @@ export function StoryCard({
           edited={editedLabel(story.updatedAt)}
           readHref={readHref}
           previewable={!!story.cover && story.hasScenes}
+          pitch={
+            pitcher !== undefined
+              ? { byline: story.byline, own: story.byline === pitcher }
+              : undefined
+          }
         />
       </span>
     </li>
