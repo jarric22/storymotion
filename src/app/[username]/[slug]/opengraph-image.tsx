@@ -135,15 +135,15 @@ export default async function Image({
 
 /** The Antenna mark, white (DESIGN-SYSTEM.md → Logo), `height` tall. */
 function markSvg(height: number) {
-  const width = (height * 120) / 151;
+  const width = (height * 120) / 128;
   const i = INK;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 -26 120 151" width="${width}" height="${height}" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M58 42 a12 12 0 0 1 24 0 Z" fill="${i}"/><rect x="14" y="42" width="112" height="80" rx="18" stroke="${i}" stroke-width="9"/><line x1="32" y1="64" x2="108" y2="64" stroke="${i}" stroke-width="5"/><line x1="32" y1="82" x2="108" y2="82" stroke="${i}" stroke-width="5"/><line x1="32" y1="100" x2="76" y2="100" stroke="${i}" stroke-width="5"/><circle cx="87" cy="96.5" r="6" fill="${i}"/><line x1="70" y1="38" x2="50.7" y2="24.6" stroke="${i}" stroke-width="6"/><line x1="50.7" y1="24.6" x2="35.5" y2="14" stroke="${i}" stroke-width="4.5"/><line x1="35.5" y1="14" x2="24" y2="6" stroke="${i}" stroke-width="3"/><circle cx="24" cy="6" r="4.5" fill="${i}"/><line x1="70" y1="38" x2="84.3" y2="14.5" stroke="${i}" stroke-width="6"/><line x1="84.3" y1="14.5" x2="95.5" y2="-4" stroke="${i}" stroke-width="4.5"/><line x1="95.5" y1="-4" x2="104" y2="-18" stroke="${i}" stroke-width="3"/><circle cx="104" cy="-18" r="4.5" fill="${i}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 -3 120 128" width="${width}" height="${height}" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M58.6 42 a11.4 11.4 0 0 1 22.8 0 Z" fill="${i}"/><rect x="15" y="42" width="110" height="78" rx="17.6" stroke="${i}" stroke-width="10"/><line x1="33" y1="64" x2="107" y2="64" stroke="${i}" stroke-width="7.3"/><line x1="33" y1="81.4" x2="107" y2="81.4" stroke="${i}" stroke-width="7.3"/><line x1="33" y1="98.8" x2="73.7" y2="98.8" stroke="${i}" stroke-width="7.3"/><circle cx="91.7" cy="98.8" r="6.2" fill="${i}"/><line x1="70" y1="40.5" x2="36.6" y2="14.5" stroke="${i}" stroke-width="6.2"/><circle cx="36.6" cy="14.5" r="5.5" fill="${i}"/><line x1="70" y1="40.5" x2="104.5" y2="3.5" stroke="${i}" stroke-width="6.2"/><circle cx="104.5" cy="3.5" r="5.5" fill="${i}"/></svg>`;
 }
 
 /** The mark's size in the READ WITH row, and how far its TV's middle sits
- * down it (72%), to line up with the label. */
-const MARK = 56;
-const MARK_MIDDLE = 0.715;
+ * down it (66%), to line up with the label. */
+const MARK = 48;
+const MARK_MIDDLE = 0.656;
 
 /**
  * The cover player's treatment over the photo, as one SVG: scanlines, the
@@ -246,7 +246,7 @@ async function drawReadWith(font: Buffer): Promise<Buffer> {
         </span>
         <img
           alt=""
-          width={(MARK * 120) / 151}
+          width={(MARK * 120) / 128}
           height={MARK}
           src={`data:image/svg+xml;base64,${Buffer.from(markSvg(MARK)).toString("base64")}`}
           style={{ marginTop: markTop }}

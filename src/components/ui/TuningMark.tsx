@@ -23,13 +23,13 @@ export function TuningMark({
     return (
       <AntennaMark
         tuning
-        className={`overflow-visible !h-[45px] !w-9 ${className}`}
+        className={`overflow-visible !h-[38.4px] !w-9 ${className}`}
       />
     );
   }
-  // The TV is 80 of the mark's 151 units tall, its middle 32.5 units below
-  // the mark's: a 0.75em TV (a capital's height) makes the mark 1.42em,
-  // raised 0.3em so the TV, not the whole mark, sits on the line.
+  // The TV is about 80 of the mark's 128 units tall, its middle 20 units
+  // below the mark's: a 0.75em TV (a capital's height) makes the mark 1.2em,
+  // raised 0.19em so the TV, not the whole mark, sits on the line.
   return (
     <span
       aria-hidden
@@ -37,7 +37,7 @@ export function TuningMark({
     >
       <AntennaMark
         tuning
-        className="!h-[1.42em] !w-[1.13em] -translate-y-[0.3em] overflow-visible"
+        className="!h-[1.2em] !w-[1.125em] -translate-y-[0.19em] overflow-visible"
       />
     </span>
   );

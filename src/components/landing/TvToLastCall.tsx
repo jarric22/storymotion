@@ -6,7 +6,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { TV_TO_LAST_CALL_SVH } from "./constants";
 import { useSceneChain } from "./SceneChain";
-import { AntennaMark } from "./Wordmark";
+import { AntennaMark, MARK_EM, MARK_SCREEN } from "./Wordmark";
 
 /** The pinned stretch, in screens: the diagram, then the TV gliding to
  * the centre over the last call. */
@@ -168,7 +168,7 @@ export function TvToLastCall({
         const c = copy.current.style;
         c.left = `${lerp(geo.mark.x, geo.end.x, m)}px`;
         c.top = `${lerp(geo.mark.y, geo.end.y, m)}px`;
-        c.fontSize = `${lerp(geo.mark.h, geo.end.h, m) / 1.87}px`;
+        c.fontSize = `${lerp(geo.mark.h, geo.end.h, m) / MARK_EM}px`;
       }
       if (last.current) {
         const l = span(p, AT.cta);
@@ -247,19 +247,10 @@ export function TvToLastCall({
               style={{
                 left: geo.mark.x,
                 top: geo.mark.y,
-                fontSize: geo.mark.h / 1.87,
+                fontSize: geo.mark.h / MARK_EM,
               }}
             >
-              <span
-                className="absolute bg-bg"
-                style={{
-                  left: "0.05em",
-                  top: "0.84em",
-                  width: "1.39em",
-                  height: "0.99em",
-                  borderRadius: "0.22em",
-                }}
-              />
+              <span className="absolute bg-bg" style={MARK_SCREEN} />
               <AntennaMark className="relative" />
             </div>
           )}
