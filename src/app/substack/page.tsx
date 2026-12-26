@@ -86,7 +86,7 @@ export default async function SubstackPage() {
               Worth Watching
             </h1>
             <p className="mt-6 max-w-[44ch] type-essay text-balance text-ink-soft">
-              Turn any post into a moving story that brings readers back.
+              Turn any post into a moving story that brings readers in.
             </p>
             {/* From md only, as on the home page: on phones the header's
                 button and the last call are enough. */}
