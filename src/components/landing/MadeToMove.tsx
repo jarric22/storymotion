@@ -125,7 +125,7 @@ function ContactSheet({ scenes }: { scenes: FeaturedScene[] }) {
  * beat type, typed out at the reader's typer pace, held, faded and typed
  * again, on a loop, while it's in view. Reduced motion: the paragraph,
  * still. */
-function SceneCard({
+export function SceneCard({
   scene,
   font,
 }: {
