@@ -24,7 +24,7 @@ import { getPhoneStory } from "@/lib/story/featured";
 
 const title = "Antenna for Substack";
 const description =
-  "Music videos for essays. Turn your posts into moving stories that lead readers back to your Substack.";
+  "Music videos for essays. Turn your Substacks into moving stories.";
 
 export const metadata: Metadata = {
   title,
@@ -81,9 +81,8 @@ export default async function SubstackPage() {
               <br />
               for essays.
             </h1>
-            <p className="mt-6 type-essay text-ink-soft">
-              Turn posts you&rsquo;ve already written into moving stories that
-              lead readers back to your Substack.
+            <p className="mt-6 type-essay text-balance text-ink-soft">
+              Turn your Substacks into moving stories.
             </p>
             <Link
               href={cta.href}
