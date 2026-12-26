@@ -43,9 +43,9 @@ export interface Pitch {
   /** A writer has made it theirs: the link no longer opens a draft, and
    * nobody else can claim it. */
   claimed: boolean;
-  /** Until it's claimed, the end card the writer's readers will get: its
-   * original post (a Substack import's), for the page to show. Never the
-   * founder's own page or publication. */
+  /** Until it's claimed, where the writer's readers will be sent: its
+   * original post (a Substack import's), for the pitch page's video to name
+   * on its closing page. Never the founder's own page or publication. */
   ending?: ReaderLink;
 }
 

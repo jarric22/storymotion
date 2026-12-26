@@ -27,7 +27,8 @@ function today(): string {
 /**
  * A growth story's ⋯ (DESIGN-SYSTEM.md → Growth stories): Copy pitch link
  * (which marks it sent) and the day it was sent, for the whole team (View
- * pitch is on the row itself); Edit, Move to Your stories and Delete for whoever made it.
+ * pitch is on the row itself); Edit, Move to Your stories and Delete for
+ * whoever made it.
  */
 export function GrowthActions({ story }: { story: GrowthStory }) {
   const router = useRouter();
