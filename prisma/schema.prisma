@@ -80,11 +80,12 @@ model Story {
   createdAt    DateTime    @default(now()) @map("created_at")
   updatedAt    DateTime    @updatedAt @map("updated_at")
 
-  author     Profile     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  author     Profile      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   scenes     Scene[]
   media      Media[]
   views      StoryView[]
   linkClicks LinkClick[]
+  shares     StoryShare[]
   movedFrom  StoryMove[]
   pitch      StoryPitch?
 
@@ -92,11 +93,19 @@ model Story {
   @@map("stories")
 }
 
-/// A reader opened a Live story (its page or its embed). Only the story and
-/// when: nothing about the reader.
+/// A reader opened a Live story (its page or its embed). Only the story,
+/// when, how they came to it and whether they reached the end: nothing
+/// about the reader.
 model StoryView {
   id        String   @id @default(uuid()) @db.Uuid
   storyId   String   @map("story_id") @db.Uuid
+  /// Another reader's share brought them.
+  fromShare Boolean  @default(false) @map("from_share")
+  /// The kind of place the link was: a `ViewSource` (src/lib/story/source.ts),
+  /// never an address. Null when nothing said.
+  source    String?
+  /// The story's ending came on screen. Once true it stays true.
+  finished  Boolean  @default(false)
   createdAt DateTime @default(now()) @map("created_at")
 
   story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
@@ -105,9 +114,24 @@ model StoryView {
   @@map("story_views")
 }
 
-/// A reader followed the link at the end of a Live story. Only the story and
-/// when: nothing about the reader.
+/// A reader followed the link at the end of a Live story. Only the story,
+/// when, and whether another reader's share brought them: nothing about the
+/// reader.
 model LinkClick {
+  id        String   @id @default(uuid()) @db.Uuid
+  storyId   String   @map("story_id") @db.Uuid
+  fromShare Boolean  @default(false) @map("from_share")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@index([storyId, createdAt])
+  @@map("link_clicks")
+}
+
+/// A reader shared a Live story from its ending. Only the story and when:
+/// nothing about the reader, or who they sent it to.
+model StoryShare {
   id        String   @id @default(uuid()) @db.Uuid
   storyId   String   @map("story_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at")
@@ -115,7 +139,7 @@ model LinkClick {
   story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
 
   @@index([storyId, createdAt])
-  @@map("link_clicks")
+  @@map("story_shares")
 }
 
 /// A story's pitch link (antenna.page/p/<token>, src/lib/pitch.ts): whoever

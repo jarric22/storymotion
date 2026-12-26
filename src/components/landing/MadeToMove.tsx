@@ -124,13 +124,15 @@ function ContactSheet({ scenes }: { scenes: FeaturedScene[] }) {
  * it as a paragraph, centred top to bottom and set left, in the story's
  * beat type, typed out at the reader's typer pace, held, faded and typed
  * again, on a loop, while it's in view. Reduced motion: the paragraph,
- * still. */
-function SceneCard({
+ * still. `footer`: something under the words (/substack's song bar). */
+export function SceneCard({
   scene,
   font,
+  footer,
 }: {
   scene: FeaturedScene;
   font: (typeof BEAT_FONTS)[keyof typeof BEAT_FONTS];
+  footer?: React.ReactNode;
 }) {
   const reduced = usePrefersReducedMotion();
   const box = useRef<HTMLDivElement | null>(null);
@@ -196,9 +198,16 @@ function SceneCard({
       />
       <div
         aria-hidden
-        className="absolute inset-0 bg-linear-to-t from-scrim/90 via-scrim/35 via-45% to-scrim/5"
+        className={`absolute inset-0 bg-linear-to-t ${
+          // The words sit higher over a footer, so it stays dark further up.
+          footer
+            ? "from-scrim/90 via-scrim/70 via-45% to-scrim/5 to-80%"
+            : "from-scrim/90 via-scrim/35 via-45% to-scrim/5"
+        }`}
       />
-      <div className="absolute inset-0 flex items-end px-6 pb-6">
+      <div
+        className={`absolute inset-0 flex items-end px-6 ${footer ? "pb-24" : "pb-6"}`}
+      >
         <p
           className={`max-w-[30ch] ${font.variable} ${font.family} type-beat-preview text-ink text-shadow-beat`}
           style={{
@@ -217,6 +226,7 @@ function SceneCard({
           />
         </p>
       </div>
+      {footer && <div className="absolute inset-x-4 bottom-4">{footer}</div>}
     </div>
   );
 }

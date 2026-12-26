@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { FeaturedStory } from "@/lib/story/featured";
 import { StoryScreen } from "./StoryScreen";
 
@@ -22,9 +22,15 @@ const GLOWS = [
  * (`StoryScreen`, with its progress bars and song note) on a real 390 × 844
  * phone screen scaled to the frame (523px tall on phones; on wider windows
  * what the window's height leaves, 440 to 720px), in a graphite bezel, a faint glow behind it in
- * the scene's colour.
+ * the scene's colour. `ending`: an end card after every scene (/substack).
  */
-export function HeroPhone({ story }: { story: FeaturedStory | null }) {
+export function HeroPhone({
+  story,
+  ending,
+}: {
+  story: FeaturedStory | null;
+  ending?: ReactNode;
+}) {
   const [at, setAt] = useState(-1);
   return (
     // A faint glow behind a graphite bezel, so the phone stands off the dark
@@ -40,7 +46,7 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
         role="img"
         aria-label={
           story
-            ? `${story.title}, playing on a phone: photos dissolve into each other while lines of the story type out or scroll up over them`
+            ? `${story.title}, playing on a phone: photos dissolve into each other while lines of the story type out or scroll up over them${ending ? ", each closing on a Read on Substack button" : ""}`
             : "An Antenna story on a phone"
         }
         // A phone's shape: 523px tall on phones; on wider windows, the
@@ -49,7 +55,13 @@ export function HeroPhone({ story }: { story: FeaturedStory | null }) {
         // inside scales to fit; the corners scale with it.
         className="relative aspect-[390/844] h-[523px] overflow-hidden rounded-[9.9%/4.6%] bg-bg-sunken shadow-stage ring-6 ring-control outline-1 outline-offset-6 outline-border-strong md:h-[clamp(440px,calc(100svh-200px),800px)]"
       >
-        <StoryScreen story={story} screen={SCREEN} chrome onScene={setAt} />
+        <StoryScreen
+          story={story}
+          screen={SCREEN}
+          chrome
+          ending={ending}
+          onScene={setAt}
+        />
       </div>
     </div>
   );

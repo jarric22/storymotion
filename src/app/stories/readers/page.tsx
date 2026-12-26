@@ -8,7 +8,13 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { toReaderLink } from "@/lib/reader-link";
 import { storyPath } from "@/lib/story/db";
-import { clickRate, getWriterStats, type StatsRange } from "@/lib/story/stats";
+import {
+  addSources,
+  getWriterStats,
+  rate,
+  sourceLabel,
+  type StatsRange,
+} from "@/lib/story/stats";
 
 export const metadata: Metadata = {
   title: "Readers · Antenna",
@@ -35,7 +41,7 @@ function Total({ label, value }: { label: string; value: string }) {
 
 /**
  * Readers (DESIGN-SYSTEM.md → Readers): where the writer writes (what a
- * story ends with when it has no original post), then how many opened their stories and how many followed
+ * story ends with when it has no original post), then how many opened their stories, shared them and followed
  * that link: everything together, then story by story, most viewed first.
  */
 export default async function ReadersPage({
@@ -61,6 +67,10 @@ export default async function ReadersPage({
     }),
   ]);
   const views = stories.reduce((n, s) => n + s.views, 0);
+  const finished = stories.reduce((n, s) => n + s.finished, 0);
+  const shares = stories.reduce((n, s) => n + s.shares, 0);
+  const fromShares = stories.reduce((n, s) => n + s.fromShares, 0);
+  const sources = addSources(stories.flatMap((s) => s.sources));
   const clicks = stories.reduce((n, s) => n + s.clicks, 0);
 
   // Nothing to follow yet, and nothing followed before.
@@ -100,20 +110,52 @@ export default async function ReadersPage({
         </nav>
 
         <section aria-label="All stories" className="flex flex-col gap-3">
-          <dl className="grid grid-cols-3 gap-2 sm:gap-4">
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4">
             <Total label="Views" value={number(views)} />
+            <Total label="Finished" value={rate(finished, views)} />
+            <Total label="Shares" value={number(shares)} />
+            <Total label="From shares" value={number(fromShares)} />
             <Total label="Clicks" value={counting ? number(clicks) : "–"} />
             <Total
               label="Click rate"
-              value={counting ? clickRate(views, clicks) : "–"}
+              value={counting ? rate(clicks, views) : "–"}
             />
           </dl>
           <p className="type-ui-small text-ink-muted">
+            Finished means they reached the end. From shares are views from a
+            link another reader passed on.{" "}
             {counting
-              ? "Clicks are readers who went on to your writing. Your own visits aren't counted."
-              : "Add a link above to see how many readers follow it. Your own visits aren't counted."}
+              ? "Clicks are readers who went on to your writing."
+              : "Add a link above to see how many readers follow it."}{" "}
+            Your own visits aren&apos;t counted.
           </p>
         </section>
+
+        {views > 0 && (
+          <section className="flex flex-col gap-3">
+            <h2 className="type-display-title">Where they came from</h2>
+            <dl className="border-t border-border-strong">
+              {sources.map(({ source, views: count }) => (
+                <div
+                  key={source ?? "unknown"}
+                  className="flex border-b border-border py-3 type-ui-body text-ink"
+                >
+                  <dt className="flex-1">{sourceLabel(source)}</dt>
+                  <dd className="tabular-nums">{number(count)}</dd>
+                  <dd className="w-15 text-right text-ink-muted tabular-nums sm:w-20">
+                    {rate(count, views)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {sources.some((s) => s.source === null) && (
+              <p className="type-ui-small text-ink-muted">
+                Unknown is a link in a message or an app that doesn&apos;t say
+                where its readers come from.
+              </p>
+            )}
+          </section>
+        )}
 
         {profile && stories.length > 0 ? (
           <table className="w-full table-fixed border-collapse text-left">
@@ -122,10 +164,25 @@ export default async function ReadersPage({
                 <th scope="col" className="py-2 font-normal">
                   Story
                 </th>
-                <th scope="col" className="w-16 py-2 text-right font-normal">
+                <th scope="col" className="w-13 py-2 text-right font-normal">
                   Views
                 </th>
-                <th scope="col" className="w-18 py-2 text-right font-normal">
+                <th
+                  scope="col"
+                  className="hidden w-24 py-2 text-right font-normal sm:table-cell"
+                >
+                  Finished
+                </th>
+                <th
+                  scope="col"
+                  className="w-15 py-2 text-right font-normal sm:w-20"
+                >
+                  Shares
+                </th>
+                <th
+                  scope="col"
+                  className="w-15 py-2 text-right font-normal sm:w-20"
+                >
                   Clicks
                 </th>
                 <th
@@ -151,15 +208,39 @@ export default async function ReadersPage({
                       {story.title}
                     </Link>
                     {!story.live && <StatusDot status="draft" label="Draft" />}
+                    {story.views > 0 && (
+                      <p className="mt-1 type-ui-small text-ink-muted">
+                        <span className="sm:hidden">
+                          {rate(story.finished, story.views)} finished
+                          <br />
+                        </span>
+                        {story.sources.slice(0, 2).map((s, i) => (
+                          // Phones have room for the first.
+                          <span
+                            key={s.source ?? "unknown"}
+                            className={i ? "hidden sm:inline" : ""}
+                          >
+                            {i > 0 && " · "}
+                            {sourceLabel(s.source)} {rate(s.views, story.views)}
+                          </span>
+                        ))}
+                      </p>
+                    )}
                   </th>
-                  <td className="py-3 text-right type-ui-body text-ink tabular-nums">
+                  <td className="py-3 text-right align-top type-ui-body text-ink tabular-nums">
                     {number(story.views)}
                   </td>
-                  <td className="py-3 text-right type-ui-body text-ink tabular-nums">
+                  <td className="hidden py-3 text-right align-top type-ui-body text-ink tabular-nums sm:table-cell">
+                    {rate(story.finished, story.views)}
+                  </td>
+                  <td className="py-3 text-right align-top type-ui-body text-ink tabular-nums">
+                    {number(story.shares)}
+                  </td>
+                  <td className="py-3 text-right align-top type-ui-body text-ink tabular-nums">
                     {number(story.clicks)}
                   </td>
-                  <td className="hidden py-3 text-right type-ui-body text-ink-muted tabular-nums sm:table-cell">
-                    {clickRate(story.views, story.clicks)}
+                  <td className="hidden py-3 text-right align-top type-ui-body text-ink-muted tabular-nums sm:table-cell">
+                    {rate(story.clicks, story.views)}
                   </td>
                 </tr>
               ))}

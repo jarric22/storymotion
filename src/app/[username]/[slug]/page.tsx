@@ -62,15 +62,30 @@ export async function generateMetadata({
   };
 }
 
+/** The address's query as it came (`?from=share`, `utm_source`), so a link
+ * that forwards still says where the reader came from. */
+function queryOf(search: Record<string, string | string[] | undefined>) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(search)) {
+    for (const v of [value ?? []].flat()) query.append(key, v);
+  }
+  return query.size ? `?${query}` : "";
+}
+
 export default async function ReadPage({
   params,
+  searchParams,
 }: PageProps<"/[username]/[slug]">) {
   const { username, slug } = await params;
   const story = await readableStory(username, slug);
   if (!story) {
     // It may have moved: a writer made a pitched story theirs.
     const moved = await getMovedLink(username.toLowerCase(), slug);
-    if (moved) redirect(storyPath(moved.username, moved.slug));
+    if (moved) {
+      redirect(
+        storyPath(moved.username, moved.slug) + queryOf(await searchParams)
+      );
+    }
     notFound();
   }
   // Nothing to show yet (a draft with no photos, or every scene removed):
@@ -80,13 +95,18 @@ export default async function ReadPage({
     if (user?.id === story.authorId) redirect(`/edit/${story.id}`);
     notFound();
   }
+  // A draft's address opens for its writer only: nothing to pass on.
+  const sharePath =
+    story.status === "published"
+      ? storyPath(username.toLowerCase(), story.slug)
+      : undefined;
   return (
     <>
       {story.status === "published" && <CountView storyId={story.id} />}
       {story.mode === "scroll" ? (
-        <ScrollReader story={story} />
+        <ScrollReader story={story} sharePath={sharePath} />
       ) : (
-        <SlideReader story={story} />
+        <SlideReader story={story} sharePath={sharePath} />
       )}
     </>
   );
