@@ -5,6 +5,7 @@ import { storySongs, type Story } from "@/lib/story/types";
 import { EndLink } from "./EndLink";
 import { ShareButton } from "./ShareButton";
 import { SoundtrackCredit } from "./SoundtrackCard";
+import { TheEnd } from "./TheEnd";
 
 interface StoryEndContentProps {
   story: Story;
@@ -35,7 +36,7 @@ export function StoryEndContent({
 }: StoryEndContentProps) {
   return (
     <div className="relative flex flex-col items-center text-center text-shadow-beat">
-      <p className="type-label text-ink-soft">The end</p>
+      <TheEnd storyId={story.id} showing={interactive} />
       <h2 className="mt-4 type-display-cover text-ink desktop:type-display-cover-wide">
         {story.title}
       </h2>
