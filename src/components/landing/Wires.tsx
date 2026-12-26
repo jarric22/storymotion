@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { MARK_EM } from "./Wordmark";
 
 /** The drawing's height (px): three tiles a side, 80 tall with 24 between
  * (their centres at `ROWS`), all meeting Antenna in the middle. */
@@ -8,10 +9,10 @@ const H = 288;
 const MID = H / 2;
 const ROWS = [40, 144, 248];
 /** The mark's size (its type size, px), and where its TV's screen sits:
- * the mark (viewBox 151 tall, 1.87em) is centred on the wires' middle, and
- * its TV body (y 42 to 122 of -26 to 125) is lower than its middle. */
+ * the mark (viewBox 128 tall, `MARK_EM`) is centred on the wires' middle, and
+ * its TV body (y 42 to 120 of -3 to 125) is lower than its middle. */
 export const MARK_PX = 88;
-const TV_Y = MID + ((82 - 49.5) * (1.87 * MARK_PX)) / 151;
+const TV_Y = MID + ((81 - 61) * (MARK_EM * MARK_PX)) / 128;
 /** A dot a wire, in the colour bars' colours, in then out. */
 const DOTS = [
   "var(--color-bar-yellow)",

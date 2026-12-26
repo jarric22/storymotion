@@ -6,7 +6,7 @@ import {
 import { PlusIcon } from "@/components/ui/icons";
 import { type Cta, TvToLastCall } from "./TvToLastCall";
 import { MARK_PX, Wires } from "./Wires";
-import { AntennaMark } from "./Wordmark";
+import { AntennaMark, MARK_SCREEN } from "./Wordmark";
 
 /** Where a writer's words already are, or a new story from nothing. */
 const RECEIVE = [
@@ -87,8 +87,8 @@ export function HowItWorks({
 }
 
 /** The mark with its TV's screen filled, so the wires run into the set
- * and the dots vanish inside it (sized in the mark's em: its body, x 14 to
- * 126, y 42 to 122, of the viewBox). `TvToLastCall` moves it from here. */
+ * and the dots vanish inside it (`MARK_SCREEN`). `TvToLastCall` moves it
+ * from here. */
 function TvMark({ px }: { px: number }) {
   return (
     <span data-tv-mark className="relative flex" style={{ fontSize: px }}>
@@ -96,13 +96,7 @@ function TvMark({ px }: { px: number }) {
         aria-hidden
         data-tv-screen
         className="absolute bg-bg"
-        style={{
-          left: "0.05em",
-          top: "0.84em",
-          width: "1.39em",
-          height: "0.99em",
-          borderRadius: "0.22em",
-        }}
+        style={MARK_SCREEN}
       />
       <AntennaMark className="relative" />
     </span>

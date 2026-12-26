@@ -172,9 +172,9 @@ export function MovingCover({
             {/* A zero-height holder: the mark hangs centred on the label's
                 middle without making the line taller. */}
             <span className="flex h-0 items-center type-ui-small wide-frame:type-ui-body">
-              {/* Raised so the TV's middle line (72% down the mark, under
+              {/* Raised so the TV's middle line (66% down the mark, under
                   the ears) sits level with the label, not the mark's middle. */}
-              <AntennaMark className="relative -top-[0.4em]" />
+              <AntennaMark className="relative -top-[0.25em]" />
             </span>
           </span>
           {/* The song's cover art, when it has one; otherwise nothing. */}

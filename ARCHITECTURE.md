@@ -18,7 +18,7 @@ An app that turns finished personal writing — from a few lines that read like 
 - Riff × Antenna: the receive page, Riff links in the link bar, the embed and cover player inside Riff pieces, the signed link back to Riff
 - Readers (`/stories/readers`): where the writer writes (a Substack or any site), then views, how many finished, shares, views from shares, clicks, click rate and where readers came from, overall and per story, last 30 days or all time. A story ends with its original post (`Story.sourceUrl`: kept by a Substack import, or added in the Publish sheet), else with where the writer writes
 - Share as video (`/reel/<storyId>`): a Live story as a 1080 × 1920 MP4, Original (as the reader plays it) or laid out for Instagram Stories or Reels, made on the writer's device (canvas + WebCodecs via Mediabunny), never stored; shared through the phone's share sheet (Instagram, Save Video) or downloaded. Not yet tried on an iPhone (it needs production)
-- The logo: the thicker TV mark, white by colour bars and on photos, colour elsewhere; app icons and favicon
+- The logo: the bold TV mark, all white in the app; the same drawing, its dot cyan, on the app icons and favicon
 
 ### Known Gaps / In Progress
 - Auth emails use Supabase's built-in sender (a few an hour; reset links open only in the browser that asked). Custom SMTP would lift both (the reset template is ready in `/auth/callback`)
@@ -161,7 +161,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/landing/SceneChain.tsx` | The landing page as scenes on one pinned stage (the hero, the statement, Made to move, How it works): each scrolled through if taller than the window, held, then crossfaded into the next in place; hands a scene whether it shows and its progress (`useSceneChain`) |
 | `src/components/landing/TvToLastCall.tsx` | How it works' own motion inside the scene chain: the diagram fades and its TV glides to the centre over the last call ("Pages worth watching.", Try it now); pins itself outside a chain; still with reduced motion or on a screen too short |
 | `src/components/landing/constants.ts` | Plain landing constants the page (a server component) reads: How it works' scroll length |
-| `src/components/landing/Wordmark.tsx` | `AntennaMark` (the thicker TV: white by default, `color` for the colour-bar border) and `Wordmark` (the mark and "antenna" in Gloock) |
+| `src/components/landing/Wordmark.tsx` | `AntennaMark` (the bold TV, all in the text colour) and `Wordmark` (the mark and "antenna" in Gloock) |
 | `src/lib/story/featured.ts` | `getPhoneStory()`: what the landing phone and sign-in TV play: `PHONE_STORY` (Live or a draft), else the example story (`FEATURED_STORY`), only while Live |
 | `src/components/editor/PublishSheet.tsx` | Publish: the link (editable until it locks), Publish, then Copy link, Unpublish |
 | `src/lib/story/slug.ts` / `slug-server.ts` | A story's link name: from the title, valid form, the first free -2, -3… (and, server-only, the writer's names in use) |
