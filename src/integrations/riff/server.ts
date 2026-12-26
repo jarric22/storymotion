@@ -7,6 +7,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { storyPath } from "@/lib/story/link";
 import { riffPieceId, riffUrl } from "./config";
 
 export { riffPieceId };
@@ -185,10 +186,10 @@ export function riffWriteUrl(sourceUrl: string | undefined): string | null {
  * The signed link back to Riff for a published story from a Riff piece
  * (the Publish sheet's "Add to your Riff piece"; contract step 3):
  * `<riff>/write/<piece>?antenna=<story link>&sig=<sign("return|<piece>|<username>/<slug>")>`,
- * the piece id bare. Riff adds the story only with a good signature; it
- * doesn't expire. The link has no "@", as Riff knows story links; it opens
- * the story all the same. Null when the story didn't come from this environment's
- * Riff. Server only: it signs with the shared secret.
+ * the piece id bare. The link has its "@"; what's signed doesn't. Riff adds
+ * the story only with a good signature; it doesn't expire. Null when the
+ * story didn't come from this environment's Riff. Server only: it signs
+ * with the shared secret.
  */
 export function riffReturnUrl(
   sourceUrl: string | undefined,
@@ -200,7 +201,7 @@ export function riffReturnUrl(
   const write = riffWriteUrl(sourceUrl);
   if (!piece || !write || !hasSecret()) return null;
   const path = `${username}/${slug}`;
-  const story = `${site.replace(/\/$/, "")}/${path}`;
+  const story = `${site.replace(/\/$/, "")}${storyPath(username, slug)}`;
   return `${write}?antenna=${encodeURIComponent(story)}&sig=${sign(`return|${piece}|${path}`)}`;
 }
 
