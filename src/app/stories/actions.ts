@@ -9,7 +9,7 @@ import { takenSlugs } from "@/lib/story/slug-server";
 import { fetchRemote } from "@/lib/import/remote";
 import { deleteAccountData } from "@/lib/account";
 import { removeStoryFolder } from "@/lib/media/store";
-import { MAX_PITCHES_PER_MEMBER, MAX_STORIES_PER_WRITER } from "@/lib/limits";
+import { pitchesFull, storiesFull } from "@/lib/limits-server";
 import { canPitch, newToken } from "@/lib/pitch";
 import { prisma } from "@/lib/prisma";
 // integration: riff (Riff links in the link bar; a draft keeps its piece's
@@ -92,15 +92,12 @@ export async function createDraftStory(input: {
   const team = canPitch(profile);
   if (input.growth && !team) return { ok: false, reason: "invalid" };
   const growth = input.growth;
-  // At most MAX_STORIES_PER_WRITER during the beta, drafts and Live alike.
-  // The growth team's pitches have a limit of their own.
-  const count = await prisma.story.count({
-    where: {
-      authorId: user.id,
-      ...(team && { pitch: growth ? { isNot: null } : null }),
-    },
-  });
-  if (count >= (growth ? MAX_PITCHES_PER_MEMBER : MAX_STORIES_PER_WRITER)) {
+  // At most MAX_STORIES_PER_WRITER during the beta, drafts and Live alike;
+  // the growth team has no such limit for their own, only one for unclaimed
+  // pitches (`pitchesFull`).
+  if (
+    growth ? await pitchesFull(user.id) : !team && (await storiesFull(user.id))
+  ) {
     return { ok: false, reason: "limit" };
   }
 

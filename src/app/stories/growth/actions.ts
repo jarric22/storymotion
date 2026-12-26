@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getSignedIn } from "@/lib/auth";
 import { PITCHABLE_SELECT, pitchable } from "@/lib/growth";
+import { pitchesFull } from "@/lib/limits-server";
 import { canPitch, newToken, pitchPath } from "@/lib/pitch";
 import { prisma } from "@/lib/prisma";
 import { siteUrl } from "@/lib/site";
@@ -87,7 +88,9 @@ export async function setPitchSent(
 }
 
 /** One of your own drafts, from Your stories into Growth stories. */
-export async function moveToGrowth(storyId: string): Promise<{ ok: boolean }> {
+export async function moveToGrowth(
+  storyId: string
+): Promise<{ ok: boolean; reason?: "limit" }> {
   const userId = await teamMember();
   if (!userId || !UUID.test(storyId)) return { ok: false };
   const story = await prisma.story.findFirst({
@@ -95,6 +98,8 @@ export async function moveToGrowth(storyId: string): Promise<{ ok: boolean }> {
     select: { id: true },
   });
   if (!story) return { ok: false };
+  // Into Growth stories, as starting one there: within the pitch limit.
+  if (await pitchesFull(userId)) return { ok: false, reason: "limit" };
   await prisma.storyPitch.upsert({
     where: { storyId: story.id },
     create: { storyId: story.id, token: newToken(), pitchedById: userId },

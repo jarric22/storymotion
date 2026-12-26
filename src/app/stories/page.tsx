@@ -104,7 +104,7 @@ export default async function StoriesPage({
                 <NewStory byline={name} />
                 {/* At the beta's story limit: said before any work is
                     done on a new one, not only when it's refused. */}
-                {stories.length >= MAX_STORIES_PER_WRITER && (
+                {!growth && stories.length >= MAX_STORIES_PER_WRITER && (
                   <p
                     role="status"
                     className="mt-2 type-ui-small text-ink-muted"
