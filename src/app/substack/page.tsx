@@ -73,8 +73,8 @@ export default async function SubstackPage() {
         >
           <div className="min-w-0 max-w-[520px] xl:max-w-[600px]">
             <p className="flex items-center gap-2 type-label text-ink-muted">
-              <SubstackMark className="text-[16px]" />
               Antenna for Substack
+              <SubstackMark className="text-[16px]" />
             </p>
             <h1 className="mt-5 type-display-cover text-ink lg:type-display-hero xl:type-display-hero-wide">
               Music videos
