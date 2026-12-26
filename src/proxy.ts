@@ -24,23 +24,8 @@ function toProductionHome(request: NextRequest): NextResponse | null {
   return NextResponse.redirect(url, 308);
 }
 
-/** `/Substack`, as people write the name, is `/substack`. */
-function toSubstackPage(request: NextRequest): NextResponse | null {
-  const { pathname } = request.nextUrl;
-  if (pathname === "/substack" || pathname.toLowerCase() !== "/substack") {
-    return null;
-  }
-  const url = request.nextUrl.clone();
-  url.pathname = "/substack";
-  return NextResponse.redirect(url, 308);
-}
-
 export async function proxy(request: NextRequest) {
-  return (
-    toProductionHome(request) ??
-    toSubstackPage(request) ??
-    updateSession(request)
-  );
+  return toProductionHome(request) ?? updateSession(request);
 }
 
 export const config = {

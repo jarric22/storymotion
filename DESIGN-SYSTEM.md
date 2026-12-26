@@ -465,16 +465,6 @@ Built: `src/app/page.tsx` (its own title, "Antenna · Pages worth watching."), f
 - **Footer:** two quiet labels above a hairline (`border`): **© 2026 ANTENNA.PAGE** left, with a quiet **BETA** tag after it (`label-small`, a 1px `border-strong` outline, `radius-sm`), and **TERMS & PRIVACY** right (`label`, `ink-faint`; the link `ink` on hover). No wordmark (the header has it) and no colour bars at the bottom (they open the page, along the top).
 - **What the phone and the sign-in TV play:** `getPhoneStory()` (`src/lib/story/featured.ts`, on the server): `PHONE_STORY` (`username/slug`, Live or a draft), else the example story `FEATURED_STORY` (default `jarric/baseball-love-letter2`, only while it's Live, looked up only when needed). Scenes without words or whose photo is gone are skipped, so these pages always render; with neither story, their quiet fallbacks.
 
-### For Substack writers
-
-Built: `src/app/substack/page.tsx` (`/substack`; `/Substack` goes there), a landing page for one kind of writer. It shares the home page's backdrop, header and footer (`src/components/landing/LandingShell.tsx`) and its `HeroPhone`, but scrolls plainly: no scene chain. Its pictures are the product's own parts (`src/components/landing/SubstackScenes.tsx`), with a made-up publication and numbers, marked EXAMPLE.
-- **The hero:** FOR SUBSTACK WRITERS (`label`, with `SubstackMark`), **"Your Substack, made to *move.*"** in the home hero's type, one paragraph, **Try it now** (`accent`; on phones too), the phone beside it.
-- **The ending:** "Every ending leads back to you." beside a phone showing a story's end card.
-- **How it works:** "You already wrote it." Three steps, laid out as Made to move: **Paste your post**, **Set it moving** (its `SceneCard`), **Send it out**. Each a 4:3 picture with one `ui-body` line under it.
-- **Readers:** "See what comes back." beside the Readers page in small.
-- **The last call:** "Your best essay deserves an encore." and **Try it now**.
-- **The footer** adds that Antenna isn't affiliated with Substack.
-
 ### Logo
 
 From Claude Design's "Antenna · thicker TV border" (`AntennaMark`, `src/components/landing/Wordmark.tsx`): the TV page with bent rabbit ears and three lines ending in a dot, its border 9 units thick. One version, **white**: the whole mark in the text colour, the dot too, everywhere: next to colour bars, over a photo, in a menu, on Sign in and the Riff receive page, and on the favicon and app icons (white on `bg`). (A colour version, its border the seven colour bars, was retired: the plain mark reads better.)

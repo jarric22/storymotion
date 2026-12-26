@@ -3,18 +3,16 @@ import Link from "next/link";
 import { HeroPhone } from "@/components/landing/HeroPhone";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { MadeToMove } from "@/components/landing/MadeToMove";
-import {
-  LandingFooter,
-  LandingHeader,
-  ScreenBackdrop,
-  SIGN_UP,
-} from "@/components/landing/LandingShell";
+import { Wordmark } from "@/components/landing/Wordmark";
 import { SceneChain } from "@/components/landing/SceneChain";
 import { TV_TO_LAST_CALL_LENGTH } from "@/components/landing/constants";
 import { WriterStatement } from "@/components/landing/WriterStatement";
 import { buttonClasses } from "@/components/ui/Button";
+import { ColorBars } from "@/components/ui/ColorBars";
 import { getSignedIn } from "@/lib/auth";
 import { getPhoneStory } from "@/lib/story/featured";
+
+const SIGN_UP = "/login?mode=signup";
 
 export const metadata: Metadata = {
   title: "Antenna · Pages worth watching.",
@@ -35,7 +33,18 @@ export default async function Home() {
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip">
-      <ScreenBackdrop />
+      {/* The whole page is a screen: scanlines and a slow rolling band, as
+          on No signal, fixed behind everything. */}
+      <div
+        aria-hidden
+        className="no-signal-scanlines pointer-events-none fixed inset-0 -z-10"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+      >
+        <div className="no-signal-roll absolute inset-x-0 top-0 h-1/3" />
+      </div>
       {/* The page as scenes on one pinned stage, each crossfading into the
           next in the same place, like changing channel (`SceneChain`). */}
       <SceneChain
@@ -43,7 +52,44 @@ export default async function Home() {
           {
             node: (
               <div className="flex flex-col">
-                <LandingHeader signedIn={!!user} />
+                <div className="h-1">
+                  <ColorBars className="h-1" />
+                </div>
+
+                <header className="scrolly-header mx-auto flex w-full max-w-[1200px] flex-wrap items-center gap-4 px-6 py-5 md:px-8">
+                  <Link
+                    href="/"
+                    className="flex-1 rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    <Wordmark className="type-display-section" />
+                  </Link>
+                  {user ? (
+                    <Link
+                      href="/stories"
+                      className={buttonClasses("primary", "tool")}
+                    >
+                      Your stories
+                    </Link>
+                  ) : (
+                    <>
+                      {/* Phones: room for the logo and one button, so it's sign-up
+                (the sign-up page switches to sign in). From md, Log in;
+                sign-up is the hero's Try it now. */}
+                      <Link
+                        href={SIGN_UP}
+                        className={`md:hidden ${buttonClasses("accent", "tool")}`}
+                      >
+                        Try it now
+                      </Link>
+                      <Link
+                        href="/login"
+                        className="hidden rounded-sm type-ui-body text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent md:inline"
+                      >
+                        Log in
+                      </Link>
+                    </>
+                  )}
+                </header>
 
                 <main className="relative flex min-h-[calc(100dvh-84px)] flex-1 items-center">
                   {/* Two columns from md: the words above the call to action, beside
@@ -108,7 +154,22 @@ export default async function Home() {
         ]}
       />
 
-      <LandingFooter />
+      <footer className="border-t border-border">
+        <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-6 md:px-8">
+          <span className="flex items-center gap-2 type-label text-ink-faint">
+            © 2026 ANTENNA.PAGE
+            <span className="rounded-sm border border-border-strong px-1 type-label-small">
+              Beta
+            </span>
+          </span>
+          <Link
+            href="/terms"
+            className="rounded-sm type-label text-ink-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            TERMS & PRIVACY
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }
