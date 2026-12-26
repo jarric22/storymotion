@@ -17,7 +17,13 @@ import { getMedia, isLocalPhoto, mediaUrl } from "@/lib/story/media";
 import { type Media, type Story } from "@/lib/story/types";
 import { canMakeReels, makeReel } from "./encode";
 import { Painter } from "./frame";
-import { FORMATS, REEL, REEL_CROP, type ReelFormat } from "./geometry";
+import {
+  FORMATS,
+  REEL,
+  REEL_CROP,
+  type ReelFormat,
+  reelMaxMs,
+} from "./geometry";
 import {
   InstagramChrome,
   REEL_SCREEN_W,
@@ -146,7 +152,7 @@ export function ReelStudio({
     : photoOf(story, pages[0]);
 
   // The first range offered: the whole story, title page to end page, or
-  // as much of it as fits in the longest video made here. A video only
+  // as much of it as fits in the longest video made here for the version. A video only
   // grows with its last page, so a binary search finds it in a few runs
   // (a Scroll director simulates the whole read).
   const offered = useMemo<ReelRange | null>(() => {
@@ -155,7 +161,8 @@ export function ReelStudio({
     const fits = (to: number) => {
       try {
         return (
-          directorFor(story, { ...whole, to }, layout).duration <= REEL.maxMs
+          directorFor(story, { ...whole, to }, layout).duration <=
+          reelMaxMs(format)
         );
       } catch {
         return false;
@@ -169,7 +176,7 @@ export function ReelStudio({
       else hi = mid - 1;
     }
     return { ...whole, to: pages[lo] };
-  }, [layout, story, pages]);
+  }, [layout, story, pages, format]);
   const range = chosen ?? offered;
 
   const director = useMemo<Director | null>(() => {
@@ -181,7 +188,8 @@ export function ReelStudio({
     }
   }, [layout, range, story]);
 
-  const tooLong = !!director && director.duration > REEL.maxMs;
+  const maxMs = reelMaxMs(format);
+  const tooLong = !!director && director.duration > maxMs;
 
   // A finished video is for the version and range it was made with.
   const startOver = () => {
@@ -327,7 +335,7 @@ export function ReelStudio({
               onChange={(to) => choose({ ...range, to })}
             />
             <PageSwitch
-              label="Read with Antenna"
+              label="Closing page"
               photo={photoOf(story, range.to)}
               on={range.end}
               onChange={(end) => choose({ ...range, end })}
@@ -335,7 +343,9 @@ export function ReelStudio({
           </fieldset>
           {tooLong && (
             <p className="type-ui-small text-ink">
-              Videos here are up to 3 minutes. Choose a shorter stretch.
+              {format === "original"
+                ? "Videos here are up to 3 minutes. Choose a shorter stretch."
+                : "Videos for Instagram are up to 90 seconds, as long as a song there plays. Choose a shorter stretch."}
             </p>
           )}
         </div>

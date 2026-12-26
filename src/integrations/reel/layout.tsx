@@ -267,60 +267,52 @@ function Essay({ story, format }: { story: Story; format: FrameFormat }) {
 }
 
 /**
- * Read with Antenna, the video's last page, over the darkened last photo:
- * the title and author, then where the writing lives (the story's original
- * post, else where the writer writes: NOW ON SUBSTACK and the publication's
- * address), then the Antenna mark, "Read with" and "antenna" (white),
- * stacked. Not "The end": the video is often a taste, sending people on to
- * read. Nothing shaped like a button: a video can't be tapped, so the
- * writer adds their own link (a sticker, their bio) where they post it.
+ * The video's closing page, over the darkened last photo: the title and
+ * author, then where the writing lives (Now on Substack, when the story has
+ * its original post or the writer a link), on the frame's middle; and, low
+ * and small, Made with Antenna. Not "The end": the video is a hook, sending
+ * people on to the whole piece. Nothing shaped like a button and no
+ * address: a video can't be tapped, so the writer adds their own link (a
+ * sticker, their bio) where they post it.
  */
 function EndPage({ story, format }: { story: Story; format: FrameFormat }) {
   return (
     <div
       data-reel-frame
-      className="absolute inset-0 flex items-center justify-center"
+      className="absolute inset-0 flex"
       style={frameStyle(format, true, true)}
     >
       <div
         data-reel-key="end"
         className="flex w-full flex-col items-center text-center"
       >
+        <div className="flex-1" />
         <h2 className="type-display-cover text-ink">{story.title}</h2>
         <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
         {story.readerLink && <WhereItLives link={story.readerLink} />}
-        {/* Stacked and centred: the TV, "Read with", then the word. */}
-        <span className="mt-10 flex type-display-header text-ink">
-          <AntennaMark />
-        </span>
-        <p className="mt-3 type-ui-small text-ink-soft">Read with</p>
-        <p className="mt-1 type-display-page text-ink">antenna</p>
+        <div className="flex flex-1 flex-col items-center justify-end">
+          <p className="flex items-center gap-2 type-label text-ink-soft">
+            <AntennaMark />
+            Made with Antenna
+          </p>
+        </div>
       </div>
     </div>
   );
 }
 
 /**
- * Where the writing lives, as a credit rather than a button: the Substack
- * mark and NOW ON SUBSTACK (or READ MORE AT for another site) over the
- * address, its host alone.
+ * Where the writing lives, as a credit rather than a button: Now on
+ * Substack with its mark, or Now on the site's name. No address.
  */
 function WhereItLives({ link }: { link: ReaderLink }) {
-  const host = link.label.split(/[/?#]/)[0].replace(/^www\./, "");
   const substack = link.kind === "substack";
+  const host = link.label.split(/[/?#]/)[0].replace(/^www\./, "");
   return (
-    <div className="mt-8 flex flex-col items-center gap-2">
-      <p className="flex items-center gap-2 type-label text-ink-soft">
-        {/* The mark at 1em: a step up from the label, as an icon. */}
-        {substack && (
-          <span className="flex type-ui-body">
-            <SubstackMark />
-          </span>
-        )}
-        {substack ? "NOW ON SUBSTACK" : "READ MORE AT"}
-      </p>
-      <p className="type-ui-heading text-ink">{host}</p>
-    </div>
+    <p className="mt-8 flex items-center gap-2 type-ui-heading text-ink">
+      {substack && <SubstackMark />}
+      {substack ? "Now on Substack" : `Now on ${link.name ?? host}`}
+    </p>
   );
 }
 
