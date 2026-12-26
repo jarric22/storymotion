@@ -149,14 +149,14 @@ export default async function SubstackPage() {
         >
           Share your story’s link in a Note, an Instagram Story or a text. It
           ends with a button to your essay, and you can see how many people
-          click.
+          share it and click.
         </Split>
 
         <section
           className={`${COLUMN} flex flex-col items-center py-24 text-center md:py-36`}
         >
           <h2 className="type-display-cover text-balance text-ink lg:type-display-cover-wide">
-            Turn your next Substack into a moving story.
+            Set your Substack in motion.
           </h2>
           <p className="mt-5 max-w-[40ch] type-essay text-ink-soft">
             Everything you bring to Antenna stays yours.

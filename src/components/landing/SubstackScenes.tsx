@@ -239,12 +239,13 @@ export function SharePicture({ scene }: { scene: FeaturedScene }) {
 
 const TOTALS = [
   ["Views", "1,284"],
+  ["From shares", "214"],
   ["Clicks", "171"],
   ["Click rate", "13%"],
 ];
 const STORIES = [
-  ["Pages Worth Watching", "812", "118"],
-  ["Leaving in Winter", "472", "53"],
+  ["Pages Worth Watching", "812", "64", "118"],
+  ["Leaving in Winter", "472", "31", "53"],
 ];
 
 /** The button a story ends with, over its scene, then what it brings back:
@@ -253,7 +254,7 @@ export function ReadersPicture({ scene }: { scene?: FeaturedScene }) {
   return (
     <div
       role="img"
-      aria-label="A story’s Read on Substack button, over an example of the Readers page: 1,284 views, 171 clicks, a 13% click rate, then each story’s own numbers"
+      aria-label="A story’s Read on Substack button, over an example of the Readers page: 1,284 views, 214 of them from shares, 171 clicks, a 13% click rate, then each story’s own numbers"
       className="w-full overflow-hidden rounded-md border border-border bg-bg shadow-stage"
     >
       <div
@@ -272,7 +273,7 @@ export function ReadersPicture({ scene }: { scene?: FeaturedScene }) {
           <p className="type-display-page text-ink">Readers</p>
           <p className="type-label-small text-ink-faint">Example</p>
         </div>
-        <div className="mt-5 grid grid-cols-3 gap-2 md:gap-3">
+        <div className="mt-5 grid grid-cols-2 gap-2 lg:grid-cols-4">
           {TOTALS.map(([label, value]) => (
             <div
               key={label}
@@ -287,17 +288,25 @@ export function ReadersPicture({ scene }: { scene?: FeaturedScene }) {
         </div>
         <div className="mt-5 flex border-b border-border-strong pb-2 type-label-small text-ink-muted">
           <span className="flex-1">Story</span>
-          <span className="w-14 text-right">Views</span>
-          <span className="w-16 text-right">Clicks</span>
+          <span className="w-10 md:w-12 text-right">Views</span>
+          <span className="w-12 md:w-14 text-right">Shares</span>
+          <span className="w-12 md:w-14 text-right">Clicks</span>
         </div>
-        {STORIES.map(([title, views, clicks]) => (
+        {STORIES.map(([title, views, shares, clicks]) => (
           <div
             key={title}
-            className="flex border-b border-border py-3 type-ui-body text-ink"
+            className="flex border-b border-border py-3 type-ui-small text-ink md:type-ui-body"
           >
             <span className="min-w-0 flex-1 truncate">{title}</span>
-            <span className="w-14 text-right tabular-nums">{views}</span>
-            <span className="w-16 text-right tabular-nums">{clicks}</span>
+            <span className="w-10 md:w-12 text-right tabular-nums">
+              {views}
+            </span>
+            <span className="w-12 md:w-14 text-right tabular-nums">
+              {shares}
+            </span>
+            <span className="w-12 md:w-14 text-right tabular-nums">
+              {clicks}
+            </span>
           </div>
         ))}
       </div>
