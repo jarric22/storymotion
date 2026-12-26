@@ -269,7 +269,7 @@ export function PublishSheet({
       }}
     >
       <label htmlFor="original-post" className="type-label text-ink-muted">
-        Original post
+        Link to original post
       </label>
       <div className="flex gap-2">
         <input
