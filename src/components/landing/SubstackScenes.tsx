@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { InstagramMark, SubstackMark } from "@/components/import/LinkSources";
 import { buttonClasses } from "@/components/ui/Button";
 import { MusicIcon, PlayIcon } from "@/components/ui/icons";
-import type { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import type { FeaturedScene, FeaturedSong } from "@/lib/story/featured";
 import { focalPosition } from "@/lib/story/focal";
 import { mediaUrl } from "@/lib/story/media";
@@ -145,31 +144,24 @@ export function PostPicture({ scene }: { scene: FeaturedScene }) {
   );
 }
 
-/** 02's bar: what the writer shapes, as this story has it: its photo, its
- * pace, a sample of its type and its song's cover art. */
+/** 02's bar: what the writer shapes, as this story has it: a scene, its pace
+ * and its song's cover art. */
 export function EditBar({
   scene,
-  font,
   song,
 }: {
   scene: FeaturedScene;
-  font: (typeof BEAT_FONTS)[keyof typeof BEAT_FONTS];
   song: FeaturedSong | null;
 }) {
   const thumb = "relative flex h-5 overflow-hidden rounded-sm bg-control";
   return (
     <Bar>
-      <Setting label="Photos">
+      <Setting label="Scenes">
         <span className={`${thumb} w-8`}>
           <ScenePhoto scene={scene} sizes="32px" />
         </span>
       </Setting>
       <Setting label="Pace">Typer</Setting>
-      <Setting label="Type">
-        <span className={`${font.variable} ${font.family} text-[19px]`}>
-          Aa
-        </span>
-      </Setting>
       <Setting label="Song">
         <span
           className={`${thumb} w-5 items-center justify-center [&_svg]:size-3.5`}

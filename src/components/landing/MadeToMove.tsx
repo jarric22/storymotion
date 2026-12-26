@@ -198,7 +198,12 @@ export function SceneCard({
       />
       <div
         aria-hidden
-        className="absolute inset-0 bg-linear-to-t from-scrim/90 via-scrim/35 via-45% to-scrim/5"
+        className={`absolute inset-0 bg-linear-to-t ${
+          // The words sit higher over a footer, so it stays dark further up.
+          footer
+            ? "from-scrim/90 via-scrim/70 via-45% to-scrim/5 to-80%"
+            : "from-scrim/90 via-scrim/35 via-45% to-scrim/5"
+        }`}
       />
       <div
         className={`absolute inset-0 flex items-end px-6 ${footer ? "pb-24" : "pb-6"}`}

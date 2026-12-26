@@ -108,7 +108,7 @@ export default async function SubstackPage() {
             id="how"
             className="mt-4 max-w-[16ch] type-display-cover text-balance text-ink lg:type-display-cover-wide"
           >
-            Turn a post into a music video.
+            Turn a post into a moving story.
           </h2>
           <ol className="mt-12 grid grid-cols-1 gap-14 md:mt-16 md:grid-cols-3 md:gap-6 lg:gap-8">
             <Step
@@ -121,19 +121,13 @@ export default async function SubstackPage() {
             <Step
               number="02"
               title="Make it move."
-              line="Shape it scene by scene: the photos, the pace, the type and the song."
+              line="Shape it scene by scene, then set the pace and the song."
             >
               {essay && (
                 <SceneCard
                   scene={essay}
                   font={font}
-                  footer={
-                    <EditBar
-                      scene={essay}
-                      font={font}
-                      song={phone?.song ?? null}
-                    />
-                  }
+                  footer={<EditBar scene={essay} song={phone?.song ?? null} />}
                 />
               )}
             </Step>
