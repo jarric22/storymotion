@@ -98,6 +98,7 @@ export default async function PitchLinkPage({
       token={token}
       viewer={viewer}
       claiming={claim === "1"}
+      ending={pitch.ending}
     />
   );
 }

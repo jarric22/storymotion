@@ -328,7 +328,9 @@ export function scrollDirector(
       if (enter <= 0) return [];
       return [{ block, opacity: enter, dy: -P }];
     });
-    const essayIn = essayOpacity.value(t);
+    // The last lines, still fading at the band's top, go as the closing
+    // page comes in, so none show through it.
+    const essayIn = essayOpacity.value(t) * (1 - endOpacity.value(t));
     if (shown.length && essayIn > 0) {
       ops.push({
         kind: "text",
@@ -391,9 +393,11 @@ export function scrollDirector(
             opacity: 1,
             blocks: [{ block: card.block, opacity: 1, dy: 0 }],
           },
-          ...(card.logo
-            ? [{ kind: "image" as const, image: card.logo, opacity: 1 }]
-            : []),
+          ...card.pictures.map((image) => ({
+            kind: "image" as const,
+            image,
+            opacity: 1,
+          })),
         ],
       });
     }

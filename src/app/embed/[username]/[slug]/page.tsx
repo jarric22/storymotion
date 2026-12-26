@@ -42,7 +42,7 @@ export default async function EmbedPage({
   const { close } = await searchParams;
   return (
     <>
-      <CountView storyId={story.id} />
+      <CountView storyId={story.id} framed />
       <EmbedReader
         story={story}
         close={close === "1"}

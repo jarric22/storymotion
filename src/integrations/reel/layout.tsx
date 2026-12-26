@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import { SubstackMark } from "@/components/import/LinkSources";
 import { AntennaMark } from "@/components/landing/Wordmark";
 import { InlineText } from "@/components/story/InlineText";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
@@ -17,6 +18,7 @@ import {
   type Story,
   type TextPosition,
 } from "@/lib/story/types";
+import type { ReaderLink } from "@/lib/reader-link";
 import type { MarkKind } from "@/lib/story/scroll-autoplay";
 import type { Glyph, PlacedImage, TextBlock } from "./frame";
 import { type FrameFormat, REEL, WIDE_SIDE } from "./geometry";
@@ -265,33 +267,52 @@ function Essay({ story, format }: { story: Story; format: FrameFormat }) {
 }
 
 /**
- * Read with Antenna, the video's last page, over the darkened last photo:
- * the title and author, then the Antenna mark, "Read with" and
- * "antenna" (white), stacked. Not
- * "The end": the video is often a taste, sending people on to read. No
- * link: the writer adds their own where they post it.
+ * The video's closing page, over the darkened last photo: the title and
+ * author, then where the writing lives (Substack's mark, when the story's
+ * original post or the writer's link is on Substack), on the frame's middle; and, low
+ * and small, Made with Antenna. Not "The end": the video is a hook, sending
+ * people on to the whole piece. Nothing shaped like a button and no
+ * address: a video can't be tapped, so the writer adds their own link (a
+ * sticker, their bio) where they post it.
  */
 function EndPage({ story, format }: { story: Story; format: FrameFormat }) {
   return (
     <div
       data-reel-frame
-      className="absolute inset-0 flex items-center justify-center"
+      className="absolute inset-0 flex"
       style={frameStyle(format, true, true)}
     >
       <div
         data-reel-key="end"
         className="flex w-full flex-col items-center text-center"
       >
+        <div className="flex-1" />
         <h2 className="type-display-cover text-ink">{story.title}</h2>
         <p className="mt-3 type-ui-body text-ink-soft">by {story.byline}</p>
-        {/* Stacked and centred: the TV, "Read with", then the word. */}
-        <span className="mt-10 flex type-display-header text-ink">
-          <AntennaMark />
-        </span>
-        <p className="mt-3 type-ui-small text-ink-soft">Read with</p>
-        <p className="mt-1 type-display-page text-ink">antenna</p>
+        {story.readerLink && <WhereItLives link={story.readerLink} />}
+        <div className="flex flex-1 flex-col items-center justify-end">
+          {/* The mark above the words, both centred. */}
+          <span className="flex type-ui-body text-ink">
+            <AntennaMark />
+          </span>
+          <p className="mt-2 type-label text-ink-soft">Made with Antenna</p>
+        </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Where the writing lives: Substack's mark alone, at a display size. No
+ * words or address: the writer says where to go in their own caption.
+ * Another site has no mark, so nothing.
+ */
+function WhereItLives({ link }: { link: ReaderLink }) {
+  if (link.kind !== "substack") return null;
+  return (
+    <span className="mt-8 flex type-display-page">
+      <SubstackMark />
+    </span>
   );
 }
 
@@ -324,7 +345,7 @@ export interface ReelLayout {
   /** Slide pages and the title page, in screen px. */
   blocks: Map<string, TextBlock>;
   /** Read with Antenna, the last page. */
-  end: { block: TextBlock; logo: PlacedImage | null };
+  end: { block: TextBlock; pictures: PlacedImage[] };
   essay: EssayLayout | null;
 }
 
@@ -437,13 +458,22 @@ function readBlock(
   return { glyphs, top: box.top - origin.y, bottom: box.bottom - origin.y };
 }
 
-/** The Antenna mark in an element, as a picture to draw. */
-async function readLogo(
+/** The marks in an element (Antenna's, Substack's), as pictures to draw. */
+async function readPictures(
   el: HTMLElement,
   origin: { x: number; y: number }
+): Promise<PlacedImage[]> {
+  const pictures = await Promise.all(
+    [...el.querySelectorAll("svg")].map((svg) => readPicture(svg, origin))
+  );
+  return pictures.filter((p): p is PlacedImage => p !== null);
+}
+
+/** One mark, as a picture to draw. */
+async function readPicture(
+  svg: SVGSVGElement,
+  origin: { x: number; y: number }
 ): Promise<PlacedImage | null> {
-  const svg = el.querySelector("svg");
-  if (!svg) return null;
   const rect = svg.getBoundingClientRect();
   const copy = svg.cloneNode(true) as SVGSVGElement;
   // Standalone, it has no page styles: give each part its colours.
@@ -511,7 +541,7 @@ export async function measureLayout(
     const el = root.querySelector<HTMLElement>(`[data-reel-key="${key}"]`);
     return {
       block: blocks.get(key) ?? { glyphs: [], top: 0, bottom: 0 },
-      logo: el ? await readLogo(el, screen) : null,
+      pictures: el ? await readPictures(el, screen) : [],
     };
   };
   const end = await card("end");

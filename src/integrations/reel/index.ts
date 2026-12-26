@@ -8,7 +8,8 @@
  * The story plays as its readers see it with auto-play on (Slide line by
  * line, Scroll gliding up): its title page if the writer wants it, any
  * page to any page, without its song pages (the writer adds music in
- * Instagram), and a closing "Read with Antenna" page if they want it. A canvas draws each frame: the text is laid out by the
+ * Instagram), and a closing page (where the writing lives, Made with Antenna) if they
+ * want it. A canvas draws each frame: the text is laid out by the
  * browser first (`ReelLayout`), exactly as the readers lay it out, and
  * the photos, darkening and motion follow the readers' own numbers
  * (`MOTION`, `sceneScrim`). Mediabunny encodes the frames as an MP4

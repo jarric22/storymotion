@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { getSignedIn } from "@/lib/auth";
+import { PITCHABLE_SELECT, pitchable } from "@/lib/growth";
+import { pitchesFull } from "@/lib/limits-server";
 import { canPitch, newToken, pitchPath } from "@/lib/pitch";
 import { prisma } from "@/lib/prisma";
 import { siteUrl } from "@/lib/site";
@@ -53,11 +55,11 @@ export async function sendPitchLink(
     where: { storyId, claimedAt: null, story: { status: "draft" } },
     select: {
       token: true,
-      story: { select: { _count: { select: { scenes: true } } } },
+      story: { select: PITCHABLE_SELECT },
     },
   });
   if (!pitch) return { ok: false, reason: "not-found" };
-  if (!pitch.story._count.scenes) return { ok: false, reason: "empty" };
+  if (!pitchable(pitch.story)) return { ok: false, reason: "empty" };
   const sentOn = readDay(today);
   if (sentOn) {
     await prisma.storyPitch.updateMany({
@@ -77,8 +79,9 @@ export async function setPitchSent(
   const sentOn = day === null ? null : readDay(day);
   if (day !== null && !sentOn) return { ok: false };
   if (!(await teamMember()) || !UUID.test(storyId)) return { ok: false };
+  // Once claimed, its history stays as it was.
   const { count } = await prisma.storyPitch.updateMany({
-    where: { storyId },
+    where: { storyId, claimedAt: null },
     data: { sentOn },
   });
   revalidatePath("/stories/growth");
@@ -86,7 +89,9 @@ export async function setPitchSent(
 }
 
 /** One of your own drafts, from Your stories into Growth stories. */
-export async function moveToGrowth(storyId: string): Promise<{ ok: boolean }> {
+export async function moveToGrowth(
+  storyId: string
+): Promise<{ ok: boolean; reason?: "limit" }> {
   const userId = await teamMember();
   if (!userId || !UUID.test(storyId)) return { ok: false };
   const story = await prisma.story.findFirst({
@@ -94,6 +99,8 @@ export async function moveToGrowth(storyId: string): Promise<{ ok: boolean }> {
     select: { id: true },
   });
   if (!story) return { ok: false };
+  // Into Growth stories, as starting one there: within the pitch limit.
+  if (await pitchesFull(userId)) return { ok: false, reason: "limit" };
   await prisma.storyPitch.upsert({
     where: { storyId: story.id },
     create: { storyId: story.id, token: newToken(), pitchedById: userId },

@@ -17,7 +17,13 @@ import { getMedia, isLocalPhoto, mediaUrl } from "@/lib/story/media";
 import { type Media, type Story } from "@/lib/story/types";
 import { canMakeReels, makeReel } from "./encode";
 import { Painter } from "./frame";
-import { FORMATS, REEL, REEL_CROP, type ReelFormat } from "./geometry";
+import {
+  FORMATS,
+  REEL,
+  REEL_CROP,
+  type ReelFormat,
+  reelMaxMs,
+} from "./geometry";
 import {
   InstagramChrome,
   REEL_SCREEN_W,
@@ -95,6 +101,7 @@ export function ReelStudio({
   formats = ALL_FORMATS,
   pickContent = true,
   resting = false,
+  stacked = false,
 }: {
   story: Story;
   /** The versions offered, the first one chosen (a constant list). */
@@ -105,6 +112,9 @@ export function ReelStudio({
   /** Out of sight for now: the preview stops playing. A video being made
    * carries on. */
   resting?: boolean;
+  /** On phones, one column as wide as the preview: Format above it and
+   * Make video under it (the pitch page). From `md`, beside it as always. */
+  stacked?: boolean;
 }) {
   const probes = useRef<Partial<Record<ReelFormat, HTMLDivElement | null>>>({});
   const [format, setFormat] = useState<ReelFormat>(formats[0]);
@@ -142,7 +152,7 @@ export function ReelStudio({
     : photoOf(story, pages[0]);
 
   // The first range offered: the whole story, title page to end page, or
-  // as much of it as fits in the longest video made here. A video only
+  // as much of it as fits in the longest video made here for the version. A video only
   // grows with its last page, so a binary search finds it in a few runs
   // (a Scroll director simulates the whole read).
   const offered = useMemo<ReelRange | null>(() => {
@@ -151,7 +161,8 @@ export function ReelStudio({
     const fits = (to: number) => {
       try {
         return (
-          directorFor(story, { ...whole, to }, layout).duration <= REEL.maxMs
+          directorFor(story, { ...whole, to }, layout).duration <=
+          reelMaxMs(format)
         );
       } catch {
         return false;
@@ -165,7 +176,7 @@ export function ReelStudio({
       else hi = mid - 1;
     }
     return { ...whole, to: pages[lo] };
-  }, [layout, story, pages]);
+  }, [layout, story, pages, format]);
   const range = chosen ?? offered;
 
   const director = useMemo<Director | null>(() => {
@@ -177,7 +188,8 @@ export function ReelStudio({
     }
   }, [layout, range, story]);
 
-  const tooLong = !!director && director.duration > REEL.maxMs;
+  const maxMs = reelMaxMs(format);
+  const tooLong = !!director && director.duration > maxMs;
 
   // A finished video is for the version and range it was made with.
   const startOver = () => {
@@ -263,6 +275,155 @@ export function ReelStudio({
     });
   };
 
+  const preview = (
+    <ReelPreview
+      story={story}
+      format={format}
+      director={director}
+      paused={resting || making.state === "making"}
+    />
+  );
+  const formatPicker = (
+    <Segmented<ReelFormat>
+      label="Format"
+      options={FORMAT_OPTIONS.filter((o) => formats.includes(o.value))}
+      value={format}
+      onChange={changeFormat}
+    />
+  );
+  const content = (
+    <>
+      {pickContent && range && layout && (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between">
+            <h2 className="type-label text-ink-muted">Content</h2>
+            {director && (
+              <p className="type-label text-ink">
+                <span className="sr-only">Length </span>
+                {formatLength(director.duration)}
+              </p>
+            )}
+          </div>
+          {/* min-w-0: a fieldset is otherwise at least as wide as its
+                    widest line, so a long scene name, never cut, would
+                    widen the page past a phone's screen. */}
+          <fieldset
+            disabled={making.state === "making"}
+            className="flex min-w-0 flex-col gap-1 disabled:opacity-60"
+          >
+            <legend className="sr-only">What the video shows</legend>
+            <PageSwitch
+              label="Title page"
+              photo={coverPhoto}
+              on={range.cover}
+              onChange={(cover) => choose({ ...range, cover })}
+            />
+            <PagePick
+              label="From"
+              story={story}
+              pages={pages}
+              value={range.from}
+              onChange={(from) =>
+                choose({ ...range, from, to: Math.max(from, range.to) })
+              }
+            />
+            <PagePick
+              label="To"
+              story={story}
+              pages={pages.filter((i) => i >= range.from)}
+              value={range.to}
+              onChange={(to) => choose({ ...range, to })}
+            />
+            <PageSwitch
+              label="Closing page"
+              photo={photoOf(story, range.to)}
+              on={range.end}
+              onChange={(end) => choose({ ...range, end })}
+            />
+          </fieldset>
+          {tooLong && (
+            <p className="type-ui-small text-ink">
+              {format === "original"
+                ? "Videos here are up to 3 minutes. Choose a shorter stretch."
+                : "Videos for Instagram are up to 90 seconds, as long as a song there plays. Choose a shorter stretch."}
+            </p>
+          )}
+        </div>
+      )}
+    </>
+  );
+  const actions = (
+    <>
+      {supported === false ? (
+        <p role="alert" className="type-ui-body text-ink">
+          This browser can&apos;t make videos. Try Safari or Chrome on your
+          phone, updated to the latest version.
+        </p>
+      ) : making.state === "making" ? (
+        <div className="flex flex-col gap-3">
+          <p
+            role="status"
+            className="flex items-center gap-3 type-ui-body text-ink"
+          >
+            <TuningMark />
+            Making your video… {Math.round(making.done * 100)}%
+          </p>
+          <Button variant="secondary" onClick={() => stop.current?.abort()}>
+            Stop
+          </Button>
+        </div>
+      ) : making.state === "ready" ? (
+        <div className="flex flex-col gap-3">
+          {canShareFile ? (
+            <>
+              <Button onClick={share}>
+                {format === "original" ? "Save video" : "Share"}
+              </Button>
+              <p className="type-ui-small text-ink-muted">
+                {format === "original"
+                  ? "Choose Save Video to keep it in your photos."
+                  : format === "story"
+                    ? "Choose Instagram, then Story. Or Save Video to keep it."
+                    : "Choose Instagram, then Reel. Or Save Video to keep it."}
+              </p>
+            </>
+          ) : (
+            <a
+              href={making.url}
+              download={making.file.name}
+              className={`${buttonClasses("primary", "tool")} w-full`}
+            >
+              Download
+            </a>
+          )}
+          {canShareFile && (
+            <a
+              href={making.url}
+              download={making.file.name}
+              className="w-fit type-ui-small text-ink-muted underline underline-offset-4 hover:text-ink"
+            >
+              Download instead
+            </a>
+          )}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <Button
+            onClick={() => void make()}
+            disabled={!director || tooLong || supported !== true}
+          >
+            {layout ? "Make video" : "Getting your story ready…"}
+          </Button>
+          {making.state === "error" && (
+            <p role="alert" className="type-ui-small text-ink">
+              {making.message}
+            </p>
+          )}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <>
       {formats.map((f) => (
@@ -275,147 +436,33 @@ export function ReelStudio({
           format={FORMATS[f]}
         />
       ))}
-      <div className="flex flex-col gap-8 md:flex-row md:items-start md:gap-10">
-        <ReelPreview
-          story={story}
-          format={format}
-          director={director}
-          paused={resting || making.state === "making"}
-        />
-
-        <section className="flex w-full max-w-md flex-col gap-5">
-          <Segmented<ReelFormat>
-            label="Format"
-            options={FORMAT_OPTIONS.filter((o) => formats.includes(o.value))}
-            value={format}
-            onChange={changeFormat}
-          />
-
-          {pickContent && range && layout && (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-baseline justify-between">
-                <h2 className="type-label text-ink-muted">Content</h2>
-                {director && (
-                  <p className="type-label text-ink">
-                    <span className="sr-only">Length </span>
-                    {formatLength(director.duration)}
-                  </p>
-                )}
-              </div>
-              {/* min-w-0: a fieldset is otherwise at least as wide as its
-                    widest line, so a long scene name, never cut, would
-                    widen the page past a phone's screen. */}
-              <fieldset
-                disabled={making.state === "making"}
-                className="flex min-w-0 flex-col gap-1 disabled:opacity-60"
-              >
-                <legend className="sr-only">What the video shows</legend>
-                <PageSwitch
-                  label="Title page"
-                  photo={coverPhoto}
-                  on={range.cover}
-                  onChange={(cover) => choose({ ...range, cover })}
-                />
-                <PagePick
-                  label="From"
-                  story={story}
-                  pages={pages}
-                  value={range.from}
-                  onChange={(from) =>
-                    choose({ ...range, from, to: Math.max(from, range.to) })
-                  }
-                />
-                <PagePick
-                  label="To"
-                  story={story}
-                  pages={pages.filter((i) => i >= range.from)}
-                  value={range.to}
-                  onChange={(to) => choose({ ...range, to })}
-                />
-                <PageSwitch
-                  label="Read with Antenna"
-                  photo={photoOf(story, range.to)}
-                  on={range.end}
-                  onChange={(end) => choose({ ...range, end })}
-                />
-              </fieldset>
-              {tooLong && (
-                <p className="type-ui-small text-ink">
-                  Videos here are up to 3 minutes. Choose a shorter stretch.
-                </p>
-              )}
-            </div>
-          )}
-
-          {supported === false ? (
-            <p role="alert" className="type-ui-body text-ink">
-              This browser can&apos;t make videos. Try Safari or Chrome on your
-              phone, updated to the latest version.
-            </p>
-          ) : making.state === "making" ? (
-            <div className="flex flex-col gap-3">
-              <p
-                role="status"
-                className="flex items-center gap-3 type-ui-body text-ink"
-              >
-                <TuningMark />
-                Making your video… {Math.round(making.done * 100)}%
-              </p>
-              <Button variant="secondary" onClick={() => stop.current?.abort()}>
-                Stop
-              </Button>
-            </div>
-          ) : making.state === "ready" ? (
-            <div className="flex flex-col gap-3">
-              {canShareFile ? (
-                <>
-                  <Button onClick={share}>
-                    {format === "original" ? "Save video" : "Share"}
-                  </Button>
-                  <p className="type-ui-small text-ink-muted">
-                    {format === "original"
-                      ? "Choose Save Video to keep it in your photos."
-                      : format === "story"
-                        ? "Choose Instagram, then Story. Or Save Video to keep it."
-                        : "Choose Instagram, then Reel. Or Save Video to keep it."}
-                  </p>
-                </>
-              ) : (
-                <a
-                  href={making.url}
-                  download={making.file.name}
-                  className={`${buttonClasses("primary", "tool")} w-full`}
-                >
-                  Download
-                </a>
-              )}
-              {canShareFile && (
-                <a
-                  href={making.url}
-                  download={making.file.name}
-                  className="w-fit type-ui-small text-ink-muted underline underline-offset-4 hover:text-ink"
-                >
-                  Download instead
-                </a>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <Button
-                onClick={() => void make()}
-                disabled={!director || tooLong || supported !== true}
-              >
-                {layout ? "Make video" : "Getting your story ready…"}
-              </Button>
-              {making.state === "error" && (
-                <p role="alert" className="type-ui-small text-ink">
-                  {making.message}
-                </p>
-              )}
-            </div>
-          )}
-        </section>
-      </div>
+      {stacked ? (
+        // Phones: one column as wide as the preview, Format above it and
+        // Make video under it. From md, as below: the preview, then Format
+        // and Make video beside it.
+        <div className="flex flex-col gap-4 md:grid md:grid-cols-[auto_minmax(0,28rem)] md:grid-rows-[auto_1fr] md:items-start md:justify-start md:gap-x-10 md:gap-y-5">
+          <div className={`${PHONE_COLUMN} md:col-start-2 md:row-start-1`}>
+            {formatPicker}
+          </div>
+          <div className="md:col-start-1 md:row-span-2 md:row-start-1">
+            {preview}
+          </div>
+          <div
+            className={`${PHONE_COLUMN} flex flex-col gap-5 md:col-start-2 md:row-start-2`}
+          >
+            {actions}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-8 md:flex-row md:items-start md:gap-10">
+          {preview}
+          <section className="flex w-full max-w-md flex-col gap-5">
+            {formatPicker}
+            {content}
+            {actions}
+          </section>
+        </div>
+      )}
     </>
   );
 }
@@ -573,6 +620,14 @@ function PagePick({
  * The reel playing, as it will look, over and over: drawn live from the
  * same frames the video is made from (smaller, for the screen).
  */
+/** `stacked`'s controls on phones: as wide as the preview; from md, the
+ * column beside it. */
+const PHONE_COLUMN = "mx-auto w-[min(100%,calc(58dvh*9/16))] md:mx-0 md:w-full";
+
+/** The preview's width: as tall as fits, a 9:16 screen. */
+const PREVIEW_WIDTH =
+  "mx-auto w-[min(100%,calc(58dvh*9/16))] shrink-0 md:mx-0 md:w-[clamp(200px,calc((100dvh-300px)*9/16),320px)]";
+
 function ReelPreview({
   story,
   format,
@@ -611,7 +666,7 @@ function ReelPreview({
   }, [director, photos, paused]);
 
   return (
-    <div className="mx-auto w-[min(100%,calc(58dvh*9/16))] shrink-0 md:mx-0 md:w-[clamp(200px,calc((100dvh-300px)*9/16),320px)]">
+    <div className={PREVIEW_WIDTH}>
       {/* A Reel as a tall phone shows it: the video's sides cut off
           (`REEL_CROP`), the frame as tall and a little narrower. */}
       <div

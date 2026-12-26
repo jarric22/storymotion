@@ -6,6 +6,7 @@ import { useState } from "react";
 import { unpublishStory } from "@/app/edit/[storyId]/actions";
 import { deleteStory } from "@/app/stories/actions";
 import { moveToGrowth } from "@/app/stories/growth/actions";
+import { PITCHES_FULL_NOTE } from "@/lib/limits";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { MoreIcon } from "@/components/ui/icons";
 import { RemoveButton } from "@/components/ui/RemoveButton";
@@ -66,7 +67,11 @@ export function StoryActions({
     const result = await moveToGrowth(id).catch(() => null);
     setBusy(false);
     if (!result?.ok) {
-      setError("It couldn't be moved. Try again.");
+      setError(
+        result?.reason === "limit"
+          ? PITCHES_FULL_NOTE
+          : "It couldn't be moved. Try again."
+      );
       return;
     }
     router.push("/stories/growth");

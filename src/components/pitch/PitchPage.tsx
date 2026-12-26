@@ -13,6 +13,7 @@ import { ColorBars } from "@/components/ui/ColorBars";
 // integration: reel (the story's video, for Instagram)
 import { INSTAGRAM_FORMATS, ReelStudio } from "@/integrations/reel/ReelMaker";
 import { STORIES_FULL_NOTE } from "@/lib/limits";
+import type { ReaderLink } from "@/lib/reader-link";
 import { getCover } from "@/lib/story/media";
 import { type Story, storySongs } from "@/lib/story/types";
 
@@ -50,7 +51,8 @@ function tellViewed(token: string, read: boolean) {
 
 /**
  * The pitch page (DESIGN-SYSTEM.md → Pitch page): a writer's piece as an
- * Antenna story to read, its video to post on Instagram, and Make it yours.
+ * Antenna story to open, its video to post on Instagram (its last page
+ * naming their post), and Make it yours.
  * Back from signing in (`claiming`), it's only that last step.
  */
 export function PitchPage({
@@ -58,11 +60,14 @@ export function PitchPage({
   token,
   viewer,
   claiming,
+  ending,
 }: {
   story: Story;
   token: string;
   viewer: PitchViewer;
   claiming: boolean;
+  /** The end card's link once it's theirs: their original post. */
+  ending?: ReaderLink;
 }) {
   const [reading, setReading] = useState(false);
   /** How far down the page was when the story opened. */
@@ -115,14 +120,6 @@ export function PitchPage({
         >
           <AntennaMark />
         </Link>
-        {!confirming && viewer.kind !== "owner" && (
-          <a
-            href="#yours"
-            className="flex min-h-11 items-center rounded-sm type-ui-small text-ink-muted underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            Make it yours
-          </a>
-        )}
       </header>
 
       {confirming ? (
@@ -136,13 +133,12 @@ export function PitchPage({
             <p className="type-label text-ink-muted">For {story.byline}</p>
             <h1 className="type-display-cover">Your piece, on Antenna</h1>
             <p className="type-ui-body text-ink-soft">
-              We turned “{story.title}” into a story people move through on
-              their phone, and a video for your Instagram.
+              We turned “{story.title}” into a moving story that you can add to
+              your Substack piece or post on Notes.
             </p>
           </section>
 
-          <section className="flex flex-col gap-4">
-            <h2 className="type-display-page">Read it</h2>
+          <section>
             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md border border-border md:aspect-video">
               <MovingCover
                 title={story.title}
@@ -163,17 +159,20 @@ export function PitchPage({
 
           <section className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
-              <h2 className="type-display-page">Share the video</h2>
+              <h2 className="type-display-page">
+                Your Substack, made for Instagram
+              </h2>
               <p className="type-ui-body text-ink-muted">
-                Post it as a Story or a Reel. It&apos;s made on your own device,
-                and you can add a song in Instagram.
+                Post it as a Story or a Reel. It&apos;s made on your own device.
               </p>
             </div>
             <ReelStudio
-              story={story}
+              // Its last page names their post, as their own videos will.
+              story={ending ? { ...story, readerLink: ending } : story}
               formats={INSTAGRAM_FORMATS}
               pickContent={false}
               resting={reading}
+              stacked
             />
           </section>
 
@@ -253,11 +252,8 @@ function Claim({
     <>
       <p className="type-ui-body text-ink-soft">
         “{story.title}” moves into your own Antenna account. Change anything you
-        like, and publish it when you&apos;re ready.
-      </p>
-      <p className="type-ui-small text-ink-muted">
-        For now, only people with this link can read it. Once you publish it,
-        people who watch the video can read the whole story.
+        like, then publish when you&apos;re ready: add it to your piece, and
+        share it to Substack Notes or Instagram.
       </p>
       {viewer.kind === "visitor" ? (
         <div className="flex flex-col gap-3">

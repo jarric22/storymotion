@@ -1,3 +1,4 @@
+import { originalPost } from "@/integrations/riff/config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReaderLinkForm } from "@/components/stories/ReaderLinkForm";
@@ -62,9 +63,14 @@ export default async function ReadersPage({
       },
     }),
     getWriterStats(user.id, range),
-    prisma.story.count({
-      where: { authorId: user.id, NOT: { sourceUrl: null } },
-    }),
+    // Stories whose end card leads to their original post: not a Riff
+    // piece's link, which readers are never sent to (`originalPost`).
+    prisma.story
+      .findMany({
+        where: { authorId: user.id, NOT: { sourceUrl: null } },
+        select: { sourceUrl: true },
+      })
+      .then((rows) => rows.filter((r) => originalPost(r.sourceUrl)).length),
   ]);
   const views = stories.reduce((n, s) => n + s.views, 0);
   const finished = stories.reduce((n, s) => n + s.finished, 0);

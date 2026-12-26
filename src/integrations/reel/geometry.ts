@@ -28,12 +28,23 @@ export const REEL = {
    * slowly, so a reel here is at most this long.
    */
   maxMs: 180_000,
+  /**
+   * For Instagram (Story and Reel): a song there plays for 90 seconds at
+   * most, and the video is a hook, sending people on to the whole piece,
+   * not the place to read it.
+   */
+  instagramMaxMs: 90_000,
   /** H.264 bitrate (bits/s): at most ~45 MB a minute (slow drift and
    * still text need far less), crisp text at 1080p. */
   bitrate: 6_000_000,
 } as const;
 
 export type ReelFormat = "original" | "story" | "reel";
+
+/** The longest video made here in a version. */
+export function reelMaxMs(format: ReelFormat): number {
+  return format === "original" ? REEL.maxMs : REEL.instagramMaxMs;
+}
 
 export interface ReelBand {
   top: number;

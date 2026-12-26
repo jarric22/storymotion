@@ -26,8 +26,9 @@ function today(): string {
 
 /**
  * A growth story's ⋯ (DESIGN-SYSTEM.md → Growth stories): Copy pitch link
- * (which marks it sent), See the pitch page and the day it was sent, for
- * the whole team; Edit, Move to Your stories and Delete for whoever made it.
+ * (which marks it sent) and the day it was sent, for the whole team (View
+ * pitch is on the row itself); Edit, Move to Your stories and Delete for
+ * whoever made it.
  */
 export function GrowthActions({ story }: { story: GrowthStory }) {
   const router = useRouter();
@@ -153,15 +154,7 @@ export function GrowthActions({ story }: { story: GrowthStory }) {
                 Edit
               </Link>
             )}
-            {sendable && (
-              <Link
-                href={story.pitchHref}
-                className={`${buttonClasses("secondary", "tool")} w-full`}
-              >
-                See the pitch page
-              </Link>
-            )}
-            {(sendable || story.sentOn) && (
+            {(sendable || (story.sentOn && !claimed)) && (
               <div className="flex flex-col gap-2">
                 <label
                   htmlFor={`sent-${story.id}`}
