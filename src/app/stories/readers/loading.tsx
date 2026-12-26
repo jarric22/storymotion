@@ -13,8 +13,8 @@ export default function Loading() {
         </p>
         <Bone className="h-32 rounded-md" />
         <Bone className="h-[42px] w-48" />
-        <div className="grid grid-cols-3 gap-2 sm:gap-4">
-          {Array.from({ length: 3 }, (_, i) => (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
+          {Array.from({ length: 4 }, (_, i) => (
             <Bone key={i} className="h-24 rounded-md" />
           ))}
         </div>

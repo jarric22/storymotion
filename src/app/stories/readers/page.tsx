@@ -35,7 +35,7 @@ function Total({ label, value }: { label: string; value: string }) {
 
 /**
  * Readers (DESIGN-SYSTEM.md → Readers): where the writer writes (what a
- * story ends with when it has no original post), then how many opened their stories and how many followed
+ * story ends with when it has no original post), then how many opened their stories, shared them and followed
  * that link: everything together, then story by story, most viewed first.
  */
 export default async function ReadersPage({
@@ -61,6 +61,7 @@ export default async function ReadersPage({
     }),
   ]);
   const views = stories.reduce((n, s) => n + s.views, 0);
+  const fromShares = stories.reduce((n, s) => n + s.fromShares, 0);
   const clicks = stories.reduce((n, s) => n + s.clicks, 0);
 
   // Nothing to follow yet, and nothing followed before.
@@ -100,8 +101,9 @@ export default async function ReadersPage({
         </nav>
 
         <section aria-label="All stories" className="flex flex-col gap-3">
-          <dl className="grid grid-cols-3 gap-2 sm:gap-4">
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
             <Total label="Views" value={number(views)} />
+            <Total label="From shares" value={number(fromShares)} />
             <Total label="Clicks" value={counting ? number(clicks) : "–"} />
             <Total
               label="Click rate"
@@ -110,8 +112,8 @@ export default async function ReadersPage({
           </dl>
           <p className="type-ui-small text-ink-muted">
             {counting
-              ? "Clicks are readers who went on to your writing. Your own visits aren't counted."
-              : "Add a link above to see how many readers follow it. Your own visits aren't counted."}
+              ? "From shares are views from a link another reader passed on. Clicks are readers who went on to your writing. Your own visits aren't counted."
+              : "From shares are views from a link another reader passed on. Add a link above to see how many readers follow it. Your own visits aren't counted."}
           </p>
         </section>
 
@@ -122,10 +124,19 @@ export default async function ReadersPage({
                 <th scope="col" className="py-2 font-normal">
                   Story
                 </th>
-                <th scope="col" className="w-16 py-2 text-right font-normal">
+                <th scope="col" className="w-13 py-2 text-right font-normal">
                   Views
                 </th>
-                <th scope="col" className="w-18 py-2 text-right font-normal">
+                <th
+                  scope="col"
+                  className="w-15 py-2 text-right font-normal sm:w-20"
+                >
+                  Shares
+                </th>
+                <th
+                  scope="col"
+                  className="w-15 py-2 text-right font-normal sm:w-20"
+                >
                   Clicks
                 </th>
                 <th
@@ -154,6 +165,9 @@ export default async function ReadersPage({
                   </th>
                   <td className="py-3 text-right type-ui-body text-ink tabular-nums">
                     {number(story.views)}
+                  </td>
+                  <td className="py-3 text-right type-ui-body text-ink tabular-nums">
+                    {number(story.shares)}
                   </td>
                   <td className="py-3 text-right type-ui-body text-ink tabular-nums">
                     {number(story.clicks)}

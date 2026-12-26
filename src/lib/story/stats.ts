@@ -9,11 +9,14 @@ export interface StoryStats {
   slug: string;
   live: boolean;
   views: number;
+  /** The views a reader's share brought (counted in `views` too). */
+  fromShares: number;
+  shares: number;
   clicks: number;
 }
 
 /**
- * A writer's stories with their views and link clicks, most viewed
+ * A writer's stories with their views, shares and link clicks, most viewed
  * first. Every Live story, and any other that had readers in this range (a
  * story taken back to Draft keeps its numbers). Server only: pass the
  * signed-in writer's own id.
@@ -28,7 +31,7 @@ export async function getWriterStats(
       createdAt: { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
     }),
   };
-  const [stories, views, clicks] = await Promise.all([
+  const [stories, views, fromShares, shares, clicks] = await Promise.all([
     prisma.story.findMany({
       where: { authorId: userId },
       orderBy: { publishedAt: "desc" },
@@ -39,22 +42,38 @@ export async function getWriterStats(
       where: counted,
       _count: { _all: true },
     }),
+    prisma.storyView.groupBy({
+      by: ["storyId"],
+      where: { ...counted, fromShare: true },
+      _count: { _all: true },
+    }),
+    prisma.storyShare.groupBy({
+      by: ["storyId"],
+      where: counted,
+      _count: { _all: true },
+    }),
     prisma.linkClick.groupBy({
       by: ["storyId"],
       where: counted,
       _count: { _all: true },
     }),
   ]);
-  const viewsOf = new Map(views.map((v) => [v.storyId, v._count._all]));
-  const clicksOf = new Map(clicks.map((c) => [c.storyId, c._count._all]));
+  const byStory = (rows: { storyId: string; _count: { _all: number } }[]) =>
+    new Map(rows.map((r) => [r.storyId, r._count._all]));
+  const viewsOf = byStory(views);
+  const fromSharesOf = byStory(fromShares);
+  const sharesOf = byStory(shares);
+  const clicksOf = byStory(clicks);
   return stories
     .map(({ status, ...story }) => ({
       ...story,
       live: status === "published",
       views: viewsOf.get(story.id) ?? 0,
+      fromShares: fromSharesOf.get(story.id) ?? 0,
+      shares: sharesOf.get(story.id) ?? 0,
       clicks: clicksOf.get(story.id) ?? 0,
     }))
-    .filter((s) => s.live || s.views > 0 || s.clicks > 0)
+    .filter((s) => s.live || s.views > 0 || s.shares > 0 || s.clicks > 0)
     .sort((a, b) => b.views - a.views || b.clicks - a.clicks);
 }
 
