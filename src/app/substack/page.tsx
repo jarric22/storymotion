@@ -22,9 +22,9 @@ import { getSignedIn } from "@/lib/auth";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { getPhoneStory } from "@/lib/story/featured";
 
-const title = "Antenna for Substack writers";
+const title = "Antenna for Substack";
 const description =
-  "Turn a Substack post into a moving story that leads readers back to your Substack.";
+  "Music videos for essays. Turn your posts into moving stories that lead readers back to your Substack.";
 
 export const metadata: Metadata = {
   title,
@@ -74,14 +74,16 @@ export default async function SubstackPage() {
           <div className="min-w-0 max-w-[520px] xl:max-w-[600px]">
             <p className="flex items-center gap-2 type-label text-ink-muted">
               <SubstackMark className="text-[16px]" />
-              For Substack writers
+              Antenna for Substack
             </p>
             <h1 className="mt-5 type-display-cover text-ink lg:type-display-hero xl:type-display-hero-wide">
-              Your Substack, made to <em>move.</em>
+              Music videos
+              <br />
+              for essays.
             </h1>
             <p className="mt-6 type-essay text-ink-soft">
-              Turn a post you&rsquo;ve already written into a moving story that
-              leads readers back to your Substack.
+              Turn posts you&rsquo;ve already written into moving stories that
+              lead readers back to your Substack.
             </p>
             <Link
               href={cta.href}
