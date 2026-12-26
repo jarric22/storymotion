@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getSignedIn } from "@/lib/auth";
+import { PITCHABLE_SELECT, pitchable } from "@/lib/growth";
 import { canPitch, newToken, pitchPath } from "@/lib/pitch";
 import { prisma } from "@/lib/prisma";
 import { siteUrl } from "@/lib/site";
@@ -53,11 +54,11 @@ export async function sendPitchLink(
     where: { storyId, claimedAt: null, story: { status: "draft" } },
     select: {
       token: true,
-      story: { select: { _count: { select: { scenes: true } } } },
+      story: { select: PITCHABLE_SELECT },
     },
   });
   if (!pitch) return { ok: false, reason: "not-found" };
-  if (!pitch.story._count.scenes) return { ok: false, reason: "empty" };
+  if (!pitchable(pitch.story)) return { ok: false, reason: "empty" };
   const sentOn = readDay(today);
   if (sentOn) {
     await prisma.storyPitch.updateMany({

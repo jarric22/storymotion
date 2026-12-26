@@ -47,8 +47,11 @@ export async function claimStory(token: string): Promise<ClaimResult> {
       ? { ok: true, storyId: story.id }
       : { ok: false, reason: "own" };
   }
-  if (pitch.claimed || !hasSomethingToRead(story.coverMediaId, story.scenes)) {
-    return { ok: false, reason: "taken" };
+  if (pitch.claimed) return { ok: false, reason: "taken" };
+  // Its photos or scenes were taken out meanwhile: the link isn't working,
+  // not claimed.
+  if (!hasSomethingToRead(story.coverMediaId, story.scenes)) {
+    return { ok: false, reason: "gone" };
   }
   if (canPitch(profile)) return { ok: false, reason: "own" };
   if (

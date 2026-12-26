@@ -5,6 +5,28 @@ import { pitchPath } from "@/lib/pitch";
 import { prisma } from "@/lib/prisma";
 import { linkLabel } from "@/lib/reader-link";
 import { storyPath } from "@/lib/story/link";
+import { hasSomethingToRead, type SceneSettings } from "@/lib/story/types";
+
+/** What a pitch page needs from a story's row, to open (see `pitchable`). */
+export const PITCHABLE_SELECT = {
+  coverMediaId: true,
+  scenes: { select: { settings: true } },
+} as const;
+
+/**
+ * Whether a story's pitch page opens: a cover and a real scene, as the page
+ * and claiming require (`hasSomethingToRead`), so a link is never sent, or
+ * View pitch offered, for a page that would be a 404.
+ */
+export function pitchable(story: {
+  coverMediaId: string | null;
+  scenes: { settings: unknown }[];
+}): boolean {
+  return hasSomethingToRead(
+    story.coverMediaId,
+    story.scenes.map((s) => ({ settings: s.settings as SceneSettings }))
+  );
+}
 
 /*
  * Growth stories (DESIGN-SYSTEM.md → Growth stories): every story the
@@ -73,7 +95,7 @@ export async function listGrowthStories(
           status: true,
           sourceUrl: true,
           author: { select: { username: true } },
-          _count: { select: { scenes: true } },
+          ...PITCHABLE_SELECT,
         },
       },
     },
@@ -106,7 +128,7 @@ export async function listGrowthStories(
       readAt: pitch.readAt?.toISOString() ?? null,
       claimedAt: pitch.claimedAt?.toISOString() ?? null,
       linkOff: !claimed && live,
-      ready: story._count.scenes > 0,
+      ready: pitchable(story),
       pitchHref: pitchPath(pitch.token),
       liveHref:
         claimed && live ? storyPath(story.author.username, story.slug) : null,
