@@ -20,23 +20,24 @@ function EndCard() {
       className="relative flex flex-col items-center px-5 text-center text-shadow-beat"
     >
       <p className="type-label text-ink-soft">The end</p>
-      <p className="mt-3 type-display-page text-ink">The Long Way Home</p>
+      <p className="mt-3 type-display-page text-balance text-ink">
+        Pages Worth Watching
+      </p>
       <p className="mt-2 type-ui-small text-ink-soft">by You</p>
       <span className="mt-9 flex size-14 items-center justify-center rounded-md bg-ink type-display-page text-on-ink text-shadow-none">
         Y
       </span>
       <p className="mt-3 type-ui-body text-ink">Your Publication</p>
-      <span
-        className={`mt-5 gap-2 text-shadow-none ${buttonClasses("primary", "tool")}`}
-      >
-        <SubstackMark />
-        Read on Substack
-      </span>
-      <span
-        className={`mt-3 self-stretch ${buttonClasses("secondary", "tool")}`}
-      >
-        Read again
-      </span>
+      {/* As wide as each other, as in the reader. */}
+      <div className="mt-5 flex flex-col gap-3">
+        <span
+          className={`gap-2 text-shadow-none ${buttonClasses("primary", "tool")}`}
+        >
+          <SubstackMark />
+          Read on Substack
+        </span>
+        <span className={buttonClasses("secondary", "tool")}>Read again</span>
+      </div>
     </div>
   );
 }
@@ -128,7 +129,7 @@ const TOTALS = [
   ["Click rate", "13%"],
 ];
 const STORIES = [
-  ["The Long Way Home", "812", "118"],
+  ["Pages Worth Watching", "812", "118"],
   ["Leaving in Winter", "472", "53"],
 ];
 
