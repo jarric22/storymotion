@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { CountView } from "@/components/story/CountView";
 import { ScrollReader } from "@/components/story/ScrollReader";
 import { SlideReader } from "@/components/story/SlideReader";
 import { getSignedIn } from "@/lib/auth";
@@ -79,9 +80,14 @@ export default async function ReadPage({
     if (user?.id === story.authorId) redirect(`/edit/${story.id}`);
     notFound();
   }
-  return story.mode === "scroll" ? (
-    <ScrollReader story={story} />
-  ) : (
-    <SlideReader story={story} />
+  return (
+    <>
+      {story.status === "published" && <CountView storyId={story.id} />}
+      {story.mode === "scroll" ? (
+        <ScrollReader story={story} />
+      ) : (
+        <SlideReader story={story} />
+      )}
+    </>
   );
 }

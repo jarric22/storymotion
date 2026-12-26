@@ -51,3 +51,39 @@ export function riffFramers(): string[] {
     ? ["https://letsriff.app", "https://www.letsriff.app"]
     : ["https://staging.letsriff.app", "http://localhost:*"];
 }
+
+/**
+ * A Riff piece's id from its link (its public `/read/` or `/p/` page, a
+ * story's `sourceUrl`, or its `/write/` page), or null when the link isn't
+ * this environment's Riff.
+ */
+export function riffPieceId(link: string | undefined): string | null {
+  const base = riffUrl();
+  if (!link || !base) return null;
+  try {
+    const url = new URL(link);
+    // Riff answers on its address with and without `www.` (letsriff.app
+    // sends readers to www.letsriff.app): a link from either is Riff's.
+    const bare = (host: string) => host.replace(/^www\./, "");
+    const riff = new URL(base);
+    if (url.protocol !== riff.protocol || url.port !== riff.port) return null;
+    if (bare(url.hostname) !== bare(riff.hostname)) return null;
+    const match = url.pathname.match(/^\/(?:p|read|write)\/([^/]+)\/?$/);
+    return match ? decodeURIComponent(match[1]) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The original post readers can be sent to, from a story's `sourceUrl`:
+ * never a Riff piece (it may be private, and the story goes back to it its
+ * own way: Add to your Riff piece).
+ */
+export function originalPost(sourceUrl: string | null): string | null {
+  if (!sourceUrl || riffPieceId(sourceUrl)) return null;
+  // Another environment's Riff.
+  return /^https?:\/\/([a-z\d-]+\.)*letsriff\.app(\/|$)/i.test(sourceUrl)
+    ? null
+    : sourceUrl;
+}

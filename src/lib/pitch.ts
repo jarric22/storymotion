@@ -57,15 +57,22 @@ export async function getPitch(token: string): Promise<Pitch | null> {
     where: { token },
     select: {
       story: {
-        include: { ...storyInclude, author: { select: { username: true } } },
+        include: {
+          ...storyInclude,
+          author: { select: { ...storyInclude.author.select, username: true } },
+        },
       },
     },
   });
   if (!pitch) return null;
   const { username } = pitch.story.author;
-  return {
-    story: toStory(pitch.story),
-    username,
-    claimed: !canPitch(username),
-  };
+  const claimed = !canPitch(username);
+  const story = toStory(pitch.story);
+  // Until it's claimed, the end card never sends the writer to the
+  // founder's own page: only to their original post, and only once it's
+  // Live (a draft's link works for nobody but its owner: `/go/[storyId]`).
+  if (!claimed && !(story.status === "published" && story.readerLink?.post)) {
+    story.readerLink = undefined;
+  }
+  return { story, username, claimed };
 }

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { CountView } from "@/components/story/CountView";
 import { EmbedReader } from "@/components/story/EmbedReader";
 import { embedFramers } from "@/lib/embed";
 import { liveStory } from "./live-story";
@@ -40,6 +41,13 @@ export default async function EmbedPage({
   // button. Without it, nothing changes: no button that does nothing.
   const { close } = await searchParams;
   return (
-    <EmbedReader story={story} close={close === "1"} framers={embedFramers()} />
+    <>
+      <CountView storyId={story.id} />
+      <EmbedReader
+        story={story}
+        close={close === "1"}
+        framers={embedFramers()}
+      />
+    </>
   );
 }

@@ -36,6 +36,8 @@ export interface ImportSource {
   name: string;
   /** Short facts for the counts line, e.g. "FREE PART ONLY". */
   notes?: string[];
+  /** A Substack post: its address, kept as the story's original post. */
+  post?: string;
   // integration: riff
   /** A Riff piece (the receive page or a pasted link): the draft keeps
    * the piece's link. */

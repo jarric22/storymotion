@@ -99,7 +99,12 @@ export async function getEditableStory(
 ): Promise<{ story: Story; savedAt: string; username: string } | null> {
   const row = await prisma.story.findFirst({
     where: { id: storyId, authorId: userId },
-    include: { ...storyInclude, author: { select: { username: true } } },
+    include: {
+      ...storyInclude,
+      author: {
+        select: { username: true, ...storyInclude.author.select },
+      },
+    },
   });
   if (!row) return null;
   return {
