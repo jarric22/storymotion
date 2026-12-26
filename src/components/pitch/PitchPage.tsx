@@ -177,7 +177,8 @@ export function PitchPage({
               </p>
             </div>
             <ReelStudio
-              story={story}
+              // Its last page names their post, as their own videos will.
+              story={ending ? { ...story, readerLink: ending } : story}
               formats={INSTAGRAM_FORMATS}
               pickContent={false}
               resting={reading}

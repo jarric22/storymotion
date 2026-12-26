@@ -391,9 +391,11 @@ export function scrollDirector(
             opacity: 1,
             blocks: [{ block: card.block, opacity: 1, dy: 0 }],
           },
-          ...(card.logo
-            ? [{ kind: "image" as const, image: card.logo, opacity: 1 }]
-            : []),
+          ...card.pictures.map((image) => ({
+            kind: "image" as const,
+            image,
+            opacity: 1,
+          })),
         ],
       });
     }
