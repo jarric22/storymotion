@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
 import {
@@ -95,6 +95,7 @@ export function ReelStudio({
   formats = ALL_FORMATS,
   pickContent = true,
   resting = false,
+  beside,
 }: {
   story: Story;
   /** The versions offered, the first one chosen (a constant list). */
@@ -105,6 +106,9 @@ export function ReelStudio({
   /** Out of sight for now: the preview stops playing. A video being made
    * carries on. */
   resting?: boolean;
+  /** A screen to show next to the preview, at its size (the pitch page's
+   * ending). */
+  beside?: ReactNode;
 }) {
   const probes = useRef<Partial<Record<ReelFormat, HTMLDivElement | null>>>({});
   const [format, setFormat] = useState<ReelFormat>(formats[0]);
@@ -276,12 +280,26 @@ export function ReelStudio({
         />
       ))}
       <div className="flex flex-col gap-8 md:flex-row md:items-start md:gap-10">
-        <ReelPreview
-          story={story}
-          format={format}
-          director={director}
-          paused={resting || making.state === "making"}
-        />
+        {beside ? (
+          // Two screens side by side, halves of a phone's column.
+          <div className="flex shrink-0 items-start justify-center gap-3 md:justify-start md:gap-4">
+            <ReelPreview
+              story={story}
+              format={format}
+              director={director}
+              paused={resting || making.state === "making"}
+              paired
+            />
+            <div className={PAIRED_WIDTH}>{beside}</div>
+          </div>
+        ) : (
+          <ReelPreview
+            story={story}
+            format={format}
+            director={director}
+            paused={resting || making.state === "making"}
+          />
+        )}
 
         <section className="flex w-full max-w-md flex-col gap-5">
           <Segmented<ReelFormat>
@@ -573,16 +591,27 @@ function PagePick({
  * The reel playing, as it will look, over and over: drawn live from the
  * same frames the video is made from (smaller, for the screen).
  */
+/** The preview's width: as tall as fits, a 9:16 screen. */
+const PREVIEW_WIDTH =
+  "mx-auto w-[min(100%,calc(58dvh*9/16))] shrink-0 md:mx-0 md:w-[clamp(200px,calc((100dvh-300px)*9/16),320px)]";
+/** Beside another screen: each half the column on phones (less the gap). */
+const PAIRED_WIDTH =
+  "w-[min(calc(50%-6px),calc(58dvh*9/16))] shrink-0 md:w-[clamp(200px,calc((100dvh-300px)*9/16),280px)]";
+
 function ReelPreview({
   story,
   format,
   director,
   paused,
+  paired = false,
 }: {
   story: Story;
   format: ReelFormat;
   director: Director | null;
   paused: boolean;
+  /** Beside another screen (`ReelStudio`'s `beside`): half as wide on
+   * phones. */
+  paired?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const photos = useMemo(() => new ReelPhotos(story.media), [story.media]);
@@ -611,7 +640,7 @@ function ReelPreview({
   }, [director, photos, paused]);
 
   return (
-    <div className="mx-auto w-[min(100%,calc(58dvh*9/16))] shrink-0 md:mx-0 md:w-[clamp(200px,calc((100dvh-300px)*9/16),320px)]">
+    <div className={paired ? PAIRED_WIDTH : PREVIEW_WIDTH}>
       {/* A Reel as a tall phone shows it: the video's sides cut off
           (`REEL_CROP`), the frame as tall and a little narrower. */}
       <div

@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { storyInclude, toStory } from "@/lib/story/story-rows";
+import type { ReaderLink } from "@/lib/reader-link";
 import type { Story } from "@/lib/story/types";
 
 /*
@@ -42,6 +43,10 @@ export interface Pitch {
   /** A writer has made it theirs: the link no longer opens a draft, and
    * nobody else can claim it. */
   claimed: boolean;
+  /** Until it's claimed, the end card the writer's readers will get: its
+   * original post (a Substack import's), for the page to show. Never the
+   * founder's own page or publication. */
+  ending?: ReaderLink;
 }
 
 /** The story behind a pitch link, or null (also while it's Live and nobody
@@ -69,7 +74,16 @@ export async function getPitch(token: string): Promise<Pitch | null> {
     if (story.status !== "draft") return null;
     // The end card's link would be the founder's own page, and a draft's
     // works for nobody but its owner (`/go/[storyId]`).
+    const post = story.readerLink?.post ? story.readerLink : undefined;
     story.readerLink = undefined;
+    if (post) {
+      return {
+        story,
+        username,
+        claimed,
+        ending: { ...post, name: undefined, logo: undefined },
+      };
+    }
   }
   return { story, username, claimed };
 }

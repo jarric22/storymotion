@@ -13,7 +13,9 @@ import { ColorBars } from "@/components/ui/ColorBars";
 // integration: reel (the story's video, for Instagram)
 import { INSTAGRAM_FORMATS, ReelStudio } from "@/integrations/reel/ReelMaker";
 import { STORIES_FULL_NOTE } from "@/lib/limits";
+import type { ReaderLink } from "@/lib/reader-link";
 import { getCover } from "@/lib/story/media";
+import { EndingPreview } from "./EndingPreview";
 import { type Story, storySongs } from "@/lib/story/types";
 
 /** Who's looking. */
@@ -50,7 +52,8 @@ function tellViewed(token: string, read: boolean) {
 
 /**
  * The pitch page (DESIGN-SYSTEM.md → Pitch page): a writer's piece as an
- * Antenna story to read, its video to post on Instagram, and Make it yours.
+ * Antenna story to check out, its video to post on Instagram (beside its
+ * ending, back to their post), and Make it yours.
  * Back from signing in (`claiming`), it's only that last step.
  */
 export function PitchPage({
@@ -58,11 +61,14 @@ export function PitchPage({
   token,
   viewer,
   claiming,
+  ending,
 }: {
   story: Story;
   token: string;
   viewer: PitchViewer;
   claiming: boolean;
+  /** The end card's link once it's theirs: their original post. */
+  ending?: ReaderLink;
 }) {
   const [reading, setReading] = useState(false);
   /** How far down the page was when the story opened. */
@@ -136,13 +142,12 @@ export function PitchPage({
             <p className="type-label text-ink-muted">For {story.byline}</p>
             <h1 className="type-display-cover">Your piece, on Antenna</h1>
             <p className="type-ui-body text-ink-soft">
-              We turned “{story.title}” into a story people move through on
-              their phone, and a video for your Instagram.
+              We turned “{story.title}” into a moving story.
             </p>
           </section>
 
           <section className="flex flex-col gap-4">
-            <h2 className="type-display-page">Read it</h2>
+            <h2 className="type-display-page">Check it out</h2>
             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md border border-border md:aspect-video">
               <MovingCover
                 title={story.title}
@@ -163,7 +168,9 @@ export function PitchPage({
 
           <section className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
-              <h2 className="type-display-page">Share the video</h2>
+              <h2 className="type-display-page">
+                Your Substack, made for Instagram
+              </h2>
               <p className="type-ui-body text-ink-muted">
                 Post it as a Story or a Reel. It&apos;s made on your own device,
                 and you can add a song in Instagram.
@@ -174,6 +181,7 @@ export function PitchPage({
               formats={INSTAGRAM_FORMATS}
               pickContent={false}
               resting={reading}
+              beside={<EndingPreview story={story} ending={ending} />}
             />
           </section>
 
@@ -253,7 +261,8 @@ function Claim({
     <>
       <p className="type-ui-body text-ink-soft">
         “{story.title}” moves into your own Antenna account. Change anything you
-        like, and publish it when you&apos;re ready.
+        like, then publish when you&apos;re ready: add it to your piece, and
+        share it to Substack Notes or Instagram.
       </p>
       <p className="type-ui-small text-ink-muted">
         For now, only people with this link can read it. Once you publish it,
