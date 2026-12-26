@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 import { InstagramMark, SubstackMark } from "@/components/import/LinkSources";
 import { buttonClasses } from "@/components/ui/Button";
 import { MusicIcon, PlayIcon } from "@/components/ui/icons";
+import type { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import type { FeaturedScene, FeaturedSong } from "@/lib/story/featured";
 import { focalPosition } from "@/lib/story/focal";
 import { mediaUrl } from "@/lib/story/media";
-import { AntennaMark } from "./Wordmark";
 
 /*
  * The pictures on /substack (DESIGN-SYSTEM.md → For Substack writers):
@@ -50,12 +50,12 @@ export function PhoneEnding() {
 
 /*
  * How it works follows one essay through three pictures the same size: the
- * post, the story made of it, and that story back in a post. Each has a dark
- * bar at its foot (`Bar`) with the one thing the writer does there.
+ * post, the story made of it, and that story in a Note. Each has a dark bar
+ * at its foot (`Bar`) with what the writer does there.
  */
 
 /** The bar at a picture's foot. */
-export function Bar({ children }: { children: ReactNode }) {
+function Bar({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-14 w-full min-w-0 items-center gap-3 rounded-md border border-border-strong bg-bg px-3 type-ui-body text-ink shadow-float">
       {children}
@@ -63,17 +63,24 @@ export function Bar({ children }: { children: ReactNode }) {
   );
 }
 
-/** A post on the writer's Substack: a pale page, running off the bottom. */
-function Post({ children, bar }: { children: ReactNode; bar: ReactNode }) {
+/** Something on Substack: a pale page, running off the bottom. */
+function Page({
+  heading,
+  children,
+  bar,
+}: {
+  heading: ReactNode;
+  children: ReactNode;
+  bar: ReactNode;
+}) {
   return (
     <div
       aria-hidden
       className="relative size-full overflow-hidden rounded-md bg-ink text-on-ink"
     >
       <div className="flex flex-col px-6 pt-5">
-        <p className="flex items-center gap-2 border-b border-on-ink/10 pb-4 type-ui-small">
-          <SubstackMark className="text-[16px]" />
-          Your Publication
+        <p className="flex h-10 items-center gap-2 border-b border-on-ink/10 pb-4 type-ui-small">
+          {heading}
         </p>
         {children}
       </div>
@@ -84,13 +91,19 @@ function Post({ children, bar }: { children: ReactNode; bar: ReactNode }) {
   );
 }
 
-function ScenePhoto({ scene }: { scene: FeaturedScene }) {
+function ScenePhoto({
+  scene,
+  sizes = "(min-width: 768px) 380px, 90vw",
+}: {
+  scene: FeaturedScene;
+  sizes?: string;
+}) {
   return (
     <Image
       src={mediaUrl(scene.storagePath)}
       alt=""
       fill
-      sizes="(min-width: 768px) 380px, 90vw"
+      sizes={sizes}
       className="object-cover"
       style={{
         objectPosition: focalPosition({ x: scene.focalX, y: scene.focalY }),
@@ -104,7 +117,13 @@ const PROSE = "font-beat-newsreader text-[15px] leading-[23px]";
 /** 01: the post as it is, its link in the bar. */
 export function PostPicture({ scene }: { scene: FeaturedScene }) {
   return (
-    <Post
+    <Page
+      heading={
+        <>
+          <SubstackMark className="text-[16px]" />
+          Your Publication
+        </>
+      }
       bar={
         <Bar>
           <SubstackMark className="shrink-0 text-[18px]" />
@@ -122,52 +141,89 @@ export function PostPicture({ scene }: { scene: FeaturedScene }) {
         <ScenePhoto scene={scene} />
       </div>
       <p className={`mt-4 ${PROSE}`}>{scene.lines.join(" ")}</p>
-    </Post>
+    </Page>
   );
 }
 
-/** 02's bar: the story's song, playing. */
-export function SongBar({ song }: { song: FeaturedSong | null }) {
+/** 02's bar: what the writer shapes, as this story has it: its photo, its
+ * pace, a sample of its type and its song's cover art. */
+export function EditBar({
+  scene,
+  font,
+  song,
+}: {
+  scene: FeaturedScene;
+  font: (typeof BEAT_FONTS)[keyof typeof BEAT_FONTS];
+  song: FeaturedSong | null;
+}) {
+  const thumb = "relative flex h-5 overflow-hidden rounded-sm bg-control";
   return (
     <Bar>
-      <span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-control">
-        {song?.artworkPath ? (
-          <Image src={mediaUrl(song.artworkPath)} alt="" fill sizes="36px" />
-        ) : (
-          <MusicIcon />
-        )}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate">{song?.title ?? "Your song"}</span>
-        <span className="truncate type-ui-small text-ink-muted">
-          {song?.artist ?? "From Spotify or Apple Music"}
+      <Setting label="Photos">
+        <span className={`${thumb} w-8`}>
+          <ScenePhoto scene={scene} sizes="32px" />
         </span>
-      </span>
-      <span className="flex h-3.5 shrink-0 items-end gap-[2px]">
-        {[0, 1, 2, 3].map((i) => (
-          <span
-            key={i}
-            className="song-eq h-full w-[3px] rounded-full bg-accent"
-            style={{ animationDelay: `${-i * 0.27}s` }}
-          />
-        ))}
-      </span>
+      </Setting>
+      <Setting label="Pace">Typer</Setting>
+      <Setting label="Type">
+        <span className={`${font.variable} ${font.family} text-[19px]`}>
+          Aa
+        </span>
+      </Setting>
+      <Setting label="Song">
+        <span
+          className={`${thumb} w-5 items-center justify-center [&_svg]:size-3.5`}
+        >
+          {song?.artworkPath ? (
+            <Image src={mediaUrl(song.artworkPath)} alt="" fill sizes="20px" />
+          ) : (
+            <MusicIcon />
+          )}
+        </span>
+      </Setting>
     </Bar>
   );
 }
 
-/** 03: the story's link in a new post, as its cover, and where else it goes. */
+function Setting({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <span className="flex flex-1 flex-col gap-1 border-l border-border-strong pl-3 first:border-l-0 first:pl-1">
+      <span className="type-label-small text-ink-faint">{label}</span>
+      <span className="flex h-5 items-center type-ui-small">{children}</span>
+    </span>
+  );
+}
+
+const PLACES = [
+  { name: "Essay", mark: <SubstackMark /> },
+  { name: "Note", mark: <SubstackMark /> },
+  { name: "Instagram", mark: <InstagramMark /> },
+];
+
+/** 03: the story in a Substack Note, as its cover, and where else it goes. */
 export function SharePicture({ scene }: { scene: FeaturedScene }) {
   return (
-    <Post
+    <Page
+      heading={
+        <>
+          <span className="size-6 rounded-full bg-on-ink/15" />
+          You
+          <span className="ml-auto flex items-center gap-1.5 opacity-70">
+            <SubstackMark /> Note
+          </span>
+        </>
+      }
       bar={
         <Bar>
-          <span className="flex-1">Share</span>
-          <span className="flex items-center gap-4 text-[22px]">
-            <SubstackMark />
-            <InstagramMark />
-            <AntennaMark className="text-[0.62em]" />
-          </span>
+          {PLACES.map(({ name, mark }) => (
+            <span
+              key={name}
+              className="flex flex-auto items-center justify-center gap-2 type-ui-small"
+            >
+              <span className="flex text-[16px]">{mark}</span>
+              {name}
+            </span>
+          ))}
         </Bar>
       }
     >
@@ -185,8 +241,7 @@ export function SharePicture({ scene }: { scene: FeaturedScene }) {
         </div>
         <p className="px-3 py-2 type-ui-small">antenna.page</p>
       </div>
-      <p className={`mt-4 ${PROSE}`}>{scene.lines[0]}</p>
-    </Post>
+    </Page>
   );
 }
 

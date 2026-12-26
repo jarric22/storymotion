@@ -146,7 +146,7 @@ Production has one home, **antenna.page** (`siteUrl()`): `src/proxy.ts` sends pa
 | `src/components/import/NewStory.tsx` | Bringing a story in, right on Your stories: the link field, Word, and **New** (a sheet: Write it here, a blank draft straight to the editor; or Bring it all in); then the import's intro and full-screen steps |
 | `src/components/import/LinkSources.tsx` | Other services' marks in their own colours (`GoogleDocsMark`, `SubstackMark`, `InstagramMark`, `RiffMark`) and the link bar's "works with" row |
 | `src/components/landing/LandingShell.tsx` | What the landing pages share: the screen backdrop, header and footer |
-| `src/components/landing/SubstackScenes.tsx` | `/substack`'s pictures: the end card the hero's phone shows, How it works' post, song bar and share, Readers in small (made-up numbers) |
+| `src/components/landing/SubstackScenes.tsx` | `/substack`'s pictures: the end card the hero's phone shows, How it works' post, settings and Note, Readers in small (made-up numbers) |
 | `src/components/landing/HeroPhone.tsx` | The landing page's phone: the phone story playing in `StoryScreen` (scenes dissolving, lines typing, fading in or rising), with an Instagram-like song bar when it's scored |
 | `src/components/landing/WriterStatement.tsx` | The landing's second scene, a window-wide TV: "You're not a content creator. You're a writer.", a channel change (static, then colour bars) each time its scene is in |
 | `src/components/landing/MadeToMove.tsx` | "Some stories were made to move.": Shot in photos (a contact sheet), Told in scenes (a scene typing its beat on a loop), Scored with music (its song playing), from the phone story |

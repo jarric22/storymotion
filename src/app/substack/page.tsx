@@ -15,7 +15,7 @@ import {
   SharePicture,
   PhoneEnding,
   PostPicture,
-  SongBar,
+  EditBar,
 } from "@/components/landing/SubstackScenes";
 import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
@@ -61,6 +61,7 @@ export default async function SubstackPage() {
   const cta = user
     ? { href: "/stories", label: "Your stories" }
     : { href: SIGN_UP, label: "Try it now" };
+  const font = BEAT_FONTS[phone?.beatFont ?? "newsreader"];
   // How it works follows one scene: the phone's first Scroll one, whose
   // lines are whole paragraphs, so it reads as a post too.
   const essay =
@@ -105,11 +106,9 @@ export default async function SubstackPage() {
           <p className="type-label text-ink-faint">How it works</p>
           <h2
             id="how"
-            className="mt-4 type-display-cover text-ink lg:type-display-cover-wide"
+            className="mt-4 max-w-[16ch] type-display-cover text-balance text-ink lg:type-display-cover-wide"
           >
-            Paste a post.
-            <br />
-            Get a music video.
+            Turn a post into a music video.
           </h2>
           <ol className="mt-12 grid grid-cols-1 gap-14 md:mt-16 md:grid-cols-3 md:gap-6 lg:gap-8">
             <Step
@@ -121,21 +120,27 @@ export default async function SubstackPage() {
             </Step>
             <Step
               number="02"
-              title="Pick a song."
-              line="Choose the music and the pace. Your essay plays over your photos, scene by scene."
+              title="Make it move."
+              line="Shape it scene by scene: the photos, the pace, the type and the song."
             >
               {essay && (
                 <SceneCard
                   scene={essay}
-                  font={BEAT_FONTS[phone?.beatFont ?? "newsreader"]}
-                  footer={<SongBar song={phone?.song ?? null} />}
+                  font={font}
+                  footer={
+                    <EditBar
+                      scene={essay}
+                      font={font}
+                      song={phone?.song ?? null}
+                    />
+                  }
                 />
               )}
             </Step>
             <Step
               number="03"
               title="Share it."
-              line="Put it in your next post, make it a Reel, or send the link."
+              line="Link it in your essay, bring in more readers with a Note, or post it on Instagram."
             >
               {essay && <SharePicture scene={essay} />}
             </Step>
