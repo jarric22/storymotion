@@ -37,6 +37,8 @@ Build order: build the product first (readers → database → editor → bringi
 - [ ] Readers: buttons of their own for WordPress and beehiiv links (today they get the general one)
 - [x] Share as video (`/reel/<storyId>`, `src/integrations/reel/`): a Live story as a vertical video (Original as the reader plays it, or laid out for Instagram Story or Reel, with Instagram's controls drawn over the preview), made on the writer's phone and never stored. The title page and a closing Read with Antenna page each optional, any page to any page between (songs left out), up to 3 minutes; Slide plays as auto-play, Scroll glides up as its auto-scroll; Share (the share sheet: Instagram, Save Video) or Download. Check on an iPhone after the next promote: the share sheet offers Instagram and it opens as a Story or a Reel
 - [x] Pitch links (`/p/<token>`): the founder makes a story from a writer's piece and sends a private page with the story, its Instagram Story or Reel, and Make it yours, which moves the story into the writer's account
+- [x] Growth stories (`/stories/growth`): a dropdown on Your stories to one page the growth team shares, with who each pitch is for, who made it, and when it was sent, viewed and claimed
+- [ ] Growth stories: let any teammate edit a story, not only whoever made it
 
 ## Soon
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AccountButton } from "@/components/stories/AccountButton";
+import { StoriesSwitcher } from "@/components/stories/StoriesSwitcher";
 import { StoryCard } from "@/components/stories/StoryCard";
 import { NewStory } from "@/components/import/NewStory";
 import { buttonClasses } from "@/components/ui/Button";
@@ -26,13 +27,12 @@ export default async function StoriesPage({
   searchParams,
 }: PageProps<"/stories">) {
   const user = await requireUser();
-  const [profile, stories] = await Promise.all([
-    prisma.profile.findUnique({
-      where: { id: user.id },
-      select: { username: true, displayName: true },
-    }),
-    listStoriesByOwner(user.id),
-  ]);
+  const profile = await prisma.profile.findUnique({
+    where: { id: user.id },
+    select: { username: true, displayName: true },
+  });
+  const growth = !!profile && canPitch(profile.username);
+  const stories = await listStoriesByOwner(user.id, growth);
   const name = profile?.displayName?.trim() || profile?.username || "";
   const live = stories.filter((s) => s.status === "published").length;
   const drafts = stories.length - live;
@@ -59,7 +59,11 @@ export default async function StoriesPage({
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 pt-8 pb-16 md:px-6">
         <header className="flex items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h1 className="type-display-page">Your stories</h1>
+            {growth ? (
+              <StoriesSwitcher current="/stories" />
+            ) : (
+              <h1 className="type-display-page">Your stories</h1>
+            )}
             {stories.length > 0 && (
               <p className="type-label text-ink-muted">{counts}</p>
             )}
@@ -146,7 +150,7 @@ export default async function StoriesPage({
                     key={story.id}
                     story={story}
                     readHref={storyPath(profile.username, story.slug)}
-                    pitcher={canPitch(profile.username) ? name : undefined}
+                    growth={growth}
                   />
                 ))}
               </ul>

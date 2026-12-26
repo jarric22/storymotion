@@ -39,6 +39,15 @@ const CLAIM_ERRORS: Record<
   failed: "It couldn't be moved to your account. Try again.",
 };
 
+function tellViewed(token: string, read: boolean) {
+  void fetch(`/api/pitches/${token}/view`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ read }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
 /**
  * The pitch page (DESIGN-SYSTEM.md → Pitch page): a writer's piece as an
  * Antenna story to read, its video to post on Instagram, and Make it yours.
@@ -65,7 +74,14 @@ export function PitchPage({
     window.addEventListener("popstate", close);
     return () => window.removeEventListener("popstate", close);
   }, [reading]);
+  // Growth stories shows when the writer first opened the link, and the
+  // story. Not for whoever made it, or once it's claimed.
+  const counted = viewer.kind === "visitor" || viewer.kind === "writer";
+  useEffect(() => {
+    if (counted) tellViewed(token, false);
+  }, [token, counted]);
   const read = () => {
+    if (counted) tellViewed(token, true);
     window.history.pushState(null, "");
     setReading(true);
   };

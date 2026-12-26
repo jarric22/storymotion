@@ -9,7 +9,8 @@ import { takenSlugs } from "@/lib/story/slug-server";
 import { fetchRemote } from "@/lib/import/remote";
 import { deleteAccountData } from "@/lib/account";
 import { removeStoryFolder } from "@/lib/media/store";
-import { MAX_STORIES_PER_WRITER } from "@/lib/limits";
+import { MAX_PITCHES_PER_MEMBER, MAX_STORIES_PER_WRITER } from "@/lib/limits";
+import { canPitch, newToken } from "@/lib/pitch";
 import { prisma } from "@/lib/prisma";
 // integration: riff (Riff links in the link bar; a draft keeps its piece's
 // link)
@@ -63,6 +64,9 @@ export async function createDraftStory(input: {
   riffPiece?: string;
   /** From a Substack post: its address, kept as the original post. */
   post?: string;
+  /** For Growth stories (the growth team only): made for another writer,
+   * whose name, when the source says it, is the byline. */
+  growth?: { writer?: string };
 }): Promise<CreateStoryResult> {
   const user = await getUser();
   if (!user) return { ok: false, reason: "signed-out" };
@@ -84,11 +88,18 @@ export async function createDraftStory(input: {
     select: { username: true, displayName: true },
   });
   if (!profile) return { ok: false, reason: "failed" };
+  const team = canPitch(profile.username);
+  if (input.growth && !team) return { ok: false, reason: "invalid" };
+  const growth = input.growth;
   // At most MAX_STORIES_PER_WRITER during the beta, drafts and Live alike.
-  if (
-    (await prisma.story.count({ where: { authorId: user.id } })) >=
-    MAX_STORIES_PER_WRITER
-  ) {
+  // The growth team's pitches have a limit of their own.
+  const count = await prisma.story.count({
+    where: {
+      authorId: user.id,
+      ...(team && { pitch: growth ? { isNot: null } : null }),
+    },
+  });
+  if (count >= (growth ? MAX_PITCHES_PER_MEMBER : MAX_STORIES_PER_WRITER)) {
     return { ok: false, reason: "limit" };
   }
 
@@ -96,7 +107,11 @@ export async function createDraftStory(input: {
   const taken = await takenSlugs(user.id, base);
 
   const settings = NEW_STORY_SETTINGS;
-  const byline = profile.displayName?.trim() || profile.username;
+  const writer =
+    typeof growth?.writer === "string"
+      ? growth.writer.trim().slice(0, 100)
+      : "";
+  const byline = writer || profile.displayName?.trim() || profile.username;
   // Another import (another tab) can take the same slug between the check
   // and the insert: on that clash, the next free one.
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -111,6 +126,9 @@ export async function createDraftStory(input: {
           mode: input.mode,
           sourceUrl,
           settings: settings as unknown as Prisma.InputJsonValue,
+          ...(growth && {
+            pitch: { create: { token: newToken(), pitchedById: user.id } },
+          }),
         },
         select: { id: true, updatedAt: true },
       });

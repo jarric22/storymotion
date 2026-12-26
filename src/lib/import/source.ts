@@ -38,6 +38,8 @@ export interface ImportSource {
   notes?: string[];
   /** A Substack post: its address, kept as the story's original post. */
   post?: string;
+  /** A Substack post: who wrote it, as its page says (Growth stories). */
+  author?: string;
   // integration: riff
   /** A Riff piece (the receive page or a pasted link): the draft keeps
    * the piece's link. */

@@ -33,11 +33,16 @@ export default async function EditPage({
   const user = await requireUser();
   const { storyId } = await params;
   if (!UUID.test(storyId)) notFound();
-  const [editable, profile] = await Promise.all([
+  const [editable, profile, pitch] = await Promise.all([
     getEditableStory(user.id, storyId),
     prisma.profile.findUnique({
       where: { id: user.id },
       select: { username: true },
+    }),
+    // One of theirs for another writer: back goes to Growth stories.
+    prisma.storyPitch.findFirst({
+      where: { storyId, pitchedById: user.id, claimedAt: null },
+      select: { storyId: true },
     }),
   ]);
   if (!editable || !profile) notFound();
@@ -56,6 +61,7 @@ export default async function EditPage({
       }
       // ?publish: opened from Your stories' Publish…, so the sheet is up.
       openPublish={(await searchParams).publish !== undefined}
+      home={pitch ? "/stories/growth" : "/stories"}
     />
   );
 }

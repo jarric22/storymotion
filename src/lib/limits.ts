@@ -25,5 +25,12 @@ export const MAX_PHOTOS_PER_MATCH = 300;
 /** Stories one writer can have, drafts and Live alike, during the beta. */
 export const MAX_STORIES_PER_WRITER = 20;
 
+/** Unclaimed stories one growth team member can have in Growth stories,
+ * apart from their own. */
+export const MAX_PITCHES_PER_MEMBER = 100;
+
+/** What they're told at that limit. */
+export const PITCHES_FULL_NOTE = `You have ${MAX_PITCHES_PER_MEMBER} growth stories nobody has claimed, the most you can. Delete one to start another.`;
+
 /** What a writer is told when they have as many stories as they can. */
 export const STORIES_FULL_NOTE = `You have ${MAX_STORIES_PER_WRITER} stories, the most during the beta. Delete one to start another.`;

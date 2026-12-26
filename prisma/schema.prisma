@@ -34,6 +34,7 @@ model Profile {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   stories Story[]
+  pitches StoryPitch[]
 
   @@map("profiles")
 }
@@ -150,7 +151,21 @@ model StoryPitch {
   token     String   @unique
   createdAt DateTime @default(now()) @map("created_at")
 
-  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  /// Who on the growth team made it, and how far it's got (Growth stories,
+  /// src/lib/growth.ts): sent (a day), the link first opened, the story
+  /// first opened from it, claimed.
+  pitchedById String?   @map("pitched_by") @db.Uuid
+  sentOn      DateTime? @map("sent_on") @db.Date
+  openedAt    DateTime? @map("opened_at")
+  readAt      DateTime? @map("read_at")
+  claimedAt   DateTime? @map("claimed_at")
+  /// The byline and title when it was claimed: the story is its writer's
+  /// after that, and their changes to it are theirs.
+  writer      String?
+  title       String?
+
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  pitchedBy Profile? @relation(fields: [pitchedById], references: [id], onDelete: SetNull)
 
   @@map("story_pitches")
 }
