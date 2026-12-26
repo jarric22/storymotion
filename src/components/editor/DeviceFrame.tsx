@@ -17,14 +17,10 @@ export const DEVICES: Record<Screen, { width: number; height: number }> = {
  */
 export function DeviceFrame({
   screen,
-  size,
   overlay,
   children,
 }: {
   screen: Screen;
-  /** Another screen size than the device's, laid out as `screen` (the
-   * pitch page's ending, on a video's 9:16 screen). */
-  size?: { width: number; height: number };
   /** Controls over the screen at their own size (not scaled with it), e.g.
    * the import preview's PREVIEW and close. */
   overlay?: ReactNode;
@@ -45,7 +41,7 @@ export function DeviceFrame({
     return () => observer.disconnect();
   }, []);
 
-  const device = size ?? DEVICES[screen];
+  const device = DEVICES[screen];
   const scale = room
     ? Math.min(room.width / device.width, room.height / device.height)
     : 0;

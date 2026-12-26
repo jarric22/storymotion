@@ -15,7 +15,6 @@ import { INSTAGRAM_FORMATS, ReelStudio } from "@/integrations/reel/ReelMaker";
 import { STORIES_FULL_NOTE } from "@/lib/limits";
 import type { ReaderLink } from "@/lib/reader-link";
 import { getCover } from "@/lib/story/media";
-import { EndingPreview } from "./EndingPreview";
 import { type Story, storySongs } from "@/lib/story/types";
 
 /** Who's looking. */
@@ -52,8 +51,8 @@ function tellViewed(token: string, read: boolean) {
 
 /**
  * The pitch page (DESIGN-SYSTEM.md → Pitch page): a writer's piece as an
- * Antenna story to check out, its video to post on Instagram (beside its
- * ending, back to their post), and Make it yours.
+ * Antenna story to open, its video to post on Instagram (beside a still of
+ * its last page, naming their post), and Make it yours.
  * Back from signing in (`claiming`), it's only that last step.
  */
 export function PitchPage({
@@ -146,8 +145,7 @@ export function PitchPage({
             </p>
           </section>
 
-          <section className="flex flex-col gap-4">
-            <h2 className="type-display-page">Check it out</h2>
+          <section>
             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md border border-border md:aspect-video">
               <MovingCover
                 title={story.title}
@@ -182,7 +180,7 @@ export function PitchPage({
               formats={INSTAGRAM_FORMATS}
               pickContent={false}
               resting={reading}
-              beside={<EndingPreview story={story} ending={ending} />}
+              showEnd
             />
           </section>
 

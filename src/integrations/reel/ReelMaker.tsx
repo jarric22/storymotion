@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
 import {
@@ -95,7 +95,7 @@ export function ReelStudio({
   formats = ALL_FORMATS,
   pickContent = true,
   resting = false,
-  beside,
+  showEnd = false,
 }: {
   story: Story;
   /** The versions offered, the first one chosen (a constant list). */
@@ -106,9 +106,9 @@ export function ReelStudio({
   /** Out of sight for now: the preview stops playing. A video being made
    * carries on. */
   resting?: boolean;
-  /** A screen to show next to the preview, at its size (the pitch page's
-   * ending). */
-  beside?: ReactNode;
+  /** Beside the preview, a still of the video's last page (the pitch page:
+   * where the writing lives, as it will be on Instagram). */
+  showEnd?: boolean;
 }) {
   const probes = useRef<Partial<Record<ReelFormat, HTMLDivElement | null>>>({});
   const [format, setFormat] = useState<ReelFormat>(formats[0]);
@@ -280,7 +280,7 @@ export function ReelStudio({
         />
       ))}
       <div className="flex flex-col gap-8 md:flex-row md:items-start md:gap-10">
-        {beside ? (
+        {showEnd ? (
           // Two screens side by side, halves of a phone's column.
           <div className="flex shrink-0 items-start justify-center gap-3 md:justify-start md:gap-4">
             <ReelPreview
@@ -290,7 +290,19 @@ export function ReelStudio({
               paused={resting || making.state === "making"}
               paired
             />
-            <div className={PAIRED_WIDTH}>{beside}</div>
+            <figure className={`${PAIRED_WIDTH} flex flex-col gap-2`}>
+              <ReelPreview
+                story={story}
+                format={format}
+                director={director}
+                paused={false}
+                paired
+                still
+              />
+              <figcaption className="type-label text-ink-faint">
+                THE LAST PAGE
+              </figcaption>
+            </figure>
           </div>
         ) : (
           <ReelPreview
@@ -604,6 +616,7 @@ function ReelPreview({
   director,
   paused,
   paired = false,
+  still = false,
 }: {
   story: Story;
   format: ReelFormat;
@@ -612,6 +625,8 @@ function ReelPreview({
   /** Beside another screen (`ReelStudio`'s `beside`): half as wide on
    * phones. */
   paired?: boolean;
+  /** Its last frame only, held (`ReelStudio`'s `showEnd`). */
+  still?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const photos = useMemo(() => new ReelPhotos(story.media), [story.media]);
@@ -625,6 +640,17 @@ function ReelPreview({
       (width / REEL.width) * (window.devicePixelRatio || 1)
     );
     const painter = new Painter(el, photos, scale);
+    if (still) {
+      // The last frame, once its photo is in.
+      const t = director.duration - 1;
+      let gone = false;
+      void photos.ready(director.photosAt(t)).then(() => {
+        if (!gone) painter.paint(director.frameAt(t));
+      });
+      return () => {
+        gone = true;
+      };
+    }
     let frame = 0;
     const start = performance.now();
     const tick = (now: number) => {
@@ -637,7 +663,7 @@ function ReelPreview({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [director, photos, paused]);
+  }, [director, photos, paused, still]);
 
   return (
     <div className={paired ? PAIRED_WIDTH : PREVIEW_WIDTH}>
@@ -653,7 +679,11 @@ function ReelPreview({
       >
         <canvas
           ref={canvas}
-          aria-label={`A preview of the video of ${story.title}`}
+          aria-label={
+            still
+              ? `The last page of the video of ${story.title}`
+              : `A preview of the video of ${story.title}`
+          }
           role="img"
           className="block aspect-[9/16] w-full"
           style={
