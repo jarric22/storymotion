@@ -6,6 +6,7 @@ import { AccountButton } from "@/components/stories/AccountButton";
 import { GrowthActions } from "@/components/stories/GrowthActions";
 import { PitchDay } from "@/components/stories/PitchDay";
 import { StoriesSwitcher } from "@/components/stories/StoriesSwitcher";
+import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
 import { requireUser } from "@/lib/auth";
 import {
@@ -174,7 +175,7 @@ export default async function GrowthPage({
                 <th scope="col" className="w-28 py-2 font-normal">
                   Claimed
                 </th>
-                <th scope="col" className="w-11 py-2">
+                <th scope="col" className="w-44 py-2">
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
@@ -239,8 +240,20 @@ export default async function GrowthPage({
                       <Dash />
                     )}
                   </td>
-                  <td className="w-11 py-0.5">
-                    <GrowthActions story={story} />
+                  <td className="w-44 py-0.5">
+                    <span className="flex items-center justify-end gap-1">
+                      {story.stage !== "claimed" &&
+                        story.ready &&
+                        !story.linkOff && (
+                          <Link
+                            href={story.pitchHref}
+                            className={`${buttonClasses("secondary", "tool")} shrink-0 whitespace-nowrap`}
+                          >
+                            View pitch
+                          </Link>
+                        )}
+                      <GrowthActions story={story} />
+                    </span>
                   </td>
                 </tr>
               ))}
