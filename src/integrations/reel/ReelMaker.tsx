@@ -106,9 +106,8 @@ export function ReelStudio({
   /** Out of sight for now: the preview stops playing. A video being made
    * carries on. */
   resting?: boolean;
-  /** One column, as wide as the preview: Format above it and Make video
-   * under it (the pitch page). Otherwise the controls sit beside it from
-   * `md`. */
+  /** On phones, one column as wide as the preview: Format above it and
+   * Make video under it (the pitch page). From `md`, beside it as always. */
   stacked?: boolean;
 }) {
   const probes = useRef<Partial<Record<ReelFormat, HTMLDivElement | null>>>({});
@@ -428,10 +427,19 @@ export function ReelStudio({
         />
       ))}
       {stacked ? (
-        <div className="flex flex-col gap-4">
-          <div className={PREVIEW_WIDTH}>{formatPicker}</div>
-          {preview}
-          <div className={`${PREVIEW_WIDTH} flex flex-col gap-5`}>
+        // Phones: one column as wide as the preview, Format above it and
+        // Make video under it. From md, as below: the preview, then Format
+        // and Make video beside it.
+        <div className="flex flex-col gap-4 md:grid md:grid-cols-[auto_minmax(0,28rem)] md:grid-rows-[auto_1fr] md:items-start md:justify-start md:gap-x-10 md:gap-y-5">
+          <div className={`${PHONE_COLUMN} md:col-start-2 md:row-start-1`}>
+            {formatPicker}
+          </div>
+          <div className="md:col-start-1 md:row-span-2 md:row-start-1">
+            {preview}
+          </div>
+          <div
+            className={`${PHONE_COLUMN} flex flex-col gap-5 md:col-start-2 md:row-start-2`}
+          >
             {actions}
           </div>
         </div>
@@ -602,6 +610,10 @@ function PagePick({
  * The reel playing, as it will look, over and over: drawn live from the
  * same frames the video is made from (smaller, for the screen).
  */
+/** `stacked`'s controls on phones: as wide as the preview; from md, the
+ * column beside it. */
+const PHONE_COLUMN = "mx-auto w-[min(100%,calc(58dvh*9/16))] md:mx-0 md:w-full";
+
 /** The preview's width: as tall as fits, a 9:16 screen. */
 const PREVIEW_WIDTH =
   "mx-auto w-[min(100%,calc(58dvh*9/16))] shrink-0 md:mx-0 md:w-[clamp(200px,calc((100dvh-300px)*9/16),320px)]";
