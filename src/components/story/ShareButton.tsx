@@ -8,11 +8,13 @@ const LABEL = {
   idle: "Share",
   copied: "Link copied",
   failed: "Couldn\u2019t copy the link",
+  retry: "Tap to copy the link",
 };
 
 /**
  * Passes a Live story on: the phone's own share sheet, or, with a mouse (or
- * where there's no sheet), the link copied. The link is marked as shared, so
+ * where there's no sheet), the link copied. A sheet that fails (not one
+ * closed) asks for a tap to copy instead. The link is marked as shared, so
  * the writer sees what sharing brings. Counted once the share is made, not
  * when the sheet is closed without one.
  */
@@ -34,12 +36,18 @@ export function ShareButton({
 }) {
   const [state, setState] = useState<keyof typeof LABEL>("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** The sheet failed: the next tap copies, with a tap of its own (iOS
+   * only copies within one, and the failed sheet used the last). */
+  const copyNext = useRef(false);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const say = (next: keyof typeof LABEL) => {
+  const say = (next: keyof typeof LABEL, ms = 2000) => {
     setState(next);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setState("idle"), 2000);
+    timer.current = setTimeout(() => {
+      copyNext.current = false;
+      setState("idle");
+    }, ms);
   };
 
   const share = async () => {
@@ -48,7 +56,9 @@ export function ShareButton({
       typeof navigator.share === "function" &&
       window.matchMedia("(pointer: coarse)").matches;
     let shared = false;
-    if (sheet) {
+    const retrying = copyNext.current;
+    copyNext.current = false;
+    if (sheet && !retrying) {
       try {
         await navigator.share({ title, url });
         shared = true;
@@ -57,6 +67,11 @@ export function ShareButton({
         if (error instanceof DOMException && error.name === "AbortError") {
           return;
         }
+        // It failed, and took this tap with it: copying now would be
+        // refused, so the next tap copies.
+        copyNext.current = true;
+        say("retry", 6000);
+        return;
       }
     }
     if (!shared) {
