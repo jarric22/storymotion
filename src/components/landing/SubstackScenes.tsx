@@ -24,8 +24,8 @@ function EndCard() {
         Pages Worth Watching
       </p>
       <p className="mt-2 type-ui-small text-ink-soft">by You</p>
-      <span className="mt-9 flex size-14 items-center justify-center rounded-md bg-ink type-display-page text-on-ink text-shadow-none">
-        Y
+      <span className="mt-9 flex size-14 items-center justify-center rounded-md bg-ink text-[28px]">
+        <SubstackMark />
       </span>
       <p className="mt-3 type-ui-body text-ink">Your Publication</p>
       {/* As wide as each other, as in the reader. */}
@@ -57,7 +57,7 @@ export function EndPhone({ scene }: { scene?: FeaturedScene }) {
   return (
     <div
       role="img"
-      aria-label="The end of a story on a phone: the publication’s logo and name over a Read on Substack button"
+      aria-label="The end of a story on a phone: the Substack logo and the publication’s name over a Read on Substack button"
       className="relative flex aspect-[390/844] w-[270px] shrink-0 items-center justify-center overflow-hidden rounded-[9.9%/4.6%] bg-bg-sunken shadow-stage ring-6 ring-control outline-1 outline-offset-6 outline-border-strong md:w-[310px]"
     >
       {scene && (
