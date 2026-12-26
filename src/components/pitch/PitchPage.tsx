@@ -51,8 +51,8 @@ function tellViewed(token: string, read: boolean) {
 
 /**
  * The pitch page (DESIGN-SYSTEM.md → Pitch page): a writer's piece as an
- * Antenna story to open, its video to post on Instagram (beside a still of
- * its last page, naming their post), and Make it yours.
+ * Antenna story to open, its video to post on Instagram (its last page
+ * naming their post), and Make it yours.
  * Back from signing in (`claiming`), it's only that last step.
  */
 export function PitchPage({
@@ -120,14 +120,6 @@ export function PitchPage({
         >
           <AntennaMark />
         </Link>
-        {!confirming && viewer.kind !== "owner" && (
-          <a
-            href="#yours"
-            className="flex min-h-11 items-center rounded-sm type-ui-small text-ink-muted underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            Make it yours
-          </a>
-        )}
       </header>
 
       {confirming ? (
@@ -180,7 +172,7 @@ export function PitchPage({
               formats={INSTAGRAM_FORMATS}
               pickContent={false}
               resting={reading}
-              showEnd
+              stacked
             />
           </section>
 
@@ -262,10 +254,6 @@ function Claim({
         “{story.title}” moves into your own Antenna account. Change anything you
         like, then publish when you&apos;re ready: add it to your piece, and
         share it to Substack Notes or Instagram.
-      </p>
-      <p className="type-ui-small text-ink-muted">
-        For now, only people with this link can read it. Once you publish it,
-        people who watch the video can read the whole story.
       </p>
       {viewer.kind === "visitor" ? (
         <div className="flex flex-col gap-3">
