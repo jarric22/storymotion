@@ -195,8 +195,8 @@ export function StoryActions({
                 Publish…
               </Link>
             )}
-            {/* A private link for the writer it was made for. */}
-            {pitch && previewable && (
+            {/* A private link to a draft, for the writer it was made for. */}
+            {pitch && !live && previewable && (
               <div className="flex flex-col gap-2">
                 <Button
                   variant="secondary"

@@ -28,13 +28,18 @@ export type PitchLinkResult =
   | { ok: true; url: string }
   | { ok: false; reason: "signed-out" | "not-found" | "empty" };
 
-/** The pitch link for one of your own stories (only for who can pitch). */
+/** The pitch link for one of your own drafts (only for who can pitch). */
 export async function getPitchLink(storyId: string): Promise<PitchLinkResult> {
   const user = await getSignedIn();
   if (!user) return { ok: false, reason: "signed-out" };
   if (!UUID.test(storyId)) return { ok: false, reason: "not-found" };
   const story = await prisma.story.findFirst({
-    where: { id: storyId, authorId: user.id, author: stillPitched },
+    where: {
+      id: storyId,
+      authorId: user.id,
+      author: stillPitched,
+      status: "draft",
+    },
     select: { id: true, _count: { select: { scenes: true } } },
   });
   if (!story) return { ok: false, reason: "not-found" };
@@ -47,14 +52,13 @@ export type ClaimResult =
   | { ok: true; storyId: string }
   | {
       ok: false;
-      reason: "signed-out" | "own" | "taken" | "limit" | "failed";
+      reason: "signed-out" | "own" | "taken" | "gone" | "limit" | "failed";
     };
 
 /**
  * Make a pitched story yours: it moves, whole, to the signed-in writer's
  * account (its photos are filed by story, so they stay put). Once only: the
- * move happens only while the story is still with whoever pitched it. One
- * that has been Live leaves its old address forwarding to the new one.
+ * move happens only while it's a draft, still with whoever pitched it.
  */
 export async function claimStory(token: string): Promise<ClaimResult> {
   const user = await getUser();
@@ -67,7 +71,7 @@ export async function claimStory(token: string): Promise<ClaimResult> {
     }),
   ]);
   if (!profile) return { ok: false, reason: "failed" };
-  if (!pitch) return { ok: false, reason: "taken" };
+  if (!pitch) return { ok: false, reason: "gone" };
   const { story, username: from } = pitch;
   if (story.authorId === user.id) {
     // Theirs already: claimed a moment ago (a double tap, another tab), or
@@ -92,26 +96,11 @@ export async function claimStory(token: string): Promise<ClaimResult> {
   for (let attempt = 0; attempt < 5; attempt++) {
     const slug = firstFree(story.slug, taken);
     try {
-      const moved = await prisma.$transaction(async (tx) => {
-        const { count } = await tx.story.updateMany({
-          // Still as it was read, or the old address below could be wrong.
-          where: { id: story.id, authorId: story.authorId, slug: story.slug },
-          data: { authorId: user.id, slug },
-        });
-        if (!count) return false;
-        const { publishedAt } = await tx.story.findUniqueOrThrow({
-          where: { id: story.id },
-          select: { publishedAt: true },
-        });
-        // Only an address that was ever public needs to forward.
-        if (publishedAt) {
-          await tx.storyMove.create({
-            data: { storyId: story.id, username: from, slug: story.slug },
-          });
-        }
-        return true;
+      const { count } = await prisma.story.updateMany({
+        where: { id: story.id, authorId: story.authorId, status: "draft" },
+        data: { authorId: user.id, slug },
       });
-      if (!moved) return { ok: false, reason: "taken" };
+      if (!count) return { ok: false, reason: "taken" };
       refreshStoryLinks(from, story.slug);
       refreshStoryLinks(profile.username, slug);
       revalidatePath("/stories");

@@ -55,35 +55,6 @@ export function getStoryByLinkCached(
 }
 
 /**
- * Where a story that used to be at this link is now, or null: a writer made
- * a pitched story theirs (`claimStory`), so it moved to their own address.
- * Ask only when nothing is at the link. Kept like the story's own link, and
- * forgotten with it (`refreshStoryLinks`).
- */
-export function getMovedLink(
-  username: string,
-  slug: string
-): Promise<{ username: string; slug: string } | null> {
-  return unstable_cache(
-    async () => {
-      const move = await prisma.storyMove.findUnique({
-        where: { username_slug: { username, slug } },
-        select: {
-          story: {
-            select: { slug: true, author: { select: { username: true } } },
-          },
-        },
-      });
-      return move
-        ? { username: move.story.author.username, slug: move.story.slug }
-        : null;
-    },
-    ["story-moved", DEPLOYMENT, username, slug],
-    { tags: [storyTag(username, slug)], revalidate: 3600 }
-  )();
-}
-
-/**
  * After a story changes (saved, published, unpublished, renamed, created
  * or deleted), forget what's kept for its links, so the next reader sees
  * the change. Server actions only. Pass every link it had and has.

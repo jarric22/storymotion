@@ -5,12 +5,7 @@ import { CountView } from "@/components/story/CountView";
 import { ScrollReader } from "@/components/story/ScrollReader";
 import { SlideReader } from "@/components/story/SlideReader";
 import { getSignedIn } from "@/lib/auth";
-import {
-  canRead,
-  getMovedLink,
-  getStoryByLinkCached,
-  storyPath,
-} from "@/lib/story/db";
+import { canRead, getStoryByLinkCached, storyPath } from "@/lib/story/db";
 
 /** The story, if this visitor may read it: Live, or a draft they own. Kept
  * between visits (`getStoryByLinkCached`); who's reading is asked only for
@@ -62,32 +57,12 @@ export async function generateMetadata({
   };
 }
 
-/** The address's query as it came (`?from=share`, `utm_source`), so a link
- * that forwards still says where the reader came from. */
-function queryOf(search: Record<string, string | string[] | undefined>) {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(search)) {
-    for (const v of [value ?? []].flat()) query.append(key, v);
-  }
-  return query.size ? `?${query}` : "";
-}
-
 export default async function ReadPage({
   params,
-  searchParams,
 }: PageProps<"/[username]/[slug]">) {
   const { username, slug } = await params;
   const story = await readableStory(username, slug);
-  if (!story) {
-    // It may have moved: a writer made a pitched story theirs.
-    const moved = await getMovedLink(username.toLowerCase(), slug);
-    if (moved) {
-      redirect(
-        storyPath(moved.username, moved.slug) + queryOf(await searchParams)
-      );
-    }
-    notFound();
-  }
+  if (!story) notFound();
   // Nothing to show yet (a draft with no photos, or every scene removed):
   // its owner goes to the editor; anyone else finds nothing.
   if (!story.scenes.length || !story.coverMediaId) {

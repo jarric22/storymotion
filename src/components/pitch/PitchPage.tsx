@@ -34,6 +34,7 @@ const CLAIM_ERRORS: Record<
   "signed-out": "You're signed out. Sign in again, then make it yours.",
   own: "This is your own pitch: it's for the writer to claim.",
   taken: "This story has already been claimed.",
+  gone: "This link isn't working right now. Ask whoever sent it to you.",
   limit: STORIES_FULL_NOTE,
   failed: "It couldn't be moved to your account. Try again.",
 };
@@ -182,7 +183,6 @@ function Claim({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const live = story.status === "published";
 
   const claim = async () => {
     setBusy(true);
@@ -201,7 +201,7 @@ function Claim({
     return (
       <>
         <p className="type-ui-body text-ink-muted">
-          {live
+          {story.status === "published"
             ? "It's Live, in your account."
             : "It's in your account, as a draft. Publish it so people who watch the video can read the whole story."}
         </p>
@@ -220,14 +220,12 @@ function Claim({
     <>
       <p className="type-ui-body text-ink-soft">
         “{story.title}” moves into your own Antenna account. Change anything you
-        like{live ? "." : ", and publish it when you're ready."}
+        like, and publish it when you&apos;re ready.
       </p>
-      {!live && (
-        <p className="type-ui-small text-ink-muted">
-          For now, only people with this link can read it. Once you publish it,
-          people who watch the video can read the whole story.
-        </p>
-      )}
+      <p className="type-ui-small text-ink-muted">
+        For now, only people with this link can read it. Once you publish it,
+        people who watch the video can read the whole story.
+      </p>
       {viewer.kind === "visitor" ? (
         <div className="flex flex-col gap-3">
           <Link

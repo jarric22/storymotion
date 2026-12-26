@@ -86,7 +86,6 @@ model Story {
   views      StoryView[]
   linkClicks LinkClick[]
   shares     StoryShare[]
-  movedFrom  StoryMove[]
   pitch      StoryPitch?
 
   @@unique([authorId, slug])
@@ -143,7 +142,7 @@ model StoryShare {
 }
 
 /// A story's pitch link (antenna.page/p/<token>, src/lib/pitch.ts): whoever
-/// holds the token can see the story, draft or Live, and make it theirs. Its
+/// holds the token can see the story while it's a draft, and make it theirs. Its
 /// own table, not a column on `stories`: anyone may read a Live story's row
 /// through Supabase's public API, and the token must never be there.
 model StoryPitch {
@@ -154,22 +153,6 @@ model StoryPitch {
   story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
 
   @@map("story_pitches")
-}
-
-/// An address a story had while Live, before a writer made it theirs: it
-/// forwards to the story's address now, so shared links keep working.
-model StoryMove {
-  id        String   @id @default(uuid()) @db.Uuid
-  storyId   String   @map("story_id") @db.Uuid
-  username  String
-  slug      String
-  createdAt DateTime @default(now()) @map("created_at")
-
-  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
-
-  @@unique([username, slug])
-  @@index([storyId])
-  @@map("story_moves")
 }
 
 /// One photo moment in a story, with its beats. Settings: `SceneSettings`.

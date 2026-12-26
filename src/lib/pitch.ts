@@ -7,8 +7,9 @@ import type { Story } from "@/lib/story/types";
 /*
  * Pitch links (DESIGN-SYSTEM.md → Pitch page): Antenna's founder makes a
  * story from a writer's piece and sends them antenna.page/p/<token>. It
- * shows the story and its video, draft or Live, to whoever has the link,
- * and lets them make it theirs. Server only.
+ * shows the draft and its video to whoever has the link, and lets them make
+ * it theirs. Drafts only: a piece isn't public before its writer says yes,
+ * and claiming never changes an address readers have. Server only.
  */
 
 /** Who can pitch, by username (usernames never change, and are unique). */
@@ -49,7 +50,8 @@ export interface Pitch {
   claimed: boolean;
 }
 
-/** The story behind a pitch link, or null. Never kept between requests:
+/** The story behind a pitch link, or null (also while it's Live and nobody
+ * has claimed it: links are for drafts). Never kept between requests:
  * claiming changes who may see it. */
 export async function getPitch(token: string): Promise<Pitch | null> {
   if (!TOKEN.test(token)) return null;
@@ -68,10 +70,10 @@ export async function getPitch(token: string): Promise<Pitch | null> {
   const { username } = pitch.story.author;
   const claimed = !canPitch(username);
   const story = toStory(pitch.story);
-  // Until it's claimed, the end card never sends the writer to the
-  // founder's own page: only to their original post, and only once it's
-  // Live (a draft's link works for nobody but its owner: `/go/[storyId]`).
-  if (!claimed && !(story.status === "published" && story.readerLink?.post)) {
+  if (!claimed) {
+    if (story.status !== "draft") return null;
+    // The end card's link would be the founder's own page, and a draft's
+    // works for nobody but its owner (`/go/[storyId]`).
     story.readerLink = undefined;
   }
   return { story, username, claimed };
