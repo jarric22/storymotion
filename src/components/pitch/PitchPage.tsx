@@ -133,7 +133,8 @@ export function PitchPage({
             <p className="type-label text-ink-muted">For {story.byline}</p>
             <h1 className="type-display-cover">Your piece, on Antenna</h1>
             <p className="type-ui-body text-ink-soft">
-              We turned “{story.title}” into a moving story.
+              We turned “{story.title}” into a moving story that you can add to
+              your Substack piece or post on Notes.
             </p>
           </section>
 
@@ -162,8 +163,7 @@ export function PitchPage({
                 Your Substack, made for Instagram
               </h2>
               <p className="type-ui-body text-ink-muted">
-                Post it as a Story or a Reel. It&apos;s made on your own device,
-                and you can add a song in Instagram.
+                Post it as a Story or a Reel. It&apos;s made on your own device.
               </p>
             </div>
             <ReelStudio
