@@ -153,7 +153,7 @@ export function GrowthActions({ story }: { story: GrowthStory }) {
                 Edit
               </Link>
             )}
-            {(sendable || story.sentOn) && (
+            {(sendable || (story.sentOn && !claimed)) && (
               <div className="flex flex-col gap-2">
                 <label
                   htmlFor={`sent-${story.id}`}

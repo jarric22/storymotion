@@ -79,8 +79,9 @@ export async function setPitchSent(
   const sentOn = day === null ? null : readDay(day);
   if (day !== null && !sentOn) return { ok: false };
   if (!(await teamMember()) || !UUID.test(storyId)) return { ok: false };
+  // Once claimed, its history stays as it was.
   const { count } = await prisma.storyPitch.updateMany({
-    where: { storyId },
+    where: { storyId, claimedAt: null },
     data: { sentOn },
   });
   revalidatePath("/stories/growth");
