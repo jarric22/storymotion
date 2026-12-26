@@ -34,7 +34,7 @@ export async function claimStory(token: string): Promise<ClaimResult> {
     getPitch(token),
     prisma.profile.findUnique({
       where: { id: user.id },
-      select: { username: true },
+      select: { username: true, createdAt: true },
     }),
   ]);
   if (!profile) return { ok: false, reason: "failed" };
@@ -50,7 +50,7 @@ export async function claimStory(token: string): Promise<ClaimResult> {
   if (pitch.claimed || !hasSomethingToRead(story.coverMediaId, story.scenes)) {
     return { ok: false, reason: "taken" };
   }
-  if (canPitch(profile.username)) return { ok: false, reason: "own" };
+  if (canPitch(profile)) return { ok: false, reason: "own" };
   if (
     (await prisma.story.count({ where: { authorId: user.id } })) >=
     MAX_STORIES_PER_WRITER

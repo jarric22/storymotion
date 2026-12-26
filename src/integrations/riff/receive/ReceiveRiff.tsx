@@ -292,7 +292,7 @@ export function ReceiveRiff({
                   <RiffEmail email={state.email} />
                   <Field
                     label="Username"
-                    hint="Your stories live at antenna.page/username"
+                    hint="Your stories live at antenna.page/@username"
                   >
                     <input
                       name="username"

@@ -12,12 +12,18 @@ import type { Story } from "@/lib/story/types";
  * and claiming never changes an address readers have. Server only.
  */
 
-/** The growth team: who can pitch, and share Growth stories, by username
- * (usernames never change, and are unique). Add a teammate here. */
-const PITCHERS = ["jarric"];
+/** The growth team: who can pitch, and share Growth stories, by username,
+ * with the day they joined the team (after they made their account). Add a
+ * teammate here. A deleted account's username can be taken by someone else:
+ * an account made after that day isn't theirs. */
+const PITCHERS = new Map([["jarric", "2026-12-26"]]);
 
-export function canPitch(username: string): boolean {
-  return PITCHERS.includes(username);
+export function canPitch(profile: {
+  username: string;
+  createdAt: Date;
+}): boolean {
+  const joined = PITCHERS.get(profile.username);
+  return joined !== undefined && profile.createdAt < new Date(joined);
 }
 
 /** 128 random bits: a link nobody can guess. */

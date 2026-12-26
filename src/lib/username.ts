@@ -1,50 +1,41 @@
 /**
- * Usernames are a writer's link name: antenna.page/<username>/<slug>.
+ * Usernames are a writer's link name: antenna.page/@<username>/<slug>.
  * The format matches the `profiles_username_format` check in the database.
  */
 export const USERNAME_PATTERN = /^[a-z][a-z0-9-]{1,28}[a-z0-9]$/;
 
 /**
- * Words a writer can't take, because they are (or may become) the app's own
- * top-level pages. Story links live at the top level, so a username must
- * never shadow one. The database enforces the same list
- * (`is_reserved_username()`, latest in migration `20261213200000_reserve_embed_import`):
- * changing it here needs a migration there too.
+ * Names a writer can't take, because readers could think they're us, or a
+ * site we work with. The app's own pages need no word here: a story's link
+ * starts with "@" (`storyPath`), and no page of ours does. The database
+ * enforces the same list (`is_reserved_username()`, in the latest migration
+ * that sets it): changing it here needs a migration there too, and
+ * `npm run lint` checks they match (scripts/check-usernames.mts).
  */
-const RESERVED = new Set([
-  "about",
-  "account",
+export const RESERVED: ReadonlySet<string> = new Set([
   "admin",
+  "administrator",
   "antenna",
-  "api",
-  "app",
-  "auth",
-  "blog",
-  "dashboard",
-  "dev",
-  "edit",
-  "editor",
-  "embed",
-  "explore",
+  "antenna-page",
+  "billing",
+  "founder",
   "help",
-  "home",
-  "import",
-  "login",
-  "logout",
-  "media",
-  "new",
+  "legal",
+  "letsriff",
+  "mod",
+  "moderator",
+  "official",
+  "press",
   "privacy",
-  "read",
-  "settings",
-  "signin",
-  "signout",
-  "signup",
-  "static",
-  "stories",
+  "riff",
+  "root",
+  "security",
+  "staff",
   "storymotion",
   "substack",
   "support",
-  "terms",
+  "system",
+  "team",
 ]);
 
 /** The username as stored: trimmed and lowercase. */

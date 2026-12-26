@@ -86,10 +86,10 @@ export async function createDraftStory(input: {
 
   const profile = await prisma.profile.findUnique({
     where: { id: user.id },
-    select: { username: true, displayName: true },
+    select: { username: true, displayName: true, createdAt: true },
   });
   if (!profile) return { ok: false, reason: "failed" };
-  const team = canPitch(profile.username);
+  const team = canPitch(profile);
   if (input.growth && !team) return { ok: false, reason: "invalid" };
   const growth = input.growth;
   // At most MAX_STORIES_PER_WRITER during the beta, drafts and Live alike.

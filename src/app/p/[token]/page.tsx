@@ -8,7 +8,7 @@ import { ColorBars } from "@/components/ui/ColorBars";
 import { getSignedIn } from "@/lib/auth";
 import { canPitch, getPitch, pitchPath } from "@/lib/pitch";
 import { prisma } from "@/lib/prisma";
-import { storyPath } from "@/lib/story/db";
+import { storyPath } from "@/lib/story/link";
 import { hasSomethingToRead } from "@/lib/story/types";
 
 const pitchOf = cache(getPitch);
@@ -84,10 +84,10 @@ export default async function PitchLinkPage({
   else if (user) {
     const profile = await prisma.profile.findUnique({
       where: { id: user.id },
-      select: { username: true },
+      select: { username: true, createdAt: true },
     });
     if (profile) {
-      viewer = canPitch(profile.username)
+      viewer = canPitch(profile)
         ? { kind: "pitcher" }
         : { kind: "writer", username: profile.username };
     }

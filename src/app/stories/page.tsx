@@ -9,7 +9,8 @@ import { requireUser } from "@/lib/auth";
 import { MAX_STORIES_PER_WRITER, STORIES_FULL_NOTE } from "@/lib/limits";
 import { canPitch } from "@/lib/pitch";
 import { prisma } from "@/lib/prisma";
-import { listStoriesByOwner, storyPath } from "@/lib/story/db";
+import { listStoriesByOwner } from "@/lib/story/db";
+import { storyPath } from "@/lib/story/link";
 
 /** The tabs, once anything is live: `?show=`. */
 const TABS = [
@@ -29,9 +30,9 @@ export default async function StoriesPage({
   const user = await requireUser();
   const profile = await prisma.profile.findUnique({
     where: { id: user.id },
-    select: { username: true, displayName: true },
+    select: { username: true, displayName: true, createdAt: true },
   });
-  const growth = !!profile && canPitch(profile.username);
+  const growth = !!profile && canPitch(profile);
   const stories = await listStoriesByOwner(user.id, growth);
   const name = profile?.displayName?.trim() || profile?.username || "";
   const live = stories.filter((s) => s.status === "published").length;

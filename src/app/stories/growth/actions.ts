@@ -20,9 +20,9 @@ async function teamMember(): Promise<string | null> {
   if (!user) return null;
   const profile = await prisma.profile.findUnique({
     where: { id: user.id },
-    select: { username: true },
+    select: { username: true, createdAt: true },
   });
-  return profile && canPitch(profile.username) ? user.id : null;
+  return profile && canPitch(profile) ? user.id : null;
 }
 
 /** "2026-12-25" as a date, or null when it isn't a day, or is well ahead

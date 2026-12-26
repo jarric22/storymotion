@@ -4,6 +4,7 @@ import { ImageResponse } from "next/og";
 import sharp, { type OverlayOptions } from "sharp";
 import { getStoryByLinkCached } from "@/lib/story/db";
 import { siteUrl } from "@/lib/site";
+import { readWriter } from "@/lib/story/link";
 import { mediaUrl } from "@/lib/story/media";
 import { MOTION } from "@/lib/story/motion";
 import { storySongs } from "@/lib/story/types";
@@ -70,8 +71,10 @@ export default async function Image({
 }: {
   params: Promise<{ username: string; slug: string }>;
 }) {
-  const { username, slug } = await params;
-  const story = await getStoryByLinkCached(username.toLowerCase(), slug);
+  const { username: writer, slug } = await params;
+  // With or without the "@": previews made before it keep their picture.
+  const { username } = readWriter(writer);
+  const story = await getStoryByLinkCached(username, slug);
   const live = story?.status === "published" ? story : null;
   // A cover whose media row is gone counts as no cover.
   const cover = live?.media.find((m) => m.id === live.coverMediaId) ?? null;

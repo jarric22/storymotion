@@ -10,7 +10,7 @@ import { AntennaMark } from "@/components/landing/Wordmark";
  *   ears stick up above it.
  * - `md` (36px wide): above words, as on the import's intro.
  * Opening a page whose layout is known (the editor) shows its skeleton
- * instead (`src/app/edit/[storyId]/loading.tsx`).
+ * instead (`src/app/edit/[storyId]/(script)/loading.tsx`).
  */
 export function TuningMark({
   size = "inline",

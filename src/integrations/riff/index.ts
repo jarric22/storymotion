@@ -35,7 +35,7 @@
 //   src/components/import/NewStory.tsx   the receive page's import (`riff`)
 //   src/components/import/LinkSources.tsx  the Riff mark in the link bar
 //   src/components/editor/PublishSheet.tsx, StoryEditor.tsx, and
-//   src/app/edit/[storyId]/page.tsx  "Add to your Riff piece"
+//   src/app/edit/[storyId]/(script)/page.tsx  "Add to your Riff piece"
 //   src/components/landing/AuthSplit.tsx  room for the receive page's back
 //   src/lib/embed.ts                Riff may frame the embed
 //   next.config.ts                  Riff's photos may be resized

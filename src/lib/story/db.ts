@@ -10,7 +10,7 @@ import type { Story } from "./types";
  */
 
 /**
- * The whole story at antenna.page/<username>/<slug>, or null.
+ * The whole story at antenna.page/@<username>/<slug>, or null.
  * Check `canRead` before showing it.
  */
 export async function getStoryByLink(
@@ -24,7 +24,7 @@ export async function getStoryByLink(
   return row ? toStory(row) : null;
 }
 
-/** A story link's cache tag: what's kept for /<username>/<slug>. */
+/** A story link's cache tag: what's kept for /@<username>/<slug>. */
 function storyTag(username: string, slug: string): string {
   return `story:${username}/${slug}`;
 }
@@ -95,11 +95,6 @@ export async function getOwnStory(
     include: storyInclude,
   });
   return row ? toStory(row) : null;
-}
-
-/** A story's public link path: /<username>/<slug>. */
-export function storyPath(username: string, slug: string): string {
-  return `/${username}/${slug}`;
 }
 
 /** Published stories are open to anyone; drafts only to their owner. */

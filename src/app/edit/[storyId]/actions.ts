@@ -29,6 +29,7 @@ import { fetchRemote } from "@/lib/import/remote";
 import { originalPost } from "@/integrations/riff/config";
 import { type ReaderLink, readPostAddress, toEndLink } from "@/lib/reader-link";
 import { getEditableStory, refreshStoryLinks } from "@/lib/story/db";
+import { storyPath } from "@/lib/story/link";
 import { firstFree, isValidSlug, slugFrom } from "@/lib/story/slug";
 import { takenSlugs } from "@/lib/story/slug-server";
 import { type SaveResult, storyDraftSchema } from "@/lib/story/draft";
@@ -701,7 +702,7 @@ export type PublishResult =
  * reader (and what's kept for each link it had or has). */
 function refreshStoryPages(username: string, ...slugs: string[]) {
   revalidatePath("/stories");
-  for (const slug of slugs) revalidatePath(`/${username}/${slug}`);
+  for (const slug of slugs) revalidatePath(storyPath(username, slug));
   refreshStoryLinks(username, ...slugs);
 }
 

@@ -15,8 +15,9 @@
  * (WebCodecs, H.264), which the phone's share sheet hands to Instagram or
  * saves to Photos.
  *
- * Self-contained: removing it is this folder, `src/app/reel/`, the
- * `mediabunny` package, and the "Share as video" links marked
- * `integration: reel` (the Publish sheet and a Live story's ⋯).
+ * Self-contained: removing it is this folder, its page
+ * (`src/app/edit/[storyId]/video/`), the `mediabunny` package, and the
+ * "Share as video" links marked `integration: reel` (the Publish sheet and
+ * a Live story's ⋯).
  */
 export { reelHref } from "./href";
