@@ -268,8 +268,8 @@ function Essay({ story, format }: { story: Story; format: FrameFormat }) {
 
 /**
  * The video's closing page, over the darkened last photo: the title and
- * author, then where the writing lives (Now on Substack, when the story has
- * its original post or the writer a link), on the frame's middle; and, low
+ * author, then where the writing lives (Substack's mark, when the story's
+ * original post or the writer's link is on Substack), on the frame's middle; and, low
  * and small, Made with Antenna. Not "The end": the video is a hook, sending
  * people on to the whole piece. Nothing shaped like a button and no
  * address: a video can't be tapped, so the writer adds their own link (a
@@ -303,17 +303,16 @@ function EndPage({ story, format }: { story: Story; format: FrameFormat }) {
 }
 
 /**
- * Where the writing lives, as a credit rather than a button: Now on
- * Substack with its mark, or Now on the site's name. No address.
+ * Where the writing lives: Substack's mark alone, at a display size. No
+ * words or address: the writer says where to go in their own caption.
+ * Another site has no mark, so nothing.
  */
 function WhereItLives({ link }: { link: ReaderLink }) {
-  const substack = link.kind === "substack";
-  const host = link.label.split(/[/?#]/)[0].replace(/^www\./, "");
+  if (link.kind !== "substack") return null;
   return (
-    <p className="mt-8 flex items-center gap-2 type-ui-heading text-ink">
-      {substack && <SubstackMark />}
-      {substack ? "Now on Substack" : `Now on ${link.name ?? host}`}
-    </p>
+    <span className="mt-8 flex type-display-page">
+      <SubstackMark />
+    </span>
   );
 }
 
