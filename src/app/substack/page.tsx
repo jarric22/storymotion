@@ -143,12 +143,13 @@ export default async function SubstackPage() {
 
         <Split
           label="Readers"
-          title="See how many click through."
-          picture={<ReadersPicture />}
+          title="Bring new readers to your Substack."
+          picture={<ReadersPicture scene={essay} />}
           flip
         >
-          How many people opened each story, and how many went on to your
-          Substack. We count visits, never who they are.
+          Share your story’s link in a Note, an Instagram Story or a text. It
+          ends with a button to your essay, and you can see how many people
+          click.
         </Split>
 
         <section
@@ -197,7 +198,7 @@ function Split({
         <h2 className="mt-4 type-display-cover text-balance text-ink lg:type-display-cover-wide">
           {title}
         </h2>
-        <p className="mt-6 type-essay text-ink-soft">{children}</p>
+        <p className="mt-6 type-essay text-pretty text-ink-soft">{children}</p>
       </div>
       <div className="flex min-w-0 justify-center">{picture}</div>
     </section>

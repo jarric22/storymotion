@@ -247,15 +247,27 @@ const STORIES = [
   ["Leaving in Winter", "472", "53"],
 ];
 
-/** Readers, with made-up numbers (and labelled so). */
-export function ReadersPicture() {
+/** The button a story ends with, over its scene, then what it brings back:
+ * Readers, with made-up numbers (and labelled so). */
+export function ReadersPicture({ scene }: { scene?: FeaturedScene }) {
   return (
     <div
       role="img"
-      aria-label="An example of the Readers page: 1,284 views, 171 clicks, a 13% click rate, then each story’s own numbers"
-      className="w-full rounded-md border border-border bg-bg p-4 shadow-stage md:p-6"
+      aria-label="A story’s Read on Substack button, over an example of the Readers page: 1,284 views, 171 clicks, a 13% click rate, then each story’s own numbers"
+      className="w-full overflow-hidden rounded-md border border-border bg-bg shadow-stage"
     >
-      <div aria-hidden>
+      <div
+        aria-hidden
+        className="relative flex h-44 items-center justify-center bg-bg-sunken md:h-52"
+      >
+        {scene && <ScenePhoto scene={scene} sizes="600px" />}
+        <div className="absolute inset-0 bg-linear-to-t from-bg to-scrim/40" />
+        <span className={`relative gap-2 ${buttonClasses("primary", "page")}`}>
+          <SubstackMark />
+          Read on Substack
+        </span>
+      </div>
+      <div aria-hidden className="px-4 pb-4 md:px-6 md:pb-6">
         <div className="flex items-center justify-between">
           <p className="type-display-page text-ink">Readers</p>
           <p className="type-label-small text-ink-faint">Example</p>
