@@ -19,7 +19,6 @@ import {
 } from "@/components/landing/SubstackScenes";
 import { buttonClasses } from "@/components/ui/Button";
 import { ColorBars } from "@/components/ui/ColorBars";
-import { getSignedIn } from "@/lib/auth";
 import { BEAT_FONTS } from "@/lib/story/beat-fonts";
 import { getPhoneStory } from "@/lib/story/featured";
 
@@ -57,10 +56,10 @@ const COLUMN = "mx-auto w-full max-w-[1200px] px-6 md:px-8";
  * a way back to it, and Readers shows what comes back.
  */
 export default async function SubstackPage() {
-  const [user, phone] = await Promise.all([getSignedIn(), getPhoneStory()]);
-  const cta = user
-    ? { href: "/stories", label: "Your stories" }
-    : { href: SIGN_UP, label: "Try it now" };
+  const phone = await getPhoneStory();
+  // Always the way in for a new writer, signed in or not: the page is for
+  // writers finding Antenna (Your stories is a tap away from the home page).
+  const cta = { href: SIGN_UP, label: "Try it now" };
   const font = BEAT_FONTS[phone?.beatFont ?? "newsreader"];
   // How it works follows one scene: the phone's first Scroll one, whose
   // lines are whole paragraphs, so it reads as a post too.
@@ -70,7 +69,7 @@ export default async function SubstackPage() {
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip">
       <ScreenBackdrop />
-      <LandingHeader signedIn={!!user} />
+      <LandingHeader signedIn={false} />
 
       <main>
         <section
